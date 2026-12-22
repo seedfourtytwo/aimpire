@@ -5,8 +5,6 @@
       "Bash(uv run:*)",
       "Bash(uv sync:*)",
       "Bash(uvx:*)",
-      "Bash(npm run:*)",
-      "Bash(npx playwright:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
