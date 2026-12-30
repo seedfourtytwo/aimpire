@@ -15,6 +15,12 @@ button:active:not(:disabled){transform:scale(.95)}button:focus-visible,canvas:fo
 #top{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:flex-start;pointer-events:none}#top>*{pointer-events:auto}
 #state{display:flex;gap:10px;align-items:center;padding:8px 16px 8px 8px}#state svg{width:44px;height:44px;flex:none}#state b{display:block;font-weight:700;font-size:18px;line-height:1.1}#state span{color:var(--soft);font-size:14px}
 #time{display:flex;padding:3px}#time button{padding:0 12px}#menu{margin-left:auto;padding:3px;display:flex;flex-wrap:wrap}
+#log{position:absolute;left:12px;top:calc(max(12px,env(safe-area-inset-top)) + 70px);width:min(372px,calc(100vw - 24px));padding:3px 6px}
+#log>button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 8px;min-height:44px}#logn{font-weight:400;color:var(--soft);font-size:14px}
+#log ul{list-style:none;margin:0;padding:0}#log li{display:flex;align-items:center;gap:4px;min-height:58px;border-top:1px solid #15333b1f}
+#log .go{flex:1;display:flex;gap:8px;align-items:center;text-align:left;font-weight:400;font-size:14px;line-height:1.2;padding:5px 4px 5px 2px}#log .go img{flex:none;width:52px;height:26px}#log .go b{display:block;font-size:15px}
+#log .harm b,#log .habit b{color:#a5271b}#log .almost b{color:#8a5200}#log .new b{color:#1f6b43}#log .do{padding:0 10px;font-size:15px;box-shadow:inset 0 0 0 1px #15333b40}#log .do.up{background:var(--gold);box-shadow:none}
+#log .got{flex:none;width:122px;text-align:center;font-weight:600;font-size:15px}#log .got i{display:block;height:8px;border-radius:4px;background:#e4eded;margin-top:3px;overflow:hidden}#log .got u{display:block;height:100%;background:var(--gold)}
 #low{position:absolute;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}#low>.panel{pointer-events:auto}
 #news{margin:0;padding:0;list-style:none;font-size:15px;text-align:center}#news li{background:#15333be6;color:#fff;border-radius:8px;padding:5px 12px;margin:4px auto 0;width:fit-content}
 #hint{max-width:500px;padding:12px 18px;text-align:center;font-size:17px}
@@ -30,11 +36,12 @@ button:active:not(:disabled){transform:scale(.95)}button:focus-visible,canvas:fo
 #veil{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:#15333b66}#veil .panel{background:#fff;width:min(480px,100%);max-height:100%;overflow:auto;padding:20px 22px}#veil h2{margin:0 0 8px;font-size:28px;line-height:1.1}#veil p{margin:0 0 10px}#vok{background:var(--gold);width:100%;margin-top:10px}#veil td{padding:3px 14px 3px 0}#veil td+td{text-align:right;font-weight:600;white-space:nowrap}
 #veil ul{list-style:none;margin:0;padding:0}#veil li{display:flex;gap:12px;align-items:center;padding:7px 0;font-size:15px}#veil li img,#veil li s{flex:none;width:76px;height:38px;object-fit:contain;text-decoration:none;border-radius:8px}#veil li s{background:#e4eded}#veil li b{display:block;font-size:17px}
 [hidden]{display:none!important}
-@media(max-width:560px){#time button{padding:0 10px}#near button{padding:0 11px}#wow h2{font-size:36px}#hint{font-size:16px;padding:10px 14px}}
+@media(max-width:560px){#log{top:calc(max(12px,env(safe-area-inset-top)) + 126px)}#log .go img{display:none}#log .go{padding-left:8px}#time button{padding:0 10px}#near button{padding:0 11px}#wow h2{font-size:36px}#hint{font-size:16px;padding:10px 14px}}
 @media(prefers-reduced-motion:reduce){#bars u,.float u{transition:none}#wow{animation:none}}
 </style></head><body>
 <canvas id="sea" tabindex="0" aria-label="The island. Under More, Next person chooses someone from the keyboard."></canvas>
 <div id="tag" hidden></div>
+<section id="log" class="panel" hidden aria-label="Moments"><button id="logh" aria-expanded="true"><span>Moments</span><span id="logn"></span></button><ul id="logl"></ul></section>
 <div id="near" hidden><p id="deed"></p><div><button id="praise">Praise</button><button id="scold">Scold</button><button id="carve" hidden>Carve</button></div></div>
 <div id="floats"></div>
 <div id="top">
