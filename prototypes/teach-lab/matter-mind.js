@@ -1,7 +1,7 @@
 // A brain that never sees names. It looks at the properties of two things and at its own situation, and scores how much it wants to try one on the other.
 // Because it judges properties, a lesson about flint also says something about shell. Learning is the same rule as in mind.js: nudge towards or away from the choice made.
 import { PROPS } from './matter.js';
-const P = PROPS.length, STATE = 4; export const NIN = STATE + 3 * P;
+const P = PROPS.length, STATE = 6; export const NIN = STATE + 3 * P;
 export function look(state, a, b) { const x = new Float64Array(NIN); state.forEach((v, i) => { x[i] = v; }); PROPS.forEach((k, i) => { x[STATE + i] = (a[k] + b[k]) / 2; x[STATE + P + i] = Math.abs(a[k] - b[k]); x[STATE + 2 * P + i] = a[k] * b[k]; }); return x; }
 export class MatterMind {
   constructor(rand, nHid = 12) { this.H = nHid; this.W = Float64Array.from({ length: nHid * (NIN + 1) }, () => (rand() - 0.5) * 0.9); this.O = new Float64Array(nHid); }
