@@ -1,7 +1,7 @@
 // The island at the very beginning: people with small brains (mind.js) and nothing else. No fire, tools, houses or words.
 // A person can only take one thing and try it on another. What comes of it is decided by how things behave (WORLD), never by a list of inventions to unlock.
 // No drawing here, so it can be tested in Node. Time is in seconds of play; a year is 100 seconds.
-import { rng } from './mind.js'; import { NATURE, FIRE as FLAME, meet } from './matter.js'; import { MatterMind, look } from './matter-mind.js';
+import { rng } from './mind.js'; import { NATURE, FIRE as FLAME, meet } from './matter.js'; import { MatterMind, look } from './matter-mind.js'; import { bodies, boulders } from './body.js';
 // Names for the player only. The people never see them: their brains get the properties in matter.js.
 const LIST = [['berry raw', 'berries', 'a berry'], ['wood stick', 'sticks', 'a stick'], ['granite lump', 'grey stones', 'a grey stone'], ['water pool', 'water', 'the water'], ['wood tree', 'trees', 'a tree'], ['clay lump', 'clay', 'the clay'], ['fire flame', 'fire', 'the fire'], ['flint edge', 'sharp flints', 'a sharp flint'], ['wood log', 'logs', 'a log'],
   ['shell raw', 'shells', 'a shell'], ['flint lump', 'flints', 'a flint'], ['copper ore lump', 'green stones', 'a green stone'], ['reed stalk', 'reeds', 'a reed'], ['shell edge', 'sharp shells', 'a sharp shell'], ['wood point', 'pointed sticks', 'a pointed stick'], ['reed mat', 'reed mats', 'a reed mat'], ['reed fibre', 'threads', 'a thread'], ['reed cord', 'cords', 'a cord'], ['clay bowl', 'soft bowls', 'a soft bowl'], ['clay pot', 'hard pots', 'a hard pot'], ['clay edge', 'sharp shards', 'a sharp shard'], ['shell on a stick', 'shell knives', 'a shell knife'], ['flint on a stick', 'flint axes', 'a flint axe'], ['clay on a stick', 'shard knives', 'a shard knife'], ['reed net', 'nets', 'a net'], ['wood charcoal', 'charcoal', 'charcoal'], ['copper lump', 'copper', 'a lump of copper'], ['copper edge', 'copper blades', 'a copper blade'], ['copper on a stick', 'copper axes', 'a copper axe']];
@@ -31,13 +31,13 @@ export const RULES = { life: 0.08, touch: 0.3, saw: 0.05, tell: 0.05, stone: 0.0
 
 export class Island {
   constructor(seed = 1) {
-    const R = this.R = rng(seed); Object.assign(this, { seed, t: 0, food: 8, stock: KEYS.map(() => 0), ever: {}, fire: 0, fish: 1, rain: 0, soilCap: 1, nextId: 0, told: 0, people: [], stones: [], events: [], moments: [], firsts: {}, points: [], evening: 5, slow: 0, burnt: 0 });
+    const R = this.R = rng(seed); Object.assign(this, { seed, t: 0, food: 8, stock: KEYS.map(() => 0), ever: {}, fire: 0, fish: 1, rain: 0, soilCap: 1, nextId: 0, told: 0, people: [], stones: [], events: [], moments: [], thuds: [], hand: null, firsts: {}, points: [], evening: 5, slow: 0, burnt: 0 });
     this.wear = new Float32Array(G * G); this.scar = new Float32Array(G * G); const taken = Object.values(PLACES).flat();
     this.trees = []; for (let k = 0; k < 9000 && this.trees.length < 230; k++) { const x = (R() - 0.5) * 78, z = (R() - 0.5) * 78, h = height(x, z);
       if (h < 1.3 || bump(x, z, 4, 4, 14) > 0.32 || R() > 0.25 + h / 8 || taken.some(q => Math.hypot(q[0] - x, q[1] - z) < 3) || this.trees.some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < 4)) continue; this.trees.push({ x, z, g: 1, s: 0.75 + R() * 0.6, k: R() < 0.55 ? 0 : 1 }); }
     this.bushes = []; for (let i = 0; i < 16; i++) { const a = 2.5 + (i / 16) * 1.5, r = 14 + (i % 3) * 1.6; this.bushes.push({ x: Math.cos(a) * r, z: Math.sin(a) * r * 0.8 + 3, b: 1, g: 1 }); }
     this.houses = []; for (let i = 0; i < 12; i++) { const a = i * 0.5236 + 0.3, r = i % 2 ? 9.5 : 7; this.houses.push({ x: Math.cos(a) * r, z: CAMP.z + Math.sin(a) * r, p: 0 }); }
-    this.arrive(8);
+    this.bodies = boulders(); this.arrive(8);
   }
   get year() { return Math.floor(this.t / YEAR); }
   get season() { return Math.floor(this.t / SEASON) % 4; }
@@ -47,7 +47,7 @@ export class Island {
   first(key, p, how) { if (this.firsts[key]) return; const saw = this.people.filter(q => q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 9).length; this.firsts[key] = { by: p.name, year: this.year }; this.tell('breakthrough', how, { key, who: p.id, saw }); }
   sound() { const R = this.R, c = 'kmtbgnpwhsr', v = 'aouei', s = () => c[Math.floor(R() * c.length)] + v[Math.floor(R() * v.length)]; return R() < 0.6 ? s() : s() + s(); }
   person(age, x = CAMP.x + (this.R() - 0.5) * 6, z = CAMP.z + (this.R() - 0.5) * 6) { const n = this.sound() + (this.R() < 0.6 ? 'klmnr'[Math.floor(this.R() * 5)] : '');
-    return { id: this.nextId++, name: n[0].toUpperCase() + n.slice(1), hue: this.R(), age, life: 7 + this.R() * 5, hunger: 0, x, z, tx: x, tz: z, state: 'idle', timer: this.R() * 2, a: 0, eat: this.R() * 5, mem: [], know: {}, words: THINGS.map(() => ''), base: 0, mind: new MatterMind(this.R), ledger: PAIRS.map(() => [0, 0, 0, 0]) }; }
+    return { id: this.nextId++, name: n[0].toUpperCase() + n.slice(1), hue: this.R(), age, life: 7 + this.R() * 5, hunger: 0, hp: 1, trust: 0, x, z, tx: x, tz: z, state: 'idle', timer: this.R() * 2, a: 0, eat: this.R() * 5, mem: [], know: {}, words: THINGS.map(() => ''), base: 0, mind: new MatterMind(this.R), ledger: PAIRS.map(() => [0, 0, 0, 0]) }; }
   arrive(n) { for (let i = 0; i < n; i++) this.people.push(this.person(1.5 + this.R() * 3)); }
   see(p) { const s = this.season; return [p.hunger, this.fire > 0 ? 1 : 0, s === 3 && !this.fire ? 1 : 0, 1, this.rain, clip(this.food / Math.max(1, this.people.length) / 4)]; }
   has(k) { return k === FIRE ? this.fire > 0 : made(k) ? this.stock[k] > 0 : true; }
@@ -87,7 +87,8 @@ export class Island {
     if (p.last) { const d = clip(p.last.felt - p.base, -1.2, 1.2); p.base += 0.15 * d; this.shape(p, p.last.x, p.last.a, RULES.life * d, 'life'); }
     const near = this.points.filter(o => Math.hypot(o.x - p.x, o.z - p.z) < RULES.reach && this.has(o.k));
     if (p.hunger > RULES.empty && R() < 0.75) { const ate = p.mem.filter(m => m.food > 0 && PAIRS[m.a].every(k => this.has(k)) && !(m.a === p.last.a && !p.last.food)); a = ate.length && R() < 0.7 ? ate[this.draw(ate.map(m => m.food ** 2))].a : this.season === 3 ? pair(WATER, WATER) : pair(BERRY, BERRY); p.why = 'hungry'; } // born knowing berries and hands in water; after that, whatever fed them before
-    else if (near.length && R() < RULES.heed) { const c = PAIRS.map((q, i) => this.has(q[0]) && this.has(q[1]) && near.some(o => q.includes(o.k)) ? (w[i] + 0.006) * (near.some(o => o.with.some(k => pair(o.k, k) === i)) ? 10 : 1) : 0); a = this.draw(c); p.why = 'hint'; }
+    else if (p.led && this.t - p.led.t < 25 && this.has(p.led.k)) { a = this.draw(PAIRS.map((q, i) => q.includes(p.led.k) ? w[i] : 0)); p.led = null; p.why = 'hint'; } // you set them down right beside it
+    else if (near.length && R() < RULES.heed * (1 + 0.6 * p.trust)) { const c = PAIRS.map((q, i) => this.has(q[0]) && this.has(q[1]) && near.some(o => q.includes(o.k)) ? (w[i] + 0.006) * (near.some(o => o.with.some(k => pair(o.k, k) === i)) ? 10 : 1) : 0); a = this.draw(c); p.why = 'hint'; }
     else a = this.draw(R() < 0.1 ? w.map(q => q > 0 ? 1 : 0) : w);
     if (!p.why && this.share(p, a)[1] > 0.45) p.why = 'you'; p.a = a; p.now = { x }; p.bush = p.tree = null; const [k, m] = PAIRS[a]; p.legs = k === m ? [this.spot(k, p)] : [this.spot(k, p), this.spot(m, p)]; if (k === FIRE || (m !== FIRE && k === EARTH)) p.legs.reverse(); [p.tx, p.tz] = p.legs.shift(); p.state = 'walk'; p.asked = this.t; }
   draw(w) { let u = this.R() * w.reduce((a, b) => a + b, 0), i = 0; while (i < w.length - 1 && (u -= w[i]) > 0) i++; while (w[i] === 0 && i > 0) i--; return i; }
@@ -104,7 +105,15 @@ export class Island {
     const w = p.words[k]; if (!this.firsts.word && this.people.length > 3 && this.people.filter(o => o.words[k] === w).length > this.people.length * 0.7) this.first('word', p, `“${w}” now means ${THINGS[k]} to almost everyone.`); }
   word(k) { const c = {}; for (const p of this.people) if (p.words[k]) c[p.words[k]] = (c[p.words[k]] || 0) + 1; const [w, n] = Object.entries(c).sort((a, b) => b[1] - a[1])[0] || []; return n > this.people.length * 0.6 ? w : ''; }
   // --- your hand ---
-  touch(p, sign, m = p.last) { if (!m) return { no: `${p.name} has not done anything yet` }; if (m.touched) return { no: `${p.name} already felt that. Wait for the next try` }; m.touched = sign;
+  lift(p) { if (p.y !== undefined) return; Object.assign(p, { state: 'held', y: height(p.x, p.z), vx: 0, vy: 0, vz: 0, legs: [] }); this.moments = this.moments.filter(o => o.who !== p.id); }
+  let(o, vx, vz) { const c = v => clip(v, -13, 13); if (o.state === 'held') Object.assign(o, { state: 'fall', vx: c(vx), vy: 0, vz: c(vz) }); else Object.assign(o, { held: 0, still: 0, vx: c(vx), vy: 0, vz: c(vz) }); }
+  // Put down gently: they trust you a little more and get curious about what is right there.
+  landed(p) { p.trust = clip(p.trust + 0.12, -1, 1); const k = this.place(p.x, p.z, -1); p.led = k >= 0 && this.has(k) ? { k, t: this.t } : null; this.tell('landed', '', { who: p.id, k }); }
+  // A fright. Whoever saw it trusts you less, runs, and blames whatever they had just done themselves. That is how a taboo starts.
+  scare(x, z, who, how) { for (const q of this.people) { const d = Math.hypot(q.x - x, q.z - z); if (d > 12 || q.dead) continue; const f = how * (q === who ? 1 : 0.6); q.trust = clip(q.trust - f * 0.7, -1, 1); if (q.last) { this.shape(q, q.last.x, q.last.a, -0.25 * f, 'you'); q.blames = { a: q.last.a, t: this.t }; } if (q !== who && q.state !== 'held' && q.state !== 'fall') this.flee(q, x, z); } }
+  flee(q, x, z) { const dx = q.x - x, dz = q.z - z, l = Math.hypot(dx, dz) || 1; let a = Math.atan2(dz / l, dx / l); for (let i = 0; i < 8; i++) { const X = q.x + Math.cos(a) * 9, Z = q.z + Math.sin(a) * 9; if (height(X, Z) > 0.6 && Math.hypot(X, Z) < 33) { Object.assign(q, { state: 'flee', tx: X, tz: Z, timer: 2.4 }); return; } a += 0.8; } }
+  thud(x, z, v) { this.thuds.push({ x, z, v }); if (this.thuds.length > 6) this.thuds.shift(); }
+  touch(p, sign, m = p.last) { if (!m) return { no: `${p.name} has not done anything yet` }; if (m.touched) return { no: `${p.name} already felt that. Wait for the next try` }; m.touched = sign; p.trust = clip(p.trust + (sign > 0 ? 0.05 : -0.05), -1, 1);
     const before = this.wants(p)[m.a], n = m.kind === 'some' ? 1.25 : 1; this.shape(p, m.x, m.a, sign * RULES.touch * n, 'you'); if (sign > 0) this.shape(p, this.see(p), m.a, 0.35, 'you'); else this.shape(p, this.see(p), m.a, -0.35, 'you');
     let saw = 0; for (const q of this.people) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 7) { this.shape(q, m.x, m.a, sign * 0.12, 'others'); saw++; } return { a: m.a, from: before, to: this.wants(p)[m.a], saw }; }
   // A hint is a thing you put down. People close by get curious about it, and about whatever lies or stands right next to it.
@@ -117,15 +126,19 @@ export class Island {
   step(dt) { const R = this.R, was = this.season; this.t += dt; const s = this.season;
     if (s !== was) { this.rain = 0; if (s === 0) for (const b of this.bushes) { if (b.g < 1) { b.g = 1; const p = this.people.find(q => q.id === b.who) || this.people[0]; if (p) { this.first('sow', p, `The berries ${b.by} buried came up as new bushes.`); for (const q of this.people) { this.shape(q, this.see(q), b.a, q === p ? 0.3 : 0.12, 'life'); q.know[b.a] = clip((q.know[b.a] || 0) + 0.4); } } } b.b = 1; } if (s === 3) for (const b of this.bushes) b.b = 0; }
     if (R() < dt / 7) this.rain = R() < 0.25 ? 1 : 0; this.fire = Math.max(0, this.fire - dt * (this.rain && s !== 3 ? 1.8 : 1)); for (const o of this.points) o.left -= dt; this.points = this.points.filter(o => o.left > 0); this.moments = this.moments.filter(o => this.t - o.m.t < RULES.recall && !o.m.touched && !o.gone);
-    for (const p of [...this.people].sort(() => R() - 0.5)) { p.age += dt / YEAR; p.eat += dt;
+    bodies(this, dt);
+    for (const p of [...this.people].sort(() => R() - 0.5)) { p.age += dt / YEAR; p.eat += dt; p.hp = Math.min(1, p.hp + dt / 40); p.trust *= 1 - dt / 220;
       if (p.eat > 5) { p.eat -= 5; const f = Math.min(1, this.food); this.food -= f; const cold = s === 3 ? (this.fire ? 0 : 0.06) + (this.homes * 5 >= this.people.length ? 0 : 0.03) : 0; p.hunger = clip(p.hunger + (1 - f) * 0.1 - f * 0.14 + cold); if (p.hunger > 0.92 && R() < RULES.starve) p.dead = s === 3 && !this.fire ? 'cold' : 'hunger'; }
       if (p.age > p.life) p.dead = 'old age';
-      if (p.state === 'walk') { const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz), v = 7.5 * dt; if (d < v) { p.x = p.tx; p.z = p.tz; if (p.legs.length) [p.tx, p.tz] = p.legs.shift(); else { p.state = 'work'; p.timer = 1.9; } } else { p.x += dx / d * v; p.z += dz / d * v; const c = cell(p.x, p.z); this.wear[c] = Math.min(1, this.wear[c] + dt * 1.1); } }
+      if (p.state === 'held' || p.state === 'fall') continue;
+      if (this.hand && p.trust < -0.3 && p.state !== 'flee' && Math.hypot(this.hand.x - p.x, this.hand.z - p.z) < 5) this.flee(p, this.hand.x, this.hand.z);
+      if (p.state === 'flee') { p.timer -= dt; const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz) || 1, v = 11 * (0.4 + 0.6 * p.hp) * dt; if (p.timer < 0 || d < v) { p.state = 'idle'; p.timer = 0.8; } else { p.x += dx / d * v; p.z += dz / d * v; } }
+      else if (p.state === 'walk') { const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz), v = 7.5 * (0.4 + 0.6 * p.hp) * dt; if (d < v) { p.x = p.tx; p.z = p.tz; if (p.legs.length) [p.tx, p.tz] = p.legs.shift(); else { p.state = 'work'; p.timer = 1.9; } } else { p.x += dx / d * v; p.z += dz / d * v; const c = cell(p.x, p.z); this.wear[c] = Math.min(1, this.wear[c] + dt * 1.1); } }
       else if ((p.timer -= dt) <= 0) { if (p.state === 'work') this.finish(p); else this.choose(p); } }
     this.bury(); const n = this.people.length;
     if (n && n < 50 && n < 11 + this.homes * 4 && this.food / n > RULES.plenty) for (const p of [...this.people]) if (p.age > 2 && R() < dt * RULES.birth) { const b = this.person(0, p.x, p.z); this.people.push(b); this.tell('birth', `${b.name} was born to ${p.name}.`); }
     if ((this.evening -= dt) < 0) { this.evening = 5; this.gather(); } if ((this.slow += dt) > 1) { this.slow -= 1; this.land(); } }
-  bury() { const dead = this.people.filter(p => p.dead); if (!dead.length) return; this.people = this.people.filter(p => !p.dead); this.moments = this.moments.filter(o => !dead.some(p => p.id === o.who)); for (const p of dead) { this.tell('death', p.dead === 'old age' ? `${p.name} died of old age.` : p.dead === 'cold' ? `${p.name} froze in winter.` : `${p.name} starved.`);
+  bury() { const dead = this.people.filter(p => p.dead); if (!dead.length) return; this.people = this.people.filter(p => !p.dead); this.moments = this.moments.filter(o => !dead.some(p => p.id === o.who)); for (const p of dead) { this.tell('death', p.dead === 'old age' ? `${p.name} died of old age.` : p.dead === 'rock' ? `A rock killed ${p.name}.` : p.dead === 'fall' ? `${p.name} fell from your hand and died.` : p.dead === 'cold' ? `${p.name} froze in winter.` : `${p.name} starved.`);
       for (const key of ['fire', 'edge', 'cord', 'tool', 'pot', 'copper']) { const a = pair(...NEEDS[key]); if (this.firsts[key] && (p.know[a] || 0) > 0.5 && !this.people.some(q => (q.know[a] || 0) > 0.5)) this.tell('lost', `${p.name} was the last who knew: ${FIRSTS[key].toLowerCase()}. It has to be found again.`); } } if (!this.people.length) this.tell('gone', 'Everyone is gone.'); }
   gather() { const R = this.R, L = this.people; for (const p of L) { const q = L[Math.floor(R() * L.length)], good = q.mem.filter(m => m.kind === 'good'), m = good[Math.floor(R() * good.length)]; // without a shared word you can only learn what you see
       if (m && q !== p && PAIRS[m.a].some(k => p.words[k] && p.words[k] === q.words[k])) { this.shape(p, m.x, m.a, RULES.tell * (p.age < 2 ? 3 : 1), 'others'); p.know[m.a] = clip((p.know[m.a] || 0) + 0.2); }
@@ -134,7 +147,7 @@ export class Island {
     for (const t of this.trees) { if (t.g > 0 && t.g < 1) t.g = Math.min(1, t.g + y / 3); else if (t.g < 0 && R() < 0.06 * y * f) t.g = 0.05; } for (const h of this.houses) if (h.p >= 1 && R() < y / 9) h.p = 0.75; for (let i = 0; i < 260; i++) this.wear[Math.floor(R() * G * G)] *= 0.9;
     if (f < 0.55 && this.rain) { const bare = this.trees.filter(t => t.g < 0 && height(t.x, t.z) > 2), t = bare[Math.floor(R() * bare.length)]; if (t) { this.soilCap = clip(this.soilCap - 0.0014, 0.3); this.scorch(t, 0.3); } } }
   // --- keeping it ---
-  save() { const r = a => Array.from(a, v => Math.round(v * 1e3) / 1e3), M = m => ({ ...m, x: r(m.x) }), { R, moments, people, wear, scar, stones, ...rest } = this;
-    return JSON.stringify({ ...rest, wear: r(wear), scar: r(scar), stones: stones.map(s => ({ ...s, m: M(s.m) })), people: people.map(p => ({ ...p, tree: null, bush: null, legs: [], state: 'idle', timer: 0.5, now: null, last: null, ledger: p.ledger.map(r), mem: p.mem.map(M), mind: [r(p.mind.W), r(p.mind.O)] })) }); }
+  save() { const r = a => Array.from(a, v => Math.round(v * 1e3) / 1e3), M = m => ({ ...m, x: r(m.x) }), { R, moments, thuds, hand, bodies: bs, people, wear, scar, stones, ...rest } = this;
+    return JSON.stringify({ ...rest, bodies: bs.map(b => ({ ...b, held: 0, still: b.held ? 0 : b.still })), wear: r(wear), scar: r(scar), stones: stones.map(s => ({ ...s, m: M(s.m) })), people: people.map(p => ({ ...p, tree: null, bush: null, legs: [], state: 'idle', y: undefined, timer: 0.5, now: null, last: null, ledger: p.ledger.map(r), mem: p.mem.map(M), mind: [r(p.mind.W), r(p.mind.O)] })) }); }
   static load(txt) { const d = JSON.parse(txt), w = new Island(d.seed); Object.assign(w, d); w.R = rng(d.seed + Math.floor(d.t * 10)); w.wear = Float32Array.from(d.wear); w.scar = Float32Array.from(d.scar); for (const p of w.people) { const m = new MatterMind(() => 0.5); [m.W, m.O] = p.mind.map(a => Float64Array.from(a)); p.mind = m; p.last = p.mem.at(-1) || null; } return w; }
 }

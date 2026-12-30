@@ -9,3 +9,4 @@ What the creator picked or rejected for the game, one line each. The research si
 - **Picked, 2026-12-30:** a small log of moments to praise or scold, because in the creator's words it is "hard to follow everything happening". It leaves out daily routine, and time slows while the player is at the list.
 - **Picked, 2026-12-30:** polish the world, interactions and physics first, as a foundation for a more complex and fun game. Tests announced ahead, misread lessons, a picture of the god and a second tribe all "sound good" and come after.
 - **Tried and set aside, 2026-12-30:** a hard winter every third year. The first settings did not clearly favour taught people, so it needs shelter and stores that really work first.
+- **Picked, 2026-12-30:** the god can pick people up, drop them, heal them, kill them (also by accident, such as a dropped rock), do miracles and carve inscriptions, and can learn and help their language. The creator: "We should have all of them".
