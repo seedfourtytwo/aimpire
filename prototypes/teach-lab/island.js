@@ -5,6 +5,8 @@ export const ACTS = ['forage', 'fish', 'field', 'wood', 'build', 'plant', 'dance
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'], SEASON = 25, YEAR = 100, G = 192, SIZE = 96;
 export const SOURCES = ['life', 'you', 'others', 'stone'];
 const NIN = 15, clip = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), bump = (x, z, cx, cz, r) => Math.exp(-((x - cx) ** 2 + (z - cz) ** 2) / (r * r));
+// The balance of the island in one place, so island-check.js can try other values.
+export const RULES = { berry: 1.5, berryUse: 0.007, fish: 1.6, fishUse: 0.0032, fishGrow: 2.6, crop: 24, seed: 1, felt: 0.6, rest: 0.05, shade: 0.12, birth: 0.0025, store: 4.5, copy: 0.03, stone: 0.02, life: 0.055, rot: 0.0015, starve: 0.09 };
 export const FIRE = { x: 0, z: 4 };
 export function height(x, z) {
   const n = Math.sin(x * 0.21 + 1.3) * Math.cos(z * 0.17) + 0.5 * Math.sin(x * 0.47 + z * 0.31), a = Math.atan2(z, x);
@@ -49,23 +51,23 @@ export class Island {
     const an = R() * 6.28; return [FIRE.x + Math.cos(an) * 2.8, FIRE.z + Math.sin(an) * 2.8]; }
   // what the deed does to the land and the stores. Returns food, and whether anything came of it at all.
   deed(p) { const s = this.season, a = p.a; let food = 0, ok = true;
-    if (a === 0) { food = 2.1 * this.berries; this.berries = clip(this.berries - 0.007); ok = food > 0.3; }
-    if (a === 1) { food = 2.3 * this.fish; this.fish = clip(this.fish - 0.0032); ok = food > 0.3; }
+    if (a === 0) { food = RULES.berry * this.berries; this.berries = clip(this.berries - RULES.berryUse); ok = food > 0.3; }
+    if (a === 1) { food = RULES.fish * this.fish; this.fish = clip(this.fish - RULES.fishUse); ok = food > 0.3; }
     if (a === 2) { const q = p.plot; ok = false; if (q) { q.by = 0;
-      if (s === 0 && q.s === 0) { q.s = 1; ok = true; this.once('sow', `${p.name} put seeds in the ground. Nobody knows why yet.`); }
-      else if (s === 2 && q.s === 2) { food = 17 * this.soil * (1 - q.tired * 0.5); q.s = 0; q.tired = clip(q.tired + 0.12); this.soil = clip(this.soil - 0.0012); ok = true; this.once('harvest', `${p.name} brought in the first harvest.`); } } }
+      if (s === 0 && q.s === 0) { q.s = 1; food = -Math.min(this.food, RULES.seed); /* seed is food you do not eat: sowing feels like a loss until autumn */ ok = true; this.once('sow', `${p.name} put seeds in the ground. Nobody knows why yet.`); }
+      else if (s === 2 && q.s === 2) { food = RULES.crop * this.soil * (1 - q.tired * 0.5); q.s = 0; q.tired = clip(q.tired + 0.12); this.soil = clip(this.soil - 0.0012); ok = true; this.once('harvest', `${p.name} brought in the first harvest.`); } } }
     if (a === 3) { const q = p.tree; ok = false; if (q && q.g > 0) { q.g = -1; q.by = 0; this.wood += 2.6; ok = true; } }
     if (a === 4) { const h = this.houses.find(q => q.p < 1); ok = false; if (h && this.wood >= 1.2) { this.wood -= 1.2; h.p = Math.min(1, h.p + 0.1); ok = true; if (h.p >= 1) this.tell('build', `${p.name} finished a house. There are ${this.homes} now.`); } }
     if (a === 5) { const q = p.tree; ok = false; if (q && q.g <= -1) { q.g = 0.05; q.by = 0; q.planted = 1; ok = true; this.once('plant', `${p.name} planted a tree where one was cut.`); } }
     this.food += food; return { food, ok }; }
   choose(p) { const x = this.see(p), t = p.mind.think(x), R = this.R; let a = 0;
-    if (p.last) { const d = clip(p.last.felt + 0.9 * t.v - p.last.v, -1.5, 1.5); this.shape(p, p.last.x, p.last.a, 0.055 * d, 'life', 0.055 * d); }
+    if (p.last) { const d = clip(p.last.felt + 0.9 * t.v - p.last.v, -1.5, 1.5); this.shape(p, p.last.x, p.last.a, RULES.life * d, 'life', RULES.life * d); }
     if (p.hunger > 0.6 && R() < 0.5) { a = this.berries > this.fish ? 0 : 1; p.instinct = true; } // the one thing they are born knowing
     else { p.instinct = false; let u = R(); if (u < 0.08) a = Math.floor(R() * ACTS.length); else { u = R(); while (a < ACTS.length - 1 && (u -= t.p[a]) > 0) a++; } }
     if (p.a === 2 && p.plot) p.plot.by = 0; if (p.tree) { p.tree.by = 0; p.tree = null; } p.plot = null;
     p.a = a; p.now = { x, v: t.v }; [p.tx, p.tz] = this.spot(a, p); p.state = 'walk'; }
   finish(p) { const { food, ok } = this.deed(p), full = clip(this.food / this.people.length / 8), cold = this.season === 3 && this.wood < 0.1 ? 1 : 0;
-    const felt = food * 0.25 * (1.15 - full + p.hunger) + (p.a === 6 ? 0.14 : 0) - 0.05 - p.hunger * 0.5 - cold * 0.3;
+    const felt = food * 0.25 * (1.15 - full + p.hunger) + (p.a === 6 ? 0.14 : 0) - 0.05 - (food < 0 ? RULES.felt : 0) - p.hunger * 0.5 - cold * 0.3;
     p.last = { ...p.now, a: p.a, felt, ok, praised: 0, s: this.season }; p.good = p.good * 0.95 + felt * 0.05; p.mem.push(p.last); if (p.mem.length > 24) p.mem.shift(); p.did = { a: p.a, ok, food, at: this.t }; p.state = 'idle'; p.timer = 0.3 + this.R() * 0.5; }
   // --- your hand ---
   touch(p, sign) { const last = p.last; if (!last) return { no: `${p.name} has not done anything yet.` }; if (last.praised) return { no: `${p.name} already felt that. Wait for the next thing they do.` };
@@ -84,7 +86,7 @@ export class Island {
     if (R() < dt / 7) this.rain = R() < 0.3 ? 1 : 0;
     for (const p of [...this.people].sort(() => R() - 0.5)) {
       p.age += dt / YEAR; p.eat += dt;
-      if (p.eat > 5) { p.eat -= 5; const f = Math.min(1, this.food); this.food -= f; let cold = 0; if (s === 3) { cold = this.wood > 0.05 ? 0 : 1; this.wood = Math.max(0, this.wood - 0.12); } p.hunger = clip(p.hunger + (1 - f) * 0.16 - f * 0.12 + cold * 0.05); if (p.hunger > 0.9 && R() < 0.09) p.dead = 'hunger'; }
+      if (p.eat > 5) { p.eat -= 5; const f = Math.min(1, this.food); this.food -= f; let cold = 0; if (s === 3) { cold = this.wood > 0.05 ? 0 : 1; this.wood = Math.max(0, this.wood - 0.12); } p.hunger = clip(p.hunger + (1 - f) * 0.16 - f * 0.12 + cold * 0.05); if (p.hunger > 0.9 && R() < RULES.starve) p.dead = 'hunger'; }
       if (p.age > p.life) p.dead = 'old age';
       if (p.state === 'walk') { const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz), v = 7.5 * dt; if (d < v) { p.x = p.tx; p.z = p.tz; p.state = 'work'; p.timer = 1.8; } else { p.x += dx / d * v; p.z += dz / d * v; const c = cell(p.x, p.z); this.wear[c] = Math.min(1, this.wear[c] + dt * 1.1); } }
       else if ((p.timer -= dt) <= 0) { if (p.state === 'work') this.finish(p); else this.choose(p); }
@@ -92,17 +94,17 @@ export class Island {
     for (const p of this.people) if (p.dead) { if (p.plot) p.plot.by = 0; if (p.tree) p.tree.by = 0; this.tell('death', p.dead === 'hunger' ? `${p.name} starved in ${SEASONS[s]}, aged ${Math.floor(p.age * 6)}.` : `${p.name} died of old age.`); }
     this.people = this.people.filter(p => !p.dead); const n = this.people.length; this.peak = Math.max(this.peak, n);
     if (!n) { if (!this.gone) { this.gone = true; this.tell('gone', 'Everyone is gone. The land and the stones remain.'); } } else this.gone = false;
-    if (n && n < 60 && this.food / n > 3.5 && n < this.homes * 5 + 2) for (const p of [...this.people]) if (p.age > 2 && R() < dt * 0.0035) { const b = this.person(0, p.x, p.z); this.people.push(b); this.tell('birth', `${b.name} was born to ${p.name}.`); }
+    if (n && n < 60 && this.food / n > RULES.store && n < this.homes * 5 + 2) for (const p of [...this.people]) if (p.age > 2 && R() < dt * RULES.birth) { const b = this.person(0, p.x, p.z); this.people.push(b); this.tell('birth', `${b.name} was born to ${p.name}.`); }
     if ((this.evening -= dt) < 0) { this.evening = 6; this.learnTogether(); }
     if ((this.slow += dt) > 1) { this.slow -= 1; this.land(); }
   }
   learnTogether() { const R = this.R, ok = [...this.people].filter(p => p.mem.length > 2).sort((a, b) => b.good - a.good), best = ok.slice(0, Math.max(1, Math.ceil(ok.length / 3)));
-    for (const p of this.people) { const e = best[Math.floor(R() * best.length)]; if (e && e !== p) for (let k = 0; k < (p.age < 2 ? 8 : 2); k++) { const m = e.mem[Math.floor(R() * e.mem.length)]; this.shape(p, m.x, m.a, 0.03, 'others'); }
-      if (this.stones.length) for (let k = 0; k < 2; k++) { const st = this.stones[Math.floor(R() * this.stones.length)]; this.shape(p, st.m.x, st.m.a, 0.045, 'stone'); } } }
-  land() { const R = this.R, y = 1 / YEAR; this.fish = clip(this.fish + 2.6 * y * this.fish * (1 - this.fish) + 0.0002); this.soil = clip(this.soil + 0.04 * y, 0, this.soilCap); this.food *= 0.9985;
+    for (const p of this.people) { const e = best[Math.floor(R() * best.length)]; if (e && e !== p) for (let k = 0; k < (p.age < 2 ? 8 : 2); k++) { const m = e.mem[Math.floor(R() * e.mem.length)]; this.shape(p, m.x, m.a, RULES.copy, 'others'); }
+      if (this.stones.length) for (let k = 0; k < 2; k++) { const st = this.stones[Math.floor(R() * this.stones.length)]; this.shape(p, st.m.x, st.m.a, RULES.stone, 'stone'); } } }
+  land() { const R = this.R, y = 1 / YEAR; this.fish = clip(this.fish + RULES.fishGrow * y * this.fish * (1 - this.fish) + 0.0002); this.soil = clip(this.soil + 0.04 * y, 0, this.soilCap); this.food *= 1 - RULES.rot;
     const f = this.forest; let gone = 0; for (const t of this.trees) { if (t.g > 0 && t.g < 1) t.g = Math.min(1, t.g + y / 3); else if (t.g < 0) { gone++; if (R() < 0.03 * y * f * 2) t.g = 0.05; } }
     for (const h of this.houses) if (h.p >= 1 && R() < y / 9) { h.p = 0.7; this.tell('build', 'A house fell in. It needs rebuilding.'); }
-    for (const q of this.plots) q.tired = clip(q.tired - 0.05 * y);
+    for (const q of this.plots) q.tired = clip(q.tired - (RULES.rest + RULES.shade * f) * y);
     for (let i = 0; i < 260; i++) { const c = Math.floor(R() * G * G); this.wear[c] *= 0.9; } // disused paths grow over, slowly
     if (f < 0.55 && this.rain) { const bare = this.trees.filter(t => t.g < 0 && height(t.x, t.z) > 2), t = bare[Math.floor(R() * bare.length)]; if (t) { this.once('erosion', 'Rain is washing the bare hills away. That soil will not come back.'); this.soilCap = clip(this.soilCap - 0.0014, 0.3); this.soil = Math.min(this.soil, this.soilCap);
       for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) { const c = cell(t.x + i * 0.5, t.z + j * 0.5); this.scar[c] = Math.min(1, this.scar[c] + 0.3 * Math.max(0, 1 - Math.hypot(i, j) / 5.5)); } } } }

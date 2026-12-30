@@ -1,0 +1,5 @@
+no god          alive 36/40 | people every 5 years 12 10 13 17 19 13 | average 15.4 | forest 0.62 | forage 12 fish 29 field 19 wood 8 build 8 plant 8 dance 15
+teacher stays   alive 40/40 | people every 5 years 15 24 40 43 36 35 | average 29.1 | forest 0.63 | forage 16 fish 12 field 38 wood 9 build 8 plant 10 dance 7
+teacher leaves  alive 39/40 | people every 5 years 15 24 40 43 33 26 | average 28.5 | forest 0.63 | forage 15 fish 17 field 29 wood 9 build 9 plant 9 dance 12
+leaves stones   alive 36/40 | people every 5 years 15 23 39 37 29 23 | average 25.9 | forest 0.62 | forage 16 fish 21 field 28 wood 11 build 5 plant 14 dance 6
+woodcutter      alive 1/40 | people every 5 years  3  0  0  0  0  0 | average 1.6 | forest 0.02 | forage 6 fish 49 field 11 wood 6 build 10 plant 4 dance 15
