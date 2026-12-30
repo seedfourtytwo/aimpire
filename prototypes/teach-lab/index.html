@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Little god</title>
+<meta name="claude:search" content="A small god game on a 3D island. Praise, scold and carve lessons in stone for people who have just been born; each has a tiny brain that really learns, and the land keeps the marks of what they do. In the spirit of Black and White and Creatures.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#15333b;--soft:#4d666c;--paper:#fffffff2;--gold:#f0b02c;--life:#5aa7a0;--others:#4f7fc0;--stone:#8a8178;--inborn:#c9d3d3}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden;background:#bfe6ee}
+body{color:var(--ink);font:16px/1.35 Gabarito,"Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:none}canvas.mouse{cursor:none}
+button{font:600 16px/1 Gabarito,"Trebuchet MS",sans-serif;color:var(--ink);background:none;border:0;min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;cursor:pointer}
+button:focus-visible,canvas:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}button[aria-pressed=true]{background:var(--ink);color:#fff}button:disabled{color:#61757a;cursor:default}
+.panel{background:var(--paper);border-radius:14px;box-shadow:0 6px 24px #15333b2e}
+#top{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:flex-start;pointer-events:none}#top>*{pointer-events:auto}
+#state{display:flex;gap:14px;align-items:center;padding:8px 16px 8px 8px}#state svg{width:44px;height:44px;flex:none}#state b{display:block;font-weight:700;font-size:18px;line-height:1.1}#state span{color:var(--soft);font-size:14px}
+#time{display:flex;padding:3px}#time button{padding:0 12px}
+#low{position:absolute;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}#low>.panel{pointer-events:auto}
+#news{margin:0;padding:0;list-style:none;text-align:center;font-size:15px}#news li{background:#15333bd9;color:#fff;border-radius:8px;padding:5px 12px;margin:4px auto 0;width:fit-content}
+#hint{max-width:520px;padding:12px 18px;text-align:center;font-size:17px}
+#card{width:min(520px,100%);padding:14px 16px 12px}#card header{display:flex;justify-content:space-between;align-items:center;gap:8px}#card h2{margin:0;font-size:24px;line-height:1.1}#card p{margin:2px 0 0;color:var(--soft);font-size:15px}
+#bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:10px 0 6px}#bars div{text-align:center;font-size:13px}#bars i{display:flex;flex-direction:column-reverse;height:56px;justify-content:flex-start}#bars u{display:block;transition:height .4s}#bars u:last-child{border-radius:4px 4px 0 0}
+#key{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--soft)}#key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:5px}
+#acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}#acts button{background:#e4eded}#acts #praise{background:var(--gold)}
+#tag{position:absolute;left:0;top:0;padding:4px 10px;border-radius:8px;background:#15333bd9;color:#fff;font-size:14px;white-space:nowrap;pointer-events:none;will-change:transform}
+#veil{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:#15333b66}#veil .panel{max-width:460px;padding:22px 24px}#veil h2{margin:0 0 8px;font-size:28px;line-height:1.1}#veil p{margin:0 0 10px}#veil button{background:var(--gold);width:100%;margin-top:6px}#veil td{padding:3px 14px 3px 0}#veil td+td{text-align:right;font-weight:600;white-space:nowrap}
+[hidden]{display:none!important}
+@media(max-width:560px){#bars i{height:40px}#state{gap:8px;padding-right:12px}#card h2{font-size:20px}#time button{padding:0 10px}}
+@media(prefers-reduced-motion:reduce){#bars u{transition:none}}
+</style></head><body>
+<canvas id="sea" tabindex="0" aria-label="The island. Use Next person to choose someone from the keyboard."></canvas>
+<div id="top">
+  <div id="state" class="panel"><svg viewBox="0 0 44 44" aria-hidden="true" id="dial"></svg><div><b id="when">Waking the island…</b><span id="stock"></span></div></div>
+  <div id="time" class="panel" role="group" aria-label="Time"><button data-v="0" aria-pressed="false">Pause</button><button data-v="1" aria-pressed="true">Play</button><button data-v="4" aria-pressed="false">Fast</button><button id="leave">Leave for 10 years</button><button id="more" aria-expanded="false">More</button></div>
+  <div id="menu" class="panel" hidden style="margin-left:auto;padding:3px"><button id="next">Next person</button><button id="sound" aria-pressed="true">Sound</button><button id="reset">Start over</button></div>
+</div>
+<div id="tag" hidden></div>
+<div id="low"><ul id="news" aria-live="polite"></ul><div id="hint" class="panel"></div>
+  <section id="card" class="panel" hidden><header><div><h2 id="who"></h2><p id="deed"></p></div><button id="close" aria-label="Close">Close</button></header>
+    <div id="mind"><div id="bars" role="img"></div><div id="key"><span style="--c:var(--inborn)">Born with it</span><span style="--c:var(--life)">Own life</span><span style="--c:var(--gold)">You</span><span style="--c:var(--others)">Copied</span><span style="--c:var(--stone)">Stones</span></div></div>
+    <div id="acts"><button id="praise">Praise</button><button id="scold">Scold</button><button id="carve">Carve in stone</button></div></section></div>
+<div id="veil" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="vh"><h2 id="vh"></h2><div id="vb"></div><button id="vok"></button></div></div>
+<script type="module" src="play.js"></script></body></html>

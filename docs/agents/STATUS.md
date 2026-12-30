@@ -61,7 +61,7 @@ Minds: `rule:random|greedy|half_full|msy`, `mock`, or a profile (`profiles/ollam
 - [ ] **M1:** seasons and a voice (backlog to be specified after E0's pilot). **LAB2** sweeps with M0d machinery. **Native minds** N0–N1 can start now (M0 transcripts exist).
 
 ## In flight
-_None._
+- **Game track (exploration, 2026-12-30):** `prototypes/teach-lab/` tests small brains that learn live from a player's praise and from carved stones, and has a playable island. It is separate from `sim/` and waits for the creator's decision on the concept.
 
 ## Known blockers
 - No API keys yet. Live runs need `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY` as environment variables, or a local Ollama.
