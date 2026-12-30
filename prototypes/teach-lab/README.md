@@ -8,6 +8,7 @@ An exploration, separate from `sim/`: can a player shape a civilisation by train
 - `dawn-check.js`: `node dawn-check.js 40 1000` plays 40 fresh islands for 10 years with no god, with praise only, and with praise and hints, and checks saving. A third argument tries other rules. `fresh-islands.txt` is that run's output.
 - The Moments list (`note` in `dawn.js`) holds only near misses, things new to a person, mishaps and useless habits. A new one comes about every 8 seconds with a scripted god.
 - `index.html`, `play.js`, `scene.js`, `hand.js`, `icons.js`: the island on screen, the player's hand and the picture bubbles. Serve this folder with `python3 -m http.server` and open it.
+- `matter.js`, `matter-mind.js`, `matter-check.js`: the next foundation, not on the island yet. Materials have properties and every outcome follows from those; brains judge properties, so a lesson carries over to similar materials. `node matter-check.js 10 2000` plays 10 tribes in about a minute. `fresh-matter.txt` holds the runs.
 - `build-page.sh`: puts the island in one file, `dist/index.html`. Publish that file: with separate files it hung at start in the creator's desktop app.
 - `three.min.js`: Three.js 0.186.1 (MIT), bundled with esbuild from only the parts used.
 

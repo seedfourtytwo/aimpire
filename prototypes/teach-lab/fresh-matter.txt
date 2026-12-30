@@ -1,0 +1,41 @@
+Four runs of ten tribes each, seeds 2001 to 2040, none used while writing the rules: node matter-check.js 10 2000, 2010, 2020, 2030
+  properties alone          made after 300 tries: 10, after 1500: 16 | of 10: cord 10, pot 10, metal edge 1, all clay bowl 10, shell edge 10, wood point 10, reed fibre 10, reed mat 10, fire 10, reed cord 10, shell on a stick 10, wood log 10, reed net 10, clay pot 10, flint edge 10, wall 10, clay edge 8, flint on a stick 8, clay on a stick 5, wood charcoal 5, copper lump 1, copper edge 1
+  properties praise         made after 300 tries: 10, after 1500: 14 | of 10: cord 10, pot 6, metal edge 1, all reed mat 10, shell edge 10, wood point 10, reed fibre 10, reed cord 10, fire 10, reed net 10, wood log 9, wall 9, clay bowl 8, shell on a stick 8, flint edge 7, clay pot 6, clay edge 6, flint on a stick 3, clay on a stick 3, wood charcoal 2, copper lump 1, copper edge 1
+  properties praise + hints made after 300 tries: 16, after 1500: 18 | of 10: cord 10, pot 5, metal edge 10, all shell edge 10, reed mat 10, fire 10, flint edge 10, reed fibre 10, reed cord 10, wood point 10, shell on a stick 10, wood log 10, wall 10, flint on a stick 10, reed net 10, wood charcoal 10, copper lump 10, copper edge 10, copper on a stick 9, clay bowl 9, clay pot 5, clay edge 3, clay on a stick 3
+  table      praise + hints made after 300 tries: 15, after 1500: 19 | of 10: cord 10, pot 7, metal edge 10, all fire 10, flint edge 10, reed fibre 10, reed mat 10, shell edge 10, reed cord 10, wood point 10, shell on a stick 10, flint on a stick 10, wood log 10, wood charcoal 10, copper lump 10, copper edge 10, copper on a stick 10, clay bowl 9, reed net 8, clay pot 7, clay edge 6, wall 6, clay on a stick 4
+  praise "flint on flint" twice, then the wish for each changes by a factor (middle brain):
+    flint + flint    ×7.82
+    flint + granite  ×2.79
+    flint + shell    ×3.38
+    berry + water    ×0.59
+    reed + reed      ×0.80
+  properties alone          made after 300 tries: 10, after 1500: 17 | of 10: cord 10, pot 10, metal edge 1, all shell edge 10, reed mat 10, flint edge 10, fire 10, wood point 10, reed fibre 10, reed cord 10, reed net 10, clay bowl 10, clay pot 10, clay edge 10, shell on a stick 10, wood log 10, wall 10, flint on a stick 9, clay on a stick 9, wood charcoal 6, copper lump 1, copper edge 1, copper on a stick 1
+  properties praise         made after 300 tries: 11, after 1500: 15 | of 10: cord 10, pot 9, metal edge 0, all clay bowl 10, reed mat 10, fire 10, shell edge 10, wood point 10, reed fibre 10, reed cord 10, reed net 10, flint edge 10, clay pot 9, clay edge 9, wood log 7, wall 7, flint on a stick 6, shell on a stick 6, clay on a stick 2, wood charcoal 2
+  properties praise + hints made after 300 tries: 16, after 1500: 20 | of 10: cord 10, pot 8, metal edge 9, all fire 10, shell edge 10, flint edge 10, reed mat 10, reed fibre 10, reed cord 10, reed net 10, wood point 10, shell on a stick 10, wood log 10, clay bowl 9, wall 9, flint on a stick 9, wood charcoal 9, copper lump 9, copper edge 9, clay pot 8, clay edge 8, clay on a stick 8, copper on a stick 8
+  table      praise + hints made after 300 tries: 14, after 1500: 19 | of 10: cord 10, pot 9, metal edge 9, all fire 10, flint edge 10, reed fibre 10, wood point 10, shell edge 10, reed cord 10, clay bowl 10, reed mat 10, wood log 10, wood charcoal 10, copper lump 10, shell on a stick 10, flint on a stick 9, copper edge 9, copper on a stick 9, clay pot 9, clay edge 9, reed net 7, clay on a stick 6, wall 4
+  praise "flint on flint" twice, then the wish for each changes by a factor (middle brain):
+    flint + flint    ×6.34
+    flint + granite  ×2.73
+    flint + shell    ×3.09
+    berry + water    ×0.59
+    reed + reed      ×0.65
+  properties alone          made after 300 tries: 9, after 1500: 17 | of 10: cord 10, pot 9, metal edge 4, all shell edge 10, reed mat 10, clay bowl 10, fire 10, wood point 10, reed fibre 10, flint edge 10, reed cord 10, wood log 10, reed net 10, wall 10, flint on a stick 9, clay pot 9, clay edge 9, shell on a stick 8, clay on a stick 7, wood charcoal 5, copper lump 4, copper edge 4, copper on a stick 2
+  properties praise         made after 300 tries: 10, after 1500: 15 | of 10: cord 10, pot 9, metal edge 2, all shell edge 10, clay bowl 10, reed mat 10, fire 10, wood point 10, reed fibre 10, reed cord 10, reed net 10, shell on a stick 9, clay pot 9, flint edge 8, wood log 8, wall 8, clay edge 7, wood charcoal 5, flint on a stick 4, clay on a stick 2, copper lump 2, copper edge 2, copper on a stick 1
+  properties praise + hints made after 300 tries: 16, after 1500: 20 | of 10: cord 10, pot 9, metal edge 10, all fire 10, flint edge 10, reed fibre 10, reed cord 10, wood point 10, flint on a stick 10, shell edge 10, reed mat 10, wood log 10, wood charcoal 10, copper lump 10, copper edge 10, copper on a stick 10, reed net 10, clay bowl 10, wall 10, shell on a stick 9, clay pot 9, clay edge 9, clay on a stick 6
+  table      praise + hints made after 300 tries: 15, after 1500: 19 | of 10: cord 10, pot 8, metal edge 9, all clay bowl 10, fire 10, flint edge 10, reed fibre 10, reed cord 10, wood point 10, shell edge 10, shell on a stick 10, wood log 10, flint on a stick 9, reed net 9, wood charcoal 9, copper lump 9, copper edge 9, copper on a stick 9, clay pot 8, reed mat 8, clay edge 7, clay on a stick 7, wall 7
+  praise "flint on flint" twice, then the wish for each changes by a factor (middle brain):
+    flint + flint    ×4.90
+    flint + granite  ×2.78
+    flint + shell    ×3.37
+    berry + water    ×0.48
+    reed + reed      ×0.64
+  properties alone          made after 300 tries: 11, after 1500: 16 | of 10: cord 10, pot 10, metal edge 2, all shell edge 10, wood point 10, reed fibre 10, reed mat 10, reed cord 10, reed net 10, fire 10, clay bowl 10, shell on a stick 10, clay pot 10, wood log 10, wall 10, flint edge 9, flint on a stick 8, clay edge 8, wood charcoal 7, clay on a stick 5, copper lump 2, copper edge 2
+  properties praise         made after 300 tries: 10, after 1500: 15 | of 10: cord 10, pot 8, metal edge 1, all shell edge 10, reed fibre 10, reed cord 10, fire 10, clay bowl 10, reed net 10, wood point 10, reed mat 10, flint edge 9, clay pot 8, clay edge 8, wood log 7, wall 7, flint on a stick 7, shell on a stick 4, clay on a stick 3, wood charcoal 3, copper lump 1, copper edge 1
+  properties praise + hints made after 300 tries: 15, after 1500: 18 | of 10: cord 10, pot 6, metal edge 10, all shell edge 10, fire 10, flint edge 10, wood point 10, reed mat 10, reed fibre 10, reed cord 10, reed net 10, clay bowl 10, shell on a stick 10, wood log 10, wall 10, flint on a stick 10, wood charcoal 10, copper lump 10, copper edge 10, copper on a stick 9, clay pot 6, clay edge 4, clay on a stick 3
+  table      praise + hints made after 300 tries: 14, after 1500: 18 | of 10: cord 10, pot 9, metal edge 9, all fire 10, flint edge 10, reed fibre 10, reed cord 10, shell edge 10, shell on a stick 10, wood point 10, wood log 10, reed mat 9, clay bowl 9, flint on a stick 9, wood charcoal 9, copper lump 9, copper edge 9, reed net 9, clay pot 9, copper on a stick 8, wall 6, clay edge 6, clay on a stick 4
+  praise "flint on flint" twice, then the wish for each changes by a factor (middle brain):
+    flint + flint    ×6.62
+    flint + granite  ×2.34
+    flint + shell    ×2.94
+    berry + water    ×0.47
+    reed + reed      ×0.97

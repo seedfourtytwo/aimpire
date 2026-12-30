@@ -7,3 +7,5 @@ What the creator picked or rejected for the game, one line each. The research si
 - **Picked, 2026-12-30:** the god may give hints that lead to breakthroughs. A hint is a thing put near people; it makes them curious and is not an order.
 - **Rejected, 2026-12-30:** the first island's big hand and swipe gestures. In the creator's words the hand "feels big and clumsy" and the controls gave "little to no feedback". Now the hand is small, and every action answers where it was done.
 - **Picked, 2026-12-30:** a small log of moments to praise or scold, because in the creator's words it is "hard to follow everything happening". It leaves out daily routine, and time slows while the player is at the list.
+- **Picked, 2026-12-30:** polish the world, interactions and physics first, as a foundation for a more complex and fun game. Tests announced ahead, misread lessons, a picture of the god and a second tribe all "sound good" and come after.
+- **Tried and set aside, 2026-12-30:** a hard winter every third year. The first settings killed about as many taught as untaught people by the later winters, so it needs shelter and stores that really work first.
