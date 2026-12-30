@@ -40,4 +40,11 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--ink);outline-o
     <div id="mind"><div id="bars" role="img"></div><div id="key"><span style="--c:var(--inborn)">Born with it</span><span style="--c:var(--life)">Own life</span><span style="--c:var(--gold)">You</span><span style="--c:var(--others)">Copied</span><span style="--c:var(--stone)">Stones</span></div></div>
     <div id="acts"><button id="praise">Praise</button><button id="scold">Scold</button><button id="carve">Carve in stone</button></div></section></div>
 <div id="veil" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="vh"><h2 id="vh"></h2><div id="vb"></div><button id="vok"></button></div></div>
+<script>
+// If anything stops the island from starting, say so on screen instead of waiting forever.
+window.trouble = why => { if (window.awake) return; const no3d = /NO3D/.test(why); document.getElementById('when').textContent = 'The island could not start'; const h = document.getElementById('hint'); h.hidden = false;
+  h.textContent = no3d ? 'This window cannot draw 3D. ' : `Something went wrong: ${why}. `; const a = document.createElement('a'); a.href = 'https://claude.ai/artifact/6ozkdeLEovsLrPeetaXAo3'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open it in your web browser'; h.append(a); };
+addEventListener('error', e => trouble(e.message || 'a part of the page did not load'), true); setTimeout(() => trouble('it took too long'), 15000);
+</script>
+<!-- game -->
 <script type="module" src="play.js"></script></body></html>

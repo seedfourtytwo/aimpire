@@ -6,7 +6,8 @@ const snowy = m => { m.onBeforeCompile = s => { s.uniforms.uSnow = snow; s.fragm
 const GRASS = [[126, 178, 84], [142, 176, 78], [178, 158, 82], [150, 160, 120]], LEAF = [['#4f9a4c', '#7cb84e'], ['#3f8a46', '#5fa544'], ['#4a8246', '#e08a34'], ['#4d7a5a', '#a58f74']], SKY = ['#bfe6ee', '#a9dcf0', '#f3d9b4', '#d5e0ea'], SUN = ['#fff0d0', '#fff4dc', '#ffd9a0', '#e8eeff'];
 export class View {
   constructor(canvas) {
-    const r = this.r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.12;
+    let r; for (const o of [{ antialias: true, powerPreference: 'high-performance' }, {}]) try { r ||= new T.WebGLRenderer({ canvas, ...o }); } catch { /* try again asking for less */ }
+    if (!r) throw Error('NO3D'); this.r = r; r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.12;
     const s = this.s = new T.Scene(); s.background = new T.Color(SKY[0]); s.fog = new T.Fog(SKY[0], 70, 170); this.cam = new T.PerspectiveCamera(36, 1, 1, 300); this.look = new T.Vector3(1, 1, 5); this.az = 0.35; this.pitch = 0.72; this.dist = 105; this.zoomTo = 50; this.goal = new T.Vector3(1, 1, 5);
     s.add(this.hemi = new T.HemisphereLight('#e8f5ff', '#8a7a50', 1.5)); const sun = this.sun = new T.DirectionalLight('#fff0d0', 3); sun.position.set(-32, 44, 26); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -44, right: 44, top: 44, bottom: -44, near: 5, far: 130 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.05; s.add(sun);
     this.d = new T.Object3D(); this.ground(); this.sea(); this.things(); this.folk = new Map(); this.sparks = []; this.stoneMeshes = new Map();
