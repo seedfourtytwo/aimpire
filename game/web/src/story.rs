@@ -28,14 +28,23 @@ pub extern "C" fn flung(which: u32) -> usize {
 }
 
 /// What the god did lately, oldest first: the step, the act in the order of `Act`, its place along x and z, one more than the person it happened
-/// to or 0, their tribe, how many made something of it, and for each of them: who, 0 their own doing 1 the other's 2 the spot, the doing, how it felt.
+/// to or 0, their tribe, one more than what that one was doing or 0, how many made something of it, and for each of them: who, 0 their own doing 1 the other's 2 the spot, the doing, how it felt.
 #[no_mangle]
 pub extern "C" fn signs(which: u32) -> usize {
     with(|d| {
         let mut all = vec![];
         for s in d.world(which).iter().flat_map(|w| &w.people.signs) {
             let (on, tribe) = s.on.map_or((0.0, 0.0), |(id, tribe)| (id as f32 + 1.0, f32::from(tribe)));
-            all.extend([s.step as f32, s.act as u32 as f32, s.at[0], s.at[1], on, tribe, s.read.len() as f32]);
+            all.extend([
+                s.step as f32,
+                s.act as u32 as f32,
+                s.at[0],
+                s.at[1],
+                on,
+                tribe,
+                s.doing.map_or(0.0, |d| f32::from(d) + 1.0),
+                s.read.len() as f32,
+            ]);
             for r in &s.read {
                 let (kind, doing) = match r.about {
                     About::Own(d) => (0.0, d),

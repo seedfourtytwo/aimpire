@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 /// How far an act is seen, in metres.
 const SEEN: f32 = 14.0;
 /// How many signs are remembered for the player, and how many carved stones and special spots there can be.
-const SIGNS: usize = 24;
+const SIGNS: usize = 160;
 const STONES: usize = 24;
 const SPOTS: usize = 6;
 /// How far from a carved stone it can be read, in metres.
@@ -70,6 +70,8 @@ pub struct Sign {
     pub at: [f32; 2],
     /// The one it happened to, and their tribe.
     pub on: Option<(u32, u8)>,
+    /// What that one was doing, or did last.
+    pub doing: Option<u8>,
     pub read: Vec<Reading>,
 }
 
@@ -153,7 +155,8 @@ impl People {
             read.push(Reading { who, about, feels });
         }
         let on = target.map(|t| (self.bodies[t].id, self.bodies[t].tribe));
-        self.signs.push(Sign { step, act, at, on, read });
+        let doing = target.and_then(|t| self.at_work(t)).map(|d| d as u8);
+        self.signs.push(Sign { step, act, at, on, doing, read });
         if self.signs.len() > SIGNS {
             self.signs.remove(0);
         }
