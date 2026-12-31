@@ -1,0 +1,30 @@
+Beliefs and praise on the island, 31 December 2026.
+
+`lab beliefs 24 40`: 24 lands with two tribes each, 40 days, before the marks people leave on the land were merged in.
+                          good a day     deaths of want per 100 days lived
+  beliefs steer them      11.1 ± 0.6     0.47
+  beliefs change nothing  10.6 ± 0.4     0.54
+- Each person holds about 7 beliefs; half are right, a sixth are the wrong way round, a third are about something that makes no difference.
+- What half a tribe believes, the other tribe of the same land shares in 37 of 100 cases.
+- Believing false things costs nothing we can measure. More beliefs are gloomy than hopeful.
+- A bolt beside people is taken to be about their own doing by 63%, and by 89% of those sure that the god hates it.
+
+`lab praise 60 30`: 60 lands, 30 days. A god who may praise one of the first tribe every 8 seconds. "Can make" adds up the best thing for
+each doing. The other tribe is never praised and shows how much is chance: 7.3 to 8.5.
+                          can make      good a day    climbing
+  before
+  nobody                  7.7 ± 0.3     10.4 ± 0.4    14%
+  praises everything      6.6 ± 0.3      9.8 ± 0.4    17%
+  praises climbing only   5.8 ± 0.2      9.1 ± 0.3    42%
+  praise that has to single something out (now)
+  praises everything      7.9 ± 0.2     11.0 ± 0.4    14%
+  praises what is useful  8.0 ± 0.3     16.2 ± 0.6    16%
+  praises climbing only   6.5 ± 0.3      9.1 ± 0.3    37%
+  on 60 other lands (seeds from 1001)
+  nobody                  7.8 ± 0.3     10.5 ± 0.4
+  praises everything      8.1 ± 0.2      9.8 ± 0.3
+  with the marks and shared tools of the main version merged in, and a first praise a little clearer
+  nobody                  7.5 ± 0.2     12.5 ± 0.4
+  praises everything      7.6 ± 0.1     12.1 ± 0.3
+"Before" already let people give up on praised things that lead nowhere. That alone was not enough, and neither was praise that weighs
+less when it is spread over many doings: what people do most is still praised most.

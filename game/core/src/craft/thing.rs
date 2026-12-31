@@ -191,6 +191,35 @@ impl Thing {
         }
         up
     }
+    /// What does not tip over: every group of touching cells needs its weight over its own feet.
+    /// Not asked of things to climb, as those lean on the tree.
+    pub fn upright(&self) -> Thing {
+        let mut up = self.empty();
+        let mut seen = [false; N];
+        for start in 0..N {
+            if seen[start] || !self.full(start) {
+                continue;
+            }
+            seen[start] = true;
+            let (mut group, mut next) = (vec![start], 0);
+            while next < group.len() {
+                for j in near(group[next]).filter(|j| self.full(*j)) {
+                    if !std::mem::replace(&mut seen[j], true) {
+                        group.push(j);
+                    }
+                }
+                next += 1;
+            }
+            let weight: f32 = group.iter().map(|i| self.weigh(*i)).sum();
+            let middle = group.iter().map(|i| self.weigh(*i) * (i % S) as f32).sum::<f32>() / weight;
+            let feet = || group.iter().filter(|i| **i < S).map(|i| (i % S) as f32);
+            let (low, high) = (feet().fold(f32::MAX, f32::min), feet().fold(f32::MIN, f32::max));
+            if low - 0.6 <= middle && middle <= high + 0.6 {
+                group.iter().for_each(|i| up.take(self, *i));
+            }
+        }
+        up
+    }
     /// Pour water in from above. Returns how many cells stay full and how many leaky walls touch them.
     /// `coarse` asks the same for things too big for the gaps in grass.
     pub fn keeps(&self, coarse: bool) -> (usize, usize) {

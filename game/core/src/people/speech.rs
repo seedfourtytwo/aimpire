@@ -199,6 +199,7 @@ impl People {
             bodies: &mut self.bodies,
             tribes: &self.tribes,
             gives: 0.0,
+            stands: false,
         };
         let id = hands.bodies[i].id;
         let Some(plan) = self.minds.answer(id, doing, eager, &hands) else { return false };

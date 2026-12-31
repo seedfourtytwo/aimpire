@@ -7,7 +7,7 @@ const C = Object.fromEntries(Object.entries({ grass: '#8fbf55', lush: '#6fae48',
 C.snow.setRGB(1.1, 1.18, 1.28); // brighter and bluer than paint, or the sun turns it to sand
 const MOON = new T.Color('#9dbbff'), NIGHT = new T.Color('#8fb0e8');
 const BEDS = ['#a3a19a', '#dcd8c8', '#8aa48a', '#b07352'].map(c => new T.Color(c)); // granite, chalk, green ore, rust
-const EASED = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow'];
+const EASED = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow', 'worn'];
 /** The same number for the same place every time, 0 to 1. */
 const chance = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -21,11 +21,18 @@ export class Country {
     const round = mergeGeometries([paint(new T.CylinderGeometry(0.1, 0.15, 1, 5).translate(0, 0.5, 0), '#8a6a4a'), paint(new T.IcosahedronGeometry(0.85, 1).scale(1, 0.92, 1).translate(0, 1.65, 0), '#ffffff')]);
     this.rounds = this.many(round, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), 40 * 40 * TREES); this.rounds.castShadow = true;
     this.trees = this.many(tree, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), 40 * 40 * TREES); this.trees.castShadow = true;
+    for (const m of [this.trees, this.rounds]) this.low(m);
     this.flames = this.many(new T.ConeGeometry(0.45, 1.6, 5).translate(0, 0.7, 0), new T.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0.9, toneMapped: false }), FLAMES);
     this.puffs = this.many(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#4c4743', transparent: true, opacity: 0.42, roughness: 1, flatShading: true, depthWrite: false }), SMOKE);
     this.clouds = this.many(new T.IcosahedronGeometry(1, 2), new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#8f979c', transparent: true, opacity: 0.72, roughness: 1, depthWrite: false }), CLOUDS * 3);
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(DROPS * 6), 3)); this.drops = Array.from({ length: DROPS }, () => [Math.random() * 84 - 42, Math.random() * 30, Math.random() * 84 - 42]);
     this.rain = new T.LineSegments(g, new T.LineBasicMaterial({ color: '#e2efee', transparent: true, opacity: 0.45 })); this.rain.frustumCulled = false; scene.add(this.rain);
+  }
+
+  /** Trees near what you look at are drawn low, so nobody is lost behind them. */
+  low(m) {
+    const eye = this.eye ??= { value: new T.Vector3(0, 0, 14) }, bend = s => { s.uniforms.eye = eye; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 eye;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= mix(.5, 1., smoothstep(eye.z * .45, eye.z, distance(instanceMatrix[3].xz, eye.xy)));'); };
+    m.material.onBeforeCompile = bend; m.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); m.customDepthMaterial.onBeforeCompile = bend;
   }
 
   many(geometry, material, most) { const m = new T.InstancedMesh(geometry, material, most); m.count = 0; m.frustumCulled = false; m.setColorAt(0, new T.Color('#fff')); this.scene.add(m); return m; }
@@ -64,12 +71,13 @@ export class Country {
       else {
         c.copy(C.soil).lerp(BEDS[this.goal.bed[this.cell(x, z)]], clamp(steep * 2.6 + (y - 5.5) * 0.25, 0, 1));
         c.lerp(this.c2.copy(C.dry).lerp(C.grass, clamp(damp * 2.4 - at('sandy', x, z) * 0.7, 0, 1)).lerp(C.lush, clamp(plant - 0.4, 0, 0.6)), clamp(plant * 2.4, 0, 1)).lerp(C.sand, clamp(1 - y / 0.7, 0, 1));
+        c.lerp(this.c2.set('#c2a877'), clamp(at('worn', x, z) * 0.95, 0, 0.8));
         c.lerp(C.ash, clamp(at('ash', x, z) * 0.75, 0, 0.8));
       }
       c.offsetHSL(0, 0, grain * 0.045); if (y > 0) c.lerp(C.snow, clamp(at('snow', x, z) * 9, 0, 0.95));
       const lava = at('lava', x, z); if (lava > 0.03) { c.lerp(this.c2.setRGB(1.0, 0.25 * lava, 0.03), clamp(lava * 1.6, 0, 1)); if (lava > 0.5) c.multiplyScalar(1 + lava * 2); }
       colour.setXYZ(i, c.r, c.g, c.b);
-      const pool = y > 0 ? at('pool', x, z) : 0, flow = y > 0 ? at('flow', x, z) : 0, wet = clamp((pool - 0.05) * 5, 0, 0.85) + clamp((flow - 0.3) * 1.2, 0, 0.7);
+      const pool = y > 0 ? at('pool', x, z) : 0, flow = y > 0 ? at('flow', x, z) : 0, wet = clamp((pool - 0.09) * 4, 0, 0.85) + clamp((flow - 1) * 0.6, 0, 0.7);
       wp.setXYZ(i, x, y + (wet > 0.02 ? Math.min(pool, 0.45) + 0.05 : -0.4), z); wc.setXYZW(i, 0.16, 0.42, 0.46, clamp(wet, 0, 0.88));
     }
     colour.needsUpdate = wp.needsUpdate = wc.needsUpdate = true; water.geometry.computeVertexNormals(); this.plant();

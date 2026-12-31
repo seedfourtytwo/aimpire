@@ -18,7 +18,7 @@ button:hover:not(:disabled){background:#15333b14}
 button:active:not(:disabled){transform:scale(.96)}
 button:disabled{opacity:.45;cursor:default}
 button:focus-visible,#view:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
-button[aria-pressed=true]{background:var(--ink);color:#fff}
+button[aria-pressed=true],button[aria-pressed=true]:hover:not(:disabled){background:var(--ink);color:#fff}
 .gold{background:var(--gold)}.gold:hover:not(:disabled){background:#ffc04a}
 .edge{box-shadow:inset 0 0 0 1.5px #15333b40}
 .panel{background:var(--paper);border-radius:14px;box-shadow:0 6px 24px #15333b2e;pointer-events:auto}
@@ -62,6 +62,9 @@ th{width:104px;text-align:center;font-size:15px;line-height:1.2;padding:5px 8px}
 #bar{width:min(340px,80vw);height:8px;border-radius:4px;background:#ffffffb0;overflow:hidden}#fill{height:100%;width:0;background:var(--gold)}
 #over{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 .think{position:absolute;left:0;top:0;width:38px;height:38px;margin:-46px 0 0 -19px;border-radius:50%;display:grid;place-items:center;box-shadow:0 2px 8px #15333b40;background:#fff}
+.call{position:absolute;left:0;top:0;transform-origin:0 0;margin:-38px 0 0 -26px;min-width:52px;text-align:center;padding:3px 10px 4px;border-radius:12px;background:#fff;font-weight:700;font-size:16px;box-shadow:0 2px 8px #15333b40}
+.word{min-height:30px;padding:0 4px;font-size:15px;color:#1d5f6e;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}span.word{text-decoration:none;display:inline-block}td.b:nth-child(2){text-align:right}
+#heard{color:var(--soft)}
 .think svg{width:24px;height:24px}.think.good{background:#ffe08a}.think.bad{background:#4b3030;color:#ffd9cf}
 [hidden],.waking .live,.waking #card,.replay .live,body:not(.replay) .past,.elsewhere .live,.elsewhere .past,body:not(.elsewhere) .away{display:none!important}
 .meet #tools,.meet #moment{display:none}
@@ -85,7 +88,7 @@ th{width:104px;text-align:center;font-size:15px;line-height:1.2;padding:5px 8px}
 <section id="card" class="panel" aria-labelledby="who" hidden>
 <header><h2 id="who"></h2><button id="leave" aria-label="Look away">✕</button></header>
 <p id="doing"></p>
-<div id="past"><canvas id="hold" class="pic" width="165" height="165" role="img"></canvas><div><p id="tried"></p><p id="because"></p><button id="family">Where it came from</button></div></div>
+<div id="past"><canvas id="hold" class="pic" width="165" height="165" role="img"></canvas><div><p id="tried"></p><p id="because"></p><p id="heard" hidden></p><button id="family">Where it came from</button></div></div>
 <div id="touch" class="live"><button id="praise" class="gold">Praise</button><button id="scold" class="edge">Scold</button><button id="heal" class="edge">Heal</button><button id="carve" class="edge">Carve</button></div>
 </section>
 <div id="bar" hidden><div id="fill"></div></div>

@@ -192,7 +192,7 @@ impl Person {
         let all = |row: &[f32]| row.iter().sum::<f32>();
         // One doing in nine, until they have lived a little.
         let usual = (self.did[doing] + 1.0) / (all(&self.did) + self.did.len() as f32);
-        let praised = (self.praised[doing] + usual) / (all(&self.praised) + 1.0);
+        let praised = (self.praised[doing] + usual * 0.2) / (all(&self.praised) + 0.2);
         ((praised / usual - 1.3) / 2.0).clamp(0.0, 1.0)
     }
 

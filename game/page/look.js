@@ -7,13 +7,14 @@ import { Folk } from './folk.js';
 import { Marks } from './marks.js';
 import { Blaze } from './blaze.js';
 import { Heaven } from './heaven.js';
+import { Works } from './works.js';
+import { Easy } from './easy.js';
 
 const SKY = '#bfe6ee', FAR = '#c9eaef', DUST = 220;
 
 export class Look {
   constructor(canvas) {
     this.r = new T.WebGLRenderer({ canvas, antialias: true });
-    this.r.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.r.shadowMap.enabled = true;
     this.r.toneMapping = T.ACESFilmicToneMapping;
     this.r.toneMappingExposure = 1.12;
@@ -22,13 +23,13 @@ export class Look {
     this.cam = new T.PerspectiveCamera(38, 1, 0.5, 900);
     this.turn = 0.35; this.tilt = innerWidth < innerHeight ? 0.98 : 0.8; this.away = 40; this.focus = new T.Vector3(0, 2, 0);
     this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
-    this.light(); this.sky(); this.dusty(); this.country = new Country(this.scene, this); this.animals = new Animals(this.scene, this); this.folk = new Folk(this.scene, this); this.marks = new Marks(this.scene, this); this.blaze = new Blaze(this.scene, this); this.heaven = new Heaven(this.scene, this); this.day = this.goal = { hour: 0.2, light: 1 }; this.aim = this.focus.clone();
+    this.light(); this.sky(); this.dusty(); this.country = new Country(this.scene, this); this.animals = new Animals(this.scene, this); this.folk = new Folk(this.scene, this); this.marks = new Marks(this.scene, this); this.blaze = new Blaze(this.scene, this); this.heaven = new Heaven(this.scene, this); this.works = new Works(this.scene, this); this.day = this.goal = { hour: 0.2, light: 1 }; this.aim = this.focus.clone();
   }
 
   light() {
     this.scene.add(this.glow = new T.HemisphereLight('#e8f5ff', '#8a7a50', 1.5));
     const sun = this.sun = new T.DirectionalLight('#fff0d0', 3);
-    sun.position.set(-50, 66, 30); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    sun.position.set(-50, 66, 30); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); this.easy = new Easy(this.r, sun);
     Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 170 });
     sun.shadow.normalBias = 0.12;
     this.scene.add(sun);
@@ -56,11 +57,11 @@ export class Look {
   show(land, cover, sky) {
     for (const s of this.stones) { this.scene.remove(s); s.geometry.dispose(); s.material.dispose(); }
     this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
-    this.folk.clear(); this.animals.clear(); this.marks.clear(); this.blaze.clear(); this.heaven.clear(); this.shape(land); this.country.show(cover, sky, true);
+    this.folk.clear(); this.animals.clear(); this.marks.clear(); this.blaze.clear(); this.heaven.clear(); this.works.clear(); this.shape(land); this.country.show(cover, sky, true);
   }
 
   /** The ground itself: first of all, and again when weather, lava or a slide moved it. */
-  shape({ side, gap, heights }) { Object.assign(this, { side, gap, heights, half: (side - 1) / 2 * gap }); this.country.shape(); }
+  shape({ side, gap, heights }) { Object.assign(this, { side, gap, heights, half: (side - 1) / 2 * gap }); this.country.shape(); this.formed = (this.formed ?? 0) + 1; }
 
   height(x, z) {
     const { side, gap, half, heights } = this, k = v => T.MathUtils.clamp((v + half) / gap, 0, side - 1.001), gx = k(x), gz = k(z), i = gx | 0, j = gz | 0, u = gx - i, v = gz - j, h = (a, b) => heights[b * side + a];
@@ -142,7 +143,8 @@ export class Look {
     // On a tall screen the card covers the lower half, so what you look at moves up.
     const up = w < h ? (this.folk.chosen === null ? 0.06 : 0.2) : this.folk.chosen === null ? 0 : 0.1; this.raised = (this.raised ?? up) + (up - (this.raised ?? up)) * ease; this.cam.setViewOffset(w, h, 0, this.raised * h, w, h);
     if (this.shake > 0.02) { this.shake *= Math.exp(-dt * 7); this.cam.position.y += Math.sin(performance.now() * 0.06) * this.shake * 0.5; } else this.shake = 0;
-    this.r.render(this.scene, this.cam);
+    this.country.eye.value.set(this.aim.x, this.aim.z, T.MathUtils.clamp(26 - this.away * 0.35, 0.01, 18));
+    this.easy.pass(dt); this.r.render(this.scene, this.cam);
   }
 
   /** Fly to a spot. */

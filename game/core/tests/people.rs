@@ -6,6 +6,7 @@ use aimpire_core::{
     deed::Deed,
     fires::{self, Burning},
     land::Land,
+    marks::Wear,
     minds::person::{Liking, Source},
     part::{Part, Shared},
     people::{People, What},
@@ -30,6 +31,9 @@ fn alone(seed: u64, days: u64, mut each_day: impl FnMut(&People, &Land)) -> Peop
             }
             if step.is_multiple_of(fires::MOMENT) {
                 Burning.turn(&mut Shared { step, land: &mut land });
+            }
+            if step.is_multiple_of(Wear.every()) {
+                Wear.turn(&mut Shared { step, land: &mut land });
             }
             people.turn(&mut Shared { step, land: &mut land });
         }

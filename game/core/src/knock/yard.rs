@@ -67,6 +67,13 @@ pub struct Joint {
     pub one: bool,
 }
 
+impl Joint {
+    /// Whether it is bent for good.
+    pub fn gave(&self) -> bool {
+        self.bent > 0.0
+    }
+}
+
 /// Two cells close enough to touch soon, or a cell and the ground (`NONE`).
 #[derive(Clone, Copy)]
 struct Close {
@@ -107,6 +114,8 @@ pub struct Yard {
     close: Vec<Close>,
     /// Steps until closeness must be looked up again.
     fresh: u32,
+    /// Room for how each cell is turned, kept so that a step makes no garbage.
+    turned: Vec<(f64, f64)>,
 }
 
 impl Yard {
@@ -122,6 +131,7 @@ impl Yard {
             things: 0,
             close: vec![],
             fresh: 0,
+            turned: vec![],
         }
     }
 
@@ -229,7 +239,11 @@ impl Yard {
         let (side, half) = (self.side, self.side / 2.0);
         // Half of a side carries half of the load.
         let area = side * side * 0.5;
-        let turned: Vec<(f64, f64)> = self.cells.iter().map(|c| (cos64(c.turn), sin64(c.turn))).collect();
+        // What has not turned, and that is most of it, needs no working out.
+        let round = |turn: f64| if turn == 0.0 { (1.0, 0.0) } else { (cos64(turn), sin64(turn)) };
+        let mut turned = std::mem::take(&mut self.turned);
+        turned.clear();
+        turned.extend(self.cells.iter().map(|c| round(c.turn)));
         let (cells, snaps) = (&mut self.cells, &mut self.snaps);
         let before = snaps.len();
         self.joints.retain_mut(|j| {
@@ -272,6 +286,7 @@ impl Yard {
             }
             holds
         });
+        self.turned = turned;
         if self.snaps.len() > before {
             self.fresh = 0;
         }

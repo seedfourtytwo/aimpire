@@ -18,6 +18,7 @@ pub mod fires;
 pub mod flight;
 pub mod knock;
 pub mod land;
+pub mod marks;
 pub mod maths;
 pub mod matter;
 pub mod meet;
@@ -38,4 +39,4 @@ pub const STEPS_PER_SECOND: u64 = 60;
 
 /// Goes up whenever the same deeds would lead to a different world than before.
 /// A save remembers it, so an old world is never silently replayed under new rules.
-pub const RULES: u32 = 7;
+pub const RULES: u32 = 8;

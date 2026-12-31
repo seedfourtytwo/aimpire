@@ -28,9 +28,9 @@ pub fn outcome(o: &Thing, doing: usize) -> [f32; 3] {
         0 => {
             let left = o.held(g, 0.4 + o.keeps(false).0 as f32 * 0.12 + weight * 0.03, true);
             let soaked = (0..N).filter(|i| left.full(*i) && left.leaks(*i)).count() as f32 * 0.02;
-            [(left.keeps(false).0 as f32 * 0.3 + soaked - left.weight() * 0.03).max(0.05), 0.0, 0.0]
+            [(plenty(left.keeps(false).0, 3.8, 8.0) + soaked - left.weight() * 0.03).max(0.05), 0.0, 0.0]
         }
-        1 => [0.0, 0.0, cover(&o.stand(0.0))],
+        1 => [0.0, 0.0, cover(&o.stand(0.0).upright())],
         2 => match o.held(g, 0.9, true).floats(4.0) {
             None => [0.0, 0.0, -0.3],
             Some((deep, wide, dry)) => {
@@ -73,9 +73,18 @@ pub fn outcome(o: &Thing, doing: usize) -> [f32; 3] {
             [0.0, 0.25 + 0.2 * best as f32, 0.0]
         }
         6 => {
-            let left = o.held(g, 0.7 + weight * 0.06, true);
+            // The more water it sweeps, the harder the water pulls at it.
+            let left = o.held(g, 0.7 + weight * 0.06 + o.keeps(true).0 as f32 * 0.04, true);
             let (kept, open) = left.keeps(true);
-            [0.0, if kept > 0 && open > 0 { 0.12 + 0.3 * kept.min(open) as f32 - left.weight() * 0.02 } else { 0.05 }, 0.0]
+            [
+                0.0,
+                if kept > 0 && open > 0 {
+                    0.12 + plenty(kept.min(open), 3.0, 6.0) - left.weight() * 0.02
+                } else {
+                    0.05
+                },
+                0.0,
+            ]
         }
         7 => {
             // Two kilograms fill a belly, if teeth can chew it. What makes ill costs more than food can give.
@@ -91,6 +100,11 @@ pub fn outcome(o: &Thing, doing: usize) -> [f32; 3] {
             [0.0, 0.0, 1.3 * fuel / (fuel + 2.0)]
         }
     }
+}
+
+/// More room gives more, but ever less so: a belly fills, and only so many fish swim by. `most` is never reached, `half` cells give half of it.
+fn plenty(cells: usize, most: f32, half: f32) -> f32 {
+    most * cells as f32 / (cells as f32 + half)
 }
 
 /// How warm and dry it is under it: roof over the body, walls beside it, and room for more people.

@@ -171,9 +171,9 @@ pub extern "C" fn land_shaped(which: u32) -> u32 {
 pub extern "C" fn day(which: u32) -> u32 {
     with(|d| d.world(which).map_or(0, |w| w.land.island.day))
 }
-/// What lies on the ground, eleven lists of one number a cell: standing water in metres as drawn, how damp the soil is from 0 to 1,
+/// What lies on the ground, twelve lists of one number a cell: standing water in metres as drawn, how damp the soil is from 0 to 1,
 /// snow, plants, dead leaves, ash, fire, lava, water running off,
-/// how sandy the soil is, and the kind of bedrock in the order of `Bed`.
+/// how sandy the soil is, the kind of bedrock in the order of `Bed`, and how worn the ground is by feet.
 #[no_mangle]
 pub extern "C" fn land_cover(which: u32) -> usize {
     with(|d| {
@@ -183,7 +183,12 @@ pub extern "C" fn land_cover(which: u32) -> usize {
             let damp = l.damp.iter().zip(&l.soil).map(|(d, s)| d / s.max(0.05));
             let rest = [&l.snow, &l.plant, &l.dead, &l.ash, &l.fire, &l.lava, &l.flow];
             let bed = l.bed.iter().map(|b| *b as u32 as f32);
-            pool.chain(damp).chain(rest.into_iter().flatten().copied()).chain(l.sandy.iter().copied()).chain(bed).collect()
+            pool.chain(damp)
+                .chain(rest.into_iter().flatten().copied())
+                .chain(l.sandy.iter().copied())
+                .chain(bed)
+                .chain(w.land.marks.worn.iter().copied())
+                .collect()
         });
         d.fill(all)
     })

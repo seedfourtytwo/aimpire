@@ -58,31 +58,42 @@ fn rain(l: &mut Island) {
     }
 }
 
+/// How often in a day water finds its way one cell further, and how much soil it takes along.
+const SWEEPS: usize = 6;
+const BITES: f32 = 0.004;
+
 /// Gravity pulls water down. Roots and soil drink first; what is left runs off, carries soil and floods the low ground.
 fn water(l: &mut Island) {
     let pull = sqrt(l.dials.gravity);
     l.flow.fill(0.0);
-    for k in 0..l.order.len() {
-        let i = l.order[k] as usize;
+    for i in l.order.iter().map(|i| *i as usize) {
         let room = (l.soil[i] - l.damp[i]).max(0.0);
         let drink = l.pool[i].min(room).min(0.05 + 0.3 * l.plant[i] * l.soil[i]);
         l.damp[i] += drink;
         l.pool[i] -= drink;
-        let Some((j, drop)) = l.down(i) else { continue };
-        // Never more than makes both as high, or a whole lake would jump to and fro and pile up into a tower.
-        let level = (l.ground(i) + l.pool[i] - l.ground(j).max(0.0) - l.pool[j]) / 2.0;
-        let run = l.pool[i].min((0.25 + drop * 0.35) * pull * l.pool[i]).min(level);
-        l.pool[i] -= run;
-        l.flow[i] += run;
-        let roots = 1.0 - 0.94 * unit(l.plant[i] * 1.6);
-        let bite = (l.soil[i] * 0.02).min(0.006 * run * drop.min(2.0) * pull * roots);
-        l.soil[i] -= bite;
-        if l.is_land(j) {
-            l.pool[j] += run;
-            l.soil[j] += bite;
-        }
         // Rock slowly turns to soil under roots.
         l.soil[i] += 0.000012 * l.plant[i];
+    }
+    for _ in 0..SWEEPS {
+        for k in 0..l.order.len() {
+            let i = l.order[k] as usize;
+            if l.pool[i] <= 0.0 {
+                continue;
+            }
+            let Some((j, drop)) = l.down(i) else { continue };
+            // Never more than makes both as high, or a whole lake would jump to and fro and pile up into a tower.
+            let level = (l.ground(i) + l.pool[i] - l.ground(j).max(0.0) - l.pool[j]) / 2.0;
+            let run = l.pool[i].min((0.25 + drop * 0.35) * pull * l.pool[i]).min(level);
+            l.pool[i] -= run;
+            l.flow[i] += run;
+            let roots = 1.0 - 0.94 * unit(l.plant[i] * 1.6);
+            let bite = (l.soil[i] * 0.02).min(BITES * run * drop.min(2.0) * pull * roots);
+            l.soil[i] -= bite;
+            if l.is_land(j) {
+                l.pool[j] += run;
+                l.soil[j] += bite;
+            }
+        }
     }
     for &i in &l.order {
         let i = i as usize;

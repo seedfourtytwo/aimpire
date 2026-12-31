@@ -34,6 +34,12 @@ export class Sound {
     })[what]?.();
   }
 
+  /** Somebody calls out: two syllables, each start and vowel with its own colour, each person with their own pitch. */
+  speak(word, who, away) {
+    if (this.off || this.ac?.state !== 'running') return; const loud = 0.09 * Math.max(0.15, Math.min(1, 24 / away)), voice = 190 + who * 37 % 150;
+    [Math.floor(word / 60), word % 60].forEach((s, i) => { const f = voice * (1 + (s % 5) * 0.09), late = i * 0.17; this.burst(900 + Math.floor(s / 5) * 330, 500, 0.04, loud, 'bandpass', late); this.tone(f, f * (i ? 0.86 : 1.06), 0.17, loud, 'triangle', late + 0.02); this.tone(f * [4, 6, 8, 3, 2][s % 5], f * [4, 6, 8, 3, 2][s % 5], 0.13, loud * 0.3, 'sine', late + 0.02); });
+  }
+
   /** What the air is full of. `near` is how close you look, 0 to 1. */
   air({ rain, wind, light, fires, near }) {
     if (this.off || this.ac?.state !== 'running') return; const t = this.ac.currentTime, to = (g, v) => g.setTargetAtTime(v, t, 0.8);
