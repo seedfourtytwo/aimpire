@@ -6,6 +6,7 @@
 //! - `ground.rs`: what a stretch of land offers: what lies there, and where a doing can be done.
 //! - `hands.rs`: the world's side of the minds' door.
 //! - `tribe.rs`: where tribes begin, and what their land can make.
+//! - `speech.rs`: calling others, understanding calls, helping each other, and words carved by the god.
 //! - `life.rs`: birth, growing up, and death.
 //!
 //! They change the land they live on: feet wear a clearing around a home, fires take wood, food runs out where it is taken.
@@ -17,6 +18,7 @@ pub mod body;
 pub mod ground;
 mod hands;
 mod life;
+pub mod speech;
 mod tribe;
 
 pub use body::{Body, Busy, Goal};
@@ -36,6 +38,7 @@ use crate::{
 use ground::Ground;
 use hands::Hands;
 use serde::{Deserialize, Serialize};
+use speech::Speech;
 
 /// Steps between two turns: people move ten times a second.
 const TURN: u64 = 6;
@@ -58,6 +61,7 @@ pub struct People {
     pub ground: Ground,
     /// What was worth telling, oldest first.
     pub tales: Vec<Tale>,
+    pub speech: Speech,
     luck: Chance,
 }
 
@@ -75,6 +79,7 @@ impl People {
             tribes: vec![],
             ground: Ground::new(land),
             tales: vec![],
+            speech: Speech::default(),
             luck: Chance::new(seed, "people", 0),
         };
         people.settle(land);
@@ -115,7 +120,8 @@ impl People {
             return;
         }
         match std::mem::replace(&mut self.bodies[i].goal, Goal::Think) {
-            Goal::Think => self.think(i, land),
+            Goal::Think if self.answers(i, step, land) => {}
+            Goal::Think => self.think(i, step, land),
             Goal::Walk { cell, tries, then } => {
                 let stuck = !self.bodies[i].walk(ground::middle(cell), land, SECONDS);
                 self.bodies[i].goal = if stuck && tries < 3 {
@@ -126,7 +132,7 @@ impl People {
                 } else if stuck {
                     Goal::Think
                 } else if self.bodies[i].there(ground::middle(cell)) {
-                    let seconds = self.luck.between(2.5, 5.0);
+                    let seconds = self.arrive(i, step, then.doing());
                     Goal::Do {
                         cell,
                         until: step + (seconds * STEPS_PER_SECOND as f32) as u64,
@@ -146,7 +152,7 @@ impl People {
     }
 
     /// Decide what to do next and where to go for it.
-    fn think(&mut self, i: usize, land: &Land) {
+    fn think(&mut self, i: usize, step: u64, land: &Land) {
         let known = self.minds.person(self.bodies[i].id).map(|p| &p.known);
         let then = match self.bodies[i].urge(known) {
             Some(need) => Busy::Urge(need),
@@ -165,13 +171,29 @@ impl People {
         };
         let (home, at) = (self.home(i), self.bodies[i].at);
         // Where nothing fits they try it where they stand, and learn that it does nothing there.
-        let cell = self.ground.pick(land, home, at, then.doing(), &mut self.luck).unwrap_or(ground::cell(at));
+        let own = self.ground.pick(land, home, at, then.doing(), &mut self.luck);
+        let told = if matches!(then, Busy::Urge(_)) { self.told(i, step, then.doing()) } else { None };
+        let gives = |c: &usize| self.ground.gives(land, *c, then.doing());
+        let found = own.filter(|c| told.is_none() || gives(c) > 0.5);
+        let cell = found.or(told).or(own).unwrap_or(ground::cell(at));
+        // They call for what is known to work, not for every experiment, and when a strong need found a good place.
+        self.quiet(i);
+        let calls = match &then {
+            Busy::Try(plan) => !plan.changed(),
+            Busy::Urge(_) => self.ground.gives(land, cell, then.doing()) > 0.5,
+        };
+        if calls {
+            self.call(i, step, then.doing(), cell);
+        }
         self.bodies[i].goal = Goal::Walk { cell, tries: 0, then };
     }
 
     /// The moment something is done: the land gives, the body feels it, the mind learns and others see.
     fn finish(&mut self, i: usize, step: u64, cell: usize, then: Busy, land: &mut Land) {
         let doing = then.doing();
+        if let Busy::Urge(_) = then {
+            (self.bodies[i].called, self.bodies[i].with) = (None, None);
+        }
         let gives = self.ground.gives(land, cell, doing);
         let took = match then {
             Busy::Urge(need) => self.bodies[i].bare(need, gives),
@@ -184,7 +206,7 @@ impl People {
                     gives,
                 };
                 let Some(tried) = self.minds.carry_out(step, id, *plan, &onlookers, &mut hands) else { return };
-                let food = tried.gave[1];
+                let food = tried.gave[1] + self.helped(i, tried.doing, tried.gave);
                 if tried.doing == BURNS && tried.gave[2] > 0.0 {
                     Ground::cut(land, self.home(i), &mut self.luck);
                 }
@@ -231,8 +253,10 @@ impl Part for People {
     }
 
     fn deed(&mut self, deed: &Deed, _: &mut Shared) {
-        if let Deed::Praise { who, much } = deed {
-            self.minds.praise(*who, (*much).clamp(-1000, 1000) as f32 / 1000.0);
+        match deed {
+            Deed::Praise { who, much } => self.minds.praise(*who, (*much).clamp(-1000, 1000) as f32 / 1000.0),
+            Deed::Word { x, z, sound } => self.carve([*x, *z].map(|v| v as f32 / 1000.0), *sound),
+            _ => {}
         }
     }
 
@@ -259,6 +283,7 @@ impl Part for People {
         self.bodies.iter().for_each(|b| b.digest(digest));
         self.tribes.iter().for_each(|t| t.digest(digest));
         self.ground.digest(digest);
+        self.speech.digest(digest);
         digest.number(self.tales.len() as u64);
         digest.number(self.luck.clone().draw());
     }

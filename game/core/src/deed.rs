@@ -19,6 +19,8 @@ pub enum Deed {
     Stone { at: Spot },
     /// Praise somebody for what they did last, or scold them if it is below zero. In thousandths, from -1000 to 1000.
     Praise { who: u32, much: i32 },
+    /// Carve a sound into the land, for whoever comes by. `x` and `z` in millimetres.
+    Word { x: i32, z: i32, sound: u16 },
 }
 
 /// A deed and the step at which it happened.

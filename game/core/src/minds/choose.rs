@@ -11,6 +11,8 @@ use std::collections::BTreeMap;
 
 /// How many changes somebody imagines before trying one.
 pub const IDEAS: usize = 24;
+/// How much less than the best a doing may draw them for a call to win them over.
+const TEMPTED: f32 = 0.35;
 /// How often somebody goes on from what the god praised, if there is such a thing.
 const GO_ON: f32 = 0.8;
 
@@ -22,6 +24,8 @@ pub struct Why {
     pub need: f32,
     pub puzzled: f32,
     pub liking: f32,
+    /// Somebody's call, or a carved word, brought them here.
+    pub called: bool,
 }
 
 /// What somebody is about to try. The arrays are used again for every choice, so choosing makes no garbage.
@@ -41,9 +45,36 @@ impl<T> Default for Ideas<T> {
     }
 }
 
+impl Why {
+    pub fn pull(&self) -> f32 {
+        self.need + self.puzzled + self.liking
+    }
+}
+
 /// How much good something does this body now. A strong need counts far more than a mild one.
 fn good_now(gave: &[f32; NEEDS], wants: &[f32; NEEDS]) -> f32 {
     gave.iter().zip(wants).map(|(g, w)| if *g > 0.0 { g.min(4.0) * (0.05 + 1.6 * w * w) } else { *g }).sum()
+}
+
+/// What draws them to one doing.
+fn why(person: &Person, wants: &[f32; NEEDS], d: usize) -> Why {
+    Why {
+        whim: false,
+        need: person.known[d].first().map_or(0.05, |k| good_now(&k.gave, wants)),
+        puzzled: 0.15 * person.puzzled[d].min(1.0),
+        liking: person.likes[d].much.clamp(-0.6, 0.6),
+        called: false,
+    }
+}
+
+/// Would they rather do this than most other things right now? Somebody who is called asks themselves that.
+pub fn tempted(person: &Person, wants: &[f32; NEEDS], doing: usize) -> Option<Why> {
+    let all: Vec<f32> = (0..person.known.len()).map(|d| why(person, wants, d).pull()).collect();
+    let top = all.iter().copied().fold(f32::MIN, f32::max);
+    (all[doing] > top - TEMPTED).then(|| Why {
+        called: true,
+        ..why(person, wants, doing)
+    })
 }
 
 /// Pick a doing: what the body needs and they have something for, what puzzles them, and what they like.
@@ -54,16 +85,8 @@ pub fn doing(person: &mut Person, wants: &[f32; NEEDS]) -> (usize, Why) {
         return (person.luck.below(doings), why);
     }
     let roll = person.luck.unit();
-    let why = |d: usize| Why {
-        whim: false,
-        need: person.known[d].first().map_or(0.05, |k| good_now(&k.gave, wants)),
-        puzzled: 0.15 * person.puzzled[d].min(1.0),
-        liking: person.likes[d].much.clamp(-0.6, 0.6),
-    };
-    let pull = |d: usize| {
-        let w = why(d);
-        w.need + w.puzzled + w.liking
-    };
+    let why = |d: usize| why(person, wants, d);
+    let pull = |d: usize| why(d).pull();
     let top = (0..doings).map(pull).fold(f32::MIN, f32::max);
     let weight = |d: usize| maths::exp((pull(d) - top) / 0.15);
     let mut left = roll * (0..doings).map(weight).sum::<f32>();

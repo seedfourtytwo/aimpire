@@ -11,6 +11,7 @@ pub mod brain;
 pub mod choose;
 pub mod memory;
 pub mod person;
+pub mod tongue;
 
 use crate::digest::Digest;
 use body::{Body, NEEDS};
@@ -199,19 +200,38 @@ impl<T: Clone> Minds<T> {
         let i = self.at(who)?;
         let person = &mut self.people[i];
         let (doing, why) = choose::doing(person, &body.wants(who));
+        self.plan_for(i, doing, why, body)
+    }
+
+    /// Somebody called them to a doing. If it tempts them at all, they come with the best they have for it, or think of something.
+    pub fn answer<B: Body<Thing = T>>(&mut self, who: u32, doing: usize, body: &B) -> Option<Plan<T>> {
+        let i = self.at(who)?;
+        let why = choose::tempted(&self.people[i], &body.wants(who), doing)?;
+        self.proven(i, doing, why).or_else(|| self.plan_for(i, doing, why, body))
+    }
+
+    /// Use the best they have for it, just as it is.
+    fn proven(&self, i: usize, doing: usize, why: Why) -> Option<Plan<T>> {
+        let person = &self.people[i];
+        let used = person.known[doing].first()?.clone();
+        Some(Plan {
+            doing,
+            why,
+            liking_from: person.likes[doing].from.filter(|_| why.liking != 0.0),
+            thing: self.works[&used.work].thing.clone(),
+            treasured: person.treasures(doing, Some(&used)),
+            from: Some(used),
+            senses: vec![],
+        })
+    }
+
+    /// `i` is their place in `people`.
+    fn plan_for<B: Body<Thing = T>>(&mut self, i: usize, doing: usize, why: Why, body: &B) -> Option<Plan<T>> {
+        let person = &mut self.people[i];
         let liking_from = person.likes[doing].from.filter(|_| why.liking != 0.0);
         // Often what they have is good enough, and they just use it.
         if !person.known[doing].is_empty() && person.luck.unit() < 0.2 {
-            let used = person.known[doing][0].clone();
-            return Some(Plan {
-                doing,
-                why,
-                liking_from,
-                thing: self.works[&used.work].thing.clone(),
-                treasured: person.treasures(doing, Some(&used)),
-                from: Some(used),
-                senses: vec![],
-            });
+            return self.proven(i, doing, why);
         }
         let at = choose::change(person, doing, body, &self.works, &mut self.ideas, self.habits.blind)?;
         let idea = &self.ideas.0[at];
