@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 /// How many good things somebody has at hand for each doing.
-const AT_HAND: usize = 3;
+const AT_HAND: usize = 2;
 /// Anything that does less good than this is not worth remembering.
 const WORTH_KEEPING: f32 = 0.2;
 
@@ -109,14 +109,14 @@ impl Person {
 
     /// Learn from one try, their own or one they watched. What they learn is how much it beat the best they had.
     /// A failure counts as nothing gained, not as a punishment: brains that fear failure stop inventing.
+    /// A big leap counts for much more than a small gain, because leaps are what is rare.
     /// Returns what they took it for.
     pub fn learn(&mut self, senses: &[f32], doing: usize, worth: f32, go_over: usize) -> f32 {
         let better = worth - self.best(doing);
-        let win = better > 0.001;
-        let truth = if win { (better * 5.0).min(2.0) } else { 0.0 };
+        let truth = (better * 5.0).clamp(0.0, 10.0);
         let surprise = self.brain.learn(senses, truth);
         self.puzzled[doing] += (surprise - self.puzzled[doing]) * 0.1;
-        self.memory.add(senses, truth, win);
+        self.memory.add(senses, truth);
         self.memory.go_over(go_over, &mut self.brain, &mut self.luck);
         truth
     }

@@ -293,7 +293,7 @@ impl<T: Clone> Minds<T> {
         person.likes[last.doing].drift(much, 0.2, Source::God);
         if !last.senses.is_empty() {
             person.brain.learn(&last.senses, last.truth + much);
-            person.memory.add(&last.senses, last.truth + much, much > 0.0);
+            person.memory.add(&last.senses, last.truth + much);
         }
         for w in last.watched_by.iter().filter(|w| **w != who) {
             if let Some(j) = self.at(*w) {
