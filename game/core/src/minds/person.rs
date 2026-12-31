@@ -76,6 +76,8 @@ pub struct Person {
     /// For each doing: how badly their guesses have been off lately. What puzzles them attracts them.
     pub puzzled: Vec<f32>,
     pub likes: Vec<Liking>,
+    /// For each doing: how well they believe it goes in the circumstances they are in now. The world keeps this up to date.
+    pub leans: Vec<f32>,
     /// For each doing: the few things that did most good, best first.
     pub known: Vec<Vec<Known>>,
     /// For each doing: the thing the god praised last. They like to go on from it, even if it does no good yet.
@@ -96,6 +98,7 @@ impl Person {
             memory: Memory::new(remembers),
             puzzled: vec![0.6; doings],
             likes: vec![Liking::default(); doings],
+            leans: vec![0.0; doings],
             known: vec![vec![]; doings],
             treasure: vec![None; doings],
             tried: BTreeSet::new(),

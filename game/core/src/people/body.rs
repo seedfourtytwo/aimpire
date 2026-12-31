@@ -1,6 +1,6 @@
 //! One body: where it is, what it lacks, how strong it is, and what it is busy with.
 
-use super::speech::Heard;
+use super::{beliefs::Belief, speech::Heard};
 use crate::{
     craft::{doings::DOINGS, looks, Thing},
     digest::Digest,
@@ -94,6 +94,10 @@ pub struct Body {
     pub last: Option<(Tried, Thing)>,
     /// What sounds mean to them.
     pub tongue: Tongue,
+    /// What they believe, whether it is so or not.
+    pub beliefs: Vec<Belief>,
+    /// For each doing: how much better or worse than hoped it usually goes. People hope for the best they ever had.
+    pub usual: Vec<f32>,
     /// The last call they heard or carving they read, until they know what it was about.
     pub heard: Option<Heard>,
     /// What they called out for what they are doing now.
@@ -124,6 +128,8 @@ impl Body {
             goal: Goal::Think,
             last: None,
             tongue: Tongue::default(),
+            beliefs: vec![],
+            usual: vec![0.0; DOINGS],
             heard: None,
             called: None,
             with: None,
@@ -228,7 +234,8 @@ impl Body {
             }
         }
         self.tongue.digest(digest);
-        self.pays.iter().for_each(|p| digest.real(*p));
+        self.beliefs.iter().for_each(|b| b.digest(digest));
+        self.pays.iter().chain(&self.usual).for_each(|p| digest.real(*p));
         digest.number(self.heard.as_ref().map_or(0, |h| u64::from(h.sound) + 1));
         digest.number(self.called.map_or(0, |s| u64::from(s) + 1));
         digest.number(self.with.map_or(0, |w| u64::from(w) + 1));

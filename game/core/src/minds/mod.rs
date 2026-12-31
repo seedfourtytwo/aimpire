@@ -408,6 +408,13 @@ impl<T: Clone> Minds<T> {
         }
     }
 
+    /// What they believe about each doing in the circumstances they are in.
+    pub fn lean(&mut self, who: u32, leans: Vec<f32>) {
+        if let Some(i) = self.at(who) {
+            self.people[i].leans = leans;
+        }
+    }
+
     /// What somebody made or used last, to keep for good, with what it was for.
     pub fn keepsake(&mut self, who: u32) -> Option<(Known, T, usize)> {
         let last = self.person(who)?.last.as_ref()?;
