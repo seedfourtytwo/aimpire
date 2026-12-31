@@ -1,0 +1,4 @@
+target/
+page/dist/
+page/node_modules/
+*.aim

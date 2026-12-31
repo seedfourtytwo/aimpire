@@ -1,0 +1,33 @@
+# Aimpire, the game
+
+The build plan C reads is [Aimpire build plan](https://claude.ai/artifact/VitV9KWsLFCCXV54EmZSoa). The reasons are in `docs/adr/0022-game-stack.md`. This folder does not touch the older research simulator in `sim/`.
+
+| Folder | What it is | It must not |
+| --- | --- | --- |
+| `core/` | The simulator, in Rust: time, chance, deeds, land, things, saving to bytes | read a clock, a file or the internet, or know it is drawn |
+| `web/` | A thin door from the browser to the core | hold a rule |
+| `lab/` | Worlds without a screen: `lab replay`, `lab script`, `lab many` | use other rules than the game |
+| `page/` | What you see: `look.js` draws, `main.js` reads your hand, `keeper.js` saves, `world.js` calls the core | decide what happens |
+
+## Where new work goes
+
+- **World** (matter, forces, weather, fire): new files in `core/src/`, each a `Part` (see `part.rs`), listed once in `World::parts` and once in `World::digest`. A part says how often it takes a turn. What two parts both need goes in `Shared`; parts never call each other.
+- **Breaking and bending**: one file with one door, "knock this thing, give me the pieces". `forces.js` or Rapier's soft bodies can sit behind it, and nothing else may know which. Breaks wait in a queue with a fixed number per step, never a time limit, because a time limit would differ between machines.
+- **Minds**: `core/src/minds/`, also a `Part`. One `Chance` per person: `Chance::new(seed, "person", id)`. A mind changes the world only by moving a body.
+- **Something new a god can do**: one line at the end of `Deed`, and the part that understands it.
+- **Keeping saves elsewhere**, such as a database: a new object with `keep`, `fetch` and `forget` in `keeper.js`.
+
+An idea starts in `prototypes/` in JavaScript, with checks. It moves here once those pass, and its checks become tests in `core/tests/`.
+
+## Rules that keep every machine the same
+
+- Chance only from `chance.rs`; sines, powers and the like only from `maths.rs`.
+- Never walk a `HashMap` or `HashSet`. Use a `Vec` or `BTreeMap`.
+- State that matters is in `digest`, or a difference in it goes unnoticed.
+- When the same deeds lead to another world than before, raise `RULES` in `lib.rs`. Older saves are then set aside, not continued. Carrying them over is not built yet.
+
+## Commands
+
+- `./check.sh` runs everything: tidy code, tests, and the same world in the browser's version and outside it. Run it before a commit.
+- `cargo build --release -p aimpire-web --target wasm32-unknown-unknown --target-dir target && (cd page && npm ci && npm run build)` makes `page/dist/index.html`, one file to open or publish.
+- Needs Rust with `rustup target add wasm32-unknown-unknown`, and Node 22.

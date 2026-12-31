@@ -1,0 +1,111 @@
+//! The world: its land, its parts, and the list of everything the god ever did in it.
+
+use crate::{
+    deed::{Deed, Done},
+    digest::Digest,
+    land::Land,
+    part::{Part, Shared},
+    things::Things,
+};
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize, Deserialize)]
+pub struct World {
+    pub seed: u64,
+    /// Steps since the world began.
+    pub step: u64,
+    pub land: Land,
+    pub things: Things,
+    /// Everything done so far, oldest first. With the seed, this is the whole history of the world.
+    pub deeds: Vec<Done>,
+}
+
+impl World {
+    pub fn new(seed: u64) -> Self {
+        let land = Land::new(seed);
+        let things = Things::new(seed, &land);
+        Self {
+            seed,
+            step: 0,
+            land,
+            things,
+            deeds: vec![],
+        }
+    }
+
+    /// The one list of parts. Order matters: earlier parts take their turn first.
+    fn parts(&mut self) -> ([&mut dyn Part; 1], Shared<'_>) {
+        (
+            [&mut self.things],
+            Shared {
+                step: self.step,
+                land: &mut self.land,
+            },
+        )
+    }
+
+    /// A god does something, now. It is written down and takes effect before the next step.
+    pub fn act(&mut self, deed: Deed) {
+        let (parts, mut shared) = self.parts();
+        for part in parts {
+            part.deed(&deed, &mut shared);
+        }
+        self.deeds.push(Done { step: self.step, deed });
+    }
+
+    /// Let one step of time pass.
+    pub fn pass(&mut self) {
+        let (parts, mut shared) = self.parts();
+        for part in parts {
+            if shared.step % part.every() == 0 {
+                part.turn(&mut shared);
+            }
+        }
+        self.step += 1;
+    }
+
+    pub fn digest(&self) -> u64 {
+        let mut digest = Digest::new();
+        digest.number(self.seed);
+        digest.number(self.step);
+        self.land.digest(&mut digest);
+        // Listed here as well as in `parts`, because reading must not need a changeable world.
+        let parts: [&dyn Part; 1] = [&self.things];
+        parts.iter().for_each(|p| p.digest(&mut digest));
+        digest.end()
+    }
+}
+
+/// Plays a history again from the very beginning.
+pub struct Replay {
+    pub world: World,
+    deeds: std::vec::IntoIter<Done>,
+    next: Option<Done>,
+    pub until: u64,
+}
+
+impl Replay {
+    pub fn new(seed: u64, deeds: Vec<Done>, until: u64) -> Self {
+        let mut deeds = deeds.into_iter();
+        let next = deeds.next();
+        Self {
+            world: World::new(seed),
+            deeds,
+            next,
+            until,
+        }
+    }
+
+    /// One step. Returns false once the end is reached.
+    pub fn pass(&mut self) -> bool {
+        while let Some(done) = self.next.take_if(|d| d.step <= self.world.step) {
+            self.world.act(done.deed);
+            self.next = self.deeds.next();
+        }
+        if self.world.step >= self.until {
+            return false;
+        }
+        self.world.pass();
+        true
+    }
+}
