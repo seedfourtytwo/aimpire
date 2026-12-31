@@ -114,6 +114,7 @@ export class Look {
     this.country.draw(dt); this.folk.draw(dt);
     // Look at the one you chose, or at the whole land.
     const one = this.folk.places.get(this.folk.chosen), ease = 1 - Math.exp(-dt * 4); this.aim.lerp(one ? new T.Vector3(one.x, this.height(one.x, one.z) + 1, one.z) : new T.Vector3(0, 2.5, 0), ease);
+    if (this.over) { this.tilt += (this.over - this.tilt) * ease; if (Math.abs(this.over - this.tilt) < 0.01) this.over = null; }
     if (this.closer) { this.away += (this.closer - this.away) * ease; if (Math.abs(this.closer - this.away) < 0.3) this.closer = null; }
     const w = innerWidth, h = innerHeight; if (this.w !== w || this.h !== h) { this.r.setSize(this.w = w, this.h = h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
     const away = this.away * (w < h ? 1.6 : 1), flat = Math.cos(this.tilt) * away;
@@ -121,6 +122,6 @@ export class Look {
     this.r.render(this.scene, this.cam);
   }
 
-  swing(dx, dy) { this.turn -= dx * 0.006; this.tilt = T.MathUtils.clamp(this.tilt + dy * 0.005, 0.22, 1.35); }
+  swing(dx, dy) { this.over = null; this.turn -= dx * 0.006; this.tilt = T.MathUtils.clamp(this.tilt + dy * 0.005, 0.22, 1.35); }
   zoom(by) { this.closer = null; this.away = T.MathUtils.clamp(this.away * by, 18, 120); }
 }

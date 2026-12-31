@@ -9,10 +9,10 @@ use crate::{
 use serde::{Deserialize, Serialize};
 
 /// How far from home people go for something, in metres. For water they go further.
-pub const RANGE: f32 = 9.0;
+pub const RANGE: f32 = 10.0;
 const TO_WATER: f32 = 26.0;
 /// How far feet wear the ground around a home, in metres.
-const CLEARING: f32 = 6.0;
+const CLEARING: f32 = 4.0;
 /// How much of a cell's food one unit of food takes, and how much grows back in a day.
 const TAKES: f32 = 0.2;
 const GROWS: f32 = 0.12;
@@ -69,10 +69,10 @@ impl Ground {
 
     /// What living somewhere does to the plants: feet wear a clearing around a home.
     pub fn tread(land: &mut Land, home: [f32; 2], people: usize) {
-        for i in 0..SIDE * SIDE {
+        for (i, plant) in land.island.plant.iter_mut().enumerate() {
             let away = far(middle(i), home);
             if away < CLEARING {
-                land.island.plant[i] *= 1.0 - (0.04 * people as f32 * (1.2 - away / CLEARING)).clamp(0.0, 0.6);
+                *plant *= 1.0 - (0.03 * people as f32 * (1.2 - away / CLEARING)).clamp(0.0, 0.6);
             }
         }
     }

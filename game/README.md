@@ -6,8 +6,8 @@ The build plan C reads is [Aimpire build plan](https://claude.ai/artifact/VitV9K
 | --- | --- | --- |
 | `core/` | The simulator, in Rust: time, chance, deeds, land, things, saving to bytes | read a clock, a file or the internet, or know it is drawn |
 | `web/` | A thin door from the browser to the core | hold a rule |
-| `lab/` | Worlds without a screen: `lab replay`, `lab script`, `lab many` | use other rules than the game |
-| `page/` | What you see: `look.js` draws stones and light, `country.js` the living land, `main.js` reads your hand, `keeper.js` and `keeping.js` save, `world.js` calls the core | decide what happens |
+| `lab/` | Worlds without a screen: `lab replay`, `lab script`, `lab many`, `lab tribes` | use other rules than the game |
+| `page/` | What you see: `look.js` draws stones and light, `country.js` the living land, `folk.js` the people and what they hold, `words.js` says it in words, `main.js` reads your hand, `keeper.js` and `keeping.js` save, `world.js` calls the core | decide what happens |
 
 ## Where new work goes
 
@@ -17,6 +17,7 @@ The build plan C reads is [Aimpire build plan](https://claude.ai/artifact/VitV9K
 - **Knocks, breaking and bending**: `core/src/knock/`. `strike` and `bend` take a thing of cells and hand back what is left of it. Not wired to the big stones of the world. One costs 0.1 to a few thousandths of a second. `core/tests/knock.rs` asks what must come out by itself: levers, a bent stick that throws, pots that shatter, metal that stays bent.
 - **Things people make**: `core/src/craft/` is the world behind the minds' `Body` trait, with real matter: every cell of a thing points at a stuff with its own numbers, and changes go through the hands and laws in `matter/`. New ways to change a thing go in the list in `craft/change.rs`, new uses in `craft/doings.rs`. `SHOW=1 cargo test -p aimpire-core --test craft -- --nocapture` draws the best things a tribe made; look at them after every change, because tribes live off mistakes in the physics.
 - **Minds**: `core/src/minds/`. They learn live and decide what to do and what to change. They see the world only through the `Body` trait in `minds/body.rs`, which the world implements. `Minds::act` lets one person do one thing and returns a `Tried` note with the reason, the earlier thing and whose example or praise was behind it. `core/tests/minds.rs` proves that brains beat blind choice, in a small stand-in world (`core/tests/workshop/`). Run it after every change to minds or matter. One `Chance` per person: `Chance::new(seed, "person", id)`.
+- **People**: `core/src/people/` gives the minds bodies: needs, walking, children, death, a tribe with a home. New needs and urges go in `body.rs`, where a doing can be done and what living does to the land in `ground.rs`, birth and death in `life.rs`. `lab tribes 12 60` lets people live on many lands and says who survived and how different the tribes are; run it after every change to hardship, land or matter. `core/tests/people.rs` is the standing proof.
 - **Something new a god can do**: one line at the end of `Deed`, and the part that understands it.
 - **Keeping saves elsewhere**, such as a database: a new object with `claim`, `keep` and `fetch` in `keeper.js`.
 

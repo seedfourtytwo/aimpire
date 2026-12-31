@@ -21,6 +21,13 @@ fn script(seed: u64, steps: u64) -> World {
                 to: [s % 90 * 180 - 8000, 5000, 1500],
             }),
             61 => w.act(Deed::Drop),
+            70 if !w.people.bodies.is_empty() => {
+                let who = w.people.bodies[(s / 90) as usize % w.people.bodies.len()].id;
+                w.act(Deed::Praise {
+                    who,
+                    much: if s % 180 < 90 { 800 } else { -800 },
+                });
+            }
             _ => {}
         }
         w.pass();

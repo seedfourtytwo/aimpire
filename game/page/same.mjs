@@ -13,6 +13,7 @@ for (let s = 0; s < steps; s++) {
   else if (m === 20) sim.lift(Math.floor(s / 90) % 16);
   else if (m > 20 && m <= 60) sim.carry([m * 180 - 8000, 5000, 1500].map(v => v / 1000));
   else if (m === 61) sim.drop();
+  if (m === 70) { const all = sim.folk(LIVE); if (all.length) sim.praise(all[Math.floor(s / 90) % all.length].id, s % 180 < 90 ? 800 : -800); }
   sim.pass(1);
 }
 if (out) fs.writeFileSync(out, sim.save());

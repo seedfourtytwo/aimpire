@@ -1,18 +1,18 @@
 // Words for the player. The people never see these: to them a doing is a number and a stuff is what their hands feel.
 
-/** Said of somebody: what they are doing, what they were after, and what they like. In the order of `core/src/craft/doings.rs`. */
+/** Said of somebody: what they are doing, what they are off to do, what a thing was for, and what they like. In the order of `core/src/craft/doings.rs`. */
 export const DOINGS = [
-  { now: 'dipping it in water to drink', plain: 'to drink with', like: 'dipping things in water' },
-  { now: 'lying down under it', plain: 'to lie under', like: 'lying under things' },
-  { now: 'sitting on it on the water', plain: 'to sit on, on the water', like: 'sitting on things on the water' },
-  { now: 'swinging it', plain: 'to swing', like: 'swinging things' },
-  { now: 'pushing with it', plain: 'to push with', like: 'pushing with things' },
-  { now: 'climbing on it', plain: 'to climb on', like: 'climbing on things' },
-  { now: 'pulling it through the shallows', plain: 'to pull through the shallows', like: 'pulling things through the shallows' },
-  { now: 'eating it', plain: 'to eat', like: 'eating strange things' },
-  { now: 'burning it to sit beside', plain: 'to burn', like: 'burning things' },
+  { now: 'dipping it in water to drink', go: 'dip it in water and drink', plain: 'to drink with', like: 'dipping things in water' },
+  { now: 'lying down under it', go: 'lie down under it', plain: 'to lie under', like: 'lying under things' },
+  { now: 'sitting on it on the water', go: 'sit on it on the water', plain: 'to sit on, on the water', like: 'sitting on things on the water' },
+  { now: 'swinging it', go: 'swing it', plain: 'to swing', like: 'swinging things' },
+  { now: 'pushing with it', go: 'push with it', plain: 'to push with', like: 'pushing with things' },
+  { now: 'climbing on it', go: 'climb on it', plain: 'to climb on', like: 'climbing on things' },
+  { now: 'pulling it through the shallows', go: 'pull it through the shallows', plain: 'to pull through the shallows', like: 'pulling things through the shallows' },
+  { now: 'eating it', go: 'eat it', plain: 'to eat', like: 'eating strange things' },
+  { now: 'burning it to sit beside', go: 'burn it and sit beside it', plain: 'to burn', like: 'burning things' },
 ];
-const URGES = { 20: 'drinking from the hand', 25: 'picking what can be eaten raw', 21: 'huddling up against the cold' };
+const URGES = { 20: { now: 'drinking from the hand', go: 'drink from the hand' }, 25: { now: 'picking what can be eaten raw', go: 'pick what can be eaten raw' }, 21: { now: 'huddling up against the cold', go: 'huddle up against the cold' } };
 const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age'], TRIBES = ['Red', 'Blue'];
 const STUFFS = ['granite', 'flint', 'sand', 'clay', 'chalk', 'shell', 'salt', 'green stone', 'black sand', 'red earth', 'wood', 'reed', 'resin', 'fat', 'meat', 'bone', 'berries', 'water'];
 const FIRST = ['O', 'Ti', 'Ma', 'Ke', 'Su', 'Lo', 'Na', 'Be', 'I', 'Ru', 'Ha', 'Do', 'Ye', 'Pa'], LAST = ['na', 'ru', 'mi', 'to', 'la', 'ki', 'sha', 'ben', 'vo', 'ra', 'lun'];
@@ -32,8 +32,8 @@ export function madeOf(thing) {
 export function doing(p) {
   if (p.carried) return 'Too small to walk. Watching from an arm.';
   if (p.state === 0) return 'Thinking.';
-  const what = URGES[p.doing] ?? DOINGS[p.doing % 20].now;
-  return p.state === 1 ? `Walking somewhere for ${what}.` : `${what[0].toUpperCase()}${what.slice(1)}.`;
+  const { now, go } = URGES[p.doing] ?? DOINGS[p.doing % 20];
+  return p.state === 1 ? `On the way to ${go}.` : `${now[0].toUpperCase()}${now.slice(1)}.`;
 }
 
 /** What they tried last, what it gave, and why they did it. */
@@ -41,7 +41,7 @@ export function last(w) {
   if (!w) return ['Hasn’t tried anything yet.'];
   const gave = ['water', 'food', 'warmth'].map((n, i) => [n, w.gave[i]]), good = gave.filter(g => g[1] > 0.15).map(g => `${g[1] > 1.2 ? 'a lot of' : g[1] > 0.5 ? 'some' : 'a little'} ${g[0]}`);
   const got = good.length ? `It gave ${list(good)}` : 'It gave nothing', how = w.changed ? w.better > 0.05 && good.length ? ', better than anything they had' : '' : '';
-  const old = w.shownBy !== null ? `something ${name(w.shownBy)} showed them` : 'something of their own';
+  const old = w.shownBy !== null ? `something ${name(w.shownBy)} showed them,` : 'something of their own';
   const out = [`${w.changed ? w.grewFrom ? `Changed ${old}` : 'Made something new' : `Used ${old}`} ${DOINGS[w.doing].plain}. ${got}${how}.`];
   const why = []; if (w.whim) why.push('no reason at all');
   else {

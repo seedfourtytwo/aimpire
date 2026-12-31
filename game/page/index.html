@@ -11,7 +11,7 @@ html,body{height:100%}
 body{margin:0;overflow:hidden;color-scheme:dark;background:#7fa7a0;color:#fffaf0;font:16px/1.4 "Avenir Next",Avenir,"Segoe UI",Roboto,system-ui,sans-serif}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-4px;cursor:grab}
 #view:active{cursor:grabbing}
-header{position:fixed;top:16px;left:18px;right:18px;pointer-events:none;text-shadow:0 1px 8px #1d3a37cc}
+header{position:fixed;top:0;left:0;right:0;padding:16px 18px 40px;pointer-events:none;background:linear-gradient(#16302e99,#16302e00);text-shadow:0 1px 8px #1d3a37cc}
 h1{margin:0;font-size:24px;line-height:1.1;font-weight:650}
 #warn{margin:4px 0 0;max-width:34ch;color:#ffe2a8}
 #count{margin:4px 0 0;font-variant-numeric:tabular-nums}
@@ -42,6 +42,7 @@ footer{position:fixed;left:0;right:0;bottom:0;padding:44px 16px max(18px,env(saf
 nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 button{pointer-events:auto;min-height:46px;padding:0 18px;border:0;border-radius:23px;font:inherit;font-weight:600;color:#fffaf0;background:#2f5652;cursor:pointer}
 button:hover{background:#3b6964}
+button:disabled{opacity:.45;cursor:default}
 button:focus-visible,#view:focus-visible{outline:3px solid #ffe2a8}
 #fly,#now,#here{background:#ffd48a;color:#2b2410}
 #fly:hover,#now:hover,#here:hover{background:#ffe0a8}

@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 const PACE: f32 = 1.6;
 /// How much thirst and hunger grow in a second, and cold at freezing point.
 const DRIES: f32 = 0.0035;
-const HUNGERS: f32 = 0.0045;
+const HUNGERS: f32 = 0.004;
 const COOLS: f32 = 0.008;
 /// A body feels no cold above this many degrees.
 const MILD: f32 = 16.0;

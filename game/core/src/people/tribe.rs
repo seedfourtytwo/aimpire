@@ -42,11 +42,13 @@ pub struct Tribe {
 fn kinds() -> &'static [Kind] {
     static KINDS: OnceLock<Vec<Kind>> = OnceLock::new();
     KINDS.get_or_init(|| {
-        let kind = |(n, (_, make)): (usize, &(&str, fn() -> crate::matter::Lump))| Kind {
-            from: 1 << n,
-            ..Kind::new(&make(), &Ways::earth())
-        };
-        nature::ALL.iter().enumerate().map(kind).collect()
+        let ways = Ways::earth();
+        (0..nature::ALL.len())
+            .map(|n| Kind {
+                from: 1 << n,
+                ..Kind::new(&(nature::ALL[n].1)(), &ways)
+            })
+            .collect()
     })
 }
 
@@ -128,11 +130,13 @@ impl People {
     pub(super) fn settle(&mut self, land: &Land) {
         let good = |i: usize| {
             let l = &land.island;
-            let dry = l.is_land(i) && l.pool[i] < 0.05 && l.lava[i] == 0.0 && l.down(i).is_none_or(|(_, drop)| drop < 1.0);
+            // Dry and level if the land has such a spot today. It always finds one, also after a flood.
+            let dry = 1.0 - (l.pool[i] * 2.0).min(1.0) + if l.down(i).is_none_or(|(_, drop)| drop < 1.0) { 0.5 } else { 0.0 };
+            let room = near(i).filter(|j| l.is_land(*j) && l.pool[*j] < 0.5).count() as f32 / near(i).count() as f32;
             let cells = near(i).filter(|j| l.is_land(*j)).count();
             let grows: f32 = near(i).map(|j| l.plant[j]).sum();
             let wet: f32 = near(i).map(|j| self.ground.gives(land, j, 0)).sum();
-            (dry && cells * 3 > near(i).count() * 2).then(|| (grows / cells as f32).min(0.5) + (wet / 20.0).min(1.0))
+            (l.is_land(i) && l.lava[i] < 0.01).then(|| dry + room.min(0.7) * 3.0 + (grows / cells as f32).min(0.5) * 2.0 + (wet / 20.0).min(1.0))
         };
         // What a spot is like: which stuffs lie there and how much each doing gives.
         let like = |i: usize| -> Vec<f32> {
@@ -142,7 +146,7 @@ impl People {
         };
         let mut spots: Vec<(usize, f32)> = (0..SIDE * SIDE).filter_map(|i| Some((i, good(i)?))).collect();
         spots.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
-        spots.truncate((spots.len() / 2).max(TRIBES));
+        spots.truncate((spots.len() / 4).max(TRIBES));
         let mut spots: Vec<(usize, f32, Vec<f32>)> = spots.into_iter().map(|(i, good)| (i, good, like(i))).collect();
         let mut homes: Vec<(usize, f32, Vec<f32>)> = vec![];
         while homes.len() < TRIBES && !spots.is_empty() {

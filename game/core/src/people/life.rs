@@ -96,7 +96,7 @@ impl People {
                 gone.push((b.id, [How::Thirst, How::Hunger, How::Cold][worst]));
             } else if days > OLD && self.luck.unit() < (days - OLD) as f32 * 0.01 / turns_a_day {
                 gone.push((b.id, How::Age));
-            } else if days >= GROWN && days < OLD && b.strength > 0.9 && self.luck.unit() < 1.0 / (BETWEEN * turns_a_day) {
+            } else if (GROWN..OLD).contains(&days) && b.strength > 0.9 && self.luck.unit() < 1.0 / (BETWEEN * turns_a_day) {
                 parents.push(i);
             }
         }

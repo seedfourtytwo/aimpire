@@ -47,19 +47,19 @@ async function start() {
 
   // The one you look at.
   let shown = '';
-  function meet(id) { look.folk.chosen = id; shown = ''; if (look.away > 34) look.closer = 26; mood.add('meet'); $('card').hidden = false; say(''); card(); }
+  function meet(id) { look.folk.chosen = id; shown = ''; if (look.away > 34) look.closer = 26; look.over = Math.max(look.tilt, 0.85); mood.add('meet'); $('card').hidden = false; say(''); card(); }
   function leave(why = HINT) { if (look.folk.chosen === null) return; look.folk.chosen = null; look.closer = 78; mood.remove('meet'); $('card').hidden = true; say(why); }
   function card() {
     const id = look.folk.chosen; if (id === null) return; const p = look.folk.all.find(q => q.id === id);
     if (!p) { const t = sim.tales(which).find(q => q.what === 1 && q.who === id); return leave(t ? `${words.tale(t)}.` : HINT); }
     const w = sim.why(which, id), thing = look.folk.things.get(id), [tried, because = '', still = ''] = words.last(w), lack = ['thirsty', 'hungry', 'cold'].filter((_, i) => p.wants[i] > 0.7).join(' and ');
-    write('who')(`${words.name(id)} of ${words.tribe(p.tribe)}`); write('doing')(`${words.doing(p)}${lack ? ` Very ${lack}.` : ''}${p.strength < 0.5 ? ' Close to death.' : ''}`); write('tried')(p.carried ? `${p.age} days old.` : `Last: ${tried}`); write('because')(p.carried ? '' : `${because} ${still}`);
+    write('who')(`${words.name(id)} of ${words.tribe(p.tribe)}`); write('doing')(`${words.doing(p)}${lack ? ` Very ${lack}.` : ''}${p.strength < 0.5 ? ' Close to death.' : ''}`); write('tried')(p.carried ? p.age ? `${p.age} day${p.age > 1 ? 's' : ''} old.` : 'Born today.' : `Last: ${tried}`); write('because')(p.carried ? '' : `${because} ${still}`);
     const key = `${id}|${p.state}|${p.doing}|${w?.step}`; if (key !== shown) { shown = key; picture($('hold'), thing); $('hold').setAttribute('aria-label', thing ? `In hand: made of ${words.madeOf(thing)}` : 'Empty hands'); }
     $('praise').disabled = $('scold').disabled = !w || p.carried;
   }
   const touch = much => () => {
     const id = look.folk.chosen, w = id === null ? null : sim.why(LIVE, id); if (!w) return;
-    sim.praise(id, much); look.folk.touch(id, much > 0); keeping.save(); const now = sim.why(LIVE, id), seen = w.watched ? ` ${w.watched} who watched took${w.watched > 1 ? '' : ' a little of'} it in too.` : '';
+    sim.praise(id, much); look.folk.touch(id, much > 0); keeping.save(); const now = sim.why(LIVE, id), seen = w.watched ? ` ${w.watched} who watched took some of it in too.` : '';
     say(`${words.name(id)} now ${now.likes > 0.5 ? 'loves' : now.likes > 0.05 ? 'likes' : now.likes < -0.5 ? 'hates' : now.likes < -0.05 ? 'dislikes' : 'doesn’t mind'} ${words.DOINGS[w.doing].like}.${seen}`);
   };
   const fly = on => { flying = on; $('fly').textContent = on ? 'Slow down' : 'Let days fly'; $('fly').setAttribute('aria-pressed', on); };
