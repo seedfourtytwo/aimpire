@@ -24,7 +24,7 @@ async function start() {
   // Buttons appear where others just were, so a second tap could hit something never meant. After a press that
   // changes the buttons, all of them rest until no tap has come for a moment.
   let rest = 0;
-  const press = (id, work, changes = true) => { $(id).onclick = () => { const now = performance.now(), early = now < rest; if (early || changes) rest = now + 600; if (!early && !mood.contains('waking')) work(); }; };
+  const press = (id, work, changes = true) => { $(id).onclick = () => { const now = performance.now(), early = now < rest; if (early || changes) rest = now + 600; if (!early && !mood.contains('waking')) { work(); if (changes) requestAnimationFrame(() => { rest = Math.max(rest, performance.now() + 600); }); } }; };
 
   // What the days bring, in words.
   let seen = -1, form = -1, flying = false;

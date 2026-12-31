@@ -11,7 +11,7 @@ The project is now a god game, built in [`game/`](https://github.com/seedfourtyt
 - **Waiting on the creator:** ADR-0022 (stack) is Proposed; pausing `sim/` was announced, not yet confirmed.
 - **Done:** steps 2 and 3, the living island with matter, weather and breaking, and the minds.
 - **Done, waiting for the creator's verdict:** step 4, two tribes of blank minds living on the island (`game/core/src/people/`), shown on the First land page with praise and scolding. The open question is whether watching them is fun.
-- **Known limits:** no animals, no nights, things never wear out, big stones don't break and don't hurt people, the close-up fire is not wired in. Brains beat blind choice only by a small margin with real matter (`game/core/tests/minds.txt`).
+- **Known limits:** nobody hunts animals yet, no nights, things never wear out, big stones don't break and don't hurt people, the close-up fire is not wired in. Falling stones kill animals but not yet people.
 - **Next:** step 5, the god's hand (pick up and drop people, heal, carve), unless the creator wants the living polished first.
 - **Last checks:** 2026-12-31, all parts of `game/`: `check.sh` and `page/try.mjs`. Never tried on a real phone.
 
