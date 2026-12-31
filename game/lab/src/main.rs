@@ -4,9 +4,11 @@
 //! `lab many WORLDS STEPS` runs many worlds at once on every core, to see how fast that goes.
 //! `lab tribes WORLDS DAYS` lets people live in many lands and says how they fared; one land shows its days.
 //! `lab beliefs WORLDS DAYS` says what people come to believe, whether it is so, and what believing it costs them.
+//! `lab praise WORLDS DAYS` compares gods who praise nothing, everything, what is useful, or one thing, and one who scolds.
 //! `lab speech WORLDS DAYS` compares lands with words, with one sound for everything, and without calls.
 
 mod beliefs;
+mod praise;
 mod speech;
 mod tribes;
 
@@ -115,6 +117,7 @@ fn main() {
         }
         Some("tribes") => tribes::run(number(1), number(2), args.get(3).is_some_and(|a| a == "blind")),
         Some("beliefs") => beliefs::run(number(1), number(2)),
+        Some("praise") => praise::run(number(1), number(2), args.get(3).map(String::as_str)),
         Some("speech") => speech::run(number(1), number(2)),
         _ => usage(),
     }
@@ -125,5 +128,5 @@ fn fail(why: &str) -> ! {
     exit(1)
 }
 fn usage() -> ! {
-    fail("Use: lab replay FILE | lab script SEED STEPS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS")
+    fail("Use: lab replay FILE | lab script SEED STEPS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS | lab praise WORLDS DAYS")
 }

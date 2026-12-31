@@ -53,3 +53,16 @@ pub extern "C" fn creed(which: u32, tribe: usize) -> usize {
         d.fill(all)
     })
 }
+
+/// How clear praise for what somebody did last would be to them, 0 to 1. Near 0 if the god praises everything alike, or if they do this all
+/// day anyway. Nothing if they haven't done anything yet.
+#[no_mangle]
+pub extern "C" fn clear(which: u32, who: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).and_then(|w| {
+            let mind = w.people.minds.person(who)?;
+            Some(mind.clear(mind.last.as_ref()?.doing))
+        });
+        d.fill(all)
+    })
+}
