@@ -18,6 +18,7 @@ pub mod matter;
 pub mod part;
 pub mod save;
 pub mod things;
+pub mod weather;
 pub mod world;
 
 pub use deed::Deed;

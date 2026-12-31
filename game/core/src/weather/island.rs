@@ -1,0 +1,234 @@
+//! The land itself.
+
+use super::watch::{News, Watcher};
+use crate::{
+    chance::Chance,
+    digest::Digest,
+    maths::{sin, sqrt},
+};
+use serde::{Deserialize, Serialize};
+
+/// Cells along one side.
+pub const SIDE: usize = 40;
+/// Days in a year.
+pub const YEAR: u32 = 120;
+
+/// What a player may set before a world begins. 1 is like Earth, except warmth.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Dials {
+    /// Degrees warmer or colder than a mild coast, -10 to 12.
+    pub warmth: f32,
+    /// How much water the sea gives to the air, 0.3 to 2.5.
+    pub rain: f32,
+    /// How far summer and winter lie apart, 0 to 2.
+    pub seasons: f32,
+    /// Water runs faster and slopes slide sooner when it is high, 0.4 to 2.
+    pub gravity: f32,
+    /// How wildly the weather swings, 0 to 2.5.
+    pub temper: f32,
+    /// How restless the ground is, 0 to 3.
+    pub below: f32,
+}
+impl Default for Dials {
+    fn default() -> Self {
+        Self {
+            warmth: 0.0,
+            rain: 1.0,
+            seasons: 1.0,
+            gravity: 1.0,
+            temper: 1.0,
+            below: 1.0,
+        }
+    }
+}
+
+/// What hangs over the whole island today.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Sky {
+    /// Degrees at the shore.
+    pub heat: f32,
+    pub sun: f32,
+    /// 0 clear, 1 covered.
+    pub cloud: f32,
+    /// Water falling today, before hills change it.
+    pub rain: f32,
+    pub wind: [f32; 2],
+    /// The way the wind blows, in radians.
+    pub way: f32,
+    /// A slow drift in the warmth of the sea, and a restless swing from day to day.
+    pub drift: f32,
+    pub mood: f32,
+    /// Where lightning struck.
+    pub bolt: Option<u32>,
+}
+
+/// What builds up in the ground.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Below {
+    pub strain: f32,
+    pub magma: f32,
+    /// How hard the ground shook today.
+    pub shake: f32,
+    /// Days the mountain stays open.
+    pub open: u32,
+    /// The cell where it opens.
+    pub vent: u32,
+}
+
+/// Every list has one entry per cell, row by row. Depths are in metres.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Island {
+    pub dials: Dials,
+    pub day: u32,
+    pub chance: Chance,
+    pub sky: Sky,
+    pub below: Below,
+    /// Bare rock. Zero or less is sea.
+    pub rock: Vec<f32>,
+    pub soil: Vec<f32>,
+    /// Water held in the soil, and water standing on it.
+    pub damp: Vec<f32>,
+    pub pool: Vec<f32>,
+    pub snow: Vec<f32>,
+    /// Water that ran off today: where the streams are.
+    pub flow: Vec<f32>,
+    /// 0 bare, about 1 forest.
+    pub plant: Vec<f32>,
+    pub dead: Vec<f32>,
+    pub ash: Vec<f32>,
+    pub fire: Vec<f32>,
+    pub lava: Vec<f32>,
+    /// Land cells, highest first, so water can go down in one sweep.
+    pub order: Vec<u32>,
+    pub watcher: Watcher,
+    pub news: Vec<News>,
+}
+
+pub const NEAR: [(i32, i32); 8] = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)];
+
+/// The cells around a cell, with the way to each.
+pub fn around(i: usize) -> impl Iterator<Item = (usize, i32, i32)> {
+    let (x, y) = ((i % SIDE) as i32, (i / SIDE) as i32);
+    let inside = 0..SIDE as i32;
+    NEAR.into_iter()
+        .filter(move |(a, b)| inside.contains(&(x + a)) && inside.contains(&(y + b)))
+        .map(move |(a, b)| (((y + b) * SIDE as i32 + x + a) as usize, a, b))
+}
+
+impl Island {
+    pub fn new(seed: u64, dials: Dials) -> Self {
+        let mut chance = Chance::new(seed, "weather", 0);
+        let none = || vec![0.0f32; SIDE * SIDE];
+        let waves: Vec<[f32; 4]> = (0..14)
+            .map(|i| {
+                let (tight, i) = (0.12 + i as f32 * 0.05, i as f32);
+                let mut lean = || (chance.unit() - 0.5) * tight * 2.0;
+                [lean(), lean(), chance.unit() * 6.3, 1.0 / (1.0 + i * 0.55)]
+            })
+            .collect();
+        let mut rock = none();
+        let (mut top, mut vent) = (-9.0f32, 0);
+        for (i, high) in rock.iter_mut().enumerate() {
+            let (x, y) = ((i % SIDE) as f32, (i / SIDE) as f32);
+            let half = SIDE as f32 / 2.0;
+            let (dx, dy) = ((x - half + 0.5) / half, (y - half + 0.5) / half);
+            let out = dx * dx + dy * dy;
+            let hills: f32 = waves.iter().map(|[a, b, c, tall]| sin(a * x + b * y + c) * tall).sum();
+            *high = (1.0 - out * 1.35) * 9.0 + hills * 2.3 * (1.0 - out * 0.5) - 2.0;
+            if *high > top {
+                (top, vent) = (*high, i as u32);
+            }
+        }
+        let mut land = Self {
+            dials,
+            day: 0,
+            chance,
+            sky: Sky { heat: 15.0, ..Sky::default() },
+            below: Below { vent, ..Below::default() },
+            rock,
+            soil: none(),
+            damp: none(),
+            pool: none(),
+            snow: none(),
+            flow: none(),
+            plant: none(),
+            dead: none(),
+            ash: none(),
+            fire: none(),
+            lava: none(),
+            order: vec![],
+            watcher: Watcher::default(),
+            news: vec![],
+        };
+        for i in 0..SIDE * SIDE {
+            land.rock[i] *= 16.0 / top.max(6.0);
+            let high = land.rock[i];
+            if high > 0.0 {
+                land.soil[i] = (1.4 - high * 0.05).clamp(0.3, 1.4);
+                land.damp[i] = 0.5;
+                land.plant[i] = 0.6 * (1.2 - high / 16.0).clamp(0.0, 1.0);
+            }
+        }
+        land.sort();
+        land
+    }
+
+    pub fn ground(&self, i: usize) -> f32 {
+        self.rock[i] + self.soil[i]
+    }
+    pub fn is_land(&self, i: usize) -> bool {
+        self.rock[i] > 0.0
+    }
+
+    /// Slopes change slowly, so this is done once a month.
+    pub fn sort(&mut self) {
+        let mut order: Vec<u32> = (0..(SIDE * SIDE) as u32).filter(|i| self.is_land(*i as usize)).collect();
+        order.sort_by(|a, b| self.ground(*b as usize).total_cmp(&self.ground(*a as usize)));
+        self.order = order;
+    }
+
+    /// The lowest neighbour, and how far down it is.
+    pub fn down(&self, i: usize) -> Option<(usize, f32)> {
+        let here = self.ground(i) + self.pool[i];
+        let mut best = None;
+        let mut most = 0.0;
+        for (j, a, b) in around(i) {
+            let far = if a != 0 && b != 0 { sqrt(2.0) } else { 1.0 };
+            let drop = (here - self.ground(j).max(0.0) - self.pool[j]) / far;
+            if drop > most {
+                most = drop;
+                best = Some((j, drop));
+            }
+        }
+        best
+    }
+
+    /// How readily the plants here catch fire. Above 1 for dead, dry leaves; below 0 under snow.
+    pub fn tinder(&self, i: usize) -> f32 {
+        let wet = (self.damp[i] / self.soil[i].max(0.05) * 1.5).clamp(0.0, 1.0);
+        1.0 - wet + (self.dead[i] * 0.6).min(0.25) - if self.snow[i] > 0.02 { 1.0 } else { 0.0 }
+    }
+
+    pub fn pass_day(&mut self) {
+        self.day += 1;
+        for (_, law) in super::DAY {
+            law(self);
+        }
+        if self.day.is_multiple_of(30) {
+            self.sort();
+        }
+        super::watch::watch(self);
+    }
+
+    /// Every list that the days read or change.
+    pub fn fingerprint(&self, digest: &mut Digest) {
+        digest.number(u64::from(self.day));
+        digest.number(self.chance.clone().draw());
+        let (s, b) = (&self.sky, &self.below);
+        [s.way, s.drift, s.mood, s.cloud, b.strain, b.magma].iter().for_each(|v| digest.real(*v));
+        digest.number(u64::from(b.open));
+        for list in [&self.rock, &self.soil, &self.damp, &self.pool, &self.snow, &self.plant, &self.dead, &self.ash, &self.fire, &self.lava] {
+            list.iter().for_each(|v| digest.real(*v));
+        }
+    }
+}
