@@ -8,6 +8,8 @@
 //! - `tribe.rs`: where tribes begin, and what their land can make.
 //! - `life.rs`: birth, growing up, and death.
 //!
+//! They change the land they live on: feet wear a clearing around a home, fires take wood, food runs out where it is taken.
+//!
 //! What is simple here on purpose: there are no animals and no nights, a thing is used where it was made up and never
 //! wears out, and food is a share of what grows in a cell.
 
@@ -17,7 +19,7 @@ mod hands;
 mod life;
 mod tribe;
 
-pub use body::Body;
+pub use body::{Body, Busy, Goal};
 pub use life::{How, Tale, What};
 pub use tribe::Tribe;
 
@@ -27,11 +29,10 @@ use crate::{
     deed::Deed,
     digest::Digest,
     land::Land,
-    minds::{Habits, Minds, Tried},
+    minds::{Habits, Minds, Tried, Work},
     part::{Part, Shared},
     STEPS_PER_SECOND,
 };
-use body::{Busy, Goal};
 use ground::Ground;
 use hands::Hands;
 use serde::{Deserialize, Serialize};
@@ -43,6 +44,8 @@ const SECONDS: f32 = TURN as f32 / STEPS_PER_SECOND as f32;
 /// How far somebody sees what another does, in metres, and how many can look on at once.
 const SEES: f32 = 6.0;
 const LOOK_ON: usize = 3;
+/// The doing that burns something, by its place in `craft/doings.rs`.
+const BURNS: usize = 8;
 /// How many tries somebody remembers. Enough for a third of a life, and it keeps saves small.
 const REMEMBERS: usize = 400;
 
@@ -82,6 +85,13 @@ impl People {
         self.bodies.binary_search_by_key(&id, |b| b.id).ok().map(|i| &self.bodies[i])
     }
 
+    /// The best work anyone alive in this tribe has for a doing.
+    pub fn best(&self, tribe: u8, doing: usize) -> Option<(u32, &Work<Thing>)> {
+        let own = self.bodies.iter().filter(|b| b.tribe == tribe).filter_map(|b| self.minds.person(b.id)?.known.get(doing)?.first());
+        let best = own.max_by(|a, b| a.worth().total_cmp(&b.worth()).then(b.work.cmp(&a.work)))?;
+        Some((best.work, &self.minds.works[&best.work]))
+    }
+
     /// Those of the tribe near enough to see what this one does, nearest first. Strangers are watched too warily to learn from:
     /// even one lesson in a thousand from outside makes two tribes the same in the end (`tests/drift.txt`).
     fn onlookers(&self, i: usize) -> Vec<u32> {
@@ -100,7 +110,7 @@ impl People {
     }
 
     /// One person's turn: go on with what they were doing, or think of something new.
-    fn live(&mut self, i: usize, step: u64, land: &Land) {
+    fn live(&mut self, i: usize, step: u64, land: &mut Land) {
         if self.carried(i, step) {
             return;
         }
@@ -160,7 +170,7 @@ impl People {
     }
 
     /// The moment something is done: the land gives, the body feels it, the mind learns and others see.
-    fn finish(&mut self, i: usize, step: u64, cell: usize, then: Busy, land: &Land) {
+    fn finish(&mut self, i: usize, step: u64, cell: usize, then: Busy, land: &mut Land) {
         let doing = then.doing();
         let gives = self.ground.gives(land, cell, doing);
         let took = match then {
@@ -175,6 +185,9 @@ impl People {
                 };
                 let Some(tried) = self.minds.carry_out(step, id, *plan, &onlookers, &mut hands) else { return };
                 let food = tried.gave[1];
+                if tried.doing == BURNS && tried.gave[2] > 0.0 {
+                    Ground::cut(land, self.home(i), &mut self.luck);
+                }
                 self.remember(i, &tried);
                 self.bodies[i].last = Some((tried, thing));
                 food
@@ -224,11 +237,14 @@ impl Part for People {
     }
 
     fn turn(&mut self, shared: &mut Shared) {
-        let (step, land) = (shared.step, &*shared.land);
+        let (step, land) = (shared.step, &mut *shared.land);
         if self.ground.day != land.island.day {
             self.ground.new_day(land);
             self.move_on(step, land);
             self.look_around(land);
+            for (t, tribe) in self.tribes.iter().enumerate() {
+                Ground::tread(land, tribe.home, self.bodies.iter().filter(|b| b.tribe as usize == t).count());
+            }
         }
         for i in 0..self.bodies.len() {
             self.live(i, step, land);

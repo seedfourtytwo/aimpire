@@ -1,0 +1,70 @@
+// Words for the player. The people never see these: to them a doing is a number and a stuff is what their hands feel.
+
+/** Said of somebody: what they are doing, what they were after, and what they like. In the order of `core/src/craft/doings.rs`. */
+export const DOINGS = [
+  { now: 'dipping it in water to drink', plain: 'to drink with', like: 'dipping things in water' },
+  { now: 'lying down under it', plain: 'to lie under', like: 'lying under things' },
+  { now: 'sitting on it on the water', plain: 'to sit on, on the water', like: 'sitting on things on the water' },
+  { now: 'swinging it', plain: 'to swing', like: 'swinging things' },
+  { now: 'pushing with it', plain: 'to push with', like: 'pushing with things' },
+  { now: 'climbing on it', plain: 'to climb on', like: 'climbing on things' },
+  { now: 'pulling it through the shallows', plain: 'to pull through the shallows', like: 'pulling things through the shallows' },
+  { now: 'eating it', plain: 'to eat', like: 'eating strange things' },
+  { now: 'burning it to sit beside', plain: 'to burn', like: 'burning things' },
+];
+const URGES = { 20: 'drinking from the hand', 25: 'picking what can be eaten raw', 21: 'huddling up against the cold' };
+const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age'], TRIBES = ['Red', 'Blue'];
+const STUFFS = ['granite', 'flint', 'sand', 'clay', 'chalk', 'shell', 'salt', 'green stone', 'black sand', 'red earth', 'wood', 'reed', 'resin', 'fat', 'meat', 'bone', 'berries', 'water'];
+const FIRST = ['O', 'Ti', 'Ma', 'Ke', 'Su', 'Lo', 'Na', 'Be', 'I', 'Ru', 'Ha', 'Do', 'Ye', 'Pa'], LAST = ['na', 'ru', 'mi', 'to', 'la', 'ki', 'sha', 'ben', 'vo', 'ra', 'lun'];
+
+/** People have no names for each other yet, so these are only for you. */
+export const name = id => FIRST[id % 14] + LAST[(id * 5 + Math.floor(id / 14)) % 11];
+export const tribe = t => `the ${TRIBES[t]}s`;
+const list = all => all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`;
+
+/** What a thing is made from. */
+export function madeOf(thing) {
+  if (!thing) return 'nothing'; const count = {};
+  for (const s of thing.cells) if (s) for (let n = 0; n < 18; n++) if (thing.kinds[s - 1].from >> n & 1) count[n] = (count[n] ?? 0) + 1;
+  return list(Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => STUFFS[n])) || 'nothing';
+}
+
+export function doing(p) {
+  if (p.carried) return 'Too small to walk. Watching from an arm.';
+  if (p.state === 0) return 'Thinking.';
+  const what = URGES[p.doing] ?? DOINGS[p.doing % 20].now;
+  return p.state === 1 ? `Walking somewhere for ${what}.` : `${what[0].toUpperCase()}${what.slice(1)}.`;
+}
+
+/** What they tried last, what it gave, and why they did it. */
+export function last(w) {
+  if (!w) return ['Hasn’t tried anything yet.'];
+  const gave = ['water', 'food', 'warmth'].map((n, i) => [n, w.gave[i]]), good = gave.filter(g => g[1] > 0.15).map(g => `${g[1] > 1.2 ? 'a lot of' : g[1] > 0.5 ? 'some' : 'a little'} ${g[0]}`);
+  const got = good.length ? `It gave ${list(good)}` : 'It gave nothing', how = w.changed ? w.better > 0.05 && good.length ? ', better than anything they had' : '' : '';
+  const old = w.shownBy !== null ? `something ${name(w.shownBy)} showed them` : 'something of their own';
+  const out = [`${w.changed ? w.grewFrom ? `Changed ${old}` : 'Made something new' : `Used ${old}`} ${DOINGS[w.doing].plain}. ${got}${how}.`];
+  const why = []; if (w.whim) why.push('no reason at all');
+  else {
+    if (w.need > 0.12) why.push('their body needed it'); if (w.puzzled > 0.05) why.push('it puzzles them');
+    if (w.liking > 0.08) why.push(w.likingFrom === 'god' ? 'you praised it' : w.likingFrom === null ? 'they like it' : `${name(w.likingFrom)} likes it`);
+    if (!why.length) why.push('nothing better came to mind');
+  }
+  out.push(`Why: ${list(why)}.`); if (!w.whim && w.liking < -0.08) out.push(w.likingFrom === 'god' ? 'They did it although you scolded it.' : 'They did it although they don’t like it.');
+  return out;
+}
+
+/** One tale in a line. */
+export function tale(t) {
+  const who = name(t.who), them = tribe(t.tribe), They = them[0].toUpperCase() + them.slice(1);
+  return [() => `${name(t.with)} has a child, ${who}`, () => `${who} died ${DEATHS[t.with]}`, () => `${who} found something better ${DOINGS[t.with].plain}`, () => `${They} saw ${tribe(t.with)} nearby`, () => `${They} went without and moved on`, () => `The last of ${them} is gone`][t.what]();
+}
+
+const BLOCKS = [[190, 186, 178], [186, 160, 128], [236, 232, 220], [240, 238, 236], [200, 112, 72], [214, 216, 220], [128, 130, 136], [34, 32, 32], [214, 176, 92], [176, 96, 84]], RUST = { 4: [40, 130, 110], 5: [70, 62, 58], 6: [156, 62, 34] };
+/** The colour of a stuff, from what is in it: 0 to 255. Rust stains, char blackens. */
+export function colour({ of, cooked, foul }) {
+  const c = [0, 0, 0]; let n = 0; const add = (rgb, k) => { if (k > 0) { rgb.forEach((v, i) => { c[i] += v * k; }); n += k; } }, organic = of[7] + of[8] + of[9], metal = of[4] + of[5] + of[6], rusty = of[11] > 0.15 * metal;
+  for (const i of [0, 1, 2, 3]) add(BLOCKS[i], of[i]); for (const i of [4, 5, 6]) add(rusty ? RUST[i] : BLOCKS[i], of[i] * (rusty ? 7 : 1.5));
+  add(of[10] > 0.3 * organic ? cooked > 0.5 ? [140, 88, 56] : [168, 126, 78] : BLOCKS[7], of[7] * (of[10] > 0.3 * organic ? 1.6 : 5));
+  add(BLOCKS[8], of[8] * 1.4); add(cooked > 0.5 ? [126, 78, 48] : BLOCKS[9], of[9] * 1.3); if (n < 1e-6) return [90, 140, 170];
+  return c.map((v, i) => Math.round(v / n * (i === 1 ? 1 : 1 - 0.35 * foul)));
+}

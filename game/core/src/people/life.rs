@@ -1,10 +1,6 @@
 //! Birth, growing up, and death.
 
-use super::{
-    body::{far, Goal},
-    hands::Hands,
-    Body, People, SECONDS, TURN,
-};
+use super::{body::far, hands::Hands, Body, People, SECONDS, TURN};
 use crate::{land::Land, weather::DAY_STEPS};
 use serde::{Deserialize, Serialize};
 
@@ -71,7 +67,7 @@ impl People {
     /// A small child is carried and fed by whoever raises it, and sees everything they do. True if this one is.
     pub(super) fn carried(&mut self, i: usize, step: u64) -> bool {
         let child = &self.bodies[i];
-        if child.parent.is_none() || child.days(step) >= WALKS {
+        if !Self::is_carried(child, step) {
             return false;
         }
         let holder = child.parent.and_then(|p| self.bodies.iter().find(|b| b.id == p)).map(|b| (b.id, b.at, b.wants));
@@ -129,13 +125,8 @@ impl People {
         }
     }
 
-    /// Is this one small enough to be carried? The first people never were.
-    pub fn is_child(b: &Body, step: u64) -> bool {
-        b.parent.is_some() && b.days(step) < GROWN
-    }
-
-    /// True while somebody is doing something, not walking or thinking.
-    pub fn is_doing(b: &Body) -> bool {
-        matches!(b.goal, Goal::Do { .. })
+    /// Is this one still so small that somebody carries it? The first people never were.
+    pub fn is_carried(b: &Body, step: u64) -> bool {
+        b.parent.is_some() && b.days(step) < WALKS
     }
 }

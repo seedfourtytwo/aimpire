@@ -11,6 +11,8 @@ use serde::{Deserialize, Serialize};
 /// How far from home people go for something, in metres. For water they go further.
 pub const RANGE: f32 = 9.0;
 const TO_WATER: f32 = 26.0;
+/// How far feet wear the ground around a home, in metres.
+const CLEARING: f32 = 6.0;
 /// How much of a cell's food one unit of food takes, and how much grows back in a day.
 const TAKES: f32 = 0.2;
 const GROWS: f32 = 0.12;
@@ -63,6 +65,23 @@ impl Ground {
             5 => left * (l.plant[i] * 1.2).min(1.0),
             _ => 1.0,
         }
+    }
+
+    /// What living somewhere does to the plants: feet wear a clearing around a home.
+    pub fn tread(land: &mut Land, home: [f32; 2], people: usize) {
+        for i in 0..SIDE * SIDE {
+            let away = far(middle(i), home);
+            if away < CLEARING {
+                land.island.plant[i] *= 1.0 - (0.04 * people as f32 * (1.2 - away / CLEARING)).clamp(0.0, 0.6);
+            }
+        }
+    }
+
+    /// Something was burnt, so somebody broke wood near home: a little of the thickest of a few cells.
+    pub fn cut(land: &mut Land, home: [f32; 2], luck: &mut Chance) {
+        let spots = [0; 4].map(|_| cell([0, 1].map(|k| home[k] + luck.between(-RANGE, RANGE))));
+        let thickest = spots.into_iter().fold(spots[0], |a, b| if land.island.plant[b] > land.island.plant[a] { b } else { a });
+        land.island.plant[thickest] = (land.island.plant[thickest] - 0.03).max(0.0);
     }
 
     pub fn take(&mut self, cell: usize, doing: usize, food: f32) {

@@ -30,7 +30,8 @@ export class Keeping {
     while (this.wanted && this.ready) {
       this.wanted = false; const more = this.extra; this.extra = null;
       try {
-        if (!await keeper.keep({ ...more, [LAND]: this.bytes() })) { this.ready = false; this.lost(); break; }
+        const land = this.bytes(); this.size = land.length;
+        if (!await keeper.keep({ ...more, [LAND]: land })) { this.ready = false; this.lost(); break; }
         this.warn('');
       } catch { this.extra = { ...more, ...this.extra }; this.warn('Your last changes aren’t saved. I’ll keep trying.'); break; } // the next save tries again
     }
