@@ -1,0 +1,37 @@
+Can a god help people finish things that only work once several steps are right? 31 December 2026.
+96 tribes for each row (seeds from 51001), 9,000 tries each. The score is that of minds.txt.
+The god may praise once every 5 tries, and only one doing: carrying water, or pulling things through the shallows.
+"Promising" sees the shape, what falls off and the gaps between stalks. It never sees what a thing gave.
+It does know what a bowl looks like, as a player would. "Useful" praises what gave more than anything before.
+
+Now that long fibres can tie things (rules 6)
+  praise for   which god    all doings     water  shallows
+  -            nobody       17.3 ± 0.4     1.50    4.67
+  water        anything     14.8 ± 0.4     1.56    2.57
+  water        useful       16.6 ± 0.4     2.19    3.46
+  water        promising    14.8 ± 0.4     1.80    2.28
+  shallows     anything     16.5 ± 0.3     0.75    5.83
+  shallows     useful       20.2 ± 0.4     0.76    9.35
+  shallows     promising    21.1 ± 0.4     0.88   10.54
+
+Before that, when nothing could be tied, with an earlier version of the same minds
+  -            nobody       11.2 ± 0.2     0.54    0.35
+  water        anything     10.2 ± 0.2     0.63    0.15
+  water        useful       11.2 ± 0.2     0.90    0.10
+  water        promising    11.3 ± 0.3     1.38    0.19
+  shallows     anything     10.7 ± 0.2     0.36    0.75
+  shallows     useful       11.6 ± 0.2     0.57    1.04
+  shallows     promising    12.3 ± 0.3     0.65    2.15
+
+What it shows
+- Praise pays when the god chooses well. Praise at random costs more than it brings.
+- Praising half-made things helped most where useful steps were rare. Now that ties work, praising what is useful does nearly as
+  well in the shallows and better for water.
+- A god's taste shapes a people: they get good at what it loves, and worse at the rest.
+
+Tried on 48 tribes each with the old matter, and not kept
+- One god who praises promising or useful things in every doing: 9.4 to 10.6, against 12.0 with nobody. People come to love a few
+  doings so much that they neglect the rest. Likings that fade made this milder (11.2 with praise for useful things) but no better than nobody.
+- Setting promising things before others without praise: 11.2.
+- A drive to play, which means going on from the last try whether or not it did good: 10.8 to 11.2, and 10.8 against 11.5 on 96 fresh tribes.
+- A drive for novelty, which means going on from the thing least like all they made before: 10.4 to 10.9.

@@ -19,6 +19,9 @@ use person::{Known, Last, Person, Source};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+/// How far praise and scolding pull a liking, for praise of size one.
+const TASTE: f32 = 2.0;
+
 /// Something somebody made that at least one person keeps, or that a kept thing grew from.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Work<T> {
@@ -96,6 +99,8 @@ pub struct Minds<T> {
     pub people: Vec<Person>,
     /// Kept works by number. A sorted map, so walking it is the same everywhere.
     pub works: BTreeMap<u32, Work<T>>,
+    /// What each person used or made last, by person, even if nobody keeps it: the god may still praise it.
+    pub last_had: BTreeMap<u32, Work<T>>,
     next_person: u32,
     next_work: u32,
     #[serde(skip)]
@@ -109,6 +114,7 @@ impl<T: Clone> Minds<T> {
             habits,
             people: vec![],
             works: BTreeMap::new(),
+            last_had: BTreeMap::new(),
             next_person: 0,
             next_work: 1,
             ideas: Ideas::default(),
@@ -140,6 +146,14 @@ impl<T: Clone> Minds<T> {
                     );
                 }
             }
+            for (doing, treasure) in elder.treasure.iter().enumerate() {
+                if let Some(known) = treasure.as_ref().filter(|_| child.luck.unit() < 0.6) {
+                    child.treasure[doing] = Some(Known {
+                        shown_by: Some(elder.id),
+                        ..known.clone()
+                    });
+                }
+            }
         }
         self.people.push(child);
         id
@@ -149,6 +163,7 @@ impl<T: Clone> Minds<T> {
     pub fn death(&mut self, id: u32) {
         if let Some(i) = self.at(id) {
             self.people.remove(i);
+            self.last_had.remove(&id);
             self.forget();
         }
     }
@@ -156,8 +171,11 @@ impl<T: Clone> Minds<T> {
     /// Drop works that nobody keeps and that no kept work grew from.
     fn forget(&mut self) {
         let mut keep = std::collections::BTreeSet::new();
-        for known in self.people.iter().flat_map(|p| p.known.iter().flatten()) {
-            let mut next = Some(known.work);
+        // Whoever praises somebody's last thing should still be able to see what it grew from.
+        let last = self.last_had.values().filter_map(|w| w.from);
+        let have = self.people.iter().flat_map(|p| p.known.iter().flatten().chain(p.treasure.iter().flatten())).map(|k| k.work);
+        for work in have.chain(last) {
+            let mut next = Some(work);
             while let Some(work) = next.filter(|w| keep.insert(*w)) {
                 next = self.works[&work].from;
             }
@@ -220,17 +238,35 @@ impl<T: Clone> Minds<T> {
             gave: body.attempt(who, &plan.thing, doing),
             better: 0.0,
         };
+        let gave = note.gave;
         let mut last = Last {
             doing,
+            known: Known {
+                work: 0,
+                gave: note.gave,
+                shown_by: None,
+            },
+            could_make: watchers.iter().copied().filter(|w| body.within_reach(*w, &plan.thing)).collect(),
             senses: vec![],
             truth: 0.0,
             watched_by: watchers.to_vec(),
+        };
+        let work = |thing: &T, from| Work {
+            thing: thing.clone(),
+            doing,
+            maker: who,
+            from,
+            gave,
+            step,
         };
         if !changed {
             let used = Known { gave: note.gave, ..plan.from? };
             note.work = used.work;
             person.felt(doing, used.work, note.gave);
+            last.known = used.clone();
             person.last = Some(last);
+            let had = self.works.get(&used.work).cloned().unwrap_or_else(|| work(&plan.thing, None));
+            self.last_had.insert(who, had);
             // Somebody may have died since they planned it, and the last memory of it with them.
             if self.works.contains_key(&used.work) {
                 self.show(who, watchers, doing, &used, &plan.thing, &[], body);
@@ -248,20 +284,15 @@ impl<T: Clone> Minds<T> {
         note.better = made.worth() - person.best(doing);
         last.truth = person.learn(&plan.senses, doing, made.worth(), 10);
         last.senses.clone_from(&plan.senses);
+        last.known = made.clone();
         person.last = Some(last);
         person.keep(doing, made.clone());
         self.show(who, watchers, doing, &made, &plan.thing, &plan.senses, body);
+        let made_now = work(&plan.thing, note.from);
         if self.people.iter().any(|p| p.known[doing].iter().any(|k| k.work == note.work)) {
-            let work = Work {
-                thing: plan.thing,
-                doing,
-                maker: who,
-                from: note.from,
-                gave: note.gave,
-                step,
-            };
-            self.works.insert(note.work, work);
+            self.works.insert(note.work, made_now.clone());
         }
+        self.last_had.insert(who, made_now);
         Some(note)
     }
 
@@ -286,19 +317,33 @@ impl<T: Clone> Minds<T> {
     }
 
     /// The god praises (above zero) or scolds (below zero) what somebody did last. Those who watched it take some of it in.
+    ///
+    /// Praise does two things: they come to like the doing, and they treasure the thing and go on from it, even if it does no good yet.
+    /// That is how a god helps with things that only work once several steps are right.
     pub fn praise(&mut self, who: u32, much: f32) {
         let Some(i) = self.at(who) else { return };
         let person = &mut self.people[i];
         let Some(last) = person.last.clone() else { return };
-        person.likes[last.doing].drift(much, 0.2, Source::God);
+        person.likes[last.doing].drift(much * TASTE, 0.2, Source::God);
         if !last.senses.is_empty() {
             person.brain.learn(&last.senses, last.truth + much);
             person.memory.add(&last.senses, last.truth + much);
         }
+        person.treasure(last.doing, &last.known, much);
         for w in last.watched_by.iter().filter(|w| **w != who) {
             if let Some(j) = self.at(*w) {
-                self.people[j].likes[last.doing].drift(much, 0.1, Source::God);
+                self.people[j].likes[last.doing].drift(much * TASTE, 0.1, Source::God);
+                if last.could_make.contains(w) {
+                    let known = Known {
+                        shown_by: Some(who),
+                        ..last.known.clone()
+                    };
+                    self.people[j].treasure(last.doing, &known, much);
+                }
             }
+        }
+        if much > 0.0 && !self.works.contains_key(&last.known.work) {
+            self.works.insert(last.known.work, self.last_had[&who].clone());
         }
     }
 
