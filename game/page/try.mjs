@@ -18,9 +18,19 @@ const fresh = () => browser.newContext({ viewport: { width: 390, height: 800 }, 
 const tests = {
   async 'new land, by slip'() {
     const p = await open(await fresh()); await add(p, 4);
-    await p.dblclick('#fresh'); await wait(500); ok('a double tap on New land changes nothing', await stones(p) === 20, await stones(p));
-    await p.click('#fresh'); await wait(500); ok('one tap gives a new land', await stones(p) === 16); await reload(p); await wait(300);
+    await p.dblclick('#fresh'); await wait(500); ok('a double tap on New land counts once', await stones(p) === 16 && /old land/.test(await text(p, 'fresh')), await stones(p), await text(p, 'fresh')); await reload(p); await wait(300);
     ok('the way back survives a reload', /old land/.test(await text(p, 'fresh'))); await p.click('#fresh'); await wait(500); ok('and brings the old land back', await stones(p) === 20, await stones(p));
+  },
+  async 'tapping twice where buttons change'() {
+    const p = await open(await fresh()); await add(p, 4); await p.click('#again'); await wait(900);
+    const b = await p.locator('#now').boundingBox(); for (let i = 0; i < 2; i++) { await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await wait(90); }
+    await wait(500); ok('a double tap on Back to your land keeps the land', await stones(p) === 20 && !/old land/.test(await text(p, 'fresh')), await stones(p), await text(p, 'fresh'));
+  },
+  async 'after a crash'() {
+    const p = await open(await fresh(), () => { const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const r = await real(...a), e = r.instance.exports; return { instance: { exports: { ...e, pass: n => { if (window.crash) { window.crash = false; throw Error('crash'); } e.pass(n); } } } }; }; });
+    await add(p, 4); await p.click('#fresh'); await wait(700); await add(p, 2); await p.evaluate(() => { window.crash = true; }); await p.waitForFunction(() => /by mistake/.test(document.getElementById('say').textContent));
+    await p.evaluate(() => { const f = document.getElementById('fresh'); f.click(); setTimeout(() => f.click(), 40); setTimeout(() => f.click(), 200); }); await wait(1500);
+    ok('it goes on from the last save', await stones(p) === 18, await stones(p)); const size = await db(p, "s => ({ r: s.get('first-land-before'), get result() { return this.r.result?.length; } })"); ok('and the land before is still whole', size > 10000, size);
   },
   async 'two tabs'() {
     const c = await fresh(), a = await open(c), b = await open(c); await add(b, 8); await a.bringToFront(); await wait(4800);
