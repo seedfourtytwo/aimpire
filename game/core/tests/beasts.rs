@@ -125,7 +125,7 @@ fn numbers_answer_to_hunters_drought_and_empty_land() {
 #[test]
 fn meat_rots_and_bones_stay() {
     let mut land = Land::new(3, Dials::default());
-    land.beasts.all.truncate(0);
+    land.beasts.all.clear();
     let at = land.island.order[400] as usize;
     land.beasts.put(1, at, 300.0);
     let b = land.beasts.all[0].clone();
