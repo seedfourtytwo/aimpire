@@ -199,7 +199,9 @@ impl Body {
 
     /// A strong need that nothing they know of stills better than bare hands would.
     pub fn urge(&self, known: Option<&Vec<Vec<Known>>>) -> Option<u8> {
-        let worst = (0..NEEDS).max_by(|a, b| self.wants[*a].total_cmp(&self.wants[*b]))?;
+        // Thirst and cold kill three times sooner than hunger, so among the worst they come first.
+        let presses = |n: usize| if n == 1 { self.wants[n].min(0.95) } else { self.wants[n] };
+        let worst = (0..NEEDS).max_by(|a, b| presses(*a).total_cmp(&presses(*b)))?;
         let knows = known?.iter().flatten().any(|k| k.gave[worst] > BARE[worst]);
         (self.wants[worst] > if knows { 0.80 } else { URGE }).then_some(worst as u8)
     }

@@ -47,9 +47,9 @@ fn one(seed: u64, days: u64, show: bool, blind: bool) -> Fate {
     let mut people = People::new(seed, &land);
     people.minds.habits.blind = blind;
     // What each tribe did, by quarter of the whole time.
-    let mut did = vec![[[0.0f32; DOINGS]; 2]; 4];
-    let (mut born, mut died, mut told) = (0, [0; 6], 0);
-    let (mut line, mut lit) = (String::new(), [0; 2]);
+    let mut did = vec![[[0.0f32; DOINGS]; 8]; 4];
+    let (mut born, mut died, mut told) = (0, [0; 7], 0);
+    let (mut line, mut lit) = (String::new(), [0; 8]);
     for day in 0..days {
         for turn in 0..DAY_STEPS / people.every() {
             let step = day * DAY_STEPS + turn * people.every();
@@ -81,6 +81,7 @@ fn one(seed: u64, days: u64, show: bool, blind: bool) -> Fate {
                             How::Age => 3,
                             How::Struck => 4,
                             How::Fell => 5,
+                            How::Mauled => 6,
                         }] += 1
                     }
                     What::Met { .. } => told += 1,
@@ -109,8 +110,8 @@ fn one(seed: u64, days: u64, show: bool, blind: bool) -> Fate {
     }
     let left: Vec<usize> = (0..people.tribes.len()).map(|t| people.bodies.iter().filter(|b| b.tribe as usize == t).count()).collect();
     line += &format!(
-        "seed {seed}: people {left:?}, born {born}, died of thirst {} hunger {} cold {} age {}, meetings {told}\n",
-        died[0], died[1], died[2], died[3]
+        "seed {seed}: people {left:?}, born {born}, died of thirst {} hunger {} cold {} age {} an animal {}, meetings {told}\n",
+        died[0], died[1], died[2], died[3], died[6]
     );
     let _ = writeln!(line, "    {:?}, days with fire at home {:?}", land.fires.tally, lit);
     let m = &land.marks;
@@ -136,7 +137,7 @@ fn one(seed: u64, days: u64, show: bool, blind: bool) -> Fate {
     let _ = writeln!(line, "    days differ {:.2}, from the quarter before {:.2}, stuff differs {:.2}", apart[0], apart[1], apart[2]);
     Fate {
         line,
-        alive: left.iter().all(|n| *n > 0),
+        alive: left[..2].iter().all(|n| *n > 0),
         apart,
     }
 }

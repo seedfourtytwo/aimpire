@@ -448,6 +448,15 @@ impl<T: Clone> Minds<T> {
         }
     }
 
+    /// It hurt to do this.
+    pub fn pain(&mut self, who: u32, doing: usize) {
+        if let Some(i) = self.at(who) {
+            // Nobody taught them this.
+            let like = &mut self.people[i].likes[doing];
+            (like.much, like.from) = (like.much + (-TASTE - like.much) * 0.1, None);
+        }
+    }
+
     /// What they believe about each doing in the circumstances they are in.
     pub fn lean(&mut self, who: u32, leans: Vec<f32>) {
         if let Some(i) = self.at(who) {

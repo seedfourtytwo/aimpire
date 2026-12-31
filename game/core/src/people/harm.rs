@@ -67,7 +67,7 @@ impl People {
     }
 
     /// Run away from a spot for a few seconds.
-    fn scare(&mut self, i: usize, from: [f32; 2], step: u64) {
+    pub(super) fn scare(&mut self, i: usize, from: [f32; 2], step: u64) {
         let at = self.bodies[i].at;
         self.bodies[i].goal = Goal::Flee {
             cell: refuge(from, at),
@@ -75,7 +75,7 @@ impl People {
         };
     }
 
-    fn hurt(&mut self, step: u64, i: usize, force: f32, how: How, god: bool) {
+    pub(super) fn hurt(&mut self, step: u64, i: usize, force: f32, how: How, god: bool) {
         let b: &mut Body = &mut self.bodies[i];
         if force <= 0.0 || b.strength <= 0.0 {
             return;

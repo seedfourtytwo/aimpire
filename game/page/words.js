@@ -14,7 +14,7 @@ export const DOINGS = [
   { now: 'hanging # around the shoulders', go: 'hang # around the shoulders', did: 'Wore', plain: 'for wearing', like: 'wearing things', short: 'wear' },
 ];
 const URGES = { 20: { now: 'drinking from the hand', go: 'drink from the hand' }, 25: { now: 'picking what can be eaten raw', go: 'pick what can be eaten raw' }, 21: { now: 'huddling up against the cold', go: 'huddle up against the cold' } };
-const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age', 'from a blow', 'from a fall'], TRIBES = ['Red', 'Blue', 'Gold', 'Violet'];
+const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age', 'from a blow', 'from a fall', 'from an animal'], TRIBES = ['Red', 'Blue', 'Gold', 'Violet'];
 /** A people's colour on every page. A land sees four peoples at most. */
 export const COLOURS = ['#d2553f', '#4a68c4', '#d79a2b', '#8a5bb5'];
 const STARTS = 'bdghklmnrstw', VOWELS = 'aeiou', syllable = s => STARTS[Math.floor(s / 5) % 12] + VOWELS[s % 5];
