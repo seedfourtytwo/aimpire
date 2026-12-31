@@ -156,6 +156,8 @@ impl Part for Things {
                 let size = self.chance.between(0.6, 1.5);
                 self.stone(x, y, z, size);
             }
+            // Everything else is for other parts.
+            _ => {}
         }
     }
 

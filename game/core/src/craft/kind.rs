@@ -26,6 +26,9 @@ pub struct Kind {
     pub bend: f32,
     /// The same for stuffs a person could not tell apart.
     pub look: u64,
+    /// Which stuffs from the ground went into it, one bit each in the order of `nature::ALL`. Nobody can see this;
+    /// it only tells whether a land has what it takes to make it.
+    pub from: u32,
 }
 
 fn pull(f: &Feel) -> f32 {
@@ -66,13 +69,17 @@ impl Kind {
             harm: f.harm as f32,
             bend: f.bend as f32,
             look: look.end(),
+            from: 0,
             lump,
         }
     }
 
     /// The same stuff after something was done to it, and how many litres are left of each litre.
     pub fn became(&self, lump: &Lump, ways: &Ways) -> (Self, f32) {
-        let next = Self::new(lump, ways);
+        let next = Self {
+            from: self.from,
+            ..Self::new(lump, ways)
+        };
         let was = self.lump.mass() as f32 / self.weight;
         (next.clone(), lump.mass() as f32 / next.weight / was)
     }

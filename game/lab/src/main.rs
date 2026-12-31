@@ -1,6 +1,9 @@
 //! `lab replay FILE` replays a save from its first moment and says whether it ends in the same world.
 //! `lab script SEED STEPS` plays a fixed busy script and prints the fingerprint, to compare machines.
 //! `lab many WORLDS STEPS` runs many worlds at once on every core, to see how fast that goes.
+//! `lab tribes WORLDS DAYS` lets people live in many lands and says how they fared; one land shows its days.
+
+mod tribes;
 
 use aimpire_core::{save, world::Replay, Deed, World, STEPS_PER_SECOND};
 use std::{process::exit, time::Instant};
@@ -55,6 +58,7 @@ fn main() {
             let lived = (worlds * steps) as f64 / STEPS_PER_SECOND as f64;
             println!("{worlds} worlds on {cores} cores: {lived:.0} s of world time in {took:.2} s, {:.0} times real time", lived / took);
         }
+        Some("tribes") => tribes::run(number(1), number(2), args.get(3).is_some_and(|a| a == "blind")),
         _ => usage(),
     }
 }
@@ -64,5 +68,5 @@ fn fail(why: &str) -> ! {
     exit(1)
 }
 fn usage() -> ! {
-    fail("Use: lab replay FILE | lab script SEED STEPS | lab many WORLDS STEPS")
+    fail("Use: lab replay FILE | lab script SEED STEPS | lab many WORLDS STEPS | lab tribes WORLDS DAYS")
 }

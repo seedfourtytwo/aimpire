@@ -1,0 +1,178 @@
+//! One body: where it is, what it lacks, how strong it is, and what it is busy with.
+
+use crate::{
+    craft::{looks, Thing},
+    digest::Digest,
+    land::Land,
+    minds::{body::NEEDS, person::Known, Plan, Tried},
+    weather::DAY_STEPS,
+};
+use serde::{Deserialize, Serialize};
+
+/// Metres a second on flat ground.
+const PACE: f32 = 1.6;
+/// How much thirst and hunger grow in a second, and cold at freezing point.
+const DRIES: f32 = 0.0035;
+const HUNGERS: f32 = 0.0045;
+const COOLS: f32 = 0.008;
+/// A body feels no cold above this many degrees.
+const MILD: f32 = 16.0;
+/// How much of a need one unit of good stills.
+const STILLS: f32 = 0.3;
+/// Above this, bodies do what bodies do without being taught.
+const URGE: f32 = 0.7;
+/// What bare hands and a warm neighbour give when an urge takes over.
+const BARE: [f32; NEEDS] = [0.5, 0.45, 0.45];
+
+/// What somebody is on their way to do.
+#[derive(Clone, Serialize, Deserialize)]
+pub enum Busy {
+    /// Something they thought of.
+    Try(Box<Plan<Thing>>),
+    /// Drink from the hand, pick what can be eaten raw, or huddle. Every newborn animal can do that much.
+    Urge(u8),
+}
+
+impl Busy {
+    pub fn doing(&self) -> usize {
+        match self {
+            Busy::Try(plan) => plan.doing,
+            Busy::Urge(need) => [0, 5, 1][*need as usize],
+        }
+    }
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+pub enum Goal {
+    Think,
+    Walk { cell: usize, tries: u8, then: Busy },
+    Do { cell: usize, until: u64, then: Busy },
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Body {
+    pub id: u32,
+    pub tribe: u8,
+    /// The step it was born at. Below zero for the first people, who wake up grown.
+    pub born: i64,
+    pub parent: Option<u32>,
+    /// Metres from the middle of the land.
+    pub at: [f32; 2],
+    /// Water, food and warmth it lacks, 0 to 1.
+    pub wants: [f32; NEEDS],
+    /// 1 is healthy. At 0 it dies.
+    pub strength: f32,
+    pub goal: Goal,
+    /// The last thing they tried, with the reasons, and what they did it with.
+    pub last: Option<(Tried, Thing)>,
+}
+
+pub fn far(a: [f32; 2], b: [f32; 2]) -> f32 {
+    ((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])).sqrt()
+}
+
+impl Body {
+    pub fn new(id: u32, tribe: u8, born: i64, parent: Option<u32>, at: [f32; 2]) -> Self {
+        Self {
+            id,
+            tribe,
+            born,
+            parent,
+            at,
+            wants: [0.3; NEEDS],
+            strength: 1.0,
+            goal: Goal::Think,
+            last: None,
+        }
+    }
+
+    /// Whole days it has lived.
+    pub fn days(&self, step: u64) -> i64 {
+        (step as i64 - self.born) / DAY_STEPS as i64
+    }
+
+    pub fn there(&self, spot: [f32; 2]) -> bool {
+        far(self.at, spot) < 0.5
+    }
+
+    /// One turn towards a spot. False if the sea is in the way.
+    pub fn walk(&mut self, to: [f32; 2], land: &Land, seconds: f32) -> bool {
+        let left = far(self.at, to);
+        if left < 0.5 {
+            return true;
+        }
+        let here = land.height(self.at[0], self.at[1]);
+        let ahead = |stride: f32| [0, 1].map(|k| self.at[k] + (to[k] - self.at[k]) / left * stride);
+        let near = ahead(0.5);
+        let slope = (land.height(near[0], near[1]) - here).abs() * 2.0;
+        let next = ahead((PACE * seconds / (1.0 + slope)).min(left));
+        let deep = land.height(next[0], next[1]);
+        if deep < -0.1 && deep < here {
+            return false;
+        }
+        self.at = next;
+        true
+    }
+
+    /// A strong need that nothing they know of stills better than bare hands would.
+    pub fn urge(&self, known: Option<&Vec<Vec<Known>>>) -> Option<u8> {
+        let worst = (0..NEEDS).max_by(|a, b| self.wants[*a].total_cmp(&self.wants[*b]))?;
+        let knows = known?.iter().flatten().any(|k| k.gave[worst] > BARE[worst]);
+        (self.wants[worst] > if knows { 0.95 } else { URGE }).then_some(worst as u8)
+    }
+
+    /// Give in to an urge. Returns the food it took from the land.
+    pub fn bare(&mut self, need: u8, gives: f32) -> f32 {
+        let mut gave = [0.0; NEEDS];
+        gave[need as usize] = BARE[need as usize] * gives;
+        self.feel(gave);
+        gave[1]
+    }
+
+    pub fn feel(&mut self, gave: [f32; NEEDS]) {
+        for (want, gave) in self.wants.iter_mut().zip(gave) {
+            *want = (*want - STILLS * gave).clamp(0.0, 1.0);
+        }
+    }
+
+    /// Time wears on a body. `heat` is in degrees.
+    pub fn wear(&mut self, heat: f32, seconds: f32) {
+        let cold = COOLS * ((MILD - heat) / MILD).clamp(0.0, 1.5);
+        for (want, grows) in self.wants.iter_mut().zip([DRIES, HUNGERS, cold - if heat > MILD { COOLS } else { 0.0 }]) {
+            *want = (*want + grows * seconds).clamp(0.0, 1.0);
+        }
+        let worst = self.wants.iter().copied().fold(0.0, f32::max);
+        // A day and a half without water kills; a day of plenty heals.
+        let change = if worst > 0.97 {
+            -1.0 / 360.0
+        } else if worst < 0.8 {
+            1.0 / 240.0
+        } else {
+            0.0
+        };
+        self.strength = (self.strength + change * seconds).clamp(0.0, 1.0);
+    }
+
+    pub fn digest(&self, digest: &mut Digest) {
+        digest.number(u64::from(self.id));
+        digest.number(self.born as u64);
+        digest.number(u64::from(self.parent.map_or(0, |p| p + 1)));
+        self.at.iter().chain(&self.wants).chain([&self.strength]).for_each(|x| digest.real(*x));
+        let (kind, cell, until, then) = match &self.goal {
+            Goal::Think => (0, 0, 0, None),
+            Goal::Walk { cell, tries, then } => (1, *cell, u64::from(*tries), Some(then)),
+            Goal::Do { cell, until, then } => (2, *cell, *until, Some(then)),
+        };
+        [kind, cell as u64, until].iter().for_each(|n| digest.number(*n));
+        if let Some(then) = then {
+            digest.number(then.doing() as u64);
+            if let Busy::Try(plan) = then {
+                digest.number(looks(&plan.thing));
+            }
+        }
+        if let Some((tried, thing)) = &self.last {
+            digest.number(u64::from(tried.work));
+            digest.number(looks(thing));
+        }
+    }
+}

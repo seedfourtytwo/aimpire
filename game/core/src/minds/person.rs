@@ -132,10 +132,11 @@ impl Person {
         row.truncate(AT_HAND);
     }
 
-    /// They used the best they have and now know what it does for them, here. It may not be the best after all.
-    pub fn felt(&mut self, doing: usize, gave: [f32; NEEDS]) {
+    /// They used something they have and now know what it does for them, here. It may not be the best after all.
+    pub fn felt(&mut self, doing: usize, work: u32, gave: [f32; NEEDS]) {
         let row = &mut self.known[doing];
-        row[0].gave = gave;
+        let Some(used) = row.iter_mut().find(|k| k.work == work) else { return };
+        used.gave = gave;
         row.sort_by(|a, b| b.worth().total_cmp(&a.worth()));
         row.retain(|k| k.worth() > WORTH_KEEPING);
     }

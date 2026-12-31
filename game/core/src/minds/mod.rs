@@ -53,6 +53,25 @@ pub struct Tried {
     pub better: f32,
 }
 
+/// What somebody is on their way to do, and with what.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Plan<T> {
+    pub doing: usize,
+    pub why: Why,
+    pub liking_from: Option<Source>,
+    pub thing: T,
+    /// What they use, or what they changed to get it.
+    pub from: Option<Known>,
+    /// How the change felt. Empty if they use something as it is.
+    pub senses: Vec<f32>,
+}
+
+impl<T> Plan<T> {
+    pub fn changed(&self) -> bool {
+        !self.senses.is_empty()
+    }
+}
+
 /// Settings that tests change to see what matters. The game uses the defaults.
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Habits {
@@ -146,76 +165,101 @@ impl<T: Clone> Minds<T> {
         self.works.retain(|work, _| keep.contains(work));
     }
 
-    /// One person decides, does it, feels it and learns. Those who watch learn too. `watchers` is up to the world: who is near and looking.
+    /// One person decides, does it, feels it and learns, all at once. Those who watch learn too.
+    /// `watchers` is up to the world: who is near and looking.
     pub fn act<B: Body<Thing = T>>(&mut self, step: u64, who: u32, watchers: &[u32], body: &mut B) -> Option<Tried> {
+        let plan = self.plan(who, body)?;
+        self.carry_out(step, who, plan, watchers, body)
+    }
+
+    /// One person decides what to do and with what. The world may let them walk somewhere before they [`Self::carry_out`] it.
+    pub fn plan<B: Body<Thing = T>>(&mut self, who: u32, body: &B) -> Option<Plan<T>> {
         let i = self.at(who)?;
         let person = &mut self.people[i];
         let (doing, why) = choose::doing(person, &body.wants(who));
         let liking_from = person.likes[doing].from.filter(|_| why.liking != 0.0);
+        // Often what they have is good enough, and they just use it.
+        if !person.known[doing].is_empty() && person.luck.unit() < 0.2 {
+            let used = person.known[doing][0].clone();
+            return Some(Plan {
+                doing,
+                why,
+                liking_from,
+                thing: self.works[&used.work].thing.clone(),
+                from: Some(used),
+                senses: vec![],
+            });
+        }
+        let at = choose::change(person, doing, body, &self.works, &mut self.ideas, self.habits.blind)?;
+        let idea = &self.ideas.0[at];
+        Some(Plan {
+            doing,
+            why,
+            liking_from,
+            thing: idea.thing.clone(),
+            from: idea.from.clone(),
+            senses: idea.senses.clone(),
+        })
+    }
+
+    /// They do what they planned, feel it and learn. Those who watch learn too.
+    pub fn carry_out<B: Body<Thing = T>>(&mut self, step: u64, who: u32, plan: Plan<T>, watchers: &[u32], body: &mut B) -> Option<Tried> {
+        let i = self.at(who)?;
+        let person = &mut self.people[i];
+        let (doing, changed) = (plan.doing, plan.changed());
         let mut note = Tried {
             step,
             who,
             doing,
             work: 0,
-            changed: false,
+            changed,
             from: None,
-            shown_by: None,
-            why,
-            liking_from,
-            gave: [0.0; NEEDS],
+            shown_by: plan.from.as_ref().and_then(|k| k.shown_by),
+            why: plan.why,
+            liking_from: plan.liking_from,
+            gave: body.attempt(who, &plan.thing, doing),
             better: 0.0,
         };
-        // Often what they have is good enough, and they just use it.
-        if !person.known[doing].is_empty() && person.luck.unit() < 0.2 {
-            let used = person.known[doing][0].clone();
+        let mut last = Last {
+            doing,
+            senses: vec![],
+            truth: 0.0,
+            watched_by: watchers.to_vec(),
+        };
+        if !changed {
+            let used = Known { gave: note.gave, ..plan.from? };
             note.work = used.work;
-            note.shown_by = used.shown_by;
-            note.gave = body.attempt(who, &self.works[&used.work].thing, doing);
-            person.felt(doing, note.gave);
-            let used = Known { gave: note.gave, ..used };
-            person.last = Some(Last {
-                doing,
-                senses: vec![],
-                truth: 0.0,
-                watched_by: watchers.to_vec(),
-            });
-            let thing = self.works[&used.work].thing.clone();
-            self.show(who, watchers, doing, &used, &thing, &[], body);
+            person.felt(doing, used.work, note.gave);
+            person.last = Some(last);
+            // Somebody may have died since they planned it, and the last memory of it with them.
+            if self.works.contains_key(&used.work) {
+                self.show(who, watchers, doing, &used, &plan.thing, &[], body);
+            }
             return Some(note);
         }
-        let at = choose::change(person, doing, body, &self.works, &mut self.ideas, self.habits.blind)?;
-        let idea = &self.ideas.0[at];
-        note.changed = true;
-        note.from = idea.from.as_ref().map(|k| k.work);
-        note.shown_by = idea.from.as_ref().and_then(|k| k.shown_by);
+        note.from = plan.from.map(|k| k.work).filter(|w| self.works.contains_key(w));
         note.work = self.next_work;
         self.next_work += 1;
-        note.gave = body.attempt(who, &idea.thing, doing);
         let made = Known {
             work: note.work,
             gave: note.gave,
             shown_by: None,
         };
         note.better = made.worth() - person.best(doing);
-        let truth = person.learn(&idea.senses, doing, made.worth(), 10);
-        person.last = Some(Last {
-            doing,
-            senses: idea.senses.clone(),
-            truth,
-            watched_by: watchers.to_vec(),
-        });
+        last.truth = person.learn(&plan.senses, doing, made.worth(), 10);
+        last.senses.clone_from(&plan.senses);
+        person.last = Some(last);
         person.keep(doing, made.clone());
-        let work = Work {
-            thing: idea.thing.clone(),
-            doing,
-            maker: who,
-            from: note.from,
-            gave: note.gave,
-            step,
-        };
-        let senses = idea.senses.clone();
-        self.show(who, watchers, doing, &made, &work.thing, &senses, body);
+        self.show(who, watchers, doing, &made, &plan.thing, &plan.senses, body);
         if self.people.iter().any(|p| p.known[doing].iter().any(|k| k.work == note.work)) {
+            let work = Work {
+                thing: plan.thing,
+                doing,
+                maker: who,
+                from: note.from,
+                gave: note.gave,
+                step,
+            };
             self.works.insert(note.work, work);
         }
         Some(note)

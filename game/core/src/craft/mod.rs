@@ -22,10 +22,11 @@ use crate::{
     minds::body::{Body, NEEDS},
 };
 use doings::DOINGS;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// Where a tribe lives.
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Place {
     pub ways: Ways,
     /// What lies around to pick up.
@@ -63,10 +64,24 @@ impl Bodies {
     }
     /// What this doing would give with this thing, here.
     pub fn outcome(&self, thing: &Thing, doing: usize) -> [f32; NEEDS] {
-        let mut gave = doings::outcome(thing, doing).map(|v| if v > 0.0 { v * self.place.gives[doing] } else { v });
-        gave[1] -= HAUL * (thing.cells() as f32 + thing.weight());
-        gave
+        outcome(thing, doing, self.place.gives[doing])
     }
+}
+
+/// What a doing gives with this thing where the land gives this much, and what hauling the thing costs.
+pub fn outcome(thing: &Thing, doing: usize, gives: f32) -> [f32; NEEDS] {
+    let mut gave = doings::outcome(thing, doing).map(|v| if v > 0.0 { v * gives } else { v });
+    gave[1] -= HAUL * (thing.cells() as f32 + thing.weight());
+    gave
+}
+
+/// A number that is the same for things a person could not tell apart.
+pub fn looks(thing: &Thing) -> u64 {
+    let mut d = Digest::new();
+    for i in 0..thing::N {
+        d.number(thing.at(i).map_or(0, |k| k.look));
+    }
+    d.end()
 }
 
 impl Body for Bodies {
@@ -88,11 +103,7 @@ impl Body for Bodies {
         sense::sense(from, to, out);
     }
     fn looks(&self, thing: &Thing) -> u64 {
-        let mut d = Digest::new();
-        for i in 0..thing::N {
-            d.number(thing.at(i).map_or(0, |k| k.look));
-        }
-        d.end()
+        looks(thing)
     }
     fn wants(&self, who: u32) -> [f32; NEEDS] {
         self.wants.get(&who).copied().unwrap_or([0.5; NEEDS])
