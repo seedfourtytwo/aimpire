@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const FINE = 2, TREES = 3, FLAMES = 240, SMOKE = 260, DROPS = 900, CLOUDS = 26, { clamp, lerp } = T.MathUtils;
 const C = Object.fromEntries(Object.entries({ grass: '#8fae5a', lush: '#6b9a4c', dry: '#d3bb74', soil: '#a98a5e', sand: '#d8c08c', bed: '#5d8f86', snow: '#f4f6f4', ash: '#3a3633', mud: '#6b5a3d', leaf: '#6c9a55', gold: '#c9a14e', bare: '#7a6248' }).map(([k, v]) => [k, new T.Color(v)]));
 C.snow.setRGB(1.25, 1.4, 1.6); // brighter and bluer than paint, or evening light turns it to sand
+const MOON = new T.Color('#9dbbff'), NIGHT = new T.Color('#8fb0e8');
 const BEDS = ['#a3a19a', '#dcd8c8', '#8aa48a', '#b07352'].map(c => new T.Color(c)); // granite, chalk, green ore, rust
 const EASED = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow'];
 /** The same number for the same place every time, 0 to 1. */
@@ -104,10 +105,13 @@ export class Country {
 
   weather(dt) {
     const { air, look, at, clouds, time } = this, grey = clamp((air.cloud - 0.25) * 1.3, 0, 1); this.flash = Math.max(0, this.flash - dt * 2.2); this.shook = Math.max(0, (this.shook ?? 0) - dt);
-    look.sun.intensity = 3.4 - grey * 2.3; look.glow.intensity = 1.5 + grey * 0.25 + this.flash * 5;
-    const u = look.dome.material.uniforms; u.mid.value.set('#f2c58f').lerp(this.c.set('#a9b4b0'), grey * 0.85); u.high.value.set('#5b8f9c').lerp(this.c.set('#6f8286'), grey * 0.8);
+    // By night a moon: blue and dim, but light enough to see everybody.
+    const day = look.day.light, dusk = 4 * day * (1 - day);
+    look.sun.color.copy(MOON).lerp(this.c.set('#ffd9a0'), day).lerp(this.c.set('#ff9a5c'), dusk * 0.5); look.sun.intensity = lerp(1.15 - grey * 0.5, 3.4 - grey * 2.3, day); look.glow.color.copy(NIGHT).lerp(this.c.set('#ffe9c9'), day); look.glow.intensity = lerp(1.15, 1.5 + grey * 0.25, day) + this.flash * 5;
+    const u = look.dome.material.uniforms; u.low.value.set('#7fa7a0'); u.mid.value.set('#f2c58f').lerp(this.c.set('#a9b4b0'), grey * 0.85); u.high.value.set('#5b8f9c').lerp(this.c.set('#6f8286'), grey * 0.8);
+    u.mid.value.lerp(this.c.set('#e98a5a'), dusk * 0.5); for (const [k, dark] of [['low', '#33506b'], ['mid', '#263f5e'], ['high', '#101f38']]) u[k].value.lerp(this.c.set(dark), 1 - day); look.scene.fog.color.copy(u.low.value);
     this.drift = [(this.drift?.[0] ?? 0) + (0.3 + air.windX * 1.6) * dt, (this.drift?.[1] ?? 0) + air.windZ * 1.6 * dt];
-    const wrap = (v, r) => ((v + r) % (2 * r) + 2 * r) % (2 * r) - r; let n = 0; clouds.material.color.set('#fff4e4').lerp(this.c.set('#8f9a9a'), grey * 0.8);
+    const wrap = (v, r) => ((v + r) % (2 * r) + 2 * r) % (2 * r) - r; let n = 0; clouds.material.color.set('#fff4e4').lerp(this.c.set('#8f9a9a'), grey * 0.8).lerp(this.c.set('#5d6f8c'), 1 - day); clouds.material.emissive.set('#8f8578').multiplyScalar(0.15 + 0.85 * day);
     for (let i = 0; i < CLOUDS; i++) { const s = clamp((air.cloud * 1.25 - i / CLOUDS) * 4, 0, 1); if (s <= 0.02) continue; const x = wrap(chance(i, 41) * 130 + this.drift[0], 65), z = wrap(chance(i, 43) * 130 + this.drift[1], 65), y = 27 + chance(i, 47) * 6, edge = s * clamp((65 - Math.max(Math.abs(x), Math.abs(z))) / 12, 0, 1);
       for (let b = 0; b < 3; b++) { const r = (1.8 + chance(i, b + 51) * 2.4) * edge; at.position.set(x + (b - 1) * 2.6, y + chance(i, b + 57) * 0.9, z + (chance(i, b + 61) - 0.5) * 3); at.rotation.set(0, i + b, 0); at.scale.set(r * 1.4, r * 0.62, r); at.updateMatrix(); clouds.setMatrixAt(n++, at.matrix); } }
     clouds.count = n; clouds.instanceMatrix.needsUpdate = true;

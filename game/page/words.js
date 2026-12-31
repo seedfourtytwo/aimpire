@@ -58,7 +58,7 @@ export function last(w) {
 /** One tale in a line. */
 export function tale(t) {
   const who = name(t.who), them = tribe(t.tribe), They = them[0].toUpperCase() + them.slice(1);
-  return [() => `${name(t.with)} has a child, ${who}`, () => `${who} died ${DEATHS[t.with]}`, () => `${who} found something better ${DOINGS[t.with].plain}`, () => `${They} saw ${tribe(t.with)} nearby`, () => `${They} went without and moved on`, () => `The last of ${them} is gone`][t.what]();
+  return [() => `${name(t.with)} has a child, ${who}`, () => `${who} died ${DEATHS[t.with]}`, () => `${who} found something better ${DOINGS[t.with].plain}`, () => `${They} saw ${tribe(t.with)} nearby`, () => `${They} went without and moved on`, () => `The last of ${them} is gone`, () => t.with ? `${who} rubbed wood until it caught fire` : `${who} brought fire home`, () => `The last fire of ${them} went out`][t.what]();
 }
 
 const BLOCKS = [[190, 186, 178], [186, 160, 128], [236, 232, 220], [240, 238, 236], [200, 112, 72], [214, 216, 220], [128, 130, 136], [34, 32, 32], [214, 176, 92], [176, 96, 84]], RUST = { 4: [40, 130, 110], 5: [70, 62, 58], 6: [156, 62, 34] };

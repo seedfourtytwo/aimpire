@@ -4,10 +4,11 @@ use std::fmt::Write;
 
 use aimpire_core::{
     beasts::{Wild, MOMENT},
+    fires::{self, Burning},
     land::Land,
     part::{Part, Shared},
     people::{How, People, What},
-    weather::{Dials, DAY_STEPS},
+    weather::{Dials, Weather, DAY_STEPS},
 };
 
 /// What became of one land.
@@ -46,13 +47,18 @@ fn one(seed: u64, days: u64, show: bool, blind: bool) -> Fate {
     // What each tribe did, by quarter of the whole time.
     let mut did = vec![[[0.0f32; 9]; 2]; 4];
     let (mut born, mut died, mut told) = (0, [0; 4], 0);
-    let mut line = String::new();
+    let (mut line, mut lit) = (String::new(), [0; 2]);
     for day in 0..days {
-        land.pass_day();
         for turn in 0..DAY_STEPS / people.every() {
             let step = day * DAY_STEPS + turn * people.every();
+            if step.is_multiple_of(Weather.every()) {
+                Weather.turn(&mut Shared { step, land: &mut land });
+            }
             if step.is_multiple_of(MOMENT) {
                 Wild.turn(&mut Shared { step, land: &mut land });
+            }
+            if step.is_multiple_of(fires::MOMENT) {
+                Burning.turn(&mut Shared { step, land: &mut land });
             }
             people.turn(&mut Shared { step, land: &mut land });
             for (tried, _) in people.bodies.iter().filter_map(|b| b.last.as_ref()).filter(|l| l.0.step == step) {
@@ -78,6 +84,7 @@ fn one(seed: u64, days: u64, show: bool, blind: bool) -> Fate {
                 }
             }
         }
+        people.tribes.iter().enumerate().filter(|(_, t)| t.place.fire).for_each(|(n, _)| lit[n] += 1);
         if show && day % 10 == 9 {
             let count = |t: u8| people.bodies.iter().filter(|b| b.tribe == t).count();
             let mean = |n: usize| people.bodies.iter().map(|b| b.wants[n]).sum::<f32>() / people.bodies.len().max(1) as f32;
@@ -98,6 +105,7 @@ fn one(seed: u64, days: u64, show: bool, blind: bool) -> Fate {
         "seed {seed}: people {left:?}, born {born}, died of thirst {} hunger {} cold {} age {}, meetings {told}\n",
         died[0], died[1], died[2], died[3]
     );
+    let _ = writeln!(line, "    {:?}, days with fire at home {:?}", land.fires.tally, lit);
     for t in &people.tribes {
         let best: Vec<String> = t.best.iter().map(|b| format!("{b:.1}")).collect();
         line += &format!("    lies {:018b}, best {}\n", t.seen, best.join(" "));

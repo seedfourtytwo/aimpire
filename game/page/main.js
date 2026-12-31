@@ -67,7 +67,7 @@ async function start() {
   press('fly', () => { letGo(); fly(!flying); say(flying ? 'About a day a second. Watch the woods, the streams and the snow.' : HINT); }, false);
 
   let moment = -1;
-  const refresh = () => { const m = Math.floor((sim.step(which) - 1) / 120); if (m !== moment) { moment = m; look.animals.show(sim.beasts(which), sim.remains(which), which === REPLAY ? speed : flying ? FLY : 1); } const day = sim.day(which); if (day !== seen) { seen = day; if (sim.shaped(which) !== form) { form = sim.shaped(which); look.shape(sim.land(which)); } look.country.show(sim.cover(which), sim.sky(which)); almanac(); } for (let i = look.stones.length; i < sim.things(which); i++) look.addStone(sim.shape(which, i)); look.move(sim.poses(which)); people(); };
+  const refresh = () => { const m = Math.floor((sim.step(which) - 1) / 120); if (m !== moment) { moment = m; look.animals.show(sim.beasts(which), sim.remains(which), which === REPLAY ? speed : flying ? FLY : 1); look.still = which === REPLAY ? speed > 8 : flying; look.burn(sim.fires(which), sim.hour(which)); } const day = sim.day(which); if (day !== seen) { seen = day; if (sim.shaped(which) !== form) { form = sim.shaped(which); look.shape(sim.land(which)); } look.country.show(sim.cover(which), sim.sky(which)); almanac(); } for (let i = look.stones.length; i < sim.things(which); i++) look.addStone(sim.shape(which, i)); look.move(sim.poses(which)); people(); };
   /** People move ten times a second, so more often would show nothing new. */
   function people(now = performance.now()) { if (now < people.next) return; people.next = now + 90; look.folk.show(sim.folk(which), id => sim.holds(which, id)); }
   people.next = 0;

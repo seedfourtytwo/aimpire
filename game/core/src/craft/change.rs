@@ -125,8 +125,12 @@ fn treat(o: &mut Thing, cells: &[usize], place: &Place, also: u32, what: impl Fn
     }
 }
 
-/// Hold it in a fire of whatever burns here, open or covered over. How hot that gets follows from the fuel.
+/// Hold it in the fire, stoked with whatever burns here, open or covered over. How hot that gets follows from the fuel.
+/// Where no fire burns there is nothing to hold it in.
 fn in_fire(o: &mut Thing, full: &[usize], other: Option<&Thing>, place: &Place, luck: &mut Chance) {
+    if !place.fire {
+        return;
+    }
     let own = other.map_or(&[][..], |t| &t.kinds);
     let fuels: Vec<&Kind> = place.around.iter().chain(own).filter(|k| k.burns > 0.12).collect();
     if fuels.is_empty() {

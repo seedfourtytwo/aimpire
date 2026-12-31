@@ -130,7 +130,7 @@ pub extern "C" fn why(which: u32, who: u32) -> usize {
 }
 
 /// What was worth telling, oldest first, five numbers each: the day since the first, the tribe, what (0 born, 1 died, 2 did better, 3 met,
-/// 4 moved, 5 gone), who, and with what: the parent, the cause of death or the doing.
+/// 4 moved, 5 gone, 6 lit a fire, 7 the last fire went out), who, and with what: the parent, the cause of death, the doing, or 1 for rubbed.
 #[no_mangle]
 pub extern "C" fn tales(which: u32) -> usize {
     with(|d| {
@@ -151,6 +151,8 @@ pub extern "C" fn tales(which: u32) -> usize {
                 What::Met { other } => (3, 0, u32::from(other)),
                 What::Moved => (4, 0, 0),
                 What::Gone => (5, 0, 0),
+                What::Lit { who, rubbed } => (6, who, u32::from(rubbed)),
+                What::Dark => (7, 0, 0),
             };
             [(t.step / aimpire_core::weather::DAY_STEPS) as f32, f32::from(t.tribe), what as f32, who as f32, with as f32]
         };
