@@ -1,5 +1,5 @@
 // Do levers, springs, bows and hammers come out of push, touch and joints? None of those words appear in forces.js as code.
-import { makeWorld, add, hand, run, step, energy, whole, mechanics, SIDE, STEP } from './forces.js';
+import { makeWorld, add, hand, run, step, energy, whole, pieces, mechanics, SIDE, STEP } from './forces.js';
 import { grid, bar } from './shapes.js'; import { cell } from './matter.js'; import { NATURE } from './nature.js'; import { heat, FIRES, mix } from './hands.js'; import { rng } from './blocks.js'; import { scale } from './matter.js';
 const N = k => NATURE[k].make(), char = heat(N('wood'), { ...FIRES.camp, air: 0.08 }).t, red = heat(mix(N('greenstone'), scale(char, 1)), { ...FIRES.furnace, air: 0.08 }).bead;
 const M = { granite: N('granite'), flint: N('flint'), wood: N('wood'), reed: N('reed'), clay: N('clay'), pot: heat(N('clay'), FIRES.camp).t, red, meat: N('meat'), shell: N('shell') }; const Q = Object.fromEntries(Object.entries(M).map(([k, t]) => [k, mechanics(cell(t))])), tab = (...k) => [null, ...k.map(x => Q[x])];
@@ -29,4 +29,5 @@ function fling(k) { const W = makeWorld(), at = add(W, bar(10, 1), tab(k), 0, 0.
     const e0 = energy(W), i = r() * W.n | 0, X = W.x[i], Y = W.y[i]; hand(W, i, { path: t => [X + 0.1 * Math.sin(t * 12), Y + 0.1], until: 0.3 }); const t0 = performance.now(); run(W, 0.6, (W, s) => { if (s % 200 === 0) worst = Math.max(worst, energy(W) - e0 - Math.max(0, W.work)); }); ms += performance.now() - t0; sim += 0.6; cells += W.n; for (let q = 0; q < W.n; q++) if (!Number.isFinite(W.x[q]) || Math.hypot(W.vx[q], W.vy[q]) > 60) wild++; }
   ok('24 random heaps: no energy from nowhere, nothing flies apart', worst < 0.5 && !wild, worst, wild); console.log(`     ${(cells / 24).toFixed(0)} cells cost ${(ms / sim).toFixed(0)} thousandths of a second per second of movement.`); }
 { const go = () => { const W = makeWorld(); add(W, bar(9, 2), tab('pot'), 0, 1); run(W, 0.6); return W.x.join() + W.news.length; }; ok('the same start always gives the same end', go() === go(), 'same'); }
+{ const W = makeWorld(), at = add(W, bar(9, 1), tab('pot'), 0, 1), end = at.get(8); W.im[0] = W.ii[0] = 0; const before = new Set(pieces(W)).size; hand(W, end, { push: [0, -200], until: 0.2 }); run(W, 0.35); const id = pieces(W), y = W.y[end]; ok('a bar broken in the middle becomes separate pieces, and the free half falls', before === 1 && id[0] !== id[end] && y < W.y[0] - 0.2, before, new Set(id).size, W.y[0] - y); }
 console.log(bad ? `${bad} wrong` : 'All right.'); process.exitCode = bad ? 1 : 0;

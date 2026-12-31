@@ -51,3 +51,5 @@ function touch(W, h) {
 export function run(W, seconds, each) { const n = Math.round(seconds / STEP); for (let k = 0; k < n; k++) { step(W); each?.(W, k); } return W; }
 /** Which cells still hang together with this one. */
 export function whole(W, i) { const near = new Map(); for (const j of W.joints) { (near.get(j.a) || near.set(j.a, []).get(j.a)).push(j.b); (near.get(j.b) || near.set(j.b, []).get(j.b)).push(j.a); } const seen = new Set([i]), q = [i]; while (q.length) for (const k of near.get(q.pop()) || []) if (!seen.has(k)) { seen.add(k); q.push(k); } return seen; }
+/** Which piece each cell belongs to NOW: 1, 2, 3 and so on. Two halves of a snapped stick get different numbers; glued pieces keep their own. Use this, not the numbers a thing started with, when handing pieces back. */
+export function pieces(W) { const id = Array(W.n).fill(0), near = Array.from({ length: W.n }, () => []); for (const j of W.joints) if (j.one) { near[j.a].push(j.b); near[j.b].push(j.a); } let k = 0; for (let i = 0; i < W.n; i++) if (!id[i]) { id[i] = ++k; const q = [i]; while (q.length) for (const b of near[q.pop()]) if (!id[b]) { id[b] = k; q.push(b); } } return id; }
