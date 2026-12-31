@@ -54,6 +54,9 @@ impl body::Body for Hands<'_> {
     fn wants(&self, who: u32) -> [f32; NEEDS] {
         self.at(who).wants
     }
+    fn place(&self) -> f32 {
+        self.gives
+    }
     fn attempt(&mut self, who: u32, thing: &Thing, doing: usize) -> [f32; NEEDS] {
         let mut gave = outcome(thing, doing, self.gives);
         if self.stands {

@@ -31,6 +31,9 @@ const HARD: f32 = 3.0;
 const GROWING: f32 = 9.0;
 /// How far the growing season follows the weather in one day.
 const FOLLOWS: f32 = 0.12;
+/// How far around it a god's growing reaches, in metres, and how much of it fades in a day.
+const BLESSED: f32 = 7.0;
+const FADES: f32 = 0.08;
 /// How much is ripe in an ordinary winter, and how many spots a people lives off then.
 const DEEP: f32 = 0.45;
 const SPOTS: usize = 40;
@@ -42,6 +45,8 @@ pub struct Ground {
     pub taken: Vec<f32>,
     /// How much is ripe and how soft the ground is, 0 in deep winter to 1. It lags behind the weather, as plants do.
     pub ripe: f32,
+    /// Where the god made things grow it stays ripe for some days whatever the season, 0 to 1.
+    pub bloom: Vec<f32>,
 }
 
 fn ripens(heat: f32) -> f32 {
@@ -63,14 +68,23 @@ impl Ground {
             day: land.island.day,
             taken: vec![0.0; SIDE * SIDE],
             ripe: ripens(land.island.sky.heat),
+            bloom: vec![0.0; SIDE * SIDE],
         }
     }
 
     pub fn new_day(&mut self, land: &Land) {
         self.day = land.island.day;
         self.ripe += (ripens(land.island.sky.heat) - self.ripe) * FOLLOWS;
-        let grows = GROWS * (0.2 + 0.8 * self.ripe);
+        let grows = GROWS * (0.12 + 0.88 * self.ripe);
         self.taken.iter_mut().for_each(|t| *t = (*t - grows).max(0.0));
+        self.bloom.iter_mut().for_each(|b| *b = (*b - FADES).max(0.0));
+    }
+
+    /// The god makes things grow here: what was picked bare hangs full again.
+    pub fn bless(&mut self, at: [f32; 2]) {
+        for i in (0..SIDE * SIDE).filter(|i| far(middle(*i), at) < BLESSED) {
+            (self.bloom[i], self.taken[i]) = (1.0, 0.0);
+        }
     }
 
     /// How much a doing gives in this cell, 0 to 1. The doings are listed in `craft/doings.rs`.
@@ -88,9 +102,12 @@ impl Ground {
             return 0.0;
         }
         let left = 1.0 - self.taken[i];
+        let ripe = ripe.max(self.bloom[i]);
         // In winter no fruit hangs, roots sit in hard ground and small animals sleep. Fish do not mind, nor do the herds.
-        let (fruit, dug, small) = (ripe, 0.25 + 0.75 * ripe, 0.5 + 0.5 * ripe);
-        let green = (0.25 + l.plant[i]).min(1.0);
+        let (fruit, dug, small) = (ripe, 0.30 + 0.70 * ripe, 0.45 + 0.55 * ripe);
+        // What a god made grow bears more than its size.
+        let plant = l.plant[i].max(self.bloom[i]);
+        let green = (0.25 + plant).min(1.0);
         match doing {
             // Standing or running water; in damp ground a hole slowly fills; snow melts in the hand.
             0 if l.pool[i] > 0.03 || l.flow[i] > 0.15 || l.snow[i] > 0.05 => 1.0,
@@ -101,10 +118,10 @@ impl Ground {
             // Small animals, roots and grubs are where something grows; fruit and eggs are up in the trees.
             3 => left * green * small,
             4 => left * green * dug,
-            5 => left * (l.plant[i] * 1.2).min(1.0) * fruit,
-            RAW => left * ((l.plant[i] * 1.2).min(1.0) * fruit).max(green * 0.8 * dug),
+            5 => left * (plant * 1.2).min(1.0) * fruit,
+            RAW => left * ((plant * 1.2).min(1.0) * fruit).max(green * 0.8 * dug),
             // What can be eaten as it lies there gets scarce too.
-            7 => 0.15 + 0.85 * fruit,
+            7 => left * (0.28 + 0.72 * fruit),
             _ => 1.0,
         }
     }
@@ -124,7 +141,8 @@ impl Ground {
     }
 
     /// What each way to get food would bring around this home in the middle of winter, with the best things they have. Only for the
-    /// player to see. Over 20 peoples, 6 of the 8 with less than 0.7 in all lost a third or more in winter, and 1 of the 12 with more.
+    /// player to see. On 16 lands, 12 of the 19 peoples with less than 1.1 in all ten days before winter starved in numbers, and 1 of
+    /// the 22 with more. The line was drawn after seeing these numbers, so expect it to be a little worse than that.
     pub fn winter(&self, land: &Land, tribe: &Tribe) -> [f32; 5] {
         [2, 3, 4, 5, 6].map(|doing| tribe.best[doing] * self.better(land, tribe.home, doing, DEEP))
     }
@@ -164,7 +182,7 @@ impl Ground {
     }
 
     pub fn take(&mut self, cell: usize, doing: usize, food: f32) {
-        if (2..=6).contains(&doing) && food > 0.0 {
+        if (2..=7).contains(&doing) && food > 0.0 {
             self.taken[cell] = (self.taken[cell] + food * TAKES).min(1.0);
         }
     }
@@ -205,6 +223,6 @@ impl Ground {
     }
 
     pub fn digest(&self, digest: &mut Digest) {
-        self.taken.iter().chain([&self.ripe]).for_each(|t| digest.real(*t));
+        self.taken.iter().chain([&self.ripe]).chain(&self.bloom).for_each(|t| digest.real(*t));
     }
 }

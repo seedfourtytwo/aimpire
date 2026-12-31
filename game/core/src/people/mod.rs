@@ -208,8 +208,8 @@ impl People {
             Some(need) => {
                 // Whoever starves reaches for what they know works here, and only without that for bare hands.
                 let (home, raw) = (self.home(i), Busy::Urge(need).seeks());
+                let bare = body::BARE[need as usize] * self.ground.around(land, home, raw);
                 let place = |doing| if doing == BURNS { 1.0 } else { self.ground.around(land, home, doing) };
-                let bare = body::BARE[need as usize] * place(raw);
                 match self.minds.rely(self.bodies[i].id, need as usize, bare, place) {
                     Some(plan) => Busy::Try(Box::new(plan)),
                     None => Busy::Urge(need),
@@ -380,7 +380,10 @@ impl Part for People {
             // What these do to the land is in `weather/acts.rs`; here is only what people make of them.
             Deed::Rain { at } => self.sign(step, Act::Rained, metres(at), None),
             Deed::Bolt { at } => self.sign(step, Act::Struck, metres(at), None),
-            Deed::Grow { at } => self.sign(step, Act::Grown, metres(at), None),
+            Deed::Grow { at } => {
+                self.ground.bless(metres(at));
+                self.sign(step, Act::Grown, metres(at), None)
+            }
             Deed::Word { x, z, sound } => self.carve_word([*x, *z].map(|v| v as f32 / 1000.0), *sound),
             _ => {}
         }

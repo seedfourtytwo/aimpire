@@ -61,3 +61,20 @@ fn green_land_around_a_home_promises_more_for_winter() {
     println!("home {}: bare {bare:.2}, green {:.2}", cell(home), all(&w));
     assert!(all(&w) > bare * 1.5);
 }
+
+#[test]
+fn where_the_god_makes_things_grow_there_is_food_in_the_snow_for_some_days() {
+    let land = Land::new(3, Dials::default());
+    let mut ground = Ground::new(&land);
+    let spot = (0..land.island.plant.len()).find(|i| land.island.plant[*i] > 0.5).expect("a green spot");
+    ground.ripe = 0.0;
+    ground.taken[spot] = 1.0;
+    assert_eq!(ground.gives(&land, spot, 5), 0.0);
+    ground.bless(middle(spot));
+    assert!(ground.gives(&land, spot, 5) > 0.5);
+    let days = (0..30).take_while(|_| {
+        ground.new_day(&land);
+        ground.bloom[spot] > 0.0
+    });
+    assert!((8..16).contains(&days.count()));
+}

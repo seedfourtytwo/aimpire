@@ -101,6 +101,9 @@ impl Default for Habits {
     }
 }
 
+/// On ground worse than this, a poor result says nothing about the thing in their hands.
+const FAIR: f32 = 0.7;
+
 #[derive(Serialize, Deserialize)]
 #[serde(bound(serialize = "T: Serialize", deserialize = "T: serde::de::DeserializeOwned"))]
 pub struct Minds<T> {
@@ -219,19 +222,17 @@ impl<T: Clone> Minds<T> {
         self.proven(i, doing, why).or_else(|| self.plan_for(i, doing, why, body))
     }
 
-    /// In dire need nobody experiments: they use what gave them the most of it, where `place` says how much a doing gives around here
-    /// now. Nothing if all of it is worse than `bare` hands. `need` is a place in what a thing `gave`.
+    /// In dire need nobody experiments: they use what gave them the most of it, if that is more than `bare` hands bring here now.
+    /// `place` says how much a doing gives around here, from 0 to 1.
     pub fn rely(&self, who: u32, need: usize, bare: f32, place: impl Fn(usize) -> f32) -> Option<Plan<T>> {
         let i = self.at(who)?;
-        let person = &self.people[i];
         let mut best: Option<(f32, usize, &Known)> = None;
-        for (doing, known) in person.known.iter().enumerate() {
+        for (doing, known) in self.people[i].known.iter().enumerate() {
             let Some(k) = known.iter().max_by(|a, b| a.gave[need].total_cmp(&b.gave[need])) else { continue };
-            if k.gave[need] <= bare || best.as_ref().is_some_and(|b| k.gave[need] <= b.0) {
-                continue;
-            }
-            let good = k.gave[need] * place(doing);
-            if good > best.as_ref().map_or(bare, |b| b.0) {
+            let least = best.map_or(bare, |b| b.0);
+            // Looking around takes a while, so only for what could be better at all.
+            let good = if k.gave[need] > least { k.gave[need] * place(doing) } else { 0.0 };
+            if good > least {
                 best = Some((good, doing, k));
             }
         }
@@ -322,9 +323,15 @@ impl<T: Clone> Minds<T> {
             touched: 0,
         };
         if !changed {
-            let used = Known { gave: note.gave, ..plan.from? };
+            let had = plan.from?;
+            // On poor ground a thing does less than it can. They blame the ground, or everything they know would be lost in one winter.
+            let poor = body.place() < FAIR && note.gave.iter().sum::<f32>() < had.worth();
+            let used = Known {
+                gave: if poor { had.gave } else { note.gave },
+                ..had
+            };
             note.work = used.work;
-            person.felt(doing, used.work, note.gave);
+            person.felt(doing, used.work, used.gave);
             last.known = used.clone();
             person.last = Some(last);
             let had = self.works.get(&used.work).cloned().unwrap_or_else(|| work(&plan.thing, None));

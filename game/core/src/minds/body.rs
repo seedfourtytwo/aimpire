@@ -40,6 +40,11 @@ pub trait Body {
     /// How badly this person's body wants water, food and warmth right now, from 0 to 1.
     fn wants(&self, who: u32) -> [f32; NEEDS];
 
+    /// How good the spot is where they are about to do it, from 0 to 1, as anybody can see: bare ground gives no roots to the best stick.
+    fn place(&self) -> f32 {
+        1.0
+    }
+
     /// Really do it. Returns how much water, food and warmth it gave. Below zero it cost more than it gave.
     fn attempt(&mut self, who: u32, thing: &Self::Thing, doing: usize) -> [f32; NEEDS];
 }

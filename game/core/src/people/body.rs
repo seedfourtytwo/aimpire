@@ -201,7 +201,7 @@ impl Body {
     pub fn urge(&self, known: Option<&Vec<Vec<Known>>>) -> Option<u8> {
         let worst = (0..NEEDS).max_by(|a, b| self.wants[*a].total_cmp(&self.wants[*b]))?;
         let knows = known?.iter().flatten().any(|k| k.gave[worst] > BARE[worst]);
-        (self.wants[worst] > if knows { 0.95 } else { URGE }).then_some(worst as u8)
+        (self.wants[worst] > if knows { 0.80 } else { URGE }).then_some(worst as u8)
     }
 
     /// Give in to an urge. Returns the food it took from the land.
