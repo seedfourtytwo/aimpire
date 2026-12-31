@@ -2,7 +2,7 @@
 
 use super::{
     cell,
-    kind::{burns, stores, Kind, KINDS},
+    kind::{burns, stores, Kind, AMONG, KINDS},
     remains::{FAT, MEAT},
     spot, Beast, Beasts, MOMENT, MOMENTS, MOST,
 };
@@ -139,14 +139,31 @@ impl Beasts {
         self.with_others(i)
     }
 
-    /// Nothing pressing: stay near one's own kind, wander a little, or rest.
+    /// Nothing pressing: stay near one's own kind but not on top of it, wander a little, or rest.
     fn with_others(&mut self, i: usize) -> Wish {
         let b = &self.all[i];
         let kind = &KINDS[b.kind as usize];
-        if self.chance.unit() < kind.herd * 0.4 {
-            let mates = self.all.iter().filter(|o| o.kind == b.kind && o.id != b.id);
-            let near = mates.map(|o| (apart(b.x, b.z, o.x, o.z), [o.x, o.z])).min_by(|a, b| a.0.total_cmp(&b.0));
-            if let Some((d, to)) = near.filter(|(d, _)| *d > 3.0 && *d < 40.0) {
+        let (mut near, mut close, mut middle) = (None, 0, [0.0; 2]);
+        for o in self.all.iter().filter(|o| o.kind == b.kind && o.id != b.id) {
+            let d = apart(b.x, b.z, o.x, o.z);
+            if near.is_none_or(|n: (f32, [f32; 2])| d < n.0) {
+                near = Some((d, [o.x, o.z]));
+            }
+            if d < AMONG {
+                close += 1;
+                middle = [middle[0] + o.x, middle[1] + o.z];
+            }
+        }
+        // Herds that meet would otherwise join and never part.
+        let away = |from: [f32; 2]| Wish::To([2.0 * b.x - from[0], 2.0 * b.z - from[1]], false);
+        if close > kind.company {
+            return away(middle.map(|v| v / close as f32));
+        }
+        if let Some((d, to)) = near {
+            if d < 0.8 + b.kg / 200.0 {
+                return away(to);
+            }
+            if d > 5.0 && d < 40.0 && self.chance.unit() < kind.herd * 0.4 {
                 return Wish::To(to, d > 25.0);
             }
         }

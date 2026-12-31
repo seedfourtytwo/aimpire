@@ -164,3 +164,17 @@ fn a_falling_stone_kills_what_it_hits() {
     println!("{:?}", world.land.beasts.tally);
     assert!(world.land.beasts.tally.struck > 0 && !world.land.beasts.remains.is_empty());
 }
+
+/// Every one used to walk right up to the nearest of its kind, so herds stood on one spot.
+#[test]
+fn a_herd_keeps_some_room() {
+    let (mut all, mut touching) = (0, 0);
+    for seed in 1..=12 {
+        let mut land = Land::new(seed, Dials::default());
+        live(&mut land, 10, |_| ());
+        let deer: Vec<_> = land.beasts.all.iter().filter(|b| b.kind == 1).collect();
+        all += deer.len();
+        touching += deer.iter().filter(|b| deer.iter().any(|o| o.id != b.id && (o.x - b.x).hypot(o.z - b.z) < 1.0)).count();
+    }
+    assert!(touching * 10 < all, "{touching} of {all} deer stand on top of each other");
+}

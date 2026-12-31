@@ -100,6 +100,8 @@ pub struct Island {
     /// Water held in the soil, and water standing on it.
     pub damp: Vec<f32>,
     pub pool: Vec<f32>,
+    /// Water that sank below the roots. It creeps downhill and comes out again as springs.
+    pub deep: Vec<f32>,
     pub snow: Vec<f32>,
     /// Water that ran off today: where the streams are.
     pub flow: Vec<f32>,
@@ -142,6 +144,9 @@ impl Waves {
         self.0.iter().map(|[a, b, c, tall]| sin(a * x + b * y + c) * tall).sum()
     }
 }
+
+/// How far the soil of a whole island may lean towards clay or sand, in the measure of its waves.
+const LEANS: f32 = 0.25;
 
 pub const NEAR: [(i32, i32); 8] = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)];
 
@@ -187,6 +192,7 @@ impl Island {
             soil: none(),
             damp: none(),
             pool: none(),
+            deep: none(),
             snow: none(),
             flow: none(),
             plant: none(),
@@ -216,10 +222,15 @@ impl Island {
     fn lay_ground(&mut self) {
         let soils = Waves::new(&mut self.chance, 0.16, 0.05, 6);
         let beds = [Waves::new(&mut self.chance, 0.14, 0.04, 5), Waves::new(&mut self.chance, 0.14, 0.04, 5)];
+        let spot = |i: usize| ((i % SIDE) as f32, (i / SIDE) as f32);
+        // Every island has its poor and its rich stretches. One that is sand from shore to shore feeds nobody.
+        let dry = || (0..SIDE * SIDE).filter(|i| self.rock[*i] > 0.0);
+        let mean = dry().map(|i| soils.at(spot(i).0, spot(i).1)).sum::<f32>() / dry().count().max(1) as f32;
+        let level = mean.clamp(-LEANS, LEANS) - mean;
         for i in 0..SIDE * SIDE {
-            let (x, y) = ((i % SIDE) as f32, (i / SIDE) as f32);
+            let (x, y) = spot(i);
             let shore = (1.0 - self.rock[i] / 1.2).clamp(0.0, 1.0);
-            self.sandy[i] = (0.45 + soils.at(x, y) * 0.42 + shore * 0.5).clamp(0.0, 1.0);
+            self.sandy[i] = (0.45 + (soils.at(x, y) + level) * 0.42 + shore * 0.5).clamp(0.0, 1.0);
             self.bed[i] = match (beds[0].at(x, y) > 0.0, beds[1].at(x, y)) {
                 (true, v) if v > 0.7 => Bed::Green,
                 (true, _) => Bed::Granite,
@@ -290,6 +301,7 @@ impl Island {
             &self.soil,
             &self.damp,
             &self.pool,
+            &self.deep,
             &self.snow,
             &self.plant,
             &self.dead,

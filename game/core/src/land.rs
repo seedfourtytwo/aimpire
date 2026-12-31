@@ -36,14 +36,16 @@ pub struct Land {
     pub shaped: u32,
 }
 
-/// How green the island has to be before anybody lives on it, from 0 to 1, and how many years it may take.
+/// How green the island has to be before anybody lives on it, how much water its soil has to hold, both from 0 to 1, and
+/// how many years it may take.
 const ENOUGH: f32 = 0.4;
+const DAMP: f32 = 0.25;
 const WAITS: u32 = 12;
 
-/// How thickly the land is grown over, from 0 to 1.
-fn green(l: &Island) -> f32 {
-    let (cells, plants) = (0..l.plant.len()).filter(|i| l.is_land(*i)).fold((0, 0.0), |(n, sum), i| (n + 1, sum + l.plant[i]));
-    plants / cells.max(1) as f32
+/// Whether somebody who arrives with nothing finds food and water.
+fn feeds(l: &Island) -> bool {
+    let mean = |of: &dyn Fn(usize) -> f32| l.order.iter().map(|i| of(*i as usize)).sum::<f32>() / l.order.len().max(1) as f32;
+    mean(&|i| l.plant[i]) > ENOUGH && mean(&|i| l.damp[i] / l.soil[i].max(0.05)) > DAMP
 }
 
 impl Land {
@@ -51,9 +53,9 @@ impl Land {
     pub fn new(seed: u64, dials: Dials) -> Self {
         let mut island = Island::new(seed, dials);
         (0..2 * YEAR).for_each(|_| island.pass_day());
-        // After a great fire or an eruption nothing feeds anybody. People and animals come once it is green again.
+        // After a great fire or an eruption, or in a drought, nothing feeds anybody. People and animals come once it is over.
         for _ in 0..WAITS {
-            if green(&island) > ENOUGH {
+            if feeds(&island) {
                 break;
             }
             (0..YEAR).for_each(|_| island.pass_day());
