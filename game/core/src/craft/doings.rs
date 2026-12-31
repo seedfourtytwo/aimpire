@@ -1,0 +1,116 @@
+//! What a body can do with a thing, and what it gets from that. Quick physics, good enough to live by.
+
+use super::thing::{spot, Thing, N, S};
+
+pub const DOINGS: usize = 9;
+
+/// What bare hands give.
+const BARE: [[f32; 3]; DOINGS] = [
+    [0.35, 0.0, 0.0],
+    [0.0; 3],
+    [0.0; 3],
+    [0.0, 0.1, 0.0],
+    [0.0, 0.15, 0.0],
+    [0.0, 0.25, 0.0],
+    [0.0, 0.12, 0.0],
+    [0.0; 3],
+    [0.0; 3],
+];
+
+/// Water, food and warmth from one doing: 0 dip and carry, 1 lie under, 2 sit on it on water, 3 swing, 4 push, 5 climb, 6 pull through shallows,
+/// 7 eat it, 8 burn it to sit beside.
+pub fn outcome(o: &Thing, doing: usize) -> [f32; 3] {
+    if o.cells() == 0 {
+        return BARE[doing];
+    }
+    let (weight, g) = (o.weight(), o.handle());
+    match doing {
+        0 => {
+            let left = o.held(g, 0.4 + o.keeps(false).0 as f32 * 0.12 + weight * 0.03, true);
+            let soaked = (0..N).filter(|i| left.full(*i) && left.leaks(*i)).count() as f32 * 0.02;
+            [(left.keeps(false).0 as f32 * 0.3 + soaked - left.weight() * 0.03).max(0.05), 0.0, 0.0]
+        }
+        1 => [0.0, 0.0, cover(&o.stand(0.0))],
+        2 => match o.held(g, 0.9, true).floats(4.0) {
+            None => [0.0, 0.0, -0.3],
+            Some((deep, wide, dry)) => {
+                let fish = if wide < 3 { 0.1 } else { 0.8 + 0.22 * wide.min(8) as f32 - 0.12 * deep as f32 };
+                [0.0, fish, if dry > 0 { 0.0 } else { -0.15 }]
+            }
+        },
+        3 | 4 => {
+            let hand = (g % S) as f32;
+            let swing = |l: &Thing| (0..N).filter(|i| l.full(*i)).map(|i| l.weigh(i) * ((i % S) as f32 - hand + 0.5)).sum::<f32>();
+            let tip = |l: &Thing| (0..N).filter(|i| l.full(*i)).map(|i| i % S).max().unwrap_or(0);
+            let tired = (9.0 / weight.max(1.0)).min(1.0);
+            let load = if doing == 3 { 0.5 + swing(o) * tired * 0.045 } else { 0.6 + (tip(o) as f32 - hand) * 0.12 };
+            let left = o.held(g, load, false);
+            let end: Vec<usize> = (0..S).map(|y| spot(tip(&left), y)).filter(|i| left.full(*i)).collect();
+            let hard = end.iter().map(|i| left.at(*i).map_or(0.0, |k| k.hard)).fold(f32::MAX, f32::min);
+            let food = if doing == 3 {
+                let blow = swing(&left) * tired * hard / 8.0 / (end.len() as f32).sqrt();
+                0.1 + 2.7 * blow / (blow + 14.0)
+            } else {
+                0.15 + 2.4 * ((tip(&left) as f32 - hand) / 9.0).min(1.0) * (hard / 5.0).min(1.0) / end.len() as f32 * tired
+            };
+            [0.0, food, 0.0]
+        }
+        5 => {
+            let left = o.stand(18.0);
+            let tops: Vec<usize> = (0..S).map(|x| (0..S).rev().find(|y| left.full(spot(x, *y))).map_or(0, |y| y + 1)).collect();
+            let climb = |tops: &mut dyn Iterator<Item = &usize>| {
+                let (mut here, mut best) = (0, 0);
+                for t in tops {
+                    if *t > here + 2 {
+                        break;
+                    }
+                    here = *t;
+                    best = best.max(here);
+                }
+                best
+            };
+            let best = climb(&mut tops.iter()).max(climb(&mut tops.iter().rev()));
+            [0.0, 0.25 + 0.2 * best as f32, 0.0]
+        }
+        6 => {
+            let left = o.held(g, 0.7 + weight * 0.06, true);
+            let (kept, open) = left.keeps(true);
+            [0.0, if kept > 0 && open > 0 { 0.12 + 0.3 * kept.min(open) as f32 - left.weight() * 0.02 } else { 0.05 }, 0.0]
+        }
+        7 => {
+            // Two kilograms fill a belly, if teeth can chew it. What makes ill costs more than food can give.
+            let sum = |f: fn(&super::Kind) -> f32| (0..N).filter_map(|i| o.at(i)).map(|k| k.weight * f(k)).sum::<f32>();
+            [
+                0.0,
+                1.1 * (sum(|k| k.food * (1.6 - k.hard).clamp(0.0, 1.0)) / 2.0).min(1.0) - 1.5 * (sum(|k| k.harm) / 2.0).min(1.0) - 0.05,
+                0.0,
+            ]
+        }
+        _ => {
+            let fuel: f32 = (0..N).filter_map(|i| o.at(i)).map(|k| k.weight * k.burns).sum();
+            [0.0, 0.0, 1.3 * fuel / (fuel + 2.0)]
+        }
+    }
+}
+
+/// How warm and dry it is under it: roof over the body, walls beside it, and room for more people.
+fn cover(up: &Thing) -> f32 {
+    let free = |x: usize| (0..3).all(|y| !up.full(spot(x, y)));
+    let tight = |i: usize| up.full(i) && !up.leaks(i);
+    let mut best: f32 = 0.0;
+    for x in (0..S - 1).filter(|x| free(*x) && free(x + 1)) {
+        // Wind and rain come in under a high roof.
+        let over = |q: usize| (3..S).find(|y| tight(spot(q, *y))).map_or(0.0, |y| 0.5 / (1.0 + 0.2 * (y - 3) as f32));
+        let roof = over(x) + over(x + 1);
+        let mut sides = 0.0;
+        for y in 0..3 {
+            for wall in [(0..x).find(|q| up.full(spot(*q, y))), (x + 2..S).find(|q| up.full(spot(*q, y)))].into_iter().flatten() {
+                sides += if up.leaks(spot(wall, y)) { 0.5 } else { 1.0 };
+            }
+        }
+        let lowest_tight = |q: usize| (3..S).map(|y| spot(q, y)).find(|i| up.full(*i)).is_some_and(tight);
+        let more = if roof > 0.7 { (x + 2..S).take_while(|q| free(*q) && lowest_tight(*q)).count() } else { 0 };
+        best = best.max(roof * 1.1 + sides * 0.2 + more as f32 * 0.3);
+    }
+    best
+}

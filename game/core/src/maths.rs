@@ -20,3 +20,10 @@ pub fn pow(x: f32, y: f32) -> f32 {
 pub fn sqrt(x: f32) -> f32 {
     x.sqrt()
 }
+/// The same two with twice the digits, for the books of matter, where grams must not go missing.
+pub fn exp64(x: f64) -> f64 {
+    libm::exp(x)
+}
+pub fn pow64(x: f64, y: f64) -> f64 {
+    libm::pow(x, y)
+}
