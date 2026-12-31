@@ -49,6 +49,9 @@ impl Ground {
     /// How much a doing gives in this cell, 0 to 1. The doings are listed in `craft/doings.rs`.
     pub fn gives(&self, land: &Land, i: usize, doing: usize) -> f32 {
         let l = &land.island;
+        if doing == 8 {
+            return super::flame::at(land, i);
+        }
         if !l.is_land(i) || l.lava[i] > 0.1 || l.fire[i] > 0.1 {
             return 0.0;
         }

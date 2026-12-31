@@ -6,6 +6,7 @@ import { Hand } from './hand.js';
 import { Moments } from './moments.js';
 import { Bubbles } from './bubbles.js';
 import { Card } from './card.js';
+import { Sound } from './sound.js';
 import { POWERS } from './icons.js';
 import * as sheets from './sheets.js';
 import * as words from './words.js';
@@ -25,8 +26,13 @@ const FIRST = [
 const TOOLS = [
   ['hand', 'Hand', 'Drag people, animals and stones. Let go while moving to throw.'],
   ['heal', 'Heal', 'Tap somebody to make them well.'],
+  ['rain', 'Rain', 'Tap where it should rain. It feeds the ground and puts out fires.'],
+  ['grow', 'Grow', 'Tap where plants should spring up.'],
+  ['bolt', 'Lightning', 'Tap where lightning should strike. It burns, and it can kill.'],
   ['stone', 'Stone', 'Tap where a stone should fall. Mind who stands there.'],
 ];
+
+const WEATHER = { rain: 'shower', grow: 'grove', bolt: 'bolt' }; // the power, and how it is drawn
 
 async function unpack(text) {
   const packed = Uint8Array.from(atob(text.trim()), c => c.charCodeAt(0));
@@ -63,8 +69,9 @@ async function start() {
     const n = sim.news(which).findLast(n => seen - n.day < 2 && NEWS[n.what]); write('day')(`${Math.round(s.heat)}°, ${n ? NEWS[n.what].toLowerCase() : `${wet}${wind > 1.35 ? ', strong wind' : ''}`}`);
   }
 
-  const bubbles = new Bubbles($('over'), look), moments = new Moments(m => { if (m.who !== undefined) card.meet(m.who); else home(m.tribe); });
-  const card = new Card({ look, sim: () => sim, which: () => which, say, learn, idle, changed: () => keeping.save(), today: () => Math.floor((sim.step(which) - 1) / DAY), press, bubbles });
+  const sound = new Sound(), bubbles = new Bubbles($('over'), look), moments = new Moments(m => { sound.play('tap'); if (m.who !== undefined) card.meet(m.who); else home(m.tribe); });
+  const card = new Card({ look, sim: () => sim, which: () => which, say, learn, idle, changed: () => keeping.save(), today: () => Math.floor((sim.step(which) - 1) / DAY), press, sound });
+  look.heard = (what, force) => sound.play(what, 0.3 + force); moments.shown = () => sound.play('moment');
   const home = t => { const h = sim.homes(which)[t]; if (h) { card.leave(); look.goTo(h[0], h[1], 30); } };
 
   // Your hand and its powers.
@@ -72,11 +79,12 @@ async function start() {
     sim: () => sim, can: () => !stopped && which === LIVE,
     on: {
       tap: t => { if (stopped) return; if (t?.person !== undefined) return card.meet(t.person); const c = t?.stone !== undefined && sim.carvings(which).find(q => q.stone === t.stone); card.leave(); if (c) { sheets.family(sim, which, c.work, Math.floor((sim.step(which) - 1) / DAY)); } },
-      take: t => { card.leave(); fly(false); learn('take'); say(t.person !== undefined ? `${words.name(t.person)} is in your hand. Set them down gently, or let go while moving to throw.` : 'Let go while moving to throw.', true); },
-      drop: () => { keeping.save(); idle(); },
+      take: t => { sound.play('take'); card.leave(); fly(false); learn('take'); say(t.person !== undefined ? `${words.name(t.person)} is in your hand. Set them down gently, or let go while moving to throw.` : 'Let go while moving to throw.', true); },
+      drop: () => { sound.play('throw'); keeping.save(); idle(); },
       power: (name, t, p) => {
-        if (name === 'heal') { if (t?.person === undefined) return say('Tap somebody to heal them.'); sim.heal(t.person); look.folk.touch(t.person, true); }
+        if (name === 'heal') { if (t?.person === undefined) return say('Tap somebody to heal them.'); sim.heal(t.person); look.folk.touch(t.person, true); sound.play('heal'); }
         else if (p && name === 'stone') { if (sim.things(LIVE) >= 300) return say('The land is full: 300 stones is the most it holds.'); const r = look.half - 1.5; if (Math.abs(p.x) > r || Math.abs(p.z) > r) return; sim.stone([p.x, Math.max(0, p.y) + 14, p.z]); }
+        else if (p && WEATHER[name]) { const at = [p.x, p.z].map(v => Math.max(1.5 - look.half, Math.min(look.half - 1.5, v))); sim[name](at); look.heaven[WEATHER[name]](...at); sound.play(WEATHER[name] === 'grove' ? 'grow' : WEATHER[name]); look.country.show(sim.cover(LIVE), sim.sky(LIVE)); }
         else return; fly(false); keeping.save();
       },
     },
@@ -91,7 +99,7 @@ async function start() {
 
   let moment = -1, told = '';
   const refresh = () => {
-    const m = Math.floor((sim.step(which) - 1) / 120); if (m !== moment) { moment = m; look.animals.show(sim.beasts(which), sim.remains(which), which === REPLAY ? speed : flying ? FLY : 1); }
+    const m = Math.floor((sim.step(which) - 1) / 120); if (m !== moment) { moment = m; look.animals.show(sim.beasts(which), sim.remains(which), which === REPLAY ? speed : flying ? FLY : 1); look.still = which === REPLAY ? speed > 8 : flying; look.burn(sim.fires(which), sim.hour(which)); }
     const day = sim.day(which); if (day !== seen) { seen = day; if (sim.shaped(which) !== form) { form = sim.shaped(which); look.shape(sim.land(which)); } look.country.show(sim.cover(which), sim.sky(which)); almanac(); }
     for (let i = look.stones.length; i < sim.things(which); i++) look.addStone(sim.shape(which, i));
     look.move(sim.poses(which)); const air = sim.flung(which); look.folk.air(air); look.animals.air(air); people();
@@ -131,7 +139,7 @@ async function start() {
     quiet(); fly(false); sim.replayBegin(); speed = Math.max(1, sim.step(LIVE) / RATE / 24); over = false; mood.add('replay'); $('bar').hidden = false;
     show(REPLAY); say(`From the first moment. This is not a film: the world lives it all again${sim.step(LIVE) > DAY * 20 ? ', so a long history takes minutes' : ''}.`, true);
   }
-  press('more', () => { quiet(); if (broken) return fresh(); sheets.menu([['Watch it all again', 'The whole history of your land, from its first moment.', calm(again)], [untouched() ? 'Bring my old land back' : 'New land', untouched() ? 'You have not touched this one yet.' : 'Another island with two new peoples. You can still go back until you touch it.', calm(fresh)]]); }, false);
+  press('more', () => { quiet(); if (broken) return fresh(); sheets.menu([[sound.off ? 'Turn sound on' : 'Turn sound off', 'Sea, weather, birds, and what your hand does.', () => sound.toggle()], ['Watch it all again', 'The whole history of your land, from its first moment.', calm(again)], [untouched() ? 'Bring my old land back' : 'New land', untouched() ? 'You have not touched this one yet.' : 'Another island with two new peoples. You can still go back until you touch it.', calm(fresh)]]); }, false);
   press('now', () => { mood.remove('replay'); $('bar').hidden = true; show(LIVE); idle(); });
   const finish = () => { over = true; const same = sim.digest(REPLAY) === sim.digest(LIVE); say(same ? 'It ended exactly as your land is now. Every stone and every person, to the last digit.' : 'It ended differently. That should never happen, so please tell Claude.', true); };
 
@@ -146,7 +154,7 @@ async function start() {
   const signKey = s => `${s.step}|${s.act}|${s.on}`, lastSign = () => { const s = sim.signs(which).at(-1); return s ? signKey(s) : ''; };
   function signs() {
     const all = sim.signs(which), from = all.findIndex(s => signKey(s) === told), fresh = all.slice(from + 1).filter(s => s.act > 1); if (!all.length) return; told = signKey(all.at(-1)); if (which !== LIVE) return;
-    for (const s of fresh) { bubbles.sign(s); const text = words.sign(s); if (text && !hand.holding) say(text); }
+    for (const s of fresh) { bubbles.sign(s); if (s.act === 5) sound.play('death'); else if (s.act === 4) sound.play('ouch'); const text = words.sign(s); if (text && !hand.holding) say(text); }
   }
 
   let then = performance.now(), owed = 0;
@@ -170,7 +178,7 @@ async function start() {
     look.draw(over && which === REPLAY ? 1 : owed, dt, which === LIVE ? hand.holding?.target.stone ?? null : null); bubbles.draw(dt); hand.draw(dt, { shows: !stopped && which === LIVE });
     if (now > hush && !stopped) { hush = Infinity; idle(); }
     if (now > age && !broken && !stopped) {
-      age = now + 200; card.show(); signs(); if (++beat % 5 === 0) { counts(); if (which === LIVE && !reading) moments.look(sim, which, look.folk, mood.contains('meet') || !!hand.holding); }
+      age = now + 200; card.show(); signs(); const s = sim.sky(which); sound.air({ rain: s.rain, wind: Math.hypot(s.windX, s.windZ), light: look.day.light, fires: look.blaze.all.length, near: Math.max(0, Math.min(1, (45 - look.away) / 30)) }); if (++beat % 5 === 0) { counts(); if (which === LIVE && !reading) moments.look(sim, which, look.folk, mood.contains('meet') || !!hand.holding); }
       if (which === REPLAY) $('fill').style.width = `${sim.step(REPLAY) / Math.max(1, sim.step(LIVE)) * 100}%`;
     }
   }

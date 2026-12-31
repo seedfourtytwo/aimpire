@@ -4,12 +4,13 @@
 use aimpire_core::{
     beasts::{Wild, MOMENT},
     deed::Deed,
+    fires::{self, Burning},
     land::Land,
     minds::person::{Liking, Source},
     part::{Part, Shared},
     people::{People, What},
     save,
-    weather::{Dials, DAY_STEPS},
+    weather::{Dials, Weather, DAY_STEPS},
     world::Replay,
     World,
 };
@@ -19,11 +20,16 @@ fn alone(seed: u64, days: u64, mut each_day: impl FnMut(&People, &Land)) -> Peop
     let mut land = Land::new(seed, Dials::default());
     let mut people = People::new(seed, &land);
     for day in 0..days {
-        land.pass_day();
         for turn in 0..DAY_STEPS / people.every() {
             let step = day * DAY_STEPS + turn * people.every();
+            if step.is_multiple_of(Weather.every()) {
+                Weather.turn(&mut Shared { step, land: &mut land });
+            }
             if step.is_multiple_of(MOMENT) {
                 Wild.turn(&mut Shared { step, land: &mut land });
+            }
+            if step.is_multiple_of(fires::MOMENT) {
+                Burning.turn(&mut Shared { step, land: &mut land });
             }
             people.turn(&mut Shared { step, land: &mut land });
         }

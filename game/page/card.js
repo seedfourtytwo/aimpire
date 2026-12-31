@@ -31,17 +31,17 @@ export class Card {
 
   touch(much) {
     const { id } = this, sim = this.sim(), w = this.why(); if (!w) return;
-    sim.praise(id, much); this.look.folk.touch(id, much > 0); this.learn('touch'); this.changed(); const now = this.why(), who = words.name(id), them = w.watched ? ` ${w.watched} who watched took it in too.` : '';
+    sim.praise(id, much); this.sound.play(much > 0 ? 'praise' : 'scold'); this.look.folk.touch(id, much > 0); this.learn('touch'); this.changed(); const now = this.why(), who = words.name(id), them = w.watched ? ` ${w.watched} who watched took it in too.` : '';
     this.say(`${who} now ${feels(now.likes)} ${words.DOINGS[w.doing].like}${much > 0 && w.changed ? ' and will build on this one' : ''}.${them}`);
   }
-  heal() { const { id } = this; this.sim().heal(id); this.look.folk.touch(id, true); this.changed(); }
+  heal() { const { id } = this; this.sim().heal(id); this.sound.play('heal'); this.look.folk.touch(id, true); this.changed(); }
 
   /** Into the nearest stone that carries nothing yet, or into a new one beside them. */
   carve() {
     const { id, look } = this, sim = this.sim(), s = look.folk.places.get(id), w = this.why(); if (!s || !w) return;
     const taken = new Set(sim.carvings(0).map(c => c.stone)), near = look.stones.map((m, i) => [Math.hypot(m.position.x - s.x, m.position.z - s.z), i]).filter(([d, i]) => d < 9 && !taken.has(i) && look.height(look.stones[i].position.x, look.stones[i].position.z) > 0).sort((a, b) => a[0] - b[0])[0];
     let stone = near?.[1]; if (stone === undefined) { const a = look.turn, x = s.x + Math.sin(a) * 3.4, z = s.z + Math.cos(a) * 3.4; stone = sim.things(0); sim.stone([x, Math.max(0, look.height(x, z)) + 1.3, z]); if (sim.things(0) === stone) return this.say('The land is full of stones. Carve into one that lies here already.'); }
-    sim.carve(stone, id); this.changed(); this.leave(); look.goTo(near ? look.stones[stone].position.x : s.x, near ? look.stones[stone].position.z : s.z, 22);
+    sim.carve(stone, id); this.sound.play('carve'); this.changed(); this.leave(); look.goTo(near ? look.stones[stone].position.x : s.x, near ? look.stones[stone].position.z : s.z, 22);
     this.say(`Carved in stone. Whoever comes by will see what ${words.name(id)} made ${words.DOINGS[w.doing].plain}, also long after ${words.name(id)} is gone.`);
   }
 }

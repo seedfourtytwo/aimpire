@@ -14,6 +14,7 @@ pub mod chance;
 pub mod craft;
 pub mod deed;
 pub mod digest;
+pub mod fires;
 pub mod flight;
 pub mod knock;
 pub mod land;

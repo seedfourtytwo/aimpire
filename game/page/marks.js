@@ -16,7 +16,7 @@ export class Marks {
     for (const c of carvings) {
       if (this.stones.has(c.stone)) { this.stones.get(c.stone).c = c; continue; }
       const face = document.createElement('canvas'); face.width = face.height = 165; picture(face, thing(c.work), '#8d8a82');
-      const sprite = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(face), transparent: true })); sprite.material.map.colorSpace = T.SRGBColorSpace; sprite.scale.setScalar(1.5); this.scene.add(sprite); this.stones.set(c.stone, { sprite, work: c.work, c });
+      const sprite = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(face), transparent: true })); sprite.material.map.colorSpace = T.SRGBColorSpace; sprite.scale.setScalar(1.25); this.scene.add(sprite); this.stones.set(c.stone, { sprite, work: c.work, c });
     }
   }
 

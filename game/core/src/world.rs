@@ -4,6 +4,7 @@ use crate::{
     beasts::Wild,
     deed::{Deed, Done},
     digest::Digest,
+    fires::Burning,
     land::Land,
     part::{Part, Shared},
     people::People,
@@ -40,9 +41,9 @@ impl World {
     }
 
     /// The one list of parts. Order matters: earlier parts take their turn first.
-    fn parts<'a>(&'a mut self, (weather, wild): &'a mut (Weather, Wild)) -> ([&'a mut dyn Part; 4], Shared<'a>) {
+    fn parts<'a>(&'a mut self, (weather, wild, fires): &'a mut (Weather, Wild, Burning)) -> ([&'a mut dyn Part; 5], Shared<'a>) {
         (
-            [weather, wild, &mut self.things, &mut self.people],
+            [weather, wild, fires, &mut self.things, &mut self.people],
             Shared {
                 step: self.step,
                 land: &mut self.land,
@@ -52,7 +53,7 @@ impl World {
 
     /// A god does something, now. It is written down and takes effect before the next step.
     pub fn act(&mut self, deed: Deed) {
-        let mut nature = (Weather, Wild);
+        let mut nature = (Weather, Wild, Burning);
         let (parts, mut shared) = self.parts(&mut nature);
         for part in parts {
             part.deed(&deed, &mut shared);
@@ -62,7 +63,7 @@ impl World {
 
     /// Let one step of time pass.
     pub fn pass(&mut self) {
-        let mut nature = (Weather, Wild);
+        let mut nature = (Weather, Wild, Burning);
         let (parts, mut shared) = self.parts(&mut nature);
         for part in parts {
             if shared.step % part.every() == 0 {

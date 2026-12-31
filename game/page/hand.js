@@ -11,7 +11,7 @@ export class Hand {
    */
   constructor(view, look, { can, on, sim }) {
     Object.assign(this, { view, look, can, on, sim, power: 'hand', fingers: new Map(), holding: null, press: null, mouse: null });
-    this.glove = new Glove(look.scene); this.at = new T.Vector3(); this.pose = 'point'; this.shown = 0;
+    this.glove = new Glove(look.scene); this.at = new T.Vector3(); this.grip = new T.Vector3(); this.pose = 'point'; this.shown = 0;
     view.addEventListener('contextmenu', e => e.preventDefault());
     view.addEventListener('pointerdown', e => this.down(e)); view.addEventListener('pointermove', e => this.move(e));
     for (const k of ['pointerup', 'pointercancel']) view.addEventListener(k, e => this.up(e, k === 'pointerup'));
@@ -76,6 +76,6 @@ export class Hand {
     const { glove, look, mouse } = this; if (!this.holding && !this.fingers.size) this.shown -= dt;
     const visible = !!mouse && this.shown > 0 && away.shows; glove.g.visible = visible; if (!visible) { this.was = false; return; }
     if (!this.holding) { const p = look.ground(mouse.x, mouse.y); if (!p) { glove.g.visible = false; return; } this.at.copy(p).setY(Math.max(0, p.y) + 0.3); }
-    glove.move(dt, { az: look.turn, dist: Math.max(16, look.away) * (innerWidth < innerHeight ? 1.25 : 1) }, this.at, this.holding ? 'grab' : this.power === 'hand' ? 'point' : 'open', !this.was); this.was = true;
+    glove.move(dt, { az: look.turn, dist: Math.max(14, look.away) * (innerWidth < innerHeight ? 3.2 : 2.4) }, this.holding ? this.grip.copy(this.at).setY(this.at.y + 1.5) : this.at, this.holding ? 'grab' : this.power === 'hand' ? 'point' : 'open', !this.was); this.was = true;
   }
 }

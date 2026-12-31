@@ -4,9 +4,10 @@
 use crate::{
     beasts::{self, Beasts},
     digest::Digest,
+    fires::Fires,
     matter::Lump,
     meet::Meetings,
-    weather::{Dials, Island, YEAR},
+    weather::{hours, Dials, Island, YEAR},
 };
 use serde::{Deserialize, Serialize};
 
@@ -21,7 +22,10 @@ const MOVED: f32 = 0.04;
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Land {
     pub island: Island,
+    /// How far today has come, 0 to 1, from dawn to dawn.
+    pub hour: f32,
     pub beasts: Beasts,
+    pub fires: Fires,
     /// Blows, bodies in the air and carved stones.
     pub meet: Meetings,
     /// Metres, row by row: `heights[z * SIDE + x]`.
@@ -37,9 +41,12 @@ impl Land {
         (0..2 * YEAR).for_each(|_| island.pass_day());
         let heights = tops(&island);
         let beasts = Beasts::new(seed, &island);
+        let fires = Fires::new(seed);
         Self {
             island,
+            hour: 0.0,
             beasts,
+            fires,
             meet: Meetings::default(),
             heights,
             shaped: 0,
@@ -53,6 +60,15 @@ impl Land {
             self.heights = now;
             self.shaped += 1;
         }
+    }
+
+    /// How light it is, from 0 in the night to 1.
+    pub fn light(&self) -> f32 {
+        hours::light(self.hour)
+    }
+    /// Degrees in the open now, at the shore.
+    pub fn heat(&self) -> f32 {
+        hours::heat(&self.island.sky, self.hour)
     }
 
     /// Metres from the middle of the land to its edge.
@@ -92,6 +108,7 @@ impl Land {
     pub fn digest(&self, digest: &mut Digest) {
         self.island.fingerprint(digest);
         self.beasts.digest(digest);
+        self.fires.digest(digest);
         self.meet.digest(digest);
         self.heights.iter().for_each(|h| digest.real(*h));
     }

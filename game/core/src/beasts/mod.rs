@@ -69,6 +69,8 @@ pub struct Beasts {
     pub remains: Vec<Remains>,
     /// Places that frighten grazers and hunters alike in the coming moment. People write theirs here.
     pub frights: Vec<[f32; 2]>,
+    /// Where small fires burn. They keep animals away too.
+    pub fires: Vec<[f32; 2]>,
     /// Those who hang from the god's hand or fly through the air. They can do nothing for now.
     pub held: Vec<u32>,
     pub tally: Tally,
@@ -93,6 +95,7 @@ impl Beasts {
             all: vec![],
             remains: vec![],
             frights: vec![],
+            fires: vec![],
             held: vec![],
             tally: Tally::default(),
             next: 0,
@@ -195,7 +198,8 @@ impl Part for Wild {
         MOMENT
     }
     fn turn(&mut self, shared: &mut Shared) {
-        let Land { island, beasts, .. } = shared.land;
+        let Land { island, beasts, fires, .. } = shared.land;
+        beasts.fires = fires.all.iter().map(|f| [f.x, f.z]).collect();
         beasts.moment(island);
         if shared.step.is_multiple_of(DAY_STEPS) {
             beasts.day(island);

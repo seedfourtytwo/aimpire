@@ -62,6 +62,13 @@ pub struct Sky {
     pub bolt: Option<u32>,
 }
 
+impl Sky {
+    /// How hard the wind blows.
+    pub fn gust(&self) -> f32 {
+        sqrt(self.wind[0] * self.wind[0] + self.wind[1] * self.wind[1])
+    }
+}
+
 /// What builds up in the ground.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Below {

@@ -44,6 +44,16 @@ pub enum Deed {
         stone: u32,
         who: u32,
     },
+    /// A shower around a spot, a stroke of lightning, or plants that spring up. All of them within the laws, in `weather/acts.rs`.
+    Rain {
+        at: Spot,
+    },
+    Bolt {
+        at: Spot,
+    },
+    Grow {
+        at: Spot,
+    },
 }
 
 /// A deed and the step at which it happened.

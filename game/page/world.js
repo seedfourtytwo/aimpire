@@ -27,6 +27,10 @@ export async function openSimulator(bytes) {
     holding: () => sim.holding() === 1,
     drop: () => sim.act(2, 0, 0, 0),
     stone: ([x, y, z]) => sim.act(3, mm(x), mm(y), mm(z)),
+    /** A shower, lightning or a grove at a spot. The cover and the sky have changed after each. */
+    rain: ([x, z]) => sim.act(20, mm(x), 0, mm(z)),
+    bolt: ([x, z]) => sim.act(21, mm(x), 0, mm(z)),
+    grow: ([x, z]) => sim.act(22, mm(x), 0, mm(z)),
     save: () => read(sim.save_world()),
     /** False if these bytes are damaged or from a version with other rules. */
     open(save) { const at = sim.room(save.length); /* first: this can move the memory */ new Uint8Array(sim.memory.buffer, at, save.length).set(save); return sim.open_world() === 1; },
@@ -43,6 +47,9 @@ export async function openSimulator(bytes) {
     /** One list a kind, one number a cell. */
     cover(which) { const all = reals(sim.land_cover(which)), n = all.length / COVER.length; return Object.fromEntries(COVER.map((k, i) => [k, all.subarray(i * n, i * n + n)])); },
     sky(which) { const [heat, cloud, rain, windX, windZ, bolt, shake, year] = reals(sim.sky(which)); return { heat, cloud, rain, windX, windZ, bolt, shake, year }; },
+    /** How far today has come and how light it is, 0 to 1, and how warm. */
+    hour(which) { const [hour, light, heat] = reals(sim.hour(which)); return { hour, light, heat }; },
+    fires(which) { const a = reals(sim.fires(which)), out = []; for (let i = 0; i < a.length; i += 7) out.push({ id: Math.abs(a[i]), held: a[i] < 0, x: a[i + 1], z: a[i + 2], power: a[i + 3], heat: a[i + 4], smoke: a[i + 5], kg: a[i + 6] }); return out; },
     news(which) { const all = reals(sim.news(which)), out = []; for (let i = 0; i < all.length; i += 3) out.push({ day: all[i], what: EVENTS[all[i + 1]], size: all[i + 2] }); return out; },
     shape(which, thing) { const all = reals(sim.thing_shape(which, thing)); return { shade: all[0], corners: all.subarray(1) }; },
     /** Animals: { id, kind, x, z, way, size }. Remains: { x, z, flesh, bone }. */

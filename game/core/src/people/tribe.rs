@@ -78,7 +78,10 @@ impl Tribe {
     fn new(home: usize) -> Self {
         Self {
             home: middle(home),
-            place: Place::new(Ways::earth(), &[]),
+            place: Place {
+                fire: false,
+                ..Place::new(Ways::earth(), &[])
+            },
             seen: 0,
             best: vec![0.0; DOINGS],
             met: None,

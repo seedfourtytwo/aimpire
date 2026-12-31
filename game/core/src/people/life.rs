@@ -52,6 +52,12 @@ pub enum What {
     Moved,
     /// The last one of a tribe is gone.
     Gone,
+    /// A fire burns at a home where none was, rubbed from wood or brought from elsewhere. And the last one there went out.
+    Lit {
+        who: u32,
+        rubbed: bool,
+    },
+    Dark,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -89,12 +95,12 @@ impl People {
 
     /// Bodies wear, the weak and the old die, and the strong have children.
     pub(super) fn age(&mut self, step: u64, land: &Land) {
-        let heat = land.island.sky.heat;
+        let heat = land.heat();
         let turns_a_day = (DAY_STEPS / TURN) as f32;
         let mut gone: Vec<(u32, How, bool)> = vec![];
         let mut parents: Vec<usize> = vec![];
         for (i, b) in self.bodies.iter_mut().enumerate() {
-            b.wear(heat, SECONDS);
+            b.wear(heat + land.fires.warmth(b.at[0], b.at[1]), SECONDS);
             let days = b.days(step);
             if b.strength <= 0.0 {
                 let worst = (0..3).fold(0, |w, n| if b.wants[n] > b.wants[w] { n } else { w });

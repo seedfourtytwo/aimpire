@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const FINE = 2, TREES = 3, FLAMES = 240, SMOKE = 260, DROPS = 900, CLOUDS = 26, { clamp, lerp } = T.MathUtils;
 const C = Object.fromEntries(Object.entries({ grass: '#8fbf55', lush: '#6fae48', dry: '#d6c070', soil: '#b08c5c', sand: '#ecdcae', bed: '#79c4bd', snow: '#f4f6f4', ash: '#3a3633', mud: '#6b5a3d', leaf: '#5fae48', pine: '#2f8a4a', gold: '#e2a63e', bare: '#7a6248' }).map(([k, v]) => [k, new T.Color(v)]));
 C.snow.setRGB(1.1, 1.18, 1.28); // brighter and bluer than paint, or the sun turns it to sand
+const MOON = new T.Color('#9dbbff'), NIGHT = new T.Color('#8fb0e8');
 const BEDS = ['#a3a19a', '#dcd8c8', '#8aa48a', '#b07352'].map(c => new T.Color(c)); // granite, chalk, green ore, rust
 const EASED = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow'];
 /** The same number for the same place every time, 0 to 1. */
@@ -83,7 +84,7 @@ export class Country {
       for (let t = 0; t < TREES; t++) {
         const need = 0.3 + chance(i, t + 3) * 0.6, grown = clamp((now.plant[i] - need) * 3.2, 0, 1); if (grown < 0.06) continue;
         const x = x0 + (chance(i, t + 7) - 0.5) * gap, z = z0 + (chance(i, t + 11) - 0.5) * gap, y = look.height(x, z); if (y < 0.3) continue;
-        const s = grown * (0.75 + chance(i, t + 17) * 0.6) * 1.15; at.position.set(x, y - 0.05, z); at.rotation.set(0, chance(i, t + 19) * 6.3, 0); at.scale.set(s, s * (0.85 + chance(i, t + 23) * 0.4), s); at.updateMatrix(); const pine = chance(Math.floor(i / 160) * 7 + Math.floor((i % side) / 5), 83) * 0.7 + chance(i, t + 41) * 0.3 > 0.5;
+        const s = grown * (0.75 + chance(i, t + 17) * 0.6) * 0.85; at.position.set(x, y - 0.05, z); at.rotation.set(0, chance(i, t + 19) * 6.3, 0); at.scale.set(s, s * (0.85 + chance(i, t + 23) * 0.4), s); at.updateMatrix(); const pine = chance(Math.floor(i / 160) * 7 + Math.floor((i % side) / 5), 83) * 0.7 + chance(i, t + 41) * 0.3 > 0.5;
         const cold = clamp((9 - this.air.heat) / 9, 0, 1), dry = clamp(1 - now.damp[i] * 3, 0, 1);
         c.copy(pine ? C.pine : C.leaf).lerp(C.gold, clamp(dry * 0.7 + cold * chance(i, t + 29) * 0.9, 0, 0.9) * (pine ? 0.25 : 1)).offsetHSL((chance(i, t + 31) - 0.5) * 0.04, 0, (chance(i, t + 37) - 0.5) * 0.08).lerp(C.snow, clamp(now.snow[i] * 7, 0, 0.8)).lerp(C.ash, clamp(now.fire[i], 0, 0.8)); if (pine) { trees.setMatrixAt(k, at.matrix); trees.setColorAt(k++, c); } else { rounds.setMatrixAt(r, at.matrix); rounds.setColorAt(r++, c); }
       }
@@ -106,11 +107,14 @@ export class Country {
 
   weather(dt) {
     const { air, look, at, clouds, time } = this, grey = clamp((air.cloud - 0.25) * 1.3, 0, 1); this.flash = Math.max(0, this.flash - dt * 2.2); this.shook = Math.max(0, (this.shook ?? 0) - dt);
-    look.sun.intensity = 3 - grey * 1.7; look.glow.intensity = 1.5 + grey * 0.25 + this.flash * 5;
-    const u = look.dome.material.uniforms; u.mid.value.set('#bfe6ee').lerp(this.c.set('#c3ccd0'), grey * 0.85); u.high.value.set('#6fbfe6').lerp(this.c.set('#93a5ad'), grey * 0.8);
+    // By night a moon: blue and dim, but light enough to see everybody.
+    const day = look.day.light, dusk = 4 * day * (1 - day);
+    look.sun.color.copy(MOON).lerp(this.c.set('#fff0d0'), day).lerp(this.c.set('#ff9a5c'), dusk * 0.5); look.sun.intensity = lerp(1.6 - grey * 0.6, 3 - grey * 1.7, day); look.glow.color.copy(NIGHT).lerp(this.c.set('#e8f5ff'), day); look.glow.intensity = lerp(1.35, 1.5 + grey * 0.25, day) + this.flash * 5;
+    const u = look.dome.material.uniforms; u.mid.value.set('#bfe6ee').lerp(this.c.set('#c3ccd0'), grey * 0.85); u.low.value.set('#c9eaef'); u.high.value.set('#6fbfe6').lerp(this.c.set('#93a5ad'), grey * 0.8);
+    u.mid.value.lerp(this.c.set('#f0a878'), dusk * 0.5); for (const [k, dark] of [['low', '#3b5c7c'], ['mid', '#2b476b'], ['high', '#142644']]) u[k].value.lerp(this.c.set(dark), 1 - day); look.scene.fog.color.copy(u.low.value);
     this.drift = [(this.drift?.[0] ?? 0) + (0.3 + air.windX * 1.6) * dt, (this.drift?.[1] ?? 0) + air.windZ * 1.6 * dt];
-    const wrap = (v, r) => ((v + r) % (2 * r) + 2 * r) % (2 * r) - r; let n = 0; clouds.material.color.set('#ffffff').lerp(this.c.set('#a3adb2'), grey * 0.8);
-    for (let i = 0; i < CLOUDS; i++) { const s = clamp((air.cloud * 1.25 - i / CLOUDS) * 4, 0, 1); if (s <= 0.02) continue; const x = wrap(chance(i, 41) * 130 + this.drift[0], 65), z = wrap(chance(i, 43) * 130 + this.drift[1], 65), y = 27 + chance(i, 47) * 6, edge = s * clamp((65 - Math.max(Math.abs(x), Math.abs(z))) / 12, 0, 1);
+    const wrap = (v, r) => ((v + r) % (2 * r) + 2 * r) % (2 * r) - r; let n = 0; clouds.material.color.set('#ffffff').lerp(this.c.set('#a3adb2'), grey * 0.8).lerp(this.c.set('#5d6f8c'), 1 - day); clouds.material.emissive.set('#8f979c').multiplyScalar(0.15 + 0.85 * day);
+    for (let i = 0; i < CLOUDS; i++) { const s = clamp((air.cloud * 1.25 - i / CLOUDS) * 4, 0, 1); if (s <= 0.02) continue; const x = wrap(chance(i, 41) * 130 + this.drift[0], 65), z = wrap(chance(i, 43) * 130 + this.drift[1], 65), y = 27 + chance(i, 47) * 6, edge = s * clamp((65 - Math.max(Math.abs(x), Math.abs(z))) / 12, 0, 1) * this.clear(x, z);
       for (let b = 0; b < 3; b++) { const r = (1.8 + chance(i, b + 51) * 2.4) * edge; at.position.set(x + (b - 1) * 2.6, y + chance(i, b + 57) * 0.9, z + (chance(i, b + 61) - 0.5) * 3); at.rotation.set(0, i + b, 0); at.scale.set(r * 1.4, r * 0.62, r); at.updateMatrix(); clouds.setMatrixAt(n++, at.matrix); } }
     clouds.count = n; clouds.instanceMatrix.needsUpdate = true;
     const count = Math.round(clamp(air.rain * 6, 0, 1) * DROPS), snow = air.heat < 1, p = this.rain.geometry.attributes.position, down = snow ? 4 : 30, long = snow ? 0.16 : 0.9;
@@ -118,6 +122,9 @@ export class Country {
     this.rain.geometry.setDrawRange(0, count * 2); this.rain.visible = count > 0; this.rain.material.opacity = snow ? 0.85 : 0.42; p.needsUpdate = true;
     this.sea.position.y = Math.sin(time * 0.7) * 0.05; look.scene.position.x = this.shook > 0 ? Math.sin(time * 70) * 0.25 * this.shook : 0;
   }
+
+  /** 0 for a cloud that would hang between your eye and what you look at, 1 far from there. */
+  clear(x, z) { const { cam, aim } = this.look, ax = aim.x - cam.position.x, az = aim.z - cam.position.z, t = clamp(((x - cam.position.x) * ax + (z - cam.position.z) * az) / (ax * ax + az * az + 0.01), 0, 1); return clamp((Math.hypot(cam.position.x + ax * t - x, cam.position.z + az * t - z) - 13) / 10, 0, 1); }
 
   fires(dt) {
     const { at, flames, puffs, time, air } = this; let n = 0;
