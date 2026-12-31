@@ -16,7 +16,7 @@ pub struct Kind {
     pub pull: f32,
     pub pull_wet: f32,
     pub hard: f32,
-    /// How well it holds on to another piece, 0 to 4.
+    /// How well it holds on to another piece, 0 to 4: sticky like resin, or long and pliant enough to be wound round it.
     pub grip: f32,
     /// Rain and water run through the gaps in it. Fine pores only grow damp.
     pub leaks: bool,
@@ -33,6 +33,12 @@ pub struct Kind {
 
 fn pull(f: &Feel) -> f32 {
     0.5 + 8.5 * (f.tough * clamp(f.hard / 6.0)).sqrt() as f32
+}
+
+/// Long fibre that bends can be wound round something and pulled tight. Hide does it best, reeds well, branches just.
+fn tie(lump: &Lump, f: &Feel) -> f32 {
+    let winds = (lump.weave * f.bend) as f32;
+    (14.0 * winds * winds * winds).min(3.0)
 }
 
 impl Kind {
@@ -62,7 +68,7 @@ impl Kind {
             pull: pull(&f),
             pull_wet: wet,
             hard: f.hard.clamp(0.2, 8.0) as f32,
-            grip: 4.0 * f.stick as f32,
+            grip: (4.0 * f.stick as f32).max(tie(&lump, &f)),
             leaks: f.soak * lump.grain.max(lump.weave * f.living) * (1.0 - lump.bond) > 0.25,
             burns: f.burns as f32,
             food: f.food as f32,

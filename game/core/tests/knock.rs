@@ -224,7 +224,7 @@ fn a_glued_stick_comes_apart_at_the_glue_and_pieces_without_glue_do_not_hold() {
     println!("comes apart at {f:.0} N (122): {:?}", y.snaps);
     assert!(f > 20.0 && !y.snaps[0].broke);
     let mut y = Yard::new(SIDE);
-    y.add(&grid(&["aaaabbbb"], &[stuff(&wood()), stuff(&wood())]), 0.0, 0.5);
+    y.add(&grid(&["aaaabbbb"], &[stuff(&granite()), stuff(&granite())]), 0.0, 0.5);
     assert_eq!(y.joints.len(), 6);
 }
 
