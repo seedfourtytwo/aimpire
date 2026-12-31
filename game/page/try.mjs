@@ -54,5 +54,5 @@ const tests = {
   },
 };
 // Name a test to run only that one: node try.mjs storage
-for (const [name, test] of Object.entries(tests)) if (name.includes(process.argv[2] ?? '')) try { await test(); } catch (e) { ok(name, false, e.message); }
+for (const [name, test] of Object.entries(tests)) if (name.includes(process.argv[2] ?? '')) try { await test(); } catch (e) { ok(name, false, e.message); } finally { for (const c of browser.contexts()) await c.close(); }
 await browser.close(); server.close(); process.exit(bad ? 1 : 0);

@@ -86,7 +86,8 @@ fn water(l: &mut Island) {
         let i = i as usize;
         let dries = 0.0135 * l.sky.sun * ((l.sky.heat - l.rock[i] * 0.5 + 3.0) / 18.0).clamp(0.0, 1.8) * (1.0 - l.sky.cloud * 0.6);
         l.pool[i] = (l.pool[i] - dries).max(0.0);
-        l.damp[i] = (l.damp[i] * 0.997 - dries * (0.3 + 0.55 * l.plant[i])).min(l.soil[i]).max(0.0);
+        // Sand lets water through to the depths, clay keeps it.
+        l.damp[i] = (l.damp[i] * (0.999 - 0.02 * l.sandy[i] * l.sandy[i]) - dries * (0.3 + 0.55 * l.plant[i])).min(l.soil[i]).max(0.0);
     }
 }
 
@@ -95,7 +96,7 @@ fn growth(l: &mut Island) {
     for &i in &l.order {
         let i = i as usize;
         let (heat, wet, p) = (l.sky.heat - l.rock[i] * 0.7, l.damp[i] / l.soil[i].max(0.05), l.plant[i]);
-        let food = (l.soil[i] * 1.2).min(1.0) * (1.0 + l.ash[i]);
+        let food = (l.soil[i] * 1.2).min(1.0) * (1.0 - 0.85 * unit(l.sandy[i] * 1.6 - 0.6)) * (1.0 + l.ash[i]);
         let mut now = p;
         if l.pool[i] > 0.5 {
             now -= 0.03 * p;
@@ -120,7 +121,7 @@ fn fire(l: &mut Island) {
     if (storm || sultry) && !l.order.is_empty() {
         let bolt = l.order[(l.chance.unit() * l.order.len() as f32) as usize];
         l.sky.bolt = Some(bolt);
-        if l.tinder(bolt as usize) > 0.62 && l.plant[bolt as usize] > 0.2 {
+        if l.tinder(bolt as usize) > 0.62 && l.plant[bolt as usize] > 0.08 {
             l.fire[bolt as usize] = 1.0;
         }
     }
@@ -137,7 +138,7 @@ fn fire(l: &mut Island) {
                 continue;
             }
             for (j, a, b) in around(i) {
-                if l.is_land(j) && l.fire[j] == 0.0 && l.plant[j] > 0.15 {
+                if l.is_land(j) && l.fire[j] == 0.0 && l.plant[j] > 0.06 {
                     let along = 0.55 + 0.5 * (a as f32 * wind[0] + b as f32 * wind[1]);
                     if l.chance.unit() < unit(l.tinder(j) - 0.42) * along * quench {
                         next.push(j);
@@ -148,7 +149,7 @@ fn fire(l: &mut Island) {
             l.plant[i] *= 0.45;
             l.dead[i] *= 0.3;
             l.fire[i] -= 0.34;
-            if l.plant[i] < 0.08 || l.fire[i] < 0.0 {
+            if l.plant[i] < 0.03 || l.fire[i] < 0.0 {
                 l.fire[i] = 0.0;
             }
         }

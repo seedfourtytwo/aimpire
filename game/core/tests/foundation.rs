@@ -2,6 +2,7 @@
 
 use aimpire_core::{
     save::{open, save, Trouble},
+    weather::DAY_STEPS,
     world::Replay,
     Deed, World,
 };
@@ -114,4 +115,43 @@ fn nonsense_from_outside_does_no_harm() {
         bent[at] ^= 1 << (at % 8);
         assert!(matches!(open(&bent), Err(Trouble::Damaged)), "a changed bit at {at} was not noticed");
     }
+}
+
+#[test]
+fn weather_passes_while_stones_lie_and_all_of_it_replays() {
+    let run = |cut: bool| {
+        let mut world = World::new(21);
+        let start = world.land.island.day;
+        for s in 0..12 * DAY_STEPS {
+            if s == 7000 {
+                world.act(Deed::Stone { at: [2000, 9000, 1000] });
+            }
+            if cut && s == 5 * DAY_STEPS + 99 {
+                world = open(&save(&world)).expect("opens");
+            }
+            world.pass();
+        }
+        assert_eq!(world.land.island.day - start, 12);
+        world.digest()
+    };
+    assert_eq!(run(false), run(true));
+}
+
+#[test]
+fn an_earthquake_moves_what_lies_about() {
+    let mut world = World::new(5);
+    (0..1200).for_each(|_| world.pass());
+    let at = |w: &World| (0..16).map(|i| w.things.body(i).translation()).collect::<Vec<_>>();
+    let still = at(&world);
+    // Strain that is bound to let go within some days.
+    let mut shook = false;
+    for _ in 0..40 * DAY_STEPS {
+        world.land.island.below.strain = world.land.island.below.strain.max(3.0);
+        world.pass();
+        shook |= world.land.island.below.shake > 0.0;
+        if shook && world.step % DAY_STEPS == 600 {
+            break;
+        }
+    }
+    assert!(shook && at(&world).iter().zip(&still).any(|(a, b)| (*a - *b).length() > 0.3));
 }

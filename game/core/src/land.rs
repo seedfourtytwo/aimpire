@@ -1,39 +1,45 @@
-//! The ground: a square grid of heights. Bare for now; soil, water and weather belong here in step 2.
+//! The ground everything stands on: the island of `weather/`, in metres. The weather changes the island once a day,
+//! and this keeps the heights that stones, hands and people meet in step with it.
 
-use crate::{chance::Chance, digest::Digest};
+use crate::{
+    digest::Digest,
+    weather::{Dials, Island, YEAR},
+};
 use serde::{Deserialize, Serialize};
 
-/// Corners along one side, and metres between two of them.
-pub const SIDE: usize = 49;
-pub const GAP: f32 = 1.0;
+/// Corners along one side, one for each cell of the island, and metres between two of them.
+pub const SIDE: usize = crate::weather::SIDE;
+pub const GAP: f32 = 2.0;
+/// Metres that one step of the island's own height is here. The sea lies at 0.
+pub const TALL: f32 = 0.75;
+/// The ground is built again for the stones once a corner has moved this far, in metres.
+const MOVED: f32 = 0.04;
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Land {
+    pub island: Island,
     /// Metres, row by row: `heights[z * SIDE + x]`.
     pub heights: Vec<f32>,
+    /// Goes up whenever `heights` changes.
+    pub shaped: u32,
 }
 
 impl Land {
-    /// Soft hills from a few layers of smoothed chance, with a raised rim so stones stay on the land.
-    pub fn new(seed: u64) -> Self {
-        let mut chance = Chance::new(seed, "land", 0);
-        let mut heights = vec![0.0; SIDE * SIDE];
-        for (cells, tall) in [(3usize, 2.6f32), (7, 0.9), (14, 0.22)] {
-            let knots: Vec<f32> = (0..(cells + 1) * (cells + 1)).map(|_| chance.between(-1.0, 1.0)).collect();
-            for z in 0..SIDE {
-                for x in 0..SIDE {
-                    heights[z * SIDE + x] += tall * smooth(&knots, cells, x, z);
-                }
-            }
+    /// An island that has already seen two years of weather, so its streams, woods and bare spots are its own.
+    pub fn new(seed: u64, dials: Dials) -> Self {
+        let mut island = Island::new(seed, dials);
+        (0..2 * YEAR).for_each(|_| island.pass_day());
+        let heights = tops(&island);
+        Self { island, heights, shaped: 0 }
+    }
+
+    pub fn pass_day(&mut self) {
+        self.island.pass_day();
+        let now = tops(&self.island);
+        if now.iter().zip(&self.heights).any(|(a, b)| (a - b).abs() > MOVED) {
+            self.heights = now;
+            self.shaped += 1;
         }
-        let half = (SIDE - 1) as f32 / 2.0;
-        for z in 0..SIDE {
-            for x in 0..SIDE {
-                let out = ((x as f32 - half).abs().max((z as f32 - half).abs()) / half - 0.8).max(0.0) / 0.2;
-                heights[z * SIDE + x] += 2.2 * out * out;
-            }
-        }
-        Self { heights }
     }
 
     /// Metres from the middle of the land to its edge.
@@ -52,22 +58,15 @@ impl Land {
     }
 
     pub fn digest(&self, digest: &mut Digest) {
+        self.island.fingerprint(digest);
         self.heights.iter().for_each(|h| digest.real(*h));
     }
 }
 
-fn mix(a: f32, b: f32, t: f32) -> f32 {
-    a + (b - a) * t
+fn tops(island: &Island) -> Vec<f32> {
+    (0..SIDE * SIDE).map(|i| island.ground(i) * TALL).collect()
 }
 
-fn smooth(knots: &[f32], cells: usize, x: usize, z: usize) -> f32 {
-    let place = |v: usize| {
-        let p = v as f32 / (SIDE - 1) as f32 * cells as f32;
-        let i = (p as usize).min(cells - 1);
-        let t = p - i as f32;
-        (i, t * t * (3.0 - 2.0 * t))
-    };
-    let ((i, u), (j, v)) = (place(x), place(z));
-    let k = |a: usize, b: usize| knots[b * (cells + 1) + a];
-    mix(mix(k(i, j), k(i + 1, j), u), mix(k(i, j + 1), k(i + 1, j + 1), u), v)
+fn mix(a: f32, b: f32, t: f32) -> f32 {
+    a + (b - a) * t
 }

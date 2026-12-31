@@ -7,11 +7,13 @@ The build plan C reads is [Aimpire build plan](https://claude.ai/artifact/VitV9K
 | `core/` | The simulator, in Rust: time, chance, deeds, land, things, saving to bytes | read a clock, a file or the internet, or know it is drawn |
 | `web/` | A thin door from the browser to the core | hold a rule |
 | `lab/` | Worlds without a screen: `lab replay`, `lab script`, `lab many` | use other rules than the game |
-| `page/` | What you see: `look.js` draws, `main.js` reads your hand, `keeper.js` and `keeping.js` save, `world.js` calls the core | decide what happens |
+| `page/` | What you see: `look.js` draws stones and light, `country.js` the living land, `main.js` reads your hand, `keeper.js` and `keeping.js` save, `world.js` calls the core | decide what happens |
 
 ## Where new work goes
 
 - **World** (matter, forces, weather, fire): new files in `core/src/`, each a `Part` (see `part.rs`), listed once in `World::parts` and once in `World::digest`. A part says how often it takes a turn. What two parts both need goes in `Shared`; parts never call each other.
+- **The land** is the island in `core/src/weather/`: one day every four minutes, wrapped in metres by `land.rs`. New daily laws go in `DAY` in `weather/days.rs`; what can be picked up where is in `weather/lies.rs`. `SHOW=1 cargo test -p aimpire-core --test uneven -- --nocapture` draws maps.
+- **Air, fire, heat and smoke** up close: `core/src/slice/`, a side view in cells of 10 cm. Not wired into the world yet. `core/tests/slice.rs` holds the chains of cause and effect that must appear by themselves.
 - **Breaking and bending**: one file with one door, "knock this thing, give me the pieces". `forces.js` or Rapier's soft bodies can sit behind it, and nothing else may know which. Breaks wait in a queue with a fixed number per step, never a time limit, because a time limit would differ between machines.
 - **Things people make**: `core/src/craft/` is the world behind the minds' `Body` trait, with real matter: every cell of a thing points at a stuff with its own numbers, and changes go through the hands and laws in `matter/`. New ways to change a thing go in the list in `craft/change.rs`, new uses in `craft/doings.rs`. `SHOW=1 cargo test -p aimpire-core --test craft -- --nocapture` draws the best things a tribe made; look at them after every change, because tribes live off mistakes in the physics.
 - **Minds**: `core/src/minds/`. They learn live and decide what to do and what to change. They see the world only through the `Body` trait in `minds/body.rs`, which the world implements. `Minds::act` lets one person do one thing and returns a `Tried` note with the reason, the earlier thing and whose example or praise was behind it. `core/tests/minds.rs` proves that brains beat blind choice, in a small stand-in world (`core/tests/workshop/`). Run it after every change to minds or matter. One `Chance` per person: `Chance::new(seed, "person", id)`.

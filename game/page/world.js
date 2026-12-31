@@ -1,6 +1,7 @@
 // The page's only way to the simulator. Turns plain numbers and bytes into something pleasant to use.
 
 export const LIVE = 0, REPLAY = 1, STEPS_PER_SECOND = 60;
+const COVER = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow', 'sandy', 'bed'], EVENTS = ['storm', 'flood', 'drought', 'wildfire', 'slide', 'frost', 'quake', 'lava'];
 const mm = metres => Math.round(metres * 1000);
 
 export async function openSimulator(bytes) {
@@ -25,7 +26,13 @@ export async function openSimulator(bytes) {
     deeds: which => sim.deeds(which),
     digest: which => BigInt.asUintN(64, sim.digest(which)).toString(16).padStart(16, '0'),
     things: which => sim.things(which),
-    land: which => ({ side: sim.land_side(), heights: reals(sim.land_heights(which)) }),
+    land: which => ({ side: sim.land_side(), gap: sim.land_gap(), heights: reals(sim.land_heights(which)) }),
+    shaped: which => sim.land_shaped(which),
+    day: which => sim.day(which),
+    /** One list a kind, one number a cell. */
+    cover(which) { const all = reals(sim.land_cover(which)), n = all.length / COVER.length; return Object.fromEntries(COVER.map((k, i) => [k, all.subarray(i * n, i * n + n)])); },
+    sky(which) { const [heat, cloud, rain, windX, windZ, bolt, shake, year] = reals(sim.sky(which)); return { heat, cloud, rain, windX, windZ, bolt, shake, year }; },
+    news(which) { const all = reals(sim.news(which)), out = []; for (let i = 0; i < all.length; i += 3) out.push({ day: all[i], what: EVENTS[all[i + 1]], size: all[i + 2] }); return out; },
     shape(which, thing) { const all = reals(sim.thing_shape(which, thing)); return { shade: all[0], corners: all.subarray(1) }; },
     poses: which => reals(sim.poses(which)),
   };

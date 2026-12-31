@@ -1,9 +1,9 @@
 // Draws a world. It reads places and shapes and never decides anything.
 import * as T from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
+import { Country } from './country.js';
 
-const SKY = '#f2c58f', FAR = '#7fa7a0', MOST = 300, DUST = 220;
-const hill = [new T.Color('#5f7a45'), new T.Color('#a48a4c'), new T.Color('#c9a765')];
+const SKY = '#f2c58f', FAR = '#7fa7a0', DUST = 220;
 
 export class Look {
   constructor(canvas) {
@@ -13,37 +13,31 @@ export class Look {
     this.r.toneMapping = T.ACESFilmicToneMapping;
     this.r.toneMappingExposure = 1.05;
     this.scene = new T.Scene();
-    this.scene.fog = new T.Fog(FAR, 70, 190);
-    this.cam = new T.PerspectiveCamera(38, 1, 0.5, 400);
-    this.turn = 0.6; this.tilt = 0.62; this.away = 50;
+    this.scene.fog = new T.Fog(FAR, 110, 330);
+    this.cam = new T.PerspectiveCamera(38, 1, 0.5, 900);
+    this.turn = 0.6; this.tilt = 0.62; this.away = 78;
     this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
-    this.light(); this.sky(); this.mist(); this.marks();
+    this.light(); this.sky(); this.marks(); this.country = new Country(this.scene, this);
   }
 
   light() {
-    this.scene.add(new T.HemisphereLight('#ffe9c9', '#4d6a62', 1.5));
-    const sun = new T.DirectionalLight('#ffd9a0', 3.4);
-    sun.position.set(-30, 26, -18); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 1, far: 100 });
-    sun.shadow.normalBias = 0.05;
+    this.scene.add(this.glow = new T.HemisphereLight('#ffe9c9', '#4d6a62', 1.5));
+    const sun = this.sun = new T.DirectionalLight('#ffd9a0', 3.4);
+    sun.position.set(-60, 52, -36); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 170 });
+    sun.shadow.normalBias = 0.12;
     this.scene.add(sun);
   }
 
   /** A low sun in a warm sky that sinks into mist. */
   sky() {
-    const dome = new T.Mesh(new T.SphereGeometry(200, 32, 16), new T.ShaderMaterial({
+    const dome = this.dome = new T.Mesh(new T.SphereGeometry(600, 32, 16), new T.ShaderMaterial({
       side: T.BackSide, depthWrite: false, fog: false,
       uniforms: { low: { value: new T.Color(FAR) }, mid: { value: new T.Color(SKY) }, high: { value: new T.Color('#5b8f9c') }, sun: { value: new T.Vector3(-30, 9, -18).normalize() } },
       vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: 'uniform vec3 low, mid, high, sun; varying vec3 d; void main(){ float h = d.y; vec3 c = mix(low, mid, smoothstep(-.06, .12, h)); c = mix(c, high, smoothstep(.12, .75, h)); float s = max(dot(normalize(d), sun), 0.); c += vec3(1., .8, .5) * (smoothstep(.9985, .9992, s) * .8 + pow(s, 60.) * .35); gl_FragColor = vec4(c, 1.); #include <colorspace_fragment>\n }'.replace(' #include', '\n#include'),
     }));
     this.scene.add(dome);
-  }
-
-  /** The land stands in a sea of mist. */
-  mist() {
-    const m = new T.Mesh(new T.CircleGeometry(190, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: FAR }));
-    m.position.y = -6; this.scene.add(m);
   }
 
   marks() {
@@ -54,35 +48,17 @@ export class Look {
   }
 
   /** Draw another world from here on. */
-  show({ side, heights }) {
+  show(land, cover, sky) {
     for (const s of this.stones) { this.scene.remove(s); s.geometry.dispose(); s.material.dispose(); }
     this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
-    if (this.ground) { this.scene.remove(this.ground); this.ground.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
-    this.side = side; this.heights = heights; this.half = (side - 1) / 2; this.ground = new T.Group();
-    const g = new T.PlaneGeometry(side - 1, side - 1, side - 1, side - 1).rotateX(-Math.PI / 2), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setY(i, heights[i]);
-    g.computeVertexNormals();
-    const n = g.attributes.normal, colour = new Float32Array(p.count * 3), c = new T.Color();
-    for (let i = 0; i < p.count; i++) {
-      const steep = 1 - n.getY(i), tall = heights[i] / 4;
-      c.copy(hill[0]).lerp(hill[1], T.MathUtils.clamp(0.3 + tall * 0.5 + steep * 3, 0, 1)).lerp(hill[2], T.MathUtils.clamp(tall - 0.3, 0, 1)).offsetHSL(0, 0, (Math.random() - 0.5) * 0.05).toArray(colour, i * 3);
-    }
-    g.setAttribute('color', new T.BufferAttribute(colour, 3));
-    const top = this.top = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
-    top.receiveShadow = top.castShadow = true; this.ground.add(top, this.cliff()); this.scene.add(this.ground);
+    this.shape(land); this.country.show(cover, sky, true);
   }
 
-  /** The cut sides of the land, going down into the mist. */
-  cliff() {
-    const { side, half, heights } = this, v = [], edge = [];
-    for (let i = 0; i < side - 1; i++) edge.push([i, 0, i + 1, 0], [side - 1, i, side - 1, i + 1], [side - 1 - i, side - 1, side - 2 - i, side - 1], [0, side - 1 - i, 0, side - 2 - i]);
-    for (const [a, b, c, d] of edge) { const p = [a - half, heights[b * side + a], b - half], q = [c - half, heights[d * side + c], d - half], P = [p[0], -9, p[2]], Q = [q[0], -9, q[2]]; v.push(...p, ...q, ...P, ...q, ...Q, ...P); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
-    return new T.Mesh(g, new T.MeshStandardMaterial({ color: '#8a6a45', roughness: 1, flatShading: true, side: T.DoubleSide }));
-  }
+  /** The ground itself: first of all, and again when weather, lava or a slide moved it. */
+  shape({ side, gap, heights }) { Object.assign(this, { side, gap, heights, half: (side - 1) / 2 * gap }); this.country.shape(); }
 
   height(x, z) {
-    const { side, half, heights } = this, k = v => T.MathUtils.clamp(v + half, 0, side - 1.001), gx = k(x), gz = k(z), i = gx | 0, j = gz | 0, u = gx - i, v = gz - j, h = (a, b) => heights[b * side + a];
+    const { side, gap, half, heights } = this, k = v => T.MathUtils.clamp((v + half) / gap, 0, side - 1.001), gx = k(x), gz = k(z), i = gx | 0, j = gz | 0, u = gx - i, v = gz - j, h = (a, b) => heights[b * side + a];
     return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v;
   }
 
@@ -108,7 +84,7 @@ export class Look {
 
   /** What is under the pointer: a stone, or null. `near` widens it for fingers, in pixels. */
   pick(x, y, near) {
-    const hit = this.ray(x, y).intersectObjects([this.top, ...this.stones], false)[0];
+    const hit = this.ray(x, y).intersectObjects([this.country.top, ...this.stones], false)[0];
     if (hit?.object.userData.thing !== undefined) return hit.object.userData.thing;
     let best = null, least = near; const v = new T.Vector3();
     for (const s of this.stones) { v.copy(s.position).project(this.cam); const d = Math.hypot((v.x + 1) / 2 * innerWidth - x, (1 - v.y) / 2 * innerHeight - y); if (d < least && v.z < 1) { least = d; best = s.userData.thing; } }
@@ -134,12 +110,13 @@ export class Look {
     this.puffs = this.puffs.filter(p => (p.age += dt) < 1.1);
     this.puffs.forEach((p, i) => { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const slow = 1 - 2.4 * dt; p.vx *= slow; p.vy *= slow; p.vz *= slow; this.at.position.set(p.x, p.y, p.z); this.at.scale.setScalar(p.size * (1 + p.age * 1.5) * (1 - p.age / 1.1)); this.at.updateMatrix(); this.dust.setMatrixAt(i, this.at.matrix); });
     this.dust.count = this.puffs.length; this.dust.instanceMatrix.needsUpdate = true;
+    this.country.draw(dt);
     const w = innerWidth, h = innerHeight; if (this.w !== w || this.h !== h) { this.r.setSize(this.w = w, this.h = h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
-    const away = this.away * (w < h ? 1.75 : 1), flat = Math.cos(this.tilt) * away;
-    this.cam.position.set(Math.sin(this.turn) * flat, Math.sin(this.tilt) * away + 1, Math.cos(this.turn) * flat); this.cam.lookAt(0, 0.5, 0);
+    const away = this.away * (w < h ? 1.6 : 1), flat = Math.cos(this.tilt) * away;
+    this.cam.position.set(Math.sin(this.turn) * flat, Math.sin(this.tilt) * away + 1, Math.cos(this.turn) * flat); this.cam.position.y = Math.max(this.cam.position.y, this.height(this.cam.position.x, this.cam.position.z) + 2.5); this.cam.lookAt(0, 2.5, 0);
     this.r.render(this.scene, this.cam);
   }
 
   swing(dx, dy) { this.turn -= dx * 0.006; this.tilt = T.MathUtils.clamp(this.tilt + dy * 0.005, 0.22, 1.35); }
-  zoom(by) { this.away = T.MathUtils.clamp(this.away * by, 14, 70); }
+  zoom(by) { this.away = T.MathUtils.clamp(this.away * by, 18, 120); }
 }

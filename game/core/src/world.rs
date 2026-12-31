@@ -6,6 +6,7 @@ use crate::{
     land::Land,
     part::{Part, Shared},
     things::Things,
+    weather::{Dials, Weather},
 };
 use serde::{Deserialize, Serialize};
 
@@ -22,7 +23,7 @@ pub struct World {
 
 impl World {
     pub fn new(seed: u64) -> Self {
-        let land = Land::new(seed);
+        let land = Land::new(seed, Dials::default());
         let things = Things::new(seed, &land);
         Self {
             seed,
@@ -34,9 +35,9 @@ impl World {
     }
 
     /// The one list of parts. Order matters: earlier parts take their turn first.
-    fn parts(&mut self) -> ([&mut dyn Part; 1], Shared<'_>) {
+    fn parts<'a>(&'a mut self, weather: &'a mut Weather) -> ([&'a mut dyn Part; 2], Shared<'a>) {
         (
-            [&mut self.things],
+            [weather, &mut self.things],
             Shared {
                 step: self.step,
                 land: &mut self.land,
@@ -46,7 +47,8 @@ impl World {
 
     /// A god does something, now. It is written down and takes effect before the next step.
     pub fn act(&mut self, deed: Deed) {
-        let (parts, mut shared) = self.parts();
+        let mut weather = Weather;
+        let (parts, mut shared) = self.parts(&mut weather);
         for part in parts {
             part.deed(&deed, &mut shared);
         }
@@ -55,7 +57,8 @@ impl World {
 
     /// Let one step of time pass.
     pub fn pass(&mut self) {
-        let (parts, mut shared) = self.parts();
+        let mut weather = Weather;
+        let (parts, mut shared) = self.parts(&mut weather);
         for part in parts {
             if shared.step % part.every() == 0 {
                 part.turn(&mut shared);

@@ -24,8 +24,23 @@ async function start() {
   let rest = 0;
   const press = (id, work, changes = true) => { $(id).onclick = () => { const now = performance.now(), early = now < rest; if (early || changes) rest = now + 600; if (!early && !mood.contains('waking')) work(); }; };
 
-  const refresh = () => { for (let i = look.stones.length; i < sim.things(which); i++) look.addStone(sim.shape(which, i)); look.move(sim.poses(which)); };
-  const show = w => { which = w; look.show(sim.land(w)); refresh(); };
+  // What the days bring, in words.
+  let seen = -1, form = -1, flying = false;
+  const FLY = 240; // a day a second, if the device keeps up
+  const SEASONS = ['spring', 'summer', 'autumn', 'winter'], share = v => `${Math.max(1, Math.round(v * 100))}% of the land`;
+  const TOLD = { storm: () => 'A storm', flood: n => `A flood covers ${share(n.size)}`, drought: n => `Drought: ${share(n.size)} is dry`, wildfire: n => `A wildfire burnt ${share(n.size)}`, slide: () => 'Hillsides slid down', frost: () => 'Deep snow and hard frost', quake: () => 'The ground shook', lava: () => 'Lava runs from the mountain' };
+  const date = (day, year) => { const d = day % year; return `Year ${Math.floor(day / year) + 1}, ${SEASONS[Math.floor((d + year / 24) / year * 4) % 4]}`; };
+  function almanac() {
+    const s = sim.sky(which), wet = s.rain > 0.02 ? (s.heat < 1 ? 'snow' : s.rain > 0.12 ? 'heavy rain' : 'rain') : s.cloud > 0.6 ? 'clouds' : 'sun', wind = Math.hypot(s.windX, s.windZ);
+    write('day')(`${date(seen, s.year)}: ${Math.round(s.heat)}°, ${wet}${wind > 1.35 ? ', strong wind' : ''}`);
+    const told = sim.news(which).filter(n => seen - n.day < s.year).slice(-3).reverse().map(n => `${TOLD[n.what](n)}, ${seen === n.day ? 'today' : `${seen - n.day} day${seen - n.day > 1 ? 's' : ''} ago`}`), key = told.join('|');
+    if (key !== almanac.key) { almanac.key = key; $('news').replaceChildren(...told.map(t => Object.assign(document.createElement('li'), { textContent: t }))); }
+  }
+  const fly = on => { flying = on; $('fly').textContent = on ? 'Slow down' : 'Let days fly'; $('fly').setAttribute('aria-pressed', on); };
+  press('fly', () => { letGo(); fly(!flying); say(flying ? 'About a day a second. Watch the woods, the streams and the snow.' : HINT); }, false);
+
+  const refresh = () => { const day = sim.day(which); if (day !== seen) { seen = day; if (sim.shaped(which) !== form) { form = sim.shaped(which); look.shape(sim.land(which)); } look.country.show(sim.cover(which), sim.sky(which)); almanac(); } for (let i = look.stones.length; i < sim.things(which); i++) look.addStone(sim.shape(which, i)); look.move(sim.poses(which)); };
+  const show = w => { which = w; seen = sim.day(w); form = sim.shaped(w); look.show(sim.land(w), sim.cover(w), sim.sky(w)); almanac(); refresh(); };
 
   /** Open the last land, or begin one. */
   async function wake() {
@@ -56,7 +71,7 @@ async function start() {
     if (stopped || which !== LIVE || fingers.size > 1) return letGo();
     const thing = look.pick(e.clientX, e.clientY, e.pointerType === 'mouse' ? 8 : 22); if (thing === null) return;
     const s = look.stones[thing].position; holding = { id: e.pointerId, thing, high: Math.max(s.y, look.height(s.x, s.z)) + 2.6 }; last = '';
-    sim.lift(thing); carry(e); say('Let go while moving to throw it.');
+    fly(false); sim.lift(thing); carry(e); say('Let go while moving to throw it.');
   });
   view.addEventListener('pointermove', e => {
     const was = fingers.get(e.pointerId); if (!was) return; const at = [e.clientX, e.clientY];
@@ -71,7 +86,7 @@ async function start() {
 
   press('stone', () => {
     if (sim.things(LIVE) >= 300) return say('The land is full: 300 stones is the most it holds.');
-    const a = Math.random() * 6.283, r = Math.random() * 9; sim.stone([Math.cos(a) * r, 15, Math.sin(a) * r]); refresh(); keeping.save();
+    const a = Math.random() * 6.283, r = Math.random() * 9; sim.stone([Math.cos(a) * r, 24, Math.sin(a) * r]); refresh(); keeping.save();
   }, false);
 
   // A new land. Until you touch it, the same button brings the old one back, so a slip costs nothing.
@@ -86,7 +101,7 @@ async function start() {
 
   // Watching it again: the simulator starts over and is handed the same deeds. Nothing was filmed.
   press('again', () => {
-    letGo(); sim.replayBegin(); speed = Math.max(1, sim.step(LIVE) / RATE / 24); over = false;
+    letGo(); fly(false); sim.replayBegin(); speed = Math.max(1, sim.step(LIVE) / RATE / 24); over = false;
     mood.add('replay'); $('bar').hidden = false;
     say(`From the first moment${speed > 1.05 ? `, ${speed < 10 ? speed.toFixed(1) : Math.round(speed)} times faster` : ''}. This is not a film: the world lives it all again.`); show(REPLAY);
   });
@@ -96,14 +111,14 @@ async function start() {
     say(same ? `It ended exactly as your land is now. All ${sim.things(LIVE)} stones, to the last digit.` : 'It ended differently. That should never happen, so please tell Claude.');
   };
 
-  const lived = () => { const s = Math.floor(sim.step(which) / RATE), m = Math.floor(s / 60); return `${m ? `${m} min ` : ''}${s % 60} s`; };
+  const lived = () => { const s = Math.floor(sim.step(which) / RATE), m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : m ? `${m} min ${s % 60} s` : `${s} s`; };
   let then = performance.now(), owed = 0;
   function pass(dt) {
-    if (!over || which === LIVE) owed += dt * RATE * (which === REPLAY ? speed : 1);
+    if (!over || which === LIVE) owed += dt * RATE * (which === REPLAY ? speed : flying ? FLY : 1);
     let steps = Math.floor(owed); owed -= steps;
     const until = performance.now() + 12; // never let the world freeze the screen; a slow phone just runs slower
     while (steps > 0) {
-      const some = Math.min(steps, which === REPLAY ? Math.max(1, Math.ceil(speed / 4)) : 1); steps -= some;
+      const some = Math.min(steps, Math.max(1, Math.ceil((which === REPLAY ? speed : flying ? FLY : 1) / 4))); steps -= some;
       if (which === LIVE) sim.pass(some); else if (!sim.replayPass(some)) { refresh(); finish(); owed = 0; break; }
       refresh(); if (performance.now() > until) { owed = 0; break; }
     }
