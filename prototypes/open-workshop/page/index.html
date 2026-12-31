@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What they made</title>
+<meta name="claude:search" content="A gallery of things made by twelve small tribes of untrained brains in a test world with only materials, physics and bodily needs. Pick a movement, compare the tribes, and step through how each thing came about. Yellow page with drawings of odd objects and a few result charts.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1810);--ink:light-dark(#211c10,#f6efdc);--soft:light-dark(#655c46,#bdb296);--line:light-dark(#e6dfcc,#3b3524);--card:light-dark(#fff8e0,#282316);--hot:light-dark(#c8321f,#ff7a5f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+h1,h2{line-height:1.08;margin:0 0 14px;font-weight:700;text-wrap:balance}h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(25px,3vw,34px)}p{margin:0 0 14px;max-width:64ch}
+.top{background:#ffcf33;color:#211c10}.top .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,56px);align-items:center}
+.view{background:#fffdf5;border-radius:18px;padding:14px 16px 16px;color:#211c10;scroll-margin-top:12px}.view svg{display:block;width:100%;max-height:52vh}
+.row{margin-top:10px}.view b{font-size:18px}.view p{margin:2px 0 6px;min-height:3.1em}
+.row{display:flex;gap:10px;align-items:center}input[type=range]{flex:1;height:44px;accent-color:#c8321f}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#play{background:#211c10;color:#fff;border-radius:22px;min-height:44px;padding:0 20px;font-weight:500}
+#moves{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}#moves button{min-height:44px;padding:8px 16px;border-radius:22px;background:var(--card)}#moves button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#tribes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}#tribes>*{background:#fff8e0;color:#211c10;border-radius:14px;padding:10px;text-align:left;font-size:14px;line-height:1.35}#tribes svg{display:block;width:100%}#tribes [aria-pressed=true]{outline:3px solid var(--hot)}.none{display:grid;place-items:center;text-align:center!important}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,64px)}
+.bar{display:grid;grid-template-columns:minmax(0,11.5em) minmax(0,1fr) 3em;gap:10px;align-items:center;margin:9px 0;font-size:15px;line-height:1.3}.bar i{display:block;height:20px;border-radius:0 5px 5px 0;background:#d9a400}.bar.hot i{background:var(--hot)}.bar span:last-child{font-variant-numeric:tabular-nums;font-weight:500}
+.dots{position:relative;height:42px;border-bottom:1px solid var(--line);margin:4px 0 14px}.dots i{position:absolute;bottom:8px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#d9a400;opacity:.8}.dots.hot i{background:var(--hot)}
+.small{font-size:14px;color:var(--soft)}ul{padding-left:20px;margin:0;max-width:66ch}li{margin:0 0 10px}
+@media(max-width:760px){.top .in,.two{grid-template-columns:minmax(0,1fr)}#tribes{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 2.6em}}
+</style></head><body>
+<section class="band top"><div class="in"><div>
+<h1>They invent things nobody wrote in, and most of them are scruffy</h1>
+<p>Twelve tribes of eight people started with blank brains, bare hands and eight materials. No tool, recipe or goal has a name in this world. They stick pieces together, try the result with their bodies, and feel whether it gave them water, food or warmth.</p>
+<p>Things change purpose on the way: 64 of these 77 began as, or passed through, something used for a different movement. Step through how one came about, then pick others below.</p></div>
+<div class="view" id="view"><b id="name">Loading the things they made…</b><p id="what"></p><svg id="big" viewBox="0 0 11 11" role="img" aria-label="The thing at this step"></svg><div class="row"><button id="play">Play</button><input id="step" type="range" min="0" max="1" value="0" aria-label="Step"></div></div>
+</div></section>
+<section class="band"><div class="in">
+<h2>Twelve tribes, same world, same movement</h2>
+<p>Pick what the body does. Each picture is that tribe's best thing for it, seen from the side. Faded pieces do nothing useful: they are leftovers nobody took off.</p>
+<div id="moves"></div><div id="tribes"></div>
+</div></section>
+<section class="band" style="background:var(--card)"><div class="in two">
+<div><h2>Copying and building on old things make the inventions</h2>
+<p>How much good a tribe's best things do the body, added up over all seven movements.</p><div id="bars"></div>
+<p class="small">Middle tribe of 12 in each setup. The first row is the best single piece found lying around, from 20,000 looked at.</p></div>
+<div><h2>The brain decides what to do with them</h2>
+<p>Tribes that try things blindly, but still keep what works, invent even more. But they do not look after themselves: this is how often they are in dire need of water.</p><div id="needs"></div>
+<p class="small">So the brains steer daily life. They do not yet make anyone a better inventor.</p></div>
+</div></section>
+<section class="band"><div class="in two">
+<div><h2>Praise can leave a lasting mark</h2>
+<p>One group was praised for climbing, only during the first third of its life. This is how much of its time each tribe spent climbing at the very end, long after the praise stopped.</p>
+<div id="dots"></div>
+<p class="small">Each dot is one tribe. Averages: 11% left alone, 22% praised. Praise for going on the water had a weaker effect (5% to 9%), and praise for using bone had none that can be told from luck.</p></div>
+<div><h2>What does not work yet</h2><ul>
+<li><b>They do not really become different peoples.</b> Their things look different, but no more than random piles do. Their days differ a little: about 12% of the time is spent differently between two tribes, against 6% for one tribe over time.</li>
+<li><b>Much of each thing is clutter.</b> In a typical roof half the pieces do nothing, because nothing costs effort yet.</li>
+<li><b>They found a loophole.</b> Eight of the twelve carry more water in soaked grass than in anything hollow. Nobody planned that, and it works because my rule for wet grass is generous.</li>
+<li><b>Roofs hit a ceiling.</b> Every tribe reaches the same best roof, because my rule stops rewarding more shelter.</li>
+<li><b>The seven movements are mine.</b> They invent the things, not new ways of moving. There is no language or science here.</li></ul></div>
+</div></section>
+<script>
+{
+const $=i=>document.getElementById(i),S=11,NAMES=['','wood','stone','clay','grass','leaf','bone','baked clay','charcoal'],COL=['','#9a6233','#8b8f94','#cf7f4f','#79a336','#3f7f3c','#efe6cd','#a8432a','#35322e'],
+MOVES=['Dip in water and carry','Lie under it','Sit on it on the water','Swing at something hard','Push at something alive','Climb it','Pull through shallows'],DID=['dipped in water and carried','lain under','sat on in the water','swung at something hard','pushed at something alive','climbed','pulled through the shallows'];
+let data=[],move=1,tribe=0,timer=0;
+// Draws one thing. Row 0 is the ground, so rows are flipped, and everything is set down on it. Pieces get an outline where two different pieces meet.
+const draw=([m,p],mv,idle='')=>{const at=(s,x,y)=>x<0||y<0||x>=S?'0':s[y*S+x]||'0',low=Math.floor(m.search(/[1-9]/)/S);let out='',edge='';
+ for(let i=0;i<m.length;i++){const k=+m[i];if(!k)continue;const x=i%S,y=i/S|0,Y=10-y+low,id=at(p,x,y),dim=idle[parseInt(id,36)-1]==='1'?.28:1;
+  out+=`<g opacity="${dim}"><rect x="${x}" y="${Y}" width="1.01" height="1.01" fill="${COL[k]}"/>`+(k===4||k===5?`<path d="M${x+.25} ${Y+.9}l.12-.7M${x+.6} ${Y+.9}l.1-.75" stroke="#fff" stroke-opacity=".35" stroke-width=".08"/>`:k===1?`<path d="M${x} ${Y+.35}h1M${x} ${Y+.7}h1" stroke="#000" stroke-opacity=".16" stroke-width=".07"/>`:`<path d="M${x+.2} ${Y+.25}h.3" stroke="#fff" stroke-opacity=".3" stroke-width=".12"/>`)+'</g>';
+  const e=(X,Z,d)=>{if(at(p,X,Z)!==id)edge+=d};e(x-1,y,`M${x} ${Y}v1`);e(x+1,y,`M${x+1} ${Y}v1`);e(x,y+1,`M${x} ${Y}h1`);e(x,y-1,`M${x} ${Y+1}h1`)}
+ const under=mv===1||mv===5?'<rect x="-1" y="11" width="13" height=".8" fill="#c9b27a"/>':mv===2||mv===6||mv===0?'<rect x="-1" y="11" width="13" height=".8" fill="#5bb4cf"/>':'';
+ return `<rect x="-1" y="-.5" width="13" height="12.3" fill="none"/>${under}${out}<path d="${edge}" stroke="#211c10" stroke-width=".11" stroke-linecap="round" fill="none"/>`};
+const BOX='-1 -.5 13 12.3';$('big').setAttribute('viewBox',BOX);
+const made=m=>{const c={};for(const k of m)if(k>0)c[k]=(c[k]||0)+1;return Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,3).map(k=>NAMES[k]).join(', ')};
+const show=n=>{const b=data[tribe].best[move],q=b.line[n],last=n===b.line.length-1;$('step').value=n;$('big').innerHTML=draw(q,q[2],last?b.idle:'');$('name').textContent=`Tribe ${tribe+1}, step ${n+1} of ${b.line.length}`;$('what').textContent=`Here it was ${DID[q[2]]}, and did the body ${q[3].toFixed(1)} worth of good. Mostly ${made(q[0])}.`+(last&&b.idle.includes('1')?' Faded pieces do nothing.':'')};
+const stop=()=>{clearInterval(timer);timer=0;$('play').textContent='Play'};
+const pick=(t,n)=>{stop();tribe=t;const l=data[t].best[move].line.length;$('step').max=l-1;show(n??l-1);document.querySelectorAll('#tribes button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===t))};
+const list=()=>{$('moves').innerHTML=MOVES.map((m,i)=>`<button data-m="${i}" aria-pressed="${i===move}">${m}</button>`).join('');
+ $('tribes').innerHTML=data.map((t,i)=>{const b=t.best[move];return b&&b.worth>.3?`<button data-t="${i}"><svg viewBox="${BOX}" aria-hidden="true">${draw(b.line.at(-1),move,b.idle)}</svg><b>Tribe ${i+1}</b><br>${b.worth.toFixed(1)} good, ${b.line.length} steps</button>`:`<div class="none"><span><b>Tribe ${i+1}</b><br>never found anything that works</span></div>`}).join('')};
+$('moves').onclick=e=>{const b=e.target.closest('button');if(!b)return;move=+b.dataset.m;list();pick(data.findIndex(t=>t.best[move]&&t.best[move].worth>.3))};
+$('tribes').onclick=e=>{const b=e.target.closest('button');if(!b)return;pick(+b.dataset.t);$('view').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'})};
+$('step').oninput=e=>{stop();show(+e.target.value)};
+$('play').onclick=()=>{if(timer)return stop();let n=+$('step').value,end=+$('step').max;if(n>=end)n=-1;$('play').textContent='Pause';timer=setInterval(()=>{show(++n);if(n>=end)stop()},450)};
+const bars=(l,max,f)=>l.map(([t,v,h])=>`<div class="bar${h?' hot':''}"><span>${t}</span><i style="width:${v/max*100}%"></i><span>${f(v)}</span></div>`).join('');
+$('bars').innerHTML=bars([['Best natural piece',3.4],['Never build on old things',6.8],['Never copy each other',7.7],['Random piles',7.8],['The tribes above',14.9,1],['Same, but choosing blindly',19.9]],20,v=>v.toFixed(1));
+$('needs').innerHTML=bars([['The tribes above',9,1],['Same, but choosing blindly',60]],60,v=>v+'%');
+const D=[[12.3,8.4,8.1,11.1,8,12.2,14.9,12.3,11.4,11.5,8.6,9.5],[15.5,24.9,19.5,29,18.3,15.1,22.2,29.8,18,26.6,26.2,19.3]];$('dots').innerHTML=['Left alone','Praised for climbing early on'].map((t,i)=>`<div class="small">${t}</div><div class="dots${i?' hot':''}">${D[i].map(v=>`<i style="left:${v/40*100}%"></i>`).join('')}</div>`).join('')+'<div class="small" style="display:flex;justify-content:space-between"><span>0% of their time</span><span>20%</span><span>40%</span></div>';
+fetch('gallery.json').then(r=>r.json()).then(d=>{data=d;list();pick(0)}).catch(()=>{$('name').textContent='The things could not be loaded. Reload the page to try again.'});
+}
+</script></body></html>
