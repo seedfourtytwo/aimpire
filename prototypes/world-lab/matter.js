@@ -51,7 +51,7 @@ export function feel(t, w = EARTH) {
   const stick = clamp(Math.max(sh(L) * t.cooked * ramp(wd, 0.05, 0.3) * 1.6, slick * ramp(sh(E), 0.02, 0.3) * 2.2 * (1 - t.weave) * (0.4 + 0.6 * ramp(t.T, 20, 60)), (sh(C) + pasty) * wetOK * (1 - t.bond) * 0.45)), flows = min > 0.5 && t.T >= eMelt || met > 0.5 && t.T >= mMelt || slick > 0.5 && t.T > 45 || wd > 1.2 && t.weave < 0.2;
   if (flows) { hard = 0; tough = 0; shape = 0; } hard = clamp(hard * (1 - Math.max(hotSoft, glassSoft) * 0.8), 0, 10);
   let stain = 0; for (const i of METALS) stain += p.ox[i] / D * (i === G ? 1 : 0.4);
-  const eat = (s[L] * 1.6 + s[K] * 0.9 + (s[W] > 0 ? p.ember * 0.7 * (1 - t.weave) : 0)) * (1 - t.weave * 0.9) * (0.5 + 0.5 * t.cooked), harm = clamp(t.foul + ramp(sh(S), 0.06, 0.3) + ramp((p.oxide - p.ox[G]) / D, 0.02, 0.1));
+  const eat = (s[L] * 1.6 + s[K] * 0.9 * (1 - 0.95 * ramp(sh(E), 0.06, 0.25)) + Math.min(p.ember, s[W]) * 0.7 * (1 - t.weave)) * (1 - t.weave * 0.9) * (0.5 + 0.5 * t.cooked), harm = clamp(t.foul + ramp(sh(S), 0.06, 0.3) + ramp((p.oxide - p.ox[G]) / D, 0.02, 0.1));
   const pores = 1 - 0.55 * (1 - Math.max(t.bond, t.weave * 0.5)) - 0.35 * t.weave * org; let vol = t.fizz / 2.6 + t.wet; for (let i = 0; i < NB; i++) vol += s[i] / INFO[i].dens;
   return {
     hard, tough: clamp(tough), shape, stick, flows, dens: vol > 0 ? pores * M / vol : 0, edge: clamp(hard / 7.5) * clamp(1 - t.grain * 1.3) * (tough < 0.3 || met > 0.5 ? 1 : 0.3), bend: clamp(t.weave * org * (0.55 + wetness * 1.5) + met * (1 - mBrittle) * clamp(1 - mh / 7) * 0.7),
@@ -61,4 +61,4 @@ export function feel(t, w = EARTH) {
   };
 }
 /** What the shape-and-cells physics needs to know about one cell of this lump: weight, strength when pulled, hardness, grip on others, whether water gets through. gives = how far it stays bent instead of breaking. Work it out once per stuff and keep it. */
-export function cell(t, w = EARTH) { const f = feel(t, w); return { weight: clamp(f.dens, 0.15, 9), pull: 0.5 + 8.5 * Math.sqrt(f.tough * clamp(f.hard / 6)), hard: clamp(f.hard, 0.2, 8), grip: 4 * f.stick, leaks: f.soak > 0.35, bend: f.bend, burns: f.burns, melts: f.melts, gives: f.shape, tough: f.tough }; }
+export function cell(t, w = EARTH) { const f = feel(t, w); return { weight: clamp(f.dens, 0.15, 9), pull: 0.5 + 8.5 * Math.sqrt(f.tough * clamp(f.hard / 6)), hard: clamp(f.hard, 0.2, 8), grip: 4 * f.stick, leaks: f.soak * Math.max(t.grain, t.weave * f.living) * (1 - t.bond) > 0.25, bend: f.bend, burns: f.burns, melts: f.melts, gives: f.shape, tough: f.tough }; }

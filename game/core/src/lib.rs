@@ -10,6 +10,7 @@
 //! A new piece of the world (weather, matter, minds) is a new [`part::Part`], listed once in `world.rs`.
 
 pub mod chance;
+pub mod craft;
 pub mod deed;
 pub mod digest;
 pub mod land;

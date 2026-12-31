@@ -124,8 +124,11 @@ pub fn feel(t: &Lump, ways: &Ways) -> Feel {
     for m in &METALS {
         stain += p.bound[m.block as usize] / dry * if m.block == Grey { 1.0 } else { 0.4 };
     }
-    let green = if t[Water] > 0.0 { p.ember * 0.7 * (1.0 - t.weave) } else { 0.0 };
-    let eat = (t[Life] * 1.6 + t[Slick] * 0.9 + green) * (1.0 - t.weave * 0.9) * (0.5 + 0.5 * t.cooked);
+    // Ember feeds only while it is still bound up with water. Charcoal does not.
+    let green = p.ember.min(t[Water]) * 0.7 * (1.0 - t.weave);
+    // Resins are slick with ember in them, and no belly can use those.
+    let fatty = t[Slick] * 0.9 * (1.0 - 0.95 * ramp(share(Ember), 0.06, 0.25));
+    let eat = (t[Life] * 1.6 + fatty + green) * (1.0 - t.weave * 0.9) * (0.5 + 0.5 * t.cooked);
     let harm = clamp(t.foul + ramp(share(Salt), 0.06, 0.3) + ramp((p.oxide - p.bound[Grey as usize]) / dry, 0.02, 0.1));
     let pores = 1.0 - 0.55 * (1.0 - t.bond.max(t.weave * 0.5)) - 0.35 * t.weave * org;
     let mut room = t.fizz / 2.6 + t.wet;
