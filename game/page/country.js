@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const FINE = 2, TREES = 3, FLAMES = 240, SMOKE = 260, DROPS = 900, CLOUDS = 26, { clamp, lerp } = T.MathUtils;
+const FINE = 2, TREES = 3, FLAMES = 240, SMOKE = 260, DROPS = 900, CLOUDS = 26, { clamp, lerp, smoothstep } = T.MathUtils;
 const C = Object.fromEntries(Object.entries({ grass: '#8fbf55', lush: '#6fae48', dry: '#d6c070', soil: '#b08c5c', sand: '#ecdcae', bed: '#79c4bd', snow: '#f4f6f4', ash: '#3a3633', mud: '#6b5a3d', leaf: '#5fae48', pine: '#2f8a4a', gold: '#e2a63e', bare: '#7a6248' }).map(([k, v]) => [k, new T.Color(v)]));
 C.snow.setRGB(1.1, 1.18, 1.28); // brighter and bluer than paint, or the sun turns it to sand
 const MOON = new T.Color('#9dbbff'), NIGHT = new T.Color('#8fb0e8');
@@ -65,6 +65,8 @@ export class Country {
   paint() {
     const { now, look, c, top, water } = this, p = top.geometry.attributes.position, n = top.geometry.attributes.normal, colour = top.geometry.attributes.color, wp = water.geometry.attributes.position, wc = water.geometry.attributes.color;
     const at = (k, x, z) => this.between(now[k] ?? this.goal[k], x, z);
+    // The mean of four places around, so that an edge runs softly over the land instead of along the cells.
+    const soft = (k, x, z) => (at(k, x - 0.9, z - 0.9) + at(k, x + 0.9, z - 0.9) + at(k, x - 0.9, z + 0.9) + at(k, x + 0.9, z + 0.9)) / 4;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i), steep = 1 - n.getY(i), plant = at('plant', x, z), damp = at('damp', x, z), grain = chance(i, 1) - 0.5;
       if (y < 0.25) c.copy(C.sand).lerp(C.bed, clamp(-y / 3, 0, 1));
@@ -72,12 +74,12 @@ export class Country {
         c.copy(C.soil).lerp(BEDS[this.goal.bed[this.cell(x, z)]], clamp(steep * 2.6 + (y - 5.5) * 0.25, 0, 1));
         c.lerp(this.c2.copy(C.dry).lerp(C.grass, clamp(damp * 2.4 - at('sandy', x, z) * 0.7, 0, 1)).lerp(C.lush, clamp(plant - 0.4, 0, 0.6)), clamp(plant * 2.4, 0, 1)).lerp(C.sand, clamp(1 - y / 0.7, 0, 1));
         c.lerp(this.c2.set('#c2a877'), clamp(at('worn', x, z) * 0.95, 0, 0.8));
-        c.lerp(C.ash, clamp(at('ash', x, z) * 0.75, 0, 0.8));
+        c.lerp(C.ash, clamp(soft('ash', x + Math.sin(z * 1.7) * 0.5, z + Math.sin(x * 1.9) * 0.5) * 0.75, 0, 0.8));
       }
-      c.offsetHSL(0, 0, grain * 0.045); if (y > 0) c.lerp(C.snow, clamp(at('snow', x, z) * 9, 0, 0.95));
+      c.offsetHSL(0, 0, grain * 0.045); if (y > 0) c.lerp(C.snow, 0.95 * smoothstep(soft('snow', x + Math.sin(z * 0.9) * 0.7, z + Math.sin(x * 1.1) * 0.7), 0.015, 0.13));
       const lava = at('lava', x, z); if (lava > 0.03) { c.lerp(this.c2.setRGB(1.0, 0.25 * lava, 0.03), clamp(lava * 1.6, 0, 1)); if (lava > 0.5) c.multiplyScalar(1 + lava * 2); }
       colour.setXYZ(i, c.r, c.g, c.b);
-      const pool = y > 0 ? at('pool', x, z) : 0, flow = y > 0 ? at('flow', x, z) : 0, wet = clamp((pool - 0.09) * 4, 0, 0.85) + clamp((flow - 1) * 0.6, 0, 0.7);
+      const pool = y > 0 ? at('pool', x, z) : 0, flow = y > 0 ? at('flow', x, z) : 0, wet = 0.85 * smoothstep(pool, 0.1, 0.2) + 0.7 * smoothstep(flow, 1.2, 2); // damp ground is no pond, so nothing shows until there is water to stand in
       wp.setXYZ(i, x, y + (wet > 0.02 ? Math.min(pool, 0.45) + 0.05 : -0.4), z); wc.setXYZW(i, 0.16, 0.42, 0.46, clamp(wet, 0, 0.88));
     }
     colour.needsUpdate = wp.needsUpdate = wc.needsUpdate = true; water.geometry.computeVertexNormals(); this.plant();

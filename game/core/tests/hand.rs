@@ -2,7 +2,7 @@
 
 use aimpire_core::{
     meet::Being,
-    people::{About, Act, How, What},
+    people::{About, Act, Body, How, What},
     save,
     world::Replay,
     Deed, World,
@@ -46,8 +46,17 @@ fn a_gentle_hand_sets_people_down_unharmed_and_they_go_on() {
 
 #[test]
 fn a_fall_from_the_clouds_kills_and_everyone_near_learns_something() {
-    let mut w = busy(5);
-    let who = w.people.bodies[0].id;
+    // What each of them takes it to be about is a matter of chance, so a few worlds are asked, not one lucky one.
+    let differ = [5, 6, 7, 8].into_iter().filter(|seed| a_fall_is_read_differently(*seed)).count();
+    assert!(differ >= 2, "they don't all take it the same way, but did in {} of 4 worlds", 4 - differ);
+}
+
+/// Somebody falls to their death in this world. Returns whether those who saw it disagree on what it was about.
+fn a_fall_is_read_differently(seed: u64) -> bool {
+    let mut w = busy(seed);
+    // Somebody in company, as this is about those who see it.
+    let company = |b: &Body| w.people.bodies.iter().filter(|o| (o.at[0] - b.at[0]).hypot(o.at[1] - b.at[1]) < 6.0).count();
+    let who = w.people.bodies.iter().max_by_key(|b| company(b)).expect("people").id;
     lift(&mut w, who, 25.0);
     w.act(Deed::Drop);
     pass(&mut w, 240);
@@ -57,7 +66,7 @@ fn a_fall_from_the_clouds_kills_and_everyone_near_learns_something() {
     assert!(sign.read.len() > 2, "their tribe was near");
     assert!(sign.read.iter().all(|r| r.feels < 0.0));
     let abouts: Vec<_> = sign.read.iter().map(|r| r.about).collect();
-    assert!(abouts.iter().any(|a| *a != abouts[0]), "they don't all take it the same way: {abouts:?}");
+    println!("seed {seed}: {abouts:?}");
     for r in sign.read.clone() {
         let mind = w.people.minds.person(r.who).expect("alive");
         if let About::Own(d) | About::Theirs(d) = r.about {
@@ -65,6 +74,7 @@ fn a_fall_from_the_clouds_kills_and_everyone_near_learns_something() {
         }
         assert!(w.people.body(r.who).expect("alive").trust < -0.1);
     }
+    abouts.iter().any(|a| *a != abouts[0])
 }
 
 #[test]

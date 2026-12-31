@@ -27,8 +27,8 @@ export class Blaze {
     this.time += dt; const { at, c, look, time, flames, sticks, pools } = this; let f = 0, s = 0, p = 0;
     const put = (mesh, n) => { at.updateMatrix(); mesh.setMatrixAt(n, at.matrix); };
     for (const { id, x, z, power, heat, smoke, kg, held } of this.all) {
-      const y = look.height(x, z) + (held ? 1.15 : 0), hot = T.MathUtils.clamp((heat - 380) / 400, 0, 1), big = Math.sqrt(power) * 0.8 * (0.4 + 0.6 * hot), tongues = held ? 2 : TONGUES;
-      for (let k = 0; k < tongues && big > 0.12; k++) {
+      const y = look.height(x, z) + (held ? 1.15 : 0), hot = T.MathUtils.clamp((heat - 380) / 400, 0, 1), big = Math.min(1.15, Math.sqrt(power) * 0.65) * (0.4 + 0.6 * hot), tongues = held ? 2 : TONGUES;
+      for (let k = 0; k < tongues && big > 0.08; k++) {
         const flick = 0.75 + 0.3 * Math.sin(time * (9 + k * 2.3) + id * 3 + k * 1.9) + 0.12 * Math.sin(time * 23 + k), a = k * 2.4 + id, r = k ? 0.17 * big : 0;
         at.position.set(x + Math.cos(a) * r, y + 0.05, z + Math.sin(a) * r); at.rotation.set(wind[1] * 0.25, time * 0.7 + k, -wind[0] * 0.25); at.scale.set(big * (k ? 0.7 : 1.1), big * flick * (k ? 1 : 1.7), big * (k ? 0.7 : 1.1));
         put(flames, f); flames.setColorAt(f++, c.setHSL(k ? 0.03 + 0.02 * hot : 0.05 + 0.05 * hot, 1, k ? 0.42 : 0.5));
