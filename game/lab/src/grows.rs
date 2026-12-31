@@ -54,6 +54,18 @@ fn look(people: &People, tribe: u8, did: &BTreeMap<u32, [f32; DOINGS]>, before: 
     Some([n, born, mean, spread, pairs[0][0] / met, pairs[0][1] / met, pairs[1][0] / met, pairs[1][1] / met, differ, same])
 }
 
+/// The god makes things grow near somebody in the morning and lets lightning strike near somebody later, close enough to be seen and too far
+/// to hurt.
+pub fn sign(people: &mut People, land: &mut Land, luck: &mut Chance, step: u64) {
+    if step % (DAY_STEPS / 2) != DAY_STEPS / 24 * 6 || people.bodies.is_empty() {
+        return;
+    }
+    let b = &people.bodies[luck.below(people.bodies.len())];
+    let at = [(b.at[0] * 1000.0) as i32 + 5000, 0, (b.at[1] * 1000.0) as i32];
+    let deed = if step % DAY_STEPS < DAY_STEPS / 2 { Deed::Grow { at } } else { Deed::Bolt { at } };
+    people.deed(&deed, &mut Shared { step, land });
+}
+
 fn live(seed: u64, days: u64, acts: bool) -> Vec<[Option<[f32; 10]>; 2]> {
     let mut land = Land::new(seed, Dials::default());
     let mut people = People::new(seed, &land);
@@ -67,12 +79,8 @@ fn live(seed: u64, days: u64, acts: bool) -> Vec<[Option<[f32; 10]>; 2]> {
             Wild.turn(&mut Shared { step, land: &mut land });
         }
         people.turn(&mut Shared { step, land: &mut land });
-        if acts && step % (DAY_STEPS / 2) == DAY_STEPS / 4 / 6 * 6 && !people.bodies.is_empty() {
-            let b = &people.bodies[luck.below(people.bodies.len())];
-            // Close enough to be seen, too far to hurt.
-            let at = [(b.at[0] * 1000.0) as i32 + 5000, 0, (b.at[1] * 1000.0) as i32];
-            let deed = if step % DAY_STEPS < DAY_STEPS / 2 { Deed::Grow { at } } else { Deed::Bolt { at } };
-            people.deed(&deed, &mut Shared { step, land: &mut land });
+        if acts {
+            sign(&mut people, &mut land, &mut luck, step);
         }
         for l in people.bodies.iter().filter_map(|b| b.last.as_ref()).filter(|l| l.0.step == step) {
             did.entry(l.0.who).or_default()[l.0.doing] += 1.0;

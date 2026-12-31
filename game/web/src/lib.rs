@@ -5,6 +5,7 @@
 //! World 0 is the one being played, world 1 a replay.
 
 mod beliefs;
+mod bonds;
 mod folk;
 mod speech;
 mod story;

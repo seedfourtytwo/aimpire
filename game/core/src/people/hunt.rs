@@ -56,7 +56,7 @@ impl People {
             return false;
         }
         land.beasts.hunted(id);
-        self.eat(tribe, spot, land);
+        self.eat(i, spot, land);
         // Small prey is nothing to talk about.
         if kg > WORTH_TELLING {
             self.tell(step, tribe, What::Caught { who, kind });
@@ -64,11 +64,12 @@ impl People {
         true
     }
 
-    /// The hungriest first, as long as there is meat.
-    fn eat(&mut self, tribe: u8, spot: [f32; 2], land: &mut Land) {
+    /// The hungriest first, as long as there is meat. They like `i` for it, who struck the blow.
+    fn eat(&mut self, i: usize, spot: [f32; 2], land: &mut Land) {
         let Some(dead) = land.beasts.remains.iter_mut().rev().find(|r| far([r.x, r.z], spot) < 0.1) else {
             return;
         };
+        let tribe = self.bodies[i].tribe;
         let mut there: Vec<usize> = (0..self.bodies.len()).filter(|j| self.bodies[*j].tribe == tribe && far(self.bodies[*j].at, spot) < SHARES).collect();
         there.sort_by(|a, b| self.bodies[*b].wants[1].total_cmp(&self.bodies[*a].wants[1]).then(a.cmp(b)));
         for j in there {
@@ -79,6 +80,7 @@ impl People {
             }
             dead.of[MEAT] = dead.of[MEAT].scale(f64::from(1.0 - food * MEAL / kg));
             self.bodies[j].feel([0.0, food, 0.0]);
+            self.bond(i, j, super::bonds::Tie::Help, super::bonds::FED);
         }
     }
 }

@@ -3,6 +3,7 @@
 //! The minds in `minds/` decide; this part gives them legs, thirst, hunger, cold, children and an end. It says what is
 //! possible where, and what it does to a body. It never says what is a good idea.
 //! - `beliefs.rs`: what people expect, why they think things go well or badly, and what they think the god likes.
+//! - `bonds.rs`: who likes whom, and how a people that grows apart becomes two.
 //! - `body.rs`: one body: where it is, what it lacks, how strong it is.
 //! - `flame.rs`: getting something to burn: on a fire, from a fire far off, or by rubbing.
 //! - `ground.rs`: what a stretch of land offers: what lies there, and where a doing can be done.
@@ -21,6 +22,7 @@
 
 pub mod beliefs;
 pub mod body;
+pub mod bonds;
 mod flame;
 pub mod ground;
 mod hands;
@@ -78,6 +80,10 @@ pub struct People {
     pub speech: Speech,
     /// Whether beliefs change what people choose. Tests turn it off to see what beliefs cost or bring.
     pub superstitious: bool,
+    /// Tests turn it on to see whether it matters who did what: then likings change as much, but towards anybody.
+    pub shuffled: bool,
+    /// What likings come from, in the order of `bonds::Tie`. Tests turn one off to see what it does.
+    pub ties: [bool; 4],
     /// What the god did lately and what everybody made of it, oldest first.
     pub signs: Vec<Sign>,
     pub carvings: Vec<Carving>,
@@ -100,6 +106,8 @@ impl People {
             tales: vec![],
             speech: Speech::default(),
             superstitious: true,
+            shuffled: false,
+            ties: [true; 4],
             signs: vec![],
             carvings: vec![],
             luck: Chance::new(seed, "people", 0),
@@ -133,8 +141,12 @@ impl People {
             .iter()
             .enumerate()
             .filter(|(j, b)| *j != i && b.tribe == tribe)
-            .map(|(_, b)| (body::far(b.at, here), b.id))
+            .map(|(_, b)| (body::far(b.at, here), b))
             .filter(|(far, _)| *far < sees)
+            // Friends look on from further back, and those who can't stand them look away.
+            .map(|(far, b)| (far, b.id, b.likes(self.bodies[i].id)))
+            .filter(|n| n.2 > bonds::SHUNS)
+            .map(|(far, id, likes)| (far * (1.0 - 0.5 * likes), id))
             .collect();
         near.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         near.truncate(LOOK_ON);
@@ -370,6 +382,7 @@ impl Part for People {
         if self.ground.day != land.island.day {
             self.ground.new_day(land);
             self.move_on(step, land);
+            self.drift_apart(step, land);
             self.look_around(land);
             self.bodies.iter_mut().for_each(Body::fray);
             for (t, tribe) in self.tribes.iter_mut().enumerate() {

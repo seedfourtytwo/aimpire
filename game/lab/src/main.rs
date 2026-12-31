@@ -6,6 +6,7 @@
 //! `lab beliefs WORLDS DAYS` says what people come to believe, whether it is so, and what believing it costs them.
 //! `lab carved WORLDS DAYS [TRUST]` says how much more of a doing a tribe does once the god carved its word for it by its home.
 //! `lab grows WORLDS DAYS` says what builds up inside a people: trust, agreement, opposite beliefs, and habits that last.
+//! `lab splits WORLDS DAYS [HOW]` says whether peoples split, when and over what, against lands where likings fall on anybody.
 //! `lab praise WORLDS DAYS` compares gods who praise nothing, everything, what is useful, or one thing, and one who scolds.
 //! `lab speech WORLDS DAYS` compares lands with words, with one sound for everything, and without calls.
 
@@ -14,6 +15,7 @@ mod carved;
 mod grows;
 mod praise;
 mod speech;
+mod splits;
 mod tribes;
 
 use aimpire_core::{save, world::Replay, Deed, World, STEPS_PER_SECOND};
@@ -145,6 +147,7 @@ fn main() {
         Some("praise") => praise::run(number(1), number(2), args.get(3).map(String::as_str)),
         Some("speech") => speech::run(number(1), number(2)),
         Some("carved") => carved::run(number(1), number(2), args.get(3).and_then(|t| t.parse().ok())),
+        Some("splits") => splits::run(number(1), number(2), args.get(3).and_then(|h| h.parse().ok())),
         Some("grows") => grows::run(number(1), number(2)),
         _ => usage(),
     }
@@ -155,5 +158,5 @@ fn fail(why: &str) -> ! {
     exit(1)
 }
 fn usage() -> ! {
-    fail("Use: lab replay FILE | lab script SEED STEPS | lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS | lab praise WORLDS DAYS | lab carved WORLDS DAYS | lab grows WORLDS DAYS")
+    fail("Use: lab replay FILE | lab script SEED STEPS | lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS | lab praise WORLDS DAYS | lab carved WORLDS DAYS | lab grows WORLDS DAYS | lab splits WORLDS DAYS")
 }

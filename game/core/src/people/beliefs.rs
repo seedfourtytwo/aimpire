@@ -192,6 +192,10 @@ impl People {
                 continue;
             }
             if let Ok(j) = self.bodies.binary_search_by_key(o, |b| b.id) {
+                let holds = self.bodies[j].holds(most.cue, most.doing, most.god);
+                if !self.compare(i, j, most.how, holds) {
+                    continue;
+                }
                 let told = Belief { from: Some(who), ..most.clone() };
                 self.bodies[j].believe(told, TELLS);
             }
