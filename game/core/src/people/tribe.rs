@@ -1,6 +1,7 @@
 //! Tribes: a home, what lies around it, and how well they ever did.
 
 use super::{
+    beliefs::Record,
     body::far,
     ground::{cell, middle, RANGE},
     hands::Hands,
@@ -34,6 +35,8 @@ pub struct Tribe {
     pub seen: u32,
     /// The most good each doing ever did anyone here.
     pub best: Vec<f32>,
+    /// What really happened when, for the player to compare with what they believe.
+    pub record: Record,
     /// When they last did something in sight of strangers.
     pub met: Option<u64>,
     /// How often they did each doing lately. Each day counts a fifth less than the next.
@@ -84,6 +87,7 @@ impl Tribe {
             },
             seen: 0,
             best: vec![0.0; DOINGS],
+            record: Record::default(),
             met: None,
             spent: vec![0.0; DOINGS],
             spots: vec![],

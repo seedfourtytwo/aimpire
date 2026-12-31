@@ -4,6 +4,7 @@
 //! returns its length, and `buffer()` says where it is. `page/world.js` is the only code that calls these.
 //! World 0 is the one being played, world 1 a replay.
 
+mod beliefs;
 mod folk;
 mod speech;
 mod story;

@@ -2,6 +2,7 @@
 //!
 //! The minds in `minds/` decide; this part gives them legs, thirst, hunger, cold, children and an end. It says what is
 //! possible where, and what it does to a body. It never says what is a good idea.
+//! - `beliefs.rs`: what people expect, why they think things go well or badly, and what they think the god likes.
 //! - `body.rs`: one body: where it is, what it lacks, how strong it is.
 //! - `flame.rs`: getting something to burn: on a fire, from a fire far off, or by rubbing.
 //! - `ground.rs`: what a stretch of land offers: what lies there, and where a doing can be done.
@@ -17,6 +18,7 @@
 //! What is simple here on purpose: nobody sleeps, animals only shy away and leave their dead, a thing is used where it was made up and never
 //! wears out, and food is a share of what grows in a cell.
 
+pub mod beliefs;
 pub mod body;
 mod flame;
 pub mod ground;
@@ -72,6 +74,8 @@ pub struct People {
     /// What was worth telling, oldest first.
     pub tales: Vec<Tale>,
     pub speech: Speech,
+    /// Whether beliefs change what people choose. Tests turn it off to see what beliefs cost or bring.
+    pub superstitious: bool,
     /// What the god did lately and what everybody made of it, oldest first.
     pub signs: Vec<Sign>,
     pub carvings: Vec<Carving>,
@@ -93,6 +97,7 @@ impl People {
             ground: Ground::new(land),
             tales: vec![],
             speech: Speech::default(),
+            superstitious: true,
             signs: vec![],
             carvings: vec![],
             luck: Chance::new(seed, "people", 0),
@@ -183,6 +188,7 @@ impl People {
 
     /// Decide what to do next and where to go for it.
     fn think(&mut self, i: usize, step: u64, land: &Land) {
+        self.weigh_beliefs(i, step, land);
         let known = self.minds.person(self.bodies[i].id).map(|p| &p.known);
         let then = match self.bodies[i].urge(known) {
             Some(need) => Busy::Urge(need),
@@ -260,6 +266,7 @@ impl People {
             Busy::Try(plan) => {
                 let (id, onlookers) = (self.bodies[i].id, self.onlookers(i, land));
                 let thing = plan.thing.clone();
+                let expected = plan.from.clone().filter(|_| !plan.changed());
                 let stands = land.marks.same(&thing, doing, ground::middle(cell), 1.0).is_some();
                 land.marks.tally.used += u32::from(stands);
                 let mut hands = Hands {
@@ -274,6 +281,9 @@ impl People {
                 if tried.doing == BURNS && gives > 0.5 {
                     Ground::cut(land, self.home(i), &mut self.luck);
                 }
+                let went = expected.map(|k| (tried.gave.iter().sum::<f32>() - k.worth()) / k.worth().abs().max(0.3));
+                self.wonder(i, step, tried.doing, went, gives, land);
+                self.talk(i, tried.doing, &onlookers);
                 if gives > 0.3 {
                     land.marks.leave(ground::middle(cell), &thing, doing);
                 }

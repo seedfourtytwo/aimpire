@@ -128,6 +128,7 @@ impl People {
             };
             let who = self.minds.birth(step, Some(parent), &hands);
             self.bodies.push(Body::new(who, tribe, step as i64, Some(parent), at));
+            self.hand_down(parent, self.bodies.len() - 1);
             self.tell(step, tribe, What::Born { who, parent });
         }
         for (who, how, god) in gone {

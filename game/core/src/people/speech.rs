@@ -86,12 +86,26 @@ pub struct Carving {
     pub sound: Sound,
 }
 
+/// Somebody read a carved word.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Reading {
+    pub step: u64,
+    pub who: u32,
+    pub sound: Sound,
+    /// What they took it to mean, if they had any idea.
+    pub took: Option<usize>,
+    /// They go and do it.
+    pub went: bool,
+}
+
 #[derive(Default, Serialize, Deserialize)]
 pub struct Speech {
     pub how: How,
     /// The latest calls, oldest first.
     pub calls: Vec<Call>,
     pub carvings: Vec<Carving>,
+    /// The latest readings of carved words, oldest first.
+    pub readings: Vec<Reading>,
     /// How often two helped each other.
     pub helped: u64,
     /// All the extra good that helping brought.
@@ -102,6 +116,7 @@ impl Speech {
     pub fn digest(&self, digest: &mut Digest) {
         digest.number(self.helped);
         digest.number(self.calls.last().map_or(0, |c| c.step * 4000 + u64::from(c.sound)));
+        digest.number(self.readings.last().map_or(0, |r| r.step * 4000 + u64::from(r.sound)));
         for c in &self.carvings {
             c.at.iter().for_each(|x| digest.real(*x));
             digest.number(u64::from(c.sound));
@@ -211,6 +226,9 @@ impl People {
                 None => return false,
             },
         };
+        if heard.from.is_none() {
+            self.speech.readings.iter_mut().rev().find(|r| r.who == id).into_iter().for_each(|r| r.went = true);
+        }
         self.quiet(i);
         self.bodies[i].goal = Goal::Walk {
             cell,
@@ -246,6 +264,12 @@ impl People {
             step,
             settled: false,
         });
+        let (who, sound) = (self.bodies[i].id, one.sound);
+        let took = self.bodies[i].tongue.understand(sound).map(|u| u.0);
+        self.speech.readings.push(Reading { step, who, sound, took, went: false });
+        if self.speech.readings.len() > KEEPS {
+            self.speech.readings.remove(0);
+        }
     }
 
     /// Somebody is where they wanted to be and begins. Returns how many seconds it takes.

@@ -117,8 +117,8 @@ impl People {
             }
             Act::Struck => -0.7,
             Act::Grown => 0.6,
-            // These could mean anything. Whoever trusts the god takes them well.
-            Act::Lifted | Act::Carved => body.trust * 0.6,
+            // These could mean anything. Whoever trusts the god, or thinks it likes what they were doing, takes them well.
+            Act::Lifted | Act::Carved => (body.trust * 0.6 + self.deserves(i) * 0.5).clamp(-0.6, 0.6),
             // Welcome to the thirsty, a nuisance to everybody else.
             Act::Rained => body.wants[0] - 0.35 + body.trust * 0.3,
         }
@@ -143,10 +143,18 @@ impl People {
             // Harm is remembered longer than kindness.
             *trust = (*trust + feels * if feels < 0.0 { 0.35 } else { 0.2 } + if act == Act::Lifted { 0.03 } else { 0.0 }).clamp(-1.0, 1.0);
             // Praise and scolding already say what they are about.
-            if feels.abs() < 0.08 || matches!(act, Act::Praised | Act::Scolded) {
+            if matches!(act, Act::Praised | Act::Scolded) {
+                if let Some(doing) = target.and_then(|t| self.at_work(t)) {
+                    let share = if Some(i) == target { 1.0 } else { 0.5 };
+                    self.credit(i, About::Own(doing as u8), feels * share);
+                }
+                continue;
+            }
+            if feels.abs() < 0.08 {
                 continue;
             }
             let Some(about) = self.read(i, target, feels) else { continue };
+            self.credit(i, about, feels);
             let (who, tribe) = (self.bodies[i].id, self.bodies[i].tribe as usize);
             match about {
                 About::Own(doing) | About::Theirs(doing) => self.minds.omen(who, doing as usize, feels),
@@ -168,7 +176,7 @@ impl People {
         let own = self.at_work(i);
         let theirs = target.filter(|t| *t != i).and_then(|t| self.at_work(t));
         // They find most easily what they half believed already.
-        let fits = |doing: usize| 1.0 + (mind.likes[doing].much * feels).max(0.0) * 2.0;
+        let fits = |doing: usize| (1.0 + (mind.likes[doing].much * feels).max(0.0) * 2.0) * self.expects_god(i, doing, feels);
         let chances = [
             (own.map(|d| About::Own(d as u8)), own.map_or(0.0, fits)),
             (theirs.map(|d| About::Theirs(d as u8)), theirs.map_or(0.0, |d| fits(d) * 1.5)),

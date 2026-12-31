@@ -22,6 +22,8 @@ pub struct Why {
     pub need: f32,
     pub puzzled: f32,
     pub liking: f32,
+    /// What they believe about doing this in such circumstances: above zero they expect it to go well.
+    pub belief: f32,
     /// Somebody's call, or a carved word, brought them here.
     pub called: bool,
 }
@@ -45,7 +47,7 @@ impl<T> Default for Ideas<T> {
 
 impl Why {
     pub fn pull(&self) -> f32 {
-        self.need + self.puzzled + self.liking
+        self.need + self.puzzled + self.liking + self.belief
     }
 }
 
@@ -61,6 +63,7 @@ fn why(person: &Person, wants: &[f32; NEEDS], d: usize) -> Why {
         need: person.known[d].first().map_or(0.05, |k| good_now(&k.gave, wants)),
         puzzled: 0.15 * person.puzzled[d].min(1.0),
         liking: person.likes[d].much.clamp(-0.6, 0.6),
+        belief: person.leans[d],
         called: false,
     }
 }

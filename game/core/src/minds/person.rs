@@ -7,6 +7,8 @@ use std::collections::BTreeSet;
 
 /// How many good things somebody has at hand for each doing.
 const AT_HAND: usize = 2;
+/// How many tries somebody gives a thing the god praised, if it does not get any better.
+const PATIENCE: u8 = 30;
 /// Anything that does less good than this is not worth remembering.
 const WORTH_KEEPING: f32 = 0.2;
 
@@ -76,10 +78,18 @@ pub struct Person {
     /// For each doing: how badly their guesses have been off lately. What puzzles them attracts them.
     pub puzzled: Vec<f32>,
     pub likes: Vec<Liking>,
+    /// For each doing: how well they believe it goes in the circumstances they are in now. The world keeps this up to date.
+    pub leans: Vec<f32>,
     /// For each doing: the few things that did most good, best first.
     pub known: Vec<Vec<Known>>,
     /// For each doing: the thing the god praised last. They like to go on from it, even if it does no good yet.
     pub treasure: Vec<Option<Known>>,
+    /// How many more tries they give each of those.
+    pub patience: Vec<u8>,
+    /// For each doing: how much praise they saw for it lately.
+    pub praised: Vec<f32>,
+    /// For each doing: how often they did it lately.
+    pub did: Vec<f32>,
     /// What they have tried before, by doing and looks.
     pub tried: BTreeSet<(u8, u64)>,
     pub last: Option<Last>,
@@ -96,8 +106,12 @@ impl Person {
             memory: Memory::new(remembers),
             puzzled: vec![0.6; doings],
             likes: vec![Liking::default(); doings],
+            leans: vec![0.0; doings],
             known: vec![vec![]; doings],
             treasure: vec![None; doings],
+            patience: vec![PATIENCE; doings],
+            praised: vec![0.0; doings],
+            did: vec![0.0; doings],
             tried: BTreeSet::new(),
             last: None,
             luck,
@@ -148,9 +162,53 @@ impl Person {
         known.is_some_and(|k| self.treasure[doing].as_ref().is_some_and(|t| t.work == k.work))
     }
 
+    /// They changed what the god had praised. If it got better they go on from that; if it never does, they let it go.
+    pub fn went_on(&mut self, doing: usize, made: &Known) {
+        let Some(had) = &mut self.treasure[doing] else { return };
+        if made.worth() > had.worth() + 0.02 {
+            *had = made.clone();
+            self.patience[doing] = PATIENCE;
+        } else {
+            self.patience[doing] = self.patience[doing].saturating_sub(1);
+            if self.patience[doing] == 0 {
+                self.treasure[doing] = None;
+            }
+        }
+    }
+
+    /// How clear the god's praise is to them, 0 to 1. A doing that is praised far more often than they do it anyway is singled out.
+    /// Praise for everything alike says nothing, and praise for what they do all day says little. Scolding is always clear.
+    pub fn heed(&mut self, doing: usize, much: f32) -> f32 {
+        if much <= 0.0 {
+            return 1.0;
+        }
+        self.praised.iter_mut().for_each(|p| *p *= 0.95);
+        self.praised[doing] += 1.0;
+        self.clear(doing)
+    }
+
+    /// The same for a doing, without praising it.
+    pub fn clear(&self, doing: usize) -> f32 {
+        let all = |row: &[f32]| row.iter().sum::<f32>();
+        // One doing in nine, until they have lived a little.
+        let usual = (self.did[doing] + 1.0) / (all(&self.did) + self.did.len() as f32);
+        let praised = (self.praised[doing] + usual * 0.2) / (all(&self.praised) + 0.2);
+        ((praised / usual - 1.3) / 2.0).clamp(0.0, 1.0)
+    }
+
+    /// They did something, whatever came of it.
+    pub fn has_done(&mut self, doing: usize) {
+        self.did.iter_mut().for_each(|d| *d *= 0.98);
+        self.did[doing] += 1.0;
+    }
+
     /// The god praised this thing, or scolded it.
-    pub fn treasure(&mut self, doing: usize, known: &Known, much: f32) {
+    pub fn treasure(&mut self, doing: usize, known: &Known, much: f32, clear: f32) {
+        if much > 0.0 && self.luck.unit() > clear {
+            return;
+        }
         let had = &mut self.treasure[doing];
+        self.patience[doing] = PATIENCE;
         if much > 0.0 {
             *had = Some(known.clone());
         } else if had.as_ref().is_some_and(|k| k.work == known.work) {
@@ -181,6 +239,8 @@ impl Person {
                 digest.number(k.shown_by.map_or(0, |p| u64::from(p) + 1));
             }
         }
+        self.praised.iter().chain(&self.did).for_each(|p| digest.real(*p));
+        self.patience.iter().for_each(|p| digest.number(u64::from(*p)));
         for treasure in &self.treasure {
             digest.number(treasure.as_ref().map_or(0, |k| u64::from(k.work)));
         }

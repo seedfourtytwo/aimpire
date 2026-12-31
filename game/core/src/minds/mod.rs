@@ -260,6 +260,7 @@ impl<T: Clone> Minds<T> {
         let i = self.at(who)?;
         let person = &mut self.people[i];
         let (doing, changed) = (plan.doing, plan.changed());
+        person.has_done(doing);
         let mut note = Tried {
             step,
             who,
@@ -324,9 +325,12 @@ impl<T: Clone> Minds<T> {
         last.known = made.clone();
         person.last = Some(last);
         person.keep(doing, made.clone());
+        if plan.treasured {
+            person.went_on(doing, &made);
+        }
         self.show(who, watchers, doing, &made, &plan.thing, &plan.senses, body);
         let made_now = work(&plan.thing, note.from);
-        if self.people.iter().any(|p| p.known[doing].iter().any(|k| k.work == note.work)) {
+        if self.people.iter().any(|p| p.known[doing].iter().chain(&p.treasure[doing]).any(|k| k.work == note.work)) {
             self.works.insert(note.work, made_now.clone());
         }
         self.last_had.insert(who, made_now);
@@ -357,25 +361,30 @@ impl<T: Clone> Minds<T> {
     ///
     /// Praise does two things: they come to like the doing, and they treasure the thing and go on from it, even if it does no good yet.
     /// That is how a god helps with things that only work once several steps are right.
+    ///
+    /// Praise only says something if it singles something out (see [`Person::heed`]). Without that, whatever people do most is
+    /// praised most, they do it even more, and they forget the rest.
     pub fn praise(&mut self, who: u32, much: f32) {
         let Some(i) = self.at(who) else { return };
         let person = &mut self.people[i];
         let Some(last) = person.last.clone() else { return };
-        person.likes[last.doing].drift(much * TASTE, 0.2, Source::God);
+        let clear = person.heed(last.doing, much);
+        person.likes[last.doing].drift(much * TASTE * clear, 0.2, Source::God);
         if !last.senses.is_empty() {
-            person.brain.learn(&last.senses, last.truth + much);
-            person.memory.add(&last.senses, last.truth + much);
+            person.brain.learn(&last.senses, last.truth + much * clear);
+            person.memory.add(&last.senses, last.truth + much * clear);
         }
-        person.treasure(last.doing, &last.known, much);
+        person.treasure(last.doing, &last.known, much, clear);
         for w in last.watched_by.iter().filter(|w| **w != who) {
             if let Some(j) = self.at(*w) {
-                self.people[j].likes[last.doing].drift(much * TASTE, 0.1, Source::God);
+                let clear = self.people[j].heed(last.doing, much);
+                self.people[j].likes[last.doing].drift(much * TASTE * clear, 0.1, Source::God);
                 if last.could_make.contains(w) {
                     let known = Known {
                         shown_by: Some(who),
                         ..last.known.clone()
                     };
-                    self.people[j].treasure(last.doing, &known, much);
+                    self.people[j].treasure(last.doing, &known, much, clear);
                 }
             }
         }
@@ -408,6 +417,13 @@ impl<T: Clone> Minds<T> {
         }
     }
 
+    /// What they believe about each doing in the circumstances they are in.
+    pub fn lean(&mut self, who: u32, leans: Vec<f32>) {
+        if let Some(i) = self.at(who) {
+            self.people[i].leans = leans;
+        }
+    }
+
     /// What somebody made or used last, to keep for good, with what it was for.
     pub fn keepsake(&mut self, who: u32) -> Option<(Known, T, usize)> {
         let last = self.person(who)?.last.as_ref()?;
@@ -424,7 +440,7 @@ impl<T: Clone> Minds<T> {
         let Some(i) = self.at(who) else { return };
         self.people[i].likes[doing].drift(TASTE, 0.1, Source::God);
         if could_make {
-            self.people[i].treasure(doing, known, 1.0);
+            self.people[i].treasure(doing, known, 1.0, 1.0);
         }
     }
 
