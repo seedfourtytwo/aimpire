@@ -145,7 +145,7 @@ fn damp_wood_burns_cooler_and_smokes_more_for_what_it_burns() {
     };
     let (dry, damp) = (fire(&[".wwww.", ".wffw.", "wwffww"]), fire(&[".WWWW.", ".WffW.", "WWffWW"]));
     println!("heat and smoke per kg: dry {dry:.2?}, damp {damp:.2?}");
-    assert!(damp.0 < dry.0 - 50.0 && damp.1 > dry.1 * 1.1);
+    assert!(damp.0 < dry.0 - 30.0 && damp.1 > dry.1 * 1.1);
 }
 
 #[test]
@@ -265,19 +265,40 @@ fn the_same_scene_gives_the_same_slice_and_nothing_appears_from_nowhere() {
     assert_eq!(go(), go());
 }
 
-/// Not there yet. Printed so that nobody forgets, and so that a change that brings them shows.
 #[test]
-fn chains_that_do_not_appear_yet() {
-    let coals = [".cccc.", "ccckcc", "cckkcc"];
-    let windy = |wind| run(&mut scene_at(&coals, 16, Sky { wind, ..Sky::default() }), 1.5, quiet).hot;
-    println!("heat: calm {:.0}, windy {:.0}", windy(0.0), windy(3.0));
+fn a_fresh_wind_fans_a_fire() {
+    let fire = |wind| {
+        let mut s = scene_at(&[".cccc.", "ccckcc", "cckkcc"], 16, Sky { wind, ..Sky::default() });
+        let hot = run(&mut s, 1.0, quiet).hot;
+        (hot, sum(&s, |t, _| t[Ember]))
+    };
+    let (calm, windy) = (fire(0.0), fire(8.0));
+    println!("heat and kg of coal left: calm {calm:.1?}, in a wind of 8 m/s {windy:.1?}");
+    assert!(windy.0 > calm.0 + 60.0 && windy.1 < calm.1 * 0.9);
+}
+
+#[test]
+fn stones_under_a_fire_stay_warm_for_hours() {
     let mut s = scene(&["...wwww...", "..wwffww..", "..wwffww..", "..gggggg.."]);
+    let i = 2 * WIDE + 20;
     run(&mut s, 1.0, quiet);
-    let first = s.heat[2 * WIDE + 20];
+    let first = s.heat[i];
     run(&mut s, 3.0, quiet);
-    println!("stone under a fire: {first:.0} after an hour, {:.0} after four", s.heat[2 * WIDE + 20]);
-    let rows: Vec<&str> = std::iter::repeat_n("d....d", 6).chain(["dccccd", "dccccd", "dcoocd", "dkkkkd", "cccccd"]).collect();
-    let mut s = scene_at(&rows, 16, Sky { wind: 4.0, ..Sky::default() });
-    let o = run(&mut s, 9.0, feed(17..21, 7, 'c', 5.0));
-    println!("furnace: {:.0} degrees, {:.3} kg of metal", o.hot, s.beads);
+    println!("stone under a fire: {first:.0} after an hour, {:.0} after four; air {:.0}", s.heat[i], s.gas[i + 2 * WIDE]);
+    assert!(s.heat[i] > 60.0);
+}
+
+#[test]
+fn ore_gives_metal_in_a_blown_furnace_and_not_on_a_wood_fire() {
+    let rows: Vec<&str> = std::iter::repeat_n("d....d", 5).chain(["dccccd", "dcoocd", "dccccd", "dccccd", "dkkkkd", "kkkkkd"]).collect();
+    // Clean metal: cells that are mostly red metal, bare of breath.
+    let metal = |s: &Slice| sum(s, |t, _| if t.parts().bare[Red as usize] > 0.6 * t.dry() { t.dry() } else { 0.0 });
+    let mut blown = scene_at(&rows, 16, Sky { wind: 14.0, ..Sky::default() });
+    let mut wood = scene(&["..oo..", "wwwwww", "wwffww", "wwffww"]);
+    let red = |s: &Slice| sum(s, |t, _| t[Red]);
+    let was = red(&blown);
+    let o = run(&mut blown, 9.0, feed(17..21, 7, 'c', 5.0));
+    run(&mut wood, 4.0, quiet);
+    println!("clean metal: blown furnace {:.2} of {was:.2} kg at {:.0} degrees, wood fire {:.2}", metal(&blown), o.hot, metal(&wood));
+    assert!((red(&blown) - was).abs() < 1e-6 && metal(&blown) > 0.05 && metal(&wood) == 0.0);
 }

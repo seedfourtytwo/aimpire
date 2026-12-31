@@ -51,7 +51,6 @@ impl Slice {
             self.owed[i] = self.burn[i] * seconds;
             self.matter[i] = Some(t);
             if let Some(bead) = out.bead {
-                self.beads += bead.dry();
                 self.give(i, bead);
             }
             if t.mass() < 0.03 {
@@ -62,18 +61,26 @@ impl Slice {
         }
     }
 
-    /// Put matter in the nearest free cell below or beside, or back where it came from.
+    /// Molten metal runs into the nearest free cell below or beside, or trickles down between loose coals.
+    /// With nowhere to go it stays where it came from.
     fn give(&mut self, i: usize, bead: Lump) {
         let (x, y) = (i % self.wide, i / self.wide);
+        let mut into = i;
         for (dx, dy) in [(0, -1), (1, 0), (-1, 0), (1, 1), (-1, 1), (0, 1)] {
             let to = x.checked_add_signed(dx).zip(y.checked_add_signed(dy)).filter(|(x, y)| *x < self.wide && *y < self.high);
-            if let Some(j) = to.map(|(x, y)| y * self.wide + x).filter(|j| self.matter[*j].is_none()) {
+            let Some(j) = to.map(|(x, y)| y * self.wide + x) else { continue };
+            if self.matter[j].is_none() {
                 return self.set(j, Some(bead));
             }
+            if dy < 1 && self.looks[j].fuel {
+                into = j;
+                break;
+            }
         }
-        if let Some(t) = &mut self.matter[i] {
+        if let Some(t) = &mut self.matter[into] {
             t.of.iter_mut().zip(bead.of).for_each(|(kg, more)| *kg += more);
             t.carb += bead.carb;
+            self.look(into);
         }
     }
 }

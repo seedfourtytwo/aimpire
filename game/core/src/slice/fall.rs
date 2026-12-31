@@ -58,8 +58,10 @@ impl Slice {
                     if !held[i] || look.loose || look.fuel {
                         self.swap(i, d);
                     }
-                } else if look.fuel && self.looks[d].fuel && self.looks[d].full < 0.6 {
+                } else if self.looks[d].full < 0.6 && (look.fuel && self.looks[d].fuel || look.loose && self.looks[d].thin) {
                     self.settle(i, d);
+                } else if look.thin && self.looks[d].fuel {
+                    self.swap(i, d);
                 } else if self.looks[d].water {
                     if !look.loose && !held[i] {
                         self.swap(i, d);

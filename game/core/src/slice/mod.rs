@@ -46,6 +46,8 @@ pub struct Look {
     pub water: bool,
     /// Runs like sand.
     pub loose: bool,
+    /// So little of it that air passes over it, such as ash. It sifts down between coals.
+    pub thin: bool,
     /// How much loose pieces slow the air (Ergun's rule for pieces of 4 cm).
     drag: f64,
     /// Share of ember in the dry weight.
@@ -72,14 +74,16 @@ impl Look {
         let fuel = f.living > 0.5 && f.wetness < 0.6 && t[Block::Life] < 0.4 * dry;
         let p = (t.mass() / f.dens.max(1e-9)).min(0.6);
         let gap = 1.0 - p;
+        let loose = t.bond < 0.2 && !fuel && !f.flows;
         Self {
+            thin: loose && p < 0.35,
             fuel,
             water: dry < 0.03 * t.wet,
-            loose: t.bond < 0.2 && !fuel && !f.flows,
+            loose,
             drag: 1.75 * p / (0.04 * gap * gap * gap),
             coal: if dry > 0.0 { t[Block::Ember] / dry } else { 0.0 },
             cap: (dry + t.wet * 4.2).max(0.05),
-            full: if fuel { p / pack(t) } else { 1.0 },
+            full: if fuel { p / pack(t) } else { p / 0.6 },
             pores: f.soak,
             room: dry * 0.35 * f.soak,
             keeps: 0.0006 + 0.0012 * f.carries,
@@ -126,7 +130,7 @@ pub struct Slice {
     ways: Ways,
     pub matter: Vec<Option<Lump>>,
     pub looks: Vec<Look>,
-    /// Whether air passes: empty cells and loose fuel.
+    /// Whether air passes: empty cells, loose fuel and thin ash.
     pub open: Vec<bool>,
     /// Degrees of the matter and of the air.
     pub heat: Vec<f64>,
@@ -148,8 +152,6 @@ pub struct Slice {
     pub tick: u64,
     /// Cells that burnt since matter's last turn.
     pub lit: u32,
-    /// Kilograms of metal that ran out.
-    pub beads: f64,
     /// Everything a watcher could have noticed so far.
     pub seen: Signs,
 }
@@ -180,7 +182,6 @@ impl Slice {
             flame: all(0.0),
             tick: 0,
             lit: 0,
-            beads: 0.0,
             seen: Signs::default(),
         }
     }
@@ -226,7 +227,7 @@ impl Slice {
     fn look(&mut self, i: usize) {
         if let Some(t) = &self.matter[i] {
             self.looks[i] = Look::of(t, &self.ways);
-            self.open[i] = self.looks[i].fuel;
+            self.open[i] = self.looks[i].fuel || self.looks[i].thin;
         }
     }
 
@@ -243,7 +244,6 @@ impl Slice {
 
     pub fn digest(&self, digest: &mut Digest) {
         digest.number(self.tick);
-        digest.number(self.beads.to_bits());
         for v in [self.sky.heat, self.sky.wind, self.sky.rain, self.sky.damp] {
             digest.number(v.to_bits());
         }

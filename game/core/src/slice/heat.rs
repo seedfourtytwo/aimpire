@@ -10,6 +10,8 @@ const SHINE: f64 = 5.67e-11 * 0.85;
 /// Square metres that shine in each of the eight ways: the four sides of a cell.
 const FACE: f64 = CELL * CELL * 4.0 / 8.0;
 const RAYS: [(isize, isize); 8] = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)];
+/// Share of the difference that a cell of air gives a wall in one tick: about 20 watts per square metre and degree.
+const TOUCH: f64 = 0.015;
 /// How many cells far something shines.
 const FAR: usize = 14;
 
@@ -35,7 +37,7 @@ impl Slice {
                 self.heat[i] += g * GAS_CAP * FAST / look.cap;
             } else {
                 for j in self.near(i).into_iter().flatten().filter(|j| self.open[*j]) {
-                    let g = (self.gas[j] - self.heat[i]) * 0.09;
+                    let g = (self.gas[j] - self.heat[i]) * TOUCH;
                     self.gas[j] -= g;
                     self.heat[i] += g * GAS_CAP * FAST / look.cap;
                     if look.water || wet > 0.2 {
@@ -130,7 +132,9 @@ impl Slice {
                 self.creep(i, i + w);
             }
             if y == 0 || x == 0 || x + 1 == w {
-                self.heat[i] += (self.sky.heat - self.heat[i]) * 0.02;
+                // The land goes on beyond the slice, and it is cold.
+                let look = self.looks[i];
+                self.heat[i] += (self.sky.heat - self.heat[i]) * (look.keeps * CELL * DT * FAST * 1.2 / look.cap).min(0.2);
             }
         }
     }
