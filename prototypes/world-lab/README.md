@@ -15,3 +15,13 @@ The matter, weather and events of the game, designed to be easy to add to. An ex
 
 An object's shape is not described here: it is a grid of cells, each pointing at a stuff, agreed with `prototypes/open-workshop/`.
 Not built yet: fires that burn real fuel on the page, pressure, floating, wear, heat from rubbing, sound, most particles. Joints are about ten times weaker and springier than 3 cm of the real stuff, so hands can bend and break things.
+
+## The slice: air, heat, fire, water and matter together
+`slice.js` is a side view with 10 cm cells. Hot air rises and cannot pile up, fire is limited by the breath that reaches it, hot things shine on each other, and every lump runs the same laws as on the hearth. `node slice-check.js` runs 14 pairs of scenes that differ in one thing and prints which chains appear (11 on 31 December 2026, saved in `fresh-slice.txt`). Not yet: wind barely fans a fire, stones lose their warmth too soon, and ore in a furnace gives no metal because the fire dies in the middle.
+Matter runs 25 times quicker than air (`FAST`). At 100 times, the heat held by the air was counted so heavily that small fires went out.
+Known shortcuts: it is flat, 4 cm sticks are assumed, air weighs the same hot or cold except when it rises, and fuel that would burn inside a solid lump is ignored. `fire.html` shows it and has a speed test for phones.
+
+## Ready engine or our own? (`trials/`)
+Both need Rapier installed in the folder they run from and `WORLD_LAB` pointing here.
+- `handover.mjs`: things live in Rapier, `forces.js` takes over for a hard knock and hands the pieces back. Works.
+- `softbody.mjs`: Rapier's own bending and tearing bodies against `forces.js`. They match for slow bending at 240 steps a second, and for knocks only at about 2,000. So use them for the instant of a knock and keep `forces.js` as the reference. Open: things made of two materials, and springing back (`flick` crashes).

@@ -14,8 +14,8 @@ export function set(S, x, y, t) { const i = idx(S, x, y); S.m[i] = t; if (t) { S
 export function lay(S, rows, key, X = 0, Y = 0) { rows.forEach((r, k) => [...r].forEach((c, x) => { if (key[c]) set(S, X + x, Y + rows.length - 1 - k, key[c]()); })); return S; }
 /** How much of a cell loose fuel fills: springy sticks lie open, coals settle close. */
 const pack = t => 0.5 - 0.22 * t.weave;
-/** What the flow and heat steps need to know of a cell; worked out again when its chemistry is. Loose sticks and coals let air through; clay, earth and stone do not. */
-function look(S, i) { const t = S.m[i], f = feel(t), D = dry(t), fuel = f.living > 0.5 && f.wetness < 0.6, water = D < 0.03 * t.wet; S.open[i] = fuel ? 0.5 : 0; const p = Math.min(0.6, mass(t) / f.dens); S.info[i] = { fuel, water, drag: 1.75 * p / (0.04 * (1 - p) ** 3), coal: D ? t.s[B.ember] / D : 0, cap: Math.max(0.05, D * 1.0 + t.wet * 4.2), loose: t.bond < 0.2 && !fuel && !f.flows, full: fuel ? p / pack(t) : 1, flows: f.flows && !water, pores: f.soak, room: D * 0.35 * f.soak, keeps: 0.0006 + 0.0012 * f.carries, f }; }
+/** What the flow and heat steps need to know of a cell; worked out again when its chemistry is. Loose sticks and coals let air through; clay, stone and meat do not. */
+function look(S, i) { const t = S.m[i], f = feel(t), D = dry(t), fuel = f.living > 0.5 && f.wetness < 0.6 && t.s[B.life] < 0.4 * D, water = D < 0.03 * t.wet; S.open[i] = fuel ? 0.5 : 0; const p = Math.min(0.6, mass(t) / f.dens); S.info[i] = { fuel, water, drag: 1.75 * p / (0.04 * (1 - p) ** 3), coal: D ? t.s[B.ember] / D : 0, cap: Math.max(0.05, D * 1.0 + t.wet * 4.2), loose: t.bond < 0.2 && !fuel && !f.flows, full: fuel ? p / pack(t) : 1, flows: f.flows && !water, pores: f.soak, room: D * 0.35 * f.soak, keeps: 0.0006 + 0.0012 * f.carries, f }; }
 
 /** One tenth of a second of air, and FAST times as much for matter. */
 export function tick(S) {
@@ -58,4 +58,4 @@ function fall(S) { const { w, h, m, info, T } = S, swap = (i, j) => { for (const
 function soak(S, a) { const { w, m, info, T } = S, t = m[a]; if (!t) return; const x = a % w; for (const j of [a - w, x ? a - 1 : -1, x < w - 1 ? a + 1 : -1, a + w]) { if (j < 0 || j >= S.n || !m[j] || info[j].water) continue; const q = m[j], room = info[j].room - q.wet; if (T[j] > 100 && t.wet > 0) { const g = Math.min(t.wet, (T[j] - 95) * info[j].cap / 2600, 0.4); t.wet -= g; T[j] -= g * 2600 / info[j].cap; S.seen.add('hiss'); for (const z of [a + w, a]) if (z < S.n) S.steam[z] += g * 3; } else if (room > 0.005) { const g = Math.min(t.wet, room, 0.05); t.wet -= g; q.wet += g; look(S, j); } else if (info[j].pores > 0.3 && q.s[B.salt] > 0.005) { const g = q.s[B.salt] * 0.02; q.s[B.salt] -= g; t.s[B.salt] += g; S.seen.add('leach'); } } if (mass(t) < 0.02) set(S, x, a / w | 0, null); }
 function rain(S) { for (let k = 0; k < S.w * S.rain; k++) { const x = (S.k * 7 + k * 13) % S.w, i = idx(S, x, S.h - 1); if (!S.m[i]) set(S, x, S.h - 1, lump({}, { wet: 0.12, bond: 0, grain: 0 })); } }
 /** Warmth where a person might be, for reading. */
-export const peak = (S, f) => { let a = -99, at = -1; for (let i = 0; i < S.n; i++) if (S.m[i] && (!f || f(S.m[i], i)) && S.T[i] > a) { a = S.T[i]; at = i; } return a; };
+export function peak(S) { let a = -99; for (let i = 0; i < S.n; i++) if (S.m[i] && S.T[i] > a) a = S.T[i]; return a; }

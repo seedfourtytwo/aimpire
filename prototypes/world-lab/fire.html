@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fire and stone</title>
+<meta name="claude:search" content="A side view of a small piece of a simulated world where air, fire, smoke, water and matter act on each other. A person places wood, coals, clay, stone, ore or water by hand, lights fires, builds kilns and chimneys, and makes it rain or blow. Below is a list of chains of cause and effect that appear by themselves, and a speed test for phones. A falling-sand style physics toy and fire simulator.">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--g:#241a2b;--g2:#33253b;--g3:#4d3a57;--w:#f7f0e6;--m:#cdbccb;--o:#ff8a3c}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--g);color:var(--w);font:16px/1.5 'Instrument Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Familjen Grotesk',system-ui,sans-serif;line-height:1.08;margin:0;font-weight:700}h1{font-size:clamp(28px,5vw,38px)}h2{font-size:clamp(25px,4vw,32px)}p{margin:8px 0 0;max-width:66ch;color:var(--m)}
+section{padding:clamp(18px,3.5vw,48px) max(4vw,16px)}section>div{max-width:1160px;margin:auto}.alt{background:var(--g2)}
+button{font:600 15px 'Instrument Sans',system-ui,sans-serif;color:var(--w);background:var(--g3);border:0;border-radius:8px;min-height:44px;padding:8px 13px;cursor:pointer}button:hover{background:#624b6e}button.go{background:var(--o);color:#1d0f06}button.go:hover{background:#ffa569}button[aria-pressed=true]{background:var(--w);color:var(--g)}button:disabled{opacity:.45}:focus-visible{outline:3px solid var(--w);outline-offset:2px}
+#c{width:100%;aspect-ratio:40/24;display:block;border-radius:12px;margin-top:14px;touch-action:none;cursor:crosshair}#read{min-height:3em;color:var(--w)}
+.tools{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:4px 28px}.row{display:flex;flex-wrap:wrap;gap:7px}.lab{color:var(--m);font-size:14px;margin:12px 0 6px}
+#chains{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:4px 30px}#chains li{padding:9px 0;border-top:1px solid var(--g3)}#chains b{color:var(--o);font-weight:600}#chains .no b{color:var(--m)}
+table{border-collapse:collapse;width:100%;max-width:820px;margin-top:16px}th{text-align:start;color:var(--m);font-weight:600;font-size:14px}td,th{padding:9px 12px 9px 0;border-bottom:1px solid var(--g3);vertical-align:top}td:last-child,th:last-child{text-align:end;padding-inline-end:0;font-variant-numeric:tabular-nums}
+@media(max-width:820px){.tools{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<section><div><h1>Build a fire and see what it does</h1><p>Pick something, then draw with your finger. Air, heat, smoke, water and matter all act on each other here.</p>
+<canvas id="c" role="img" aria-label="A side view of ground, fires, walls and smoke"></canvas><p id="read" aria-live="off"></p>
+<div class="tools"><div><div class="lab" style="margin-top:0">Draw with</div><div class="row" id="brush"></div></div><div><div class="lab" style="margin-top:0">See one happen</div><div class="row" id="scenes"></div></div><div><div class="lab" style="margin-top:0">Sky and time</div><div class="row"><button id="rain" aria-pressed="false">Rain</button><button id="wind" aria-pressed="false">Wind</button><button id="fast" aria-pressed="false">Faster</button><button id="stop" aria-pressed="false">Pause</button></div></div></div></div></section>
+<section class="alt"><div><h2>How fast is your phone?</h2><p>This decides how much of the world can be alive at once. It takes about 15 seconds. Then copy the result and paste it into our chat.</p><div class="row" style="margin-top:14px"><button id="test" class="go">Start the speed test</button><button id="copy" hidden>Copy the result</button></div><p id="busy" aria-live="polite"></p><table id="res" hidden><thead><tr><th>What</th><th>Time it takes here</th></tr></thead><tbody></tbody></table></div></section>
+<section><div><h2>What happens by itself</h2><p>None of these are written into the rules. Each was checked by running two scenes that differ in one thing.</p><ul id="chains"></ul></div></section>
+<script type="module" src="fire.js"></script></body></html>
