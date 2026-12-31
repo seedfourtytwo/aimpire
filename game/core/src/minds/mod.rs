@@ -150,7 +150,7 @@ impl<T: Clone> Minds<T> {
     pub fn act<B: Body<Thing = T>>(&mut self, step: u64, who: u32, watchers: &[u32], body: &mut B) -> Option<Tried> {
         let i = self.at(who)?;
         let person = &mut self.people[i];
-        let (doing, why) = choose::doing(person, &body.wants(who), &self.works);
+        let (doing, why) = choose::doing(person, &body.wants(who));
         let liking_from = person.likes[doing].from.filter(|_| why.liking != 0.0);
         let mut note = Tried {
             step,
@@ -171,13 +171,16 @@ impl<T: Clone> Minds<T> {
             note.work = used.work;
             note.shown_by = used.shown_by;
             note.gave = body.attempt(who, &self.works[&used.work].thing, doing);
+            person.felt(doing, note.gave);
+            let used = Known { gave: note.gave, ..used };
             person.last = Some(Last {
                 doing,
                 senses: vec![],
                 truth: 0.0,
                 watched_by: watchers.to_vec(),
             });
-            self.show(who, watchers, doing, &used, &[]);
+            let thing = self.works[&used.work].thing.clone();
+            self.show(who, watchers, doing, &used, &thing, &[], body);
             return Some(note);
         }
         let at = choose::change(person, doing, body, &self.works, &mut self.ideas, self.habits.blind)?;
@@ -190,11 +193,11 @@ impl<T: Clone> Minds<T> {
         note.gave = body.attempt(who, &idea.thing, doing);
         let made = Known {
             work: note.work,
-            worth: note.gave.iter().sum(),
+            gave: note.gave,
             shown_by: None,
         };
-        note.better = made.worth - person.best(doing);
-        let truth = person.learn(&idea.senses, doing, made.worth, 10);
+        note.better = made.worth() - person.best(doing);
+        let truth = person.learn(&idea.senses, doing, made.worth(), 10);
         person.last = Some(Last {
             doing,
             senses: idea.senses.clone(),
@@ -211,7 +214,7 @@ impl<T: Clone> Minds<T> {
             step,
         };
         let senses = idea.senses.clone();
-        self.show(who, watchers, doing, &made, &senses);
+        self.show(who, watchers, doing, &made, &work.thing, &senses, body);
         if self.people.iter().any(|p| p.known[doing].iter().any(|k| k.work == note.work)) {
             self.works.insert(note.work, work);
         }
@@ -219,19 +222,22 @@ impl<T: Clone> Minds<T> {
     }
 
     /// Others watch: they learn from it, may take it over, and the younger ones pick up the elder's taste.
-    fn show(&mut self, who: u32, watchers: &[u32], doing: usize, thing: &Known, senses: &[f32]) {
+    #[allow(clippy::too_many_arguments)]
+    fn show<B: Body<Thing = T>>(&mut self, who: u32, watchers: &[u32], doing: usize, known: &Known, thing: &T, senses: &[f32], body: &B) {
         let Some(i) = self.at(who) else { return };
         let (born, taste) = (self.people[i].born, self.people[i].likes[doing].much);
         for w in watchers.iter().filter(|w| **w != who) {
             let Some(j) = self.at(*w) else { continue };
             let watcher = &mut self.people[j];
             if !senses.is_empty() {
-                watcher.learn(senses, doing, thing.worth, 3);
+                watcher.learn(senses, doing, known.worth(), 3);
             }
             if watcher.born > born {
                 watcher.likes[doing].drift(taste, 0.1, Source::Person(who));
             }
-            watcher.keep(doing, Known { shown_by: Some(who), ..thing.clone() });
+            if body.within_reach(*w, thing) {
+                watcher.keep(doing, Known { shown_by: Some(who), ..known.clone() });
+            }
         }
     }
 

@@ -32,6 +32,11 @@ pub trait Body {
     /// A number that is the same for things a person could not tell apart.
     fn looks(&self, thing: &Self::Thing) -> u64;
 
+    /// Could this person get or make such a thing where they live? If not, they may learn from seeing it, but cannot take it over.
+    fn within_reach(&self, _who: u32, _thing: &Self::Thing) -> bool {
+        true
+    }
+
     /// How badly this person's body wants water, food and warmth right now, from 0 to 1.
     fn wants(&self, who: u32) -> [f32; NEEDS];
 
