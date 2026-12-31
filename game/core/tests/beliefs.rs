@@ -38,7 +38,8 @@ fn people_believe_true_and_false_things_and_two_peoples_differ() {
     });
     let (mut right, mut not, mut told, mut all, mut shared, mut either) = (0, 0, 0, 0, 0, 0);
     for people in &lands {
-        let mut held = [BTreeSet::new(), BTreeSet::new()];
+        // A people may have split by now. Those who left count for themselves.
+        let mut held = vec![BTreeSet::new(); people.tribes.len()];
         for p in &people.bodies {
             for b in p.beliefs.iter().filter(|b| b.how.abs() > 0.2) {
                 assert!(b.how.abs() <= 1.0 && !b.god, "nobody has seen the god do anything");

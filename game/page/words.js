@@ -14,7 +14,9 @@ export const DOINGS = [
   { now: 'hanging # around the shoulders', go: 'hang # around the shoulders', did: 'Wore', plain: 'for wearing', like: 'wearing things', short: 'wear' },
 ];
 const URGES = { 20: { now: 'drinking from the hand', go: 'drink from the hand' }, 25: { now: 'picking what can be eaten raw', go: 'pick what can be eaten raw' }, 21: { now: 'huddling up against the cold', go: 'huddle up against the cold' } };
-const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age', 'from a blow', 'from a fall'], TRIBES = ['Red', 'Blue'];
+const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age', 'from a blow', 'from a fall'], TRIBES = ['Red', 'Blue', 'Gold', 'Violet'];
+/** A people's colour on every page. A land sees four peoples at most. */
+export const COLOURS = ['#d2553f', '#4a68c4', '#d79a2b', '#8a5bb5'];
 const STARTS = 'bdghklmnrstw', VOWELS = 'aeiou', syllable = s => STARTS[Math.floor(s / 5) % 12] + VOWELS[s % 5];
 /** How one of their sounds is written, the same as `spell` in `core/src/minds/tongue.rs`. */
 export const spell = sound => syllable(Math.floor(sound / 60)) + syllable(sound % 60);
@@ -68,7 +70,7 @@ export function heard(h) {
 /** What happened while the days flew by, the most important first. */
 export function meanwhile(tales, days) {
   const out = [], of = (what, t) => tales.filter(o => o.what === what && o.tribe === t);
-  for (const t of [0, 1]) { const died = of(1, t), born = of(0, t).length, They = tribe(t).replace('the', 'The'); if (of(5, t).length) out.push(`${They} are gone, ${cause(died)}.`); else if (died.length) out.push(`${They} lost ${died.length}, most ${cause(died)}.`); if (of(6, t).length) out.push(`${They} made fire.`); if (born > 1) out.push(`${They} had ${born} children.`); }
+  for (const t of TRIBES.keys()) { const left = of(9, t)[0]; if (left) out.push(tale(left) + '.'); const died = of(1, t), born = of(0, t).length, They = tribe(t).replace('the', 'The'); if (of(5, t).length) out.push(`${They} are gone, ${cause(died)}.`); else if (died.length) out.push(`${They} lost ${died.length}, most ${cause(died)}.`); if (of(6, t).length) out.push(`${They} made fire.`); if (born > 1) out.push(`${They} had ${born} children.`); }
   const better = tales.filter(o => o.what === 2).length; if (better) out.push(`${better} better way${better > 1 ? 's' : ''} to do things were found.`.replace('way to do things were', 'way to do things was'));
   return `${days < 2 ? 'Meanwhile' : `In ${days} days`}: ${out.slice(0, 3).join(' ') || 'nothing much happened.'}${out.length > 3 ? ' Story has the rest.' : ''}`;
 }
@@ -108,7 +110,7 @@ export const BEASTS = ['a hare', 'a deer', 'an ox', 'a wolf'];
 /** One tale in a line. */
 export function tale(t) {
   const who = name(t.who), them = tribe(t.tribe), They = them[0].toUpperCase() + them.slice(1);
-  return [() => `${name(t.with)} has a child, ${who}`, () => `${who} died ${DEATHS[t.with]}${t.god ? ', by your hand' : ''}`, () => `${who} found something better ${DOINGS[t.with].plain}`, () => `${They} saw ${tribe(t.with)} nearby`, () => `${They} ran out of ${t.with ? 'food' : 'water'} and moved their home`, () => `The last of ${them} is gone`, () => t.with ? `${who} rubbed wood until it caught fire` : `${who} brought fire home`, () => `The last fire of ${them} went out`, () => `${who} brought down ${BEASTS[t.with]}`][t.what]();
+  return [() => `${name(t.with)} has a child, ${who}`, () => `${who} died ${DEATHS[t.with]}${t.god ? ', by your hand' : ''}`, () => `${who} found something better ${DOINGS[t.with].plain}`, () => `${They} saw ${tribe(t.with)} nearby`, () => `${They} ran out of ${t.with ? 'food' : 'water'} and moved their home`, () => `The last of ${them} is gone`, () => t.with ? `${who} rubbed wood until it caught fire` : `${who} brought fire home`, () => `The last fire of ${them} went out`, () => `${who} brought down ${BEASTS[t.with]}`, () => `${who} and ${t.work - 1 || 'nobody'} other${t.work === 2 ? '' : 's'} left ${tribe(t.with)} and are a people of their own now, ${them}`][t.what]();
 }
 
 const BLOCKS = [[190, 186, 178], [186, 160, 128], [236, 232, 220], [240, 238, 236], [200, 112, 72], [214, 216, 220], [128, 130, 136], [34, 32, 32], [214, 176, 92], [176, 96, 84]], RUST = { 4: [40, 130, 110], 5: [70, 62, 58], 6: [156, 62, 34] };

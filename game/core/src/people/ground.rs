@@ -28,7 +28,7 @@ const TAKES: f32 = 0.2;
 const GROWS: f32 = 0.12;
 /// Below the first nothing ripens and the ground is hard, above the second everything grows, in degrees over the day.
 const HARD: f32 = 3.0;
-const GROWING: f32 = 9.0;
+const GROWING: f32 = 8.0;
 /// How far the growing season follows the weather in one day.
 const FOLLOWS: f32 = 0.12;
 /// How far around it a god's growing reaches, in metres, and how much of it fades in a day.
@@ -105,6 +105,7 @@ impl Ground {
         let ripe = ripe.max(self.bloom[i]);
         // In winter no fruit hangs, roots sit in hard ground and small animals sleep. Fish do not mind, nor do the herds.
         let (fruit, dug, small) = (ripe, 0.30 + 0.70 * ripe, 0.45 + 0.55 * ripe);
+        let plenty = (2.0 * ripe - 1.0).max(0.0);
         // What a god made grow bears more than its size.
         let plant = l.plant[i].max(self.bloom[i]);
         let green = (0.25 + plant).min(1.0);
@@ -120,8 +121,8 @@ impl Ground {
             4 => left * green * dug,
             5 => left * (plant * 1.2).min(1.0) * fruit,
             RAW => left * ((plant * 1.2).min(1.0) * fruit).max(green * 0.8 * dug),
-            // What can be eaten as it lies there gets scarce too.
-            7 => left * (0.28 + 0.72 * fruit),
+            // In summer more lies there than anybody can eat. In winter it gets scarce, and what was eaten is gone.
+            7 => (plenty + (1.0 - plenty) * left) * (0.20 + 0.80 * fruit),
             _ => 1.0,
         }
     }
@@ -141,8 +142,8 @@ impl Ground {
     }
 
     /// What each way to get food would bring around this home in the middle of winter, with the best things they have. Only for the
-    /// player to see. On 16 lands, 12 of the 19 peoples with less than 1.1 in all ten days before winter starved in numbers, and 1 of
-    /// the 22 with more. The line was drawn after seeing these numbers, so expect it to be a little worse than that.
+    /// player to see. On 16 lands, 10 of the 19 peoples with less than 1.1 in all ten days before winter lost a quarter or more to want,
+    /// and 3 of the 27 with more. (The line was drawn on an earlier winter.)
     pub fn winter(&self, land: &Land, tribe: &Tribe) -> [f32; 5] {
         [2, 3, 4, 5, 6].map(|doing| tribe.best[doing] * self.better(land, tribe.home, doing, DEEP))
     }

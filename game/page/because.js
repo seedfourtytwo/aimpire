@@ -7,13 +7,13 @@ const part = v => v > 0.45 ? 'half their days' : v > 0.28 ? 'a third of their da
 /** Lines about what followed from your acts, the most striking first: { key, text, worth, tribe, who, work, doing, good }. */
 export function because(sim, which, today, DAY) {
   const out = [], signs = sim.signs(which), folk = sim.folk(which), tales = sim.tales(which), all = sim.homes(which).map((_, t) => sim.tribe(which, t)), day = s => Math.floor(s.step / DAY);
-  const share = all.map(t => { const sum = t?.spent.reduce((a, b) => a + b, 0) || 1; return [...t?.spent ?? []].map(v => v / sum); }), alive = t => folk.some(p => p.tribe === t);
-  for (const t of [0, 1]) {
-    if (!all[t] || !alive(t)) continue; const them = words.tribe(t), other = words.tribe(1 - t);
+  const share = all.map(t => { const sum = t?.spent.reduce((a, b) => a + b, 0) || 1; return [...t?.spent ?? []].map(v => v / sum); }), many = t => folk.filter(p => p.tribe === t).length, alive = t => many(t) > 0;
+  for (const t of all.keys()) {
+    if (!all[t] || !alive(t)) continue; const them = words.tribe(t), next = [...all.keys()].filter(o => o !== t && alive(o)).sort((a, b) => many(b) - many(a))[0], other = next === undefined ? '' : words.tribe(next);
     // A doing they took up, or left, because of you. `yours` is the part of the liking that came from you.
     for (let d = 0; d < share[t].length; d++) {
       const mine = signs.filter(s => s.on !== null && s.tribe === t && s.doing === d && s.act < 2 && s.act === (all[t].yours[d] > 0 ? 0 : 1)), s = mine[0]; if (!s || Math.abs(all[t].yours[d]) < 0.1 || today - day(s) < 1) continue;
-      const here = share[t][d], there = alive(1 - t) ? share[1 - t][d] : null, more = s.act === 0; if (more ? here < 0.1 || there !== null && here < there * 1.3 : there === null || here > there * 0.75) continue;
+      const here = share[t][d], there = next === undefined ? null : share[next][d], more = s.act === 0; if (more ? here < 0.1 || there !== null && here < there * 1.3 : there === null || here > there * 0.75) continue;
       out.push({ key: `habit${t}|${d}|${more}`, tribe: t, doing: d, good: more, worth: 6 + Math.abs(here - (there ?? 0)) * 8, text: `You ${more ? 'praised' : 'scolded'} ${words.name(s.on)} for ${words.DOINGS[d].like} ${ago(today - day(s))}. Now ${them} spend ${part(here)} on it${there === null ? '' : `, ${other} ${part(there).replace('their days', 'theirs')}`}.` });
     }
     const dead = signs.filter(s => s.act === 5 && s.tribe === t && s.on !== null), last = dead.at(-1);
@@ -33,7 +33,7 @@ export function because(sim, which, today, DAY) {
     out.push({ key: `life${s.on}|${!!p}|${kids}`, tribe: s.tribe, who: p ? s.on : undefined, good: ![1, 4].includes(s.act), act: s.act === 3 ? 3 : s.act === 2 ? 2 : undefined, doing: s.doing, worth: end ? 7.5 - (today - end.day) * 0.2 : 4 + kids, text: end ? `${words.name(s.on)} died ${words.cause([end])} ${ago(today - end.day)}. You ${did.replace(words.name(s.on), 'them')} ${ago(today - day(s))}.${left.length ? ` ${words.list(left)} ${left.length > 1 ? 'are' : 'is'} left of the family.` : ''}` : `You ${did} ${ago(today - day(s))}. They are ${p.age} days old now${kids ? ` and had ${kids === 1 ? 'a child' : `${kids} children`} since` : ''}.` });
   }
   // What each people thinks you want.
-  for (const t of [0, 1]) for (const b of alive(t) ? sim.creed(which, t).filter(b => b.god && Math.abs(b.how) > 0.15).slice(0, 2) : []) out.push({ key: `creed${t}|${b.doing}|${b.how > 0}`, tribe: t, doing: b.doing, good: b.how > 0, worth: 6.5 + b.many / 14, text: `${b.many} of ${words.tribe(t)} believe ${words.belief(b)}.` });
+  for (const t of all.keys()) for (const b of alive(t) ? sim.creed(which, t).filter(b => b.god && Math.abs(b.how) > 0.15).slice(0, 2) : []) out.push({ key: `creed${t}|${b.doing}|${b.how > 0}`, tribe: t, doing: b.doing, good: b.how > 0, worth: 6.5 + b.many / 14, text: `${b.many} of ${words.tribe(t)} believe ${words.belief(b)}.` });
   // Acts nothing has come of yet: at least how they were taken.
   if (out.length < 4) for (const s of signs.filter(s => s.act > 1 && s.read.length).slice(-3).reverse()) { const text = words.sign(s); if (text) out.push({ key: `sign${s.step}`, tribe: s.tribe, spot: s, good: s.read[0].feels > 0, worth: 3, quiet: true, text: `${cap(ago(today - day(s)))}: ${text}` }); }
   return out.sort((a, b) => b.worth - a.worth);

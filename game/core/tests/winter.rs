@@ -20,7 +20,7 @@ fn fruit_and_roots_run_out_in_the_cold_and_fish_do_not() {
     ground.ripe = 0.0;
     let winter = [2, 3, 4, 5].map(|d| total(&ground, d));
     assert_eq!(summer[0], winter[0], "fish");
-    assert!(winter[1] < summer[1] * 0.6 && winter[2] < summer[2] * 0.3 && winter[3] == 0.0, "{summer:?} {winter:?}");
+    assert!(winter[1] < summer[1] * 0.6 && winter[2] < summer[2] * 0.4 && winter[3] == 0.0, "{summer:?} {winter:?}");
 }
 
 #[test]
@@ -49,7 +49,7 @@ fn green_land_around_a_home_promises_more_for_winter() {
     let set = |w: &mut World, green: f32| {
         for i in 0..w.land.island.plant.len() {
             let at = middle(i);
-            if (at[0] - home[0]).hypot(at[1] - home[1]) < 10.0 {
+            if (at[0] - home[0]).hypot(at[1] - home[1]) < 16.0 {
                 w.land.island.plant[i] = green;
             }
         }

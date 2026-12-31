@@ -34,3 +34,6 @@ Carved words after that (`lab carved 48 22 [TRUST]`, 48 lands, each lived with a
     trust 0.8                             9.9 more (± 0.7), on 47 of 48
 Before, trust hardly mattered: how strongly a read word tempts made no difference (24 lands), only how often it is taken to heart did.
 What the tribe gets out of its days may fall a little (8 ± 5 of 150), as they do what the god says and not what they need. Nobody more dies.
+
+With winters, and people who keep what works (12 lands, days as in the test): 32% -> 37%, 5 points more on 10 of 12 lands, as large as before.
+Without a word they already do the named thing twice as often as they used to. Heeding it more often (HEEDS 0.7) gave the same 5 points.

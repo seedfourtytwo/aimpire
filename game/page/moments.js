@@ -29,6 +29,8 @@ export class Moments {
     // What came of what you did is the best news there is.
     if (which === 0) for (const o of this.yours?.() ?? []) if (!o.key.startsWith('killed') && !o.key.startsWith('spot') && !o.quiet) { const cut = o.text.indexOf(' ', 4), n = o.text.indexOf('. ') + 1; out.push({ key: o.key, who: folk.places.has(o.who) ? o.who : undefined, work: o.work, tribe: o.tribe, thing: o.work ? sim.work(which, o.work) : null, worth: 8 + Math.min(1.5, o.worth / 10), text: [o.text.slice(0, n || cut), o.text.slice(n || cut)] }); }
     out.push(...winter.news(sim, which));
+    // Two groups that keep apart. It often heals, so it is only a warning.
+    for (const t of sim.homes(which).keys()) { const r = sim.rift(which, t), first = r?.group.find(id => folk.places.has(id)); if (r && r.deep > 0.45 && first !== undefined) out.push({ key: `rift${t}|${Math.floor(sim.day(which) / 12)}`, who: first, tribe: t, worth: 9, text: [`${cap(words.tribe(t))} are growing apart.`, ` ${words.name(first)}${r.group.length > 1 ? ` and ${r.group.length - 1} others` : ''} keep away from the rest. They may make up, or leave.`] }); }
     for (const t of this.later) {
       const key = this.id(t);
       if (t.what === 2 && folk.places.has(t.who)) {
@@ -40,15 +42,16 @@ export class Moments {
         if (t.god) out.push({ key, tribe: t.tribe, worth: 3, text: [words.name(t.who), ` of ${words.tribe(t.tribe)} died ${words.cause([t])}, by your hand.`] });
         else out.push({ key: `lost${t.tribe}|${t.with}|${Math.floor(t.day / 3)}`, tribe: t.tribe, worth: 7 + Math.min(3, n), text: n > 1 ? [`${n} of ${words.tribe(t.tribe)}`, ` died ${words.cause([t])}.`] : [words.name(t.who), ` of ${words.tribe(t.tribe)} died ${words.cause([t])}.`] });
       }
-      if (t.what === 5) out.push({ key, tribe: 1 - t.tribe, worth: 50, text: [cap(words.tribe(t.tribe)), ` are gone. Most of the last died ${words.cause(this.later.filter(o => o.what === 1 && o.tribe === t.tribe)) || 'out'}.`] });
+      if (t.what === 5) out.push({ key, tribe: folk.all[0]?.tribe ?? t.tribe, worth: 50, text: [cap(words.tribe(t.tribe)), ` are gone. Most of the last died ${words.cause(this.later.filter(o => o.what === 1 && o.tribe === t.tribe)) || 'out'}.`] });
       if (t.what === 6) out.push({ key, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, worth: 7.5, text: [words.name(t.who), t.with ? ` rubbed wood until it caught fire. ${cap(words.tribe(t.tribe))} have a fire now.` : ` brought fire home to ${words.tribe(t.tribe)}.`] });
       if (t.what === 7) out.push({ key, tribe: t.tribe, worth: 3, text: ['The last fire', ` of ${words.tribe(t.tribe)} went out.`] });
       if (t.what === 8) out.push({ key: `hunt${t.tribe}|${t.with}|${Math.floor(t.day / 6)}`, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, thing: folk.places.has(t.who) ? sim.made(which, t.who) : null, worth: 5 + t.with, text: [words.name(t.who), ` brought down ${words.BEASTS[t.with]}. All of ${words.tribe(t.tribe)} nearby eat, and its hide and bones stay for them.`] });
+      if (t.what === 9) out.push({ key, tribe: t.tribe, worth: 40, text: [`${cap(words.tribe(t.with))} have split.`, ` ${words.name(t.who)} and ${t.work - 1} others grew apart from the rest and left. They are ${words.tribe(t.tribe)} now, with a home of their own.`] });
       if (t.what === 4) out.push({ key, tribe: t.tribe, worth: 4, text: [cap(words.tribe(t.tribe)), ` ran out of ${t.with ? 'food' : 'water'} and moved their home.`] });
       if (t.what === 3) out.push({ key, tribe: t.tribe, worth: 2.5, text: [cap(words.tribe(t.tribe)), ` came near ${words.tribe(t.with)} and watched them.`] });
       if (t.what === 0 && folk.places.has(t.who)) out.push({ key, who: t.who, worth: 2, text: [words.name(t.who), ` was born, a child of ${words.name(t.with)}. The mind is blank, and learns by watching.`] });
     }
-    for (const t of [0, 1]) for (const b of sim.creed(which, t)) if (!b.god && b.cue && b.many * 2 > folk.all.filter(p => p.tribe === t).length && Math.abs(b.how) > 0.15) out.push({ key: `creed${t}|${b.cue}|${b.doing}|${b.how > 0}`, tribe: t, worth: 5.5, text: [cap(words.tribe(t)), ` have come to believe that ${words.belief(b)}. ${words.right(b)}`] });
+    for (const t of sim.homes(which).keys()) for (const b of sim.creed(which, t)) if (!b.god && b.cue && b.many * 2 > folk.all.filter(p => p.tribe === t).length && Math.abs(b.how) > 0.15) out.push({ key: `creed${t}|${b.cue}|${b.doing}|${b.how > 0}`, tribe: t, worth: 5.5, text: [cap(words.tribe(t)), ` have come to believe that ${words.belief(b)}. ${words.right(b)}`] });
     for (const p of folk.all) {
       if (p.carried) continue;
       if (p.strength < 0.4) { const n = [0, 1, 2].reduce((a, b) => p.wants[b] > p.wants[a] ? b : a); if (p.wants[n] > 0.9) out.push({ key: `weak${p.id}|${Math.floor(sim.day(which) / 3)}`, who: p.id, worth: 8, text: [words.name(p.id), ` is dying of ${NEEDS[n]}. You could heal them.`] }); }

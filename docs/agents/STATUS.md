@@ -11,9 +11,9 @@ The project is now a god game, built in [`game/`](https://github.com/seedfourtyt
 - **Waiting on the creator:** ADR-0022 (stack) is Proposed; pausing `sim/` was announced, not yet confirmed.
 - **Done:** steps 2 and 3, the living island with matter, weather and breaking, and the minds.
 - **Done, on the First land page:** steps 4 and 5 and a first go at 6. Two tribes of blank minds; a hand that holds, throws, heals, kills, rains, strikes, grows and carves; everybody reads each act in their own way; fires and nights; things that stay standing, clothes, their own words; a story of the land and a comparison of the peoples.
-- **In flight:** what people believe about the god (branch `claude/project-thread-0uhdsn`), floating and hunting (branch `claude/project-thread-7cvyag`).
-- **Known limits:** nobody hunts animals yet, big stones don't break, on about 2 of 120 islands a tribe starves early. Never tried on a real phone.
-- **Last checks:** 2026-12-31: `check.sh` (all tests, 60 untouched lands equal in both versions) and `page/try.mjs` (31 of 31). Two cold tries by somebody without context, one review.
+- **Done since:** beliefs about the god, hunting, springs and herds, peoples that split (up to four), and a winter with a price: numbers in `game/core/tests/winter.txt`. The page warns 22 days ahead and says afterwards what winter did.
+- **Known limits:** the winter forecast is a guess (3 of 27 peoples it called safe still starved in numbers). Big stones don't break. Never tried on a real phone.
+- **Last checks:** 2026-12-31: all tests, clippy, 60 untouched lands and 4 scripts equal in both versions, `page/try.mjs` (34 of 34).
 
 ## Current state
 - **Goal:** emergence. See what civilizations, political orders and beliefs arise when the models decide for themselves (ADR-0019).

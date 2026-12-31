@@ -5,8 +5,8 @@ import { Things, tint, parts } from './things.js';
 import { Clothes } from './clothes.js';
 
 // People and what they make are drawn 1.7 times as large as they are, or a phone could not show them.
-const LARGE = 1.7, CELL = 0.1 * LARGE, MOST = 40, LIES = 14, PARTS = 900, TRIBES = ['#d9583f', '#3f68c9'], SKINS = ['#8d5a3c', '#a9714b', '#6f4630', '#c08a5e'];
-const BUILDS = [[1.1, 0.93, 1.1], [0.93, 1.1, 0.93]], HAIR = ['#3a2a20', '#5a3b24', '#241c18', '#7a5a38'];
+const LARGE = 1.7, CELL = 0.1 * LARGE, MOST = 40, LIES = 14, PARTS = 900, TRIBES = ['#d9583f', '#3f68c9', '#dba02c', '#8a55bd'], SKINS = ['#8d5a3c', '#a9714b', '#6f4630', '#c08a5e'];
+const BUILDS = [[1.1, 0.93, 1.1], [0.93, 1.1, 0.93], [1.02, 1.02, 1.02], [1, 0.97, 1]], HAIR = ['#3a2a20', '#5a3b24', '#241c18', '#7a5a38'];
 const at = new T.Object3D(), c = new T.Color(), v = new T.Vector3(), q = new T.Quaternion();
 
 export class Folk {
@@ -17,8 +17,9 @@ export class Folk {
     this.furs = many(new T.CylinderGeometry(0.15, 0.25, 0.75, 7).translate(0, 0.95, 0), MOST);
     this.clothes = new Clothes(scene); this.held = new Things(scene, PARTS, CELL); this.homes = new Things(scene, PARTS, CELL);
     // The two peoples are built and wear their hair differently, so nobody needs the colours. The band shows what each uses most.
-    this.hair = [new T.SphereGeometry(0.21, 7, 5).scale(1, 0.72, 1.05).translate(0, 1.58, -0.03), mergeGeometries([new T.SphereGeometry(0.185, 7, 5).scale(1, 0.6, 1).translate(0, 1.59, -0.02), new T.ConeGeometry(0.1, 0.34, 6).rotateX(-0.35).translate(0, 1.8, -0.08)].map(g => g.toNonIndexed()))].map(g => many(g, MOST));
-    this.bands = many(new T.CylinderGeometry(0.222, 0.235, 0.12, 9).translate(0, 0.84, 0), MOST); this.uses = ['#cbb58a', '#cbb58a'];
+    this.hair = [new T.SphereGeometry(0.21, 7, 5).scale(1, 0.72, 1.05).translate(0, 1.58, -0.03), mergeGeometries([new T.SphereGeometry(0.185, 7, 5).scale(1, 0.6, 1).translate(0, 1.59, -0.02), new T.ConeGeometry(0.1, 0.34, 6).rotateX(-0.35).translate(0, 1.8, -0.08)].map(g => g.toNonIndexed())),
+      mergeGeometries([new T.SphereGeometry(0.19, 7, 5).scale(1, 0.7, 1).translate(0, 1.57, -0.03), new T.SphereGeometry(0.08, 6, 4).translate(-0.19, 1.62, 0), new T.SphereGeometry(0.08, 6, 4).translate(0.19, 1.62, 0)]), mergeGeometries([new T.SphereGeometry(0.185, 7, 5).scale(1, 0.6, 1).translate(0, 1.59, -0.02), new T.CapsuleGeometry(0.07, 0.4, 2, 5).rotateX(0.12).translate(0, 1.36, -0.2)])].map(g => many(g, MOST));
+    this.bands = many(new T.CylinderGeometry(0.222, 0.235, 0.12, 9).translate(0, 0.84, 0), MOST); this.uses = Array(4).fill('#cbb58a');
     // Whoever stands behind a tree or a hill shows through it as a faint shape, or nobody could be found in a wood.
     this.veil = new T.InstancedMesh(mergeGeometries([this.skins.geometry, this.furs.geometry].map(g => g.index ? g.toNonIndexed() : g)), new T.MeshBasicMaterial({ transparent: true, opacity: 0.38, depthWrite: false, depthFunc: T.GreaterDepth, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -9000 }), MOST); this.veil.count = 0; this.veil.frustumCulled = false; this.veil.renderOrder = 1; this.veil.setColorAt(0, c.set('#fff')); scene.add(this.veil);
     // The chosen one shines through whatever stands in front.
@@ -56,7 +57,7 @@ export class Folk {
 
   /** Eases everybody to where they are. */
   draw(dt) {
-    this.time += dt; this.clothes.begin(); const k = 1 - Math.exp(-dt * 9), { look } = this; let n = 0; const heads = [0, 0]; this.held.start(); this.ring.visible = this.ghost.visible = false; for (const g of this.glows) g.age += dt; this.glows = this.glows.filter(g => g.age < 1.6);
+    this.time += dt; this.clothes.begin(); const k = 1 - Math.exp(-dt * 9), { look } = this; let n = 0; const heads = [0, 0, 0, 0]; this.held.start(); this.ring.visible = this.ghost.visible = false; for (const g of this.glows) g.age += dt; this.glows = this.glows.filter(g => g.age < 1.6);
     for (const p of this.all) {
       if (n >= MOST) break; const s = this.places.get(p.id), dx = p.x - s.x, dz = p.z - s.z, far = Math.hypot(dx, dz);
       s.x += dx * k; s.z += dz * k; if (far > 0.03) s.turn += Math.atan2(Math.sin(Math.atan2(dx, dz) - s.turn), Math.cos(Math.atan2(dx, dz) - s.turn)) * k;

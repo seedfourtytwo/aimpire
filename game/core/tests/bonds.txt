@@ -16,3 +16,7 @@ What this shows, and what it doesn't:
   across (0.43 and 0.47). They share fewer beliefs across (2.5 against 3.0). Families and those who work together stick together.
 - The first try had everybody like everybody, and nobody left. Now half of what somebody feels for all alike is taken for granted each day.
 - Four peoples is the most a land ever sees, so later splits can't happen.
+
+Later that evening, with winters: people keep what works and no longer blame a good thing for bad ground. They then hold fewer opposite
+beliefs (0.22 a pair, before 0.43) and only 3 of 12 lands saw a split in 60 days. So less distance is enough now (GAP 0.3 -> 0.21). On 8 lands
+a people split on 2 with 0.3, 4 with 0.24 and 7 with 0.2, and never when likings fall on anybody.
