@@ -201,6 +201,7 @@ impl People {
                 };
                 let Some(tried) = self.minds.carry_out(step, id, *plan, &onlookers, &mut hands) else { return };
                 let food = tried.gave[1];
+                self.tribes[self.bodies[i].tribe as usize].spent[tried.doing] += 1.0;
                 if tried.doing == BURNS && tried.gave[2] > 0.0 {
                     Ground::cut(land, self.home(i), &mut self.luck);
                 }

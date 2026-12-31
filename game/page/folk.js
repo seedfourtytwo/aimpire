@@ -4,12 +4,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { colour } from './words.js';
 
 // People and what they make are drawn 1.7 times as large as they are, or a phone could not show them.
-const LARGE = 1.7, CELL = 0.1 * LARGE, SIDE = 11, MOST = 40, HELD = 2400, KEPT = 2400, TRIBES = ['#d2553f', '#4a68c4'], SKINS = ['#8d5a3c', '#a9714b', '#6f4630', '#c08a5e'];
-const at = new T.Object3D(), c = new T.Color(), v = new T.Vector3();
+const LARGE = 1.7, CELL = 0.1 * LARGE, SIDE = 11, MOST = 40, HELD = 2400, KEPT = 2400, TRIBES = ['#d9583f', '#3f68c9'], SKINS = ['#8d5a3c', '#a9714b', '#6f4630', '#c08a5e'];
+const at = new T.Object3D(), c = new T.Color(), v = new T.Vector3(), q = new T.Quaternion();
 
 export class Folk {
   constructor(scene, look) {
-    this.look = look; this.all = []; this.places = new Map(); this.things = new Map(); this.kept = ''; this.chosen = null; this.glow = null; this.time = 0;
+    this.look = look; this.all = []; this.places = new Map(); this.things = new Map(); this.kept = ''; this.chosen = null; this.flung = new Map(); this.time = 0; this.glows = [];
     const many = (g, most, shadow = true) => { const m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), most); m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.setColorAt(0, c.set('#fff')); scene.add(m); return m; };
     this.skins = many(mergeGeometries([new T.SphereGeometry(0.17, 8, 6).translate(0, 1.5, 0), new T.CapsuleGeometry(0.055, 0.5, 2, 5).rotateZ(0.25).translate(-0.27, 0.98, 0), new T.CapsuleGeometry(0.055, 0.5, 2, 5).rotateZ(-0.25).translate(0.27, 0.98, 0), new T.CapsuleGeometry(0.075, 0.5, 2, 5).translate(-0.1, 0.3, 0), new T.CapsuleGeometry(0.075, 0.5, 2, 5).translate(0.1, 0.3, 0)]), MOST);
     this.furs = many(new T.CylinderGeometry(0.15, 0.25, 0.75, 7).translate(0, 0.95, 0), MOST);
@@ -21,6 +21,9 @@ export class Folk {
 
   /** Forget everybody: another world is shown from here on. */
   clear() { this.all = []; this.places.clear(); this.things.clear(); this.kept = ''; this.chosen = null; }
+
+  /** Who is off their feet: hanging from the hand, flying or tumbling. */
+  air(flung) { this.flung = new Map(flung.filter(f => f.person).map(f => [f.id, f])); }
 
   /** Who is where now. `holds` gives what somebody has in hand. */
   show(all, holds) {
@@ -55,20 +58,23 @@ export class Folk {
 
   /** Eases everybody to where they are. */
   draw(dt) {
-    this.time += dt; const k = 1 - Math.exp(-dt * 9), { look } = this; let n = 0, cells = 0; this.ring.visible = this.ghost.visible = false; if (this.glow && (this.glow.age += dt) > 1.6) this.glow = null;
+    this.time += dt; const k = 1 - Math.exp(-dt * 9), { look } = this; let n = 0, cells = 0; this.ring.visible = this.ghost.visible = false; for (const g of this.glows) g.age += dt; this.glows = this.glows.filter(g => g.age < 1.6);
     for (const p of this.all) {
       if (n >= MOST) break; const s = this.places.get(p.id), dx = p.x - s.x, dz = p.z - s.z, far = Math.hypot(dx, dz);
       s.x += dx * k; s.z += dz * k; if (far > 0.03) s.turn += Math.atan2(Math.sin(Math.atan2(dx, dz) - s.turn), Math.cos(Math.atan2(dx, dz) - s.turn)) * k;
-      const walks = p.state === 1 && far > 0.03, busy = p.state === 2, d = p.doing % 20, beat = Math.sin(this.time * (busy ? 5 : 11) + p.id * 2);
-      const size = LARGE * (p.carried ? 0.32 : Math.min(1, 0.45 + p.age * 0.055)), lies = busy && d === 1, y = Math.max(look.height(s.x, s.z), -0.25) + (p.carried ? LARGE * 0.9 : walks ? Math.abs(beat) * 0.07 : 0);
-      const side = p.carried ? 0.35 : 0; at.position.set(s.x + Math.cos(s.turn) * side, y + (lies ? 0.25 : 0), s.z - Math.sin(s.turn) * side); at.rotation.set(lies ? -Math.PI / 2 : busy ? 0.15 + beat * 0.12 : walks ? 0.08 : 0, s.turn, walks ? beat * 0.05 : 0, 'YXZ'); at.scale.setScalar(size); at.updateMatrix();
-      const weak = 1 - p.strength, glow = this.glow?.id === p.id ? Math.sin(this.glow.age / 1.6 * Math.PI) : 0;
-      this.skins.setMatrixAt(n, at.matrix); this.furs.setMatrixAt(n, at.matrix); this.skins.setColorAt(n, c.set(SKINS[p.id % 4]).lerp(v2('#b9b2a4'), weak * 0.7)); this.furs.setColorAt(n++, c.set(TRIBES[p.tribe]).lerp(v2('#8d877c'), weak * 0.6).lerp(v2(this.glow?.good ? '#fff0a8' : '#14203a'), glow * 0.85));
+      const walks = (p.state === 1 || p.state === 3) && far > 0.03, busy = p.state === 2, d = p.doing % 20, beat = Math.sin(this.time * (busy ? 5 : 11) + p.id * 2);
+      const size = LARGE * (p.carried ? 0.32 : Math.min(1, 0.45 + p.age * 0.055)), lies = busy && d === 1, y = Math.max(look.height(s.x, s.z), -0.25) + (p.carried ? LARGE * 0.9 : walks ? Math.abs(beat) * (p.state === 3 ? 0.16 : 0.07) : 0);
+      const side = p.carried ? 0.35 : 0; at.position.set(s.x + Math.cos(s.turn) * side, y + (lies ? 0.25 : 0), s.z - Math.sin(s.turn) * side); at.rotation.set(lies ? -Math.PI / 2 : busy ? 0.15 + beat * 0.12 : walks ? 0.08 : 0, s.turn, walks ? beat * 0.05 : 0, 'YXZ'); at.scale.setScalar(size); at.updateMatrix(); const f = this.flung.get(p.id); if (f) this.hang(s, f, size);
+      if (!f) s.fly = s.spin = null; const weak = 1 - p.strength, lit = this.glows.find(g => g.id === p.id), glow = lit ? Math.sin(lit.age / 1.6 * Math.PI) : 0;
+      this.skins.setMatrixAt(n, at.matrix); this.furs.setMatrixAt(n, at.matrix); this.skins.setColorAt(n, c.set(SKINS[p.id % 4]).lerp(v2('#b9b2a4'), weak * 0.7)); this.furs.setColorAt(n++, c.set(TRIBES[p.tribe]).lerp(v2('#8d877c'), weak * 0.6).lerp(v2(lit?.good ? '#fff0a8' : '#14203a'), glow * 0.85));
       if (p.id === this.chosen) { this.ring.visible = this.ghost.visible = true; this.ghost.matrix.copy(at.matrix); this.ghost.matrixWorldNeedsUpdate = true; this.ring.position.set(s.x, look.height(s.x, s.z) + 0.1, s.z); }
-      const thing = this.things.get(p.id); if (thing && !p.carried) { const out = lies || d === 5 || d === 2 ? 0 : 0.75, low = lies || d === 5 || d === 2 ? 0 : busy ? 0.7 : 0.55; cells = this.build(this.held, cells, thing, s.x + Math.sin(s.turn) * out, y + low, s.z + Math.cos(s.turn) * out, s.turn - Math.PI / 2, busy && d === 3 ? beat * 0.8 : 0); }
+      const thing = this.things.get(p.id); if (thing && !p.carried && !f) { const out = lies || d === 5 || d === 2 ? 0 : 0.75, low = lies || d === 5 || d === 2 ? 0 : busy ? 0.7 : 0.55; cells = this.build(this.held, cells, thing, s.x + Math.sin(s.turn) * out, y + low, s.z + Math.cos(s.turn) * out, s.turn - Math.PI / 2, busy && d === 3 ? beat * 0.8 : 0); }
     }
     this.skins.count = this.furs.count = n; for (const m of [this.skins, this.furs]) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; this.finish(this.held, cells);
   }
+
+  /** Puts somebody where the simulator says their body is, eased, with their feet on the ground they fall to. */
+  hang(s, f, size) { s.fly ??= new T.Vector3(...f.at); s.fly.lerp(v.set(...f.at), 0.5); s.x = s.fly.x; s.z = s.fly.z; q.set(...f.turn); (s.spin ??= q.clone()).slerp(q, 0.4); at.quaternion.copy(s.spin); at.position.set(0, -0.85 * size, 0).applyQuaternion(s.spin).add(s.fly); at.updateMatrix(); }
 
   /** The person nearest to a point on the screen, or null. */
   pick(x, y, near) {
@@ -77,13 +83,15 @@ export class Folk {
     return best;
   }
   /** Lights somebody up for a moment, warm or dark. */
-  touch(id, good) { this.glow = { id, good, age: 0 }; }
+  touch(id, good) { this.glows = this.glows.filter(g => g.id !== id); this.glows.push({ id, good, age: 0 }); }
+  /** The top of somebody's head. */
+  head(id) { const s = this.places.get(id); if (!s) return null; const f = this.flung.get(id); return f ? [f.at[0], f.at[1] + 1.6, f.at[2]] : [s.x, Math.max(0, this.look.height(s.x, s.z)) + LARGE * 1.75, s.z]; }
 }
 const other = new T.Color(), v2 = colour => other.set(colour);
 
-/** A flat picture of a thing, as large as fits. */
-export function picture(canvas, thing) {
-  const g = canvas.getContext('2d'), n = canvas.width; g.clearRect(0, 0, n, n); if (!thing) return; const cell = n / SIDE; let low = SIDE, top = 0, left = SIDE, right = 0;
+/** A flat picture of a thing, as large as fits. On stone, if a colour is given. */
+export function picture(canvas, thing, stone) {
+  const g = canvas.getContext('2d'), n = canvas.width; g.clearRect(0, 0, n, n); if (stone) { g.fillStyle = stone; g.beginPath(); g.roundRect(0, 0, n, n, n / 6); g.fill(); } if (!thing) return; const cell = n / SIDE; let low = SIDE, top = 0, left = SIDE, right = 0;
   thing.cells.forEach((s, i) => { if (s) { const x = i % SIDE, y = Math.floor(i / SIDE); low = Math.min(low, y); top = Math.max(top, y); left = Math.min(left, x); right = Math.max(right, x); } });
   const dx = (SIDE - left - right - 1) / 2, dy = (SIDE - low - top - 1) / 2;
   thing.cells.forEach((s, i) => { if (!s) return; g.fillStyle = `rgb(${colour(thing.kinds[s - 1])})`; g.fillRect((i % SIDE + dx) * cell, n - (Math.floor(i / SIDE) + dy + 1) * cell, cell - 1, cell - 1); });

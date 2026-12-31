@@ -1,0 +1,51 @@
+// Picks the one moment worth your attention, instead of a list to work through. Most of what happens is never shown: people live on without you.
+import { picture } from './folk.js';
+import * as words from './words.js';
+
+const $ = id => document.getElementById(id), SHOWN = 24, PAUSE = 9; // seconds one stays, and seconds of quiet after it
+const NEEDS = ['thirst', 'hunger', 'cold'];
+
+export class Moments {
+  /** `go(moment)` is called when one is taken up. */
+  constructor(go) { this.go = go; this.clear(); $('see').onclick = () => { const m = this.now; if (m) { this.end(); go(m); } }; $('skip').onclick = () => { this.quiet = 25; this.end(); }; }
+  clear() { this.now = null; this.quiet = 14; this.seen = new Set(); this.told = null; $('moment').hidden = true; }
+  end() { this.now = null; $('moment').hidden = true; this.quiet = Math.max(this.quiet, PAUSE); }
+
+  /** Look around once a second. `busy` means the player is with somebody, so nothing new pops up. */
+  look(sim, which, folk, busy) {
+    if (this.now && (this.now.left -= 1) <= 0 || this.now?.who !== undefined && !folk.places.has(this.now.who)) this.end();
+    const all = this.find(sim, which, folk); if (this.now || busy || --this.quiet > 0) return;
+    const best = all.filter(m => !this.seen.has(m.key)).sort((a, b) => b.worth - a.worth)[0]; if (!best) return;
+    this.seen.add(best.key); if (this.seen.size > 400) this.seen = new Set([...this.seen].slice(-200)); this.show(best);
+  }
+
+  find(sim, which, folk) {
+    const out = [], tales = sim.tales(which), fresh = this.told === null ? [] : tales.slice(Math.max(0, tales.findLastIndex(t => this.id(t) === this.told) + 1)); if (tales.length) this.told = this.id(tales.at(-1)); else this.told ??= '';
+    this.later = (this.later ?? []).concat(fresh).slice(-12);
+    for (const t of this.later) {
+      const key = this.id(t);
+      if (t.what === 2 && folk.places.has(t.who)) {
+        const line = sim.line(which, t.work), yours = line.slice(1).find(w => w.praised || w.carved);
+        out.push({ key, who: t.who, thing: line.length ? sim.work(which, t.work) : null, worth: yours ? 9 : 4 + Math.min(2, line.length / 4), text: yours ? [words.name(t.who), ` made something better ${words.DOINGS[t.with].plain}. It grew from what you ${yours.carved ? 'carved' : 'praised'}.`] : [words.name(t.who), ` made something better ${words.DOINGS[t.with].plain} than any of ${words.tribe(t.tribe)} before.`] });
+      }
+      if (t.what === 4) out.push({ key, tribe: t.tribe, worth: 5, text: [cap(words.tribe(t.tribe)), ' went without for too long. They left their home and look for a better one.'] });
+      if (t.what === 3) out.push({ key, tribe: t.tribe, worth: 2.5, text: [cap(words.tribe(t.tribe)), ` came near ${words.tribe(t.with)} and watched them.`] });
+      if (t.what === 0 && folk.places.has(t.who)) out.push({ key, who: t.who, worth: 2, text: [words.name(t.who), ` was born, a child of ${words.name(t.with)}. The mind is blank, and learns by watching.`] });
+    }
+    for (const p of folk.all) {
+      if (p.carried) continue;
+      if (p.strength < 0.4) { const n = [0, 1, 2].reduce((a, b) => p.wants[b] > p.wants[a] ? b : a); if (p.wants[n] > 0.9) out.push({ key: `weak${p.id}|${Math.floor(sim.day(which) / 3)}`, who: p.id, worth: 8, text: [words.name(p.id), ` is dying of ${NEEDS[n]}. You could heal them.`] }); }
+      const w = sim.why(which, p.id); if (!w || w.step < sim.step(which) - 1500) continue;
+      if (w.changed && w.better > 0.12) out.push({ key: `new${w.work}`, who: p.id, thing: sim.made(which, p.id), worth: 3 + Math.min(1.5, w.better), text: [words.name(p.id), ` tried something of their own ${words.DOINGS[w.doing].plain}, and it worked better than before.`] });
+      else if (w.changed && w.gave.some(g => g < -0.25)) out.push({ key: `bad${w.work}`, who: p.id, thing: sim.made(which, p.id), worth: 2.7, text: [words.name(p.id), ` tried something ${words.DOINGS[w.doing].plain}. It went badly.`] });
+    }
+    return out;
+  }
+  id(t) { return `${t.day}|${t.what}|${t.who}|${t.with}|${t.tribe}`; }
+
+  show(m) {
+    this.now = { ...m, left: SHOWN }; const b = document.createElement('b'); b.textContent = m.text[0]; $('mtext').replaceChildren(b, m.text[1]);
+    $('mpic').hidden = !m.thing; if (m.thing) picture($('mpic'), m.thing); $('moment').hidden = false; this.shown?.(m);
+  }
+}
+const cap = s => s[0].toUpperCase() + s.slice(1);

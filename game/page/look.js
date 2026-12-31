@@ -4,8 +4,9 @@ import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { Country } from './country.js';
 import { Animals } from './animals.js';
 import { Folk } from './folk.js';
+import { Marks } from './marks.js';
 
-const SKY = '#f2c58f', FAR = '#7fa7a0', DUST = 220;
+const SKY = '#bfe6ee', FAR = '#c9eaef', DUST = 220;
 
 export class Look {
   constructor(canvas) {
@@ -13,39 +14,39 @@ export class Look {
     this.r.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.r.shadowMap.enabled = true;
     this.r.toneMapping = T.ACESFilmicToneMapping;
-    this.r.toneMappingExposure = 1.05;
+    this.r.toneMappingExposure = 1.12;
     this.scene = new T.Scene();
     this.scene.fog = new T.Fog(FAR, 110, 330);
     this.cam = new T.PerspectiveCamera(38, 1, 0.5, 900);
-    this.turn = 0.6; this.tilt = 0.62; this.away = 78;
+    this.turn = 0.35; this.tilt = 0.72; this.away = 40; this.focus = new T.Vector3(0, 2, 0);
     this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
-    this.light(); this.sky(); this.marks(); this.country = new Country(this.scene, this); this.animals = new Animals(this.scene, this); this.folk = new Folk(this.scene, this); this.aim = new T.Vector3(0, 2.5, 0);
+    this.light(); this.sky(); this.dusty(); this.country = new Country(this.scene, this); this.animals = new Animals(this.scene, this); this.folk = new Folk(this.scene, this); this.marks = new Marks(this.scene, this); this.aim = this.focus.clone();
   }
 
   light() {
-    this.scene.add(this.glow = new T.HemisphereLight('#ffe9c9', '#4d6a62', 1.5));
-    const sun = this.sun = new T.DirectionalLight('#ffd9a0', 3.4);
-    sun.position.set(-60, 52, -36); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    this.scene.add(this.glow = new T.HemisphereLight('#e8f5ff', '#8a7a50', 1.5));
+    const sun = this.sun = new T.DirectionalLight('#fff0d0', 3);
+    sun.position.set(-50, 66, 30); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 170 });
     sun.shadow.normalBias = 0.12;
     this.scene.add(sun);
   }
 
-  /** A low sun in a warm sky that sinks into mist. */
+  /** A clear day over the sea. */
   sky() {
     const dome = this.dome = new T.Mesh(new T.SphereGeometry(600, 32, 16), new T.ShaderMaterial({
       side: T.BackSide, depthWrite: false, fog: false,
-      uniforms: { low: { value: new T.Color(FAR) }, mid: { value: new T.Color(SKY) }, high: { value: new T.Color('#5b8f9c') }, sun: { value: new T.Vector3(-30, 9, -18).normalize() } },
+      uniforms: { low: { value: new T.Color(FAR) }, mid: { value: new T.Color(SKY) }, high: { value: new T.Color('#6fbfe6') }, sun: { value: new T.Vector3(-50, 66, 30).normalize() } },
       vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: 'uniform vec3 low, mid, high, sun; varying vec3 d; void main(){ float h = d.y; vec3 c = mix(low, mid, smoothstep(-.06, .12, h)); c = mix(c, high, smoothstep(.12, .75, h)); float s = max(dot(normalize(d), sun), 0.); c += vec3(1., .8, .5) * (smoothstep(.9985, .9992, s) * .8 + pow(s, 60.) * .35); gl_FragColor = vec4(c, 1.); #include <colorspace_fragment>\n }'.replace(' #include', '\n#include'),
     }));
     this.scene.add(dome);
   }
 
-  marks() {
+  dusty() {
     this.ring = new T.Mesh(new T.RingGeometry(0.8, 0.95, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff6dc', transparent: true, opacity: 0.85, depthTest: false }));
     this.ring.visible = false; this.ring.renderOrder = 2; this.scene.add(this.ring);
-    this.dust = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#d9bd85', transparent: true, opacity: 0.5, flatShading: true }), DUST);
+    this.dust = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#e6d3a5', transparent: true, opacity: 0.5, flatShading: true }), DUST);
     this.dust.count = 0; this.dust.frustumCulled = false; this.scene.add(this.dust); this.at = new T.Object3D();
   }
 
@@ -53,7 +54,7 @@ export class Look {
   show(land, cover, sky) {
     for (const s of this.stones) { this.scene.remove(s); s.geometry.dispose(); s.material.dispose(); }
     this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
-    this.folk.clear(); this.animals.clear(); this.shape(land); this.country.show(cover, sky, true);
+    this.folk.clear(); this.animals.clear(); this.marks.clear(); this.shape(land); this.country.show(cover, sky, true);
   }
 
   /** The ground itself: first of all, and again when weather, lava or a slide moved it. */
@@ -66,7 +67,7 @@ export class Look {
 
   addStone({ shade, corners }) {
     const points = []; for (let i = 0; i < corners.length; i += 3) points.push(new T.Vector3(corners[i], corners[i + 1], corners[i + 2]));
-    const m = new T.Mesh(new ConvexGeometry(points), new T.MeshStandardMaterial({ color: new T.Color().setHSL(0.55 + shade * 0.08, 0.08 + shade * 0.06, 0.36 + shade * 0.26), roughness: 0.9, flatShading: true }));
+    const m = new T.Mesh(new ConvexGeometry(points), new T.MeshStandardMaterial({ color: new T.Color().setHSL(0.08 + shade * 0.04, 0.05 + shade * 0.04, 0.46 + shade * 0.16), roughness: 0.9, flatShading: true }));
     m.castShadow = m.receiveShadow = true; m.userData.thing = this.stones.length; m.geometry.computeBoundingSphere(); this.stones.push(m); this.scene.add(m);
   }
 
@@ -105,16 +106,16 @@ export class Look {
       const o = i * 7; if (now.length < o + 7) return;
       s.position.set(...[0, 1, 2].map(k => before[o + k] + (now[o + k] - before[o + k]) * part));
       a.fromArray(before, o + 3); b.fromArray(now, o + 3); s.quaternion.slerpQuaternions(a, b, part);
-      s.material.emissive.setHex(i === held ? 0x4a3a1c : 0);
+      s.material.emissive.setHex(i === held ? 0x3a2c10 : 0);
     });
     this.ring.visible = held !== null && !!this.stones[held];
     if (this.ring.visible) { const p = this.stones[held].position; this.ring.position.set(p.x, this.height(p.x, p.z) + 0.08, p.z); this.ring.scale.setScalar(this.stones[held].geometry.boundingSphere.radius); }
     this.puffs = this.puffs.filter(p => (p.age += dt) < 1.1);
     this.puffs.forEach((p, i) => { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const slow = 1 - 2.4 * dt; p.vx *= slow; p.vy *= slow; p.vz *= slow; this.at.position.set(p.x, p.y, p.z); this.at.scale.setScalar(p.size * (1 + p.age * 1.5) * (1 - p.age / 1.1)); this.at.updateMatrix(); this.dust.setMatrixAt(i, this.at.matrix); });
     this.dust.count = this.puffs.length; this.dust.instanceMatrix.needsUpdate = true;
-    this.country.draw(dt); this.animals.draw(dt); this.folk.draw(dt);
+    this.country.draw(dt); this.animals.draw(dt); this.folk.draw(dt); this.marks.draw();
     // Look at the one you chose, or at the whole land.
-    const one = this.folk.places.get(this.folk.chosen), ease = 1 - Math.exp(-dt * 4); this.aim.lerp(one ? new T.Vector3(one.x, this.height(one.x, one.z) + 1, one.z) : new T.Vector3(0, 2.5, 0), ease);
+    const one = this.folk.places.get(this.folk.chosen), ease = 1 - Math.exp(-dt * 4); this.aim.lerp(one ? this.focus.set(one.x, this.height(one.x, one.z) + 1, one.z) : this.focus, ease);
     if (this.over) { this.tilt += (this.over - this.tilt) * ease; if (Math.abs(this.over - this.tilt) < 0.01) this.over = null; }
     if (this.closer) { this.away += (this.closer - this.away) * ease; if (Math.abs(this.closer - this.away) < 0.3) this.closer = null; }
     const w = innerWidth, h = innerHeight; if (this.w !== w || this.h !== h) { this.r.setSize(this.w = w, this.h = h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
@@ -123,6 +124,14 @@ export class Look {
     this.r.render(this.scene, this.cam);
   }
 
+  /** Fly to a spot. */
+  goTo(x, z, away = Math.min(this.away, 34)) { this.focus.set(x, Math.max(0, this.height(x, z)) + 1, z); this.closer = away; }
+  /** Drag the land along with two fingers or the right button, in pixels. */
+  pan(dx, dy) { const k = this.away * (innerWidth < innerHeight ? 1.6 : 1) * 0.69 / innerHeight, c = Math.cos(this.turn), s = Math.sin(this.turn), a = -dx * k, b = -dy * k / Math.sin(this.tilt), r = this.half; this.focus.x = T.MathUtils.clamp(this.focus.x + a * c + b * s, -r, r); this.focus.z = T.MathUtils.clamp(this.focus.z - a * s + b * c, -r, r); this.focus.y += (Math.max(0, this.height(this.focus.x, this.focus.z)) + 1 - this.focus.y) * 0.2; this.aim.copy(this.focus); }
+  /** Where a place in the world is on the screen, in pixels, or null behind the eye. */
+  onScreen(x, y, z) { const v = this.v ??= new T.Vector3(); v.set(x, y, z).project(this.cam); return v.z > 1 ? null : [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }
+  /** The ground under a point on the screen, or null. */
+  ground(x, y) { const hit = this.ray(x, y).intersectObject(this.country.top, false)[0]; if (hit && hit.point.y > 0) return hit.point; return this.spot(x, y, 0) ?? null; }
   swing(dx, dy) { this.over = null; this.turn -= dx * 0.006; this.tilt = T.MathUtils.clamp(this.tilt + dy * 0.005, 0.22, 1.35); }
-  zoom(by) { this.closer = null; this.away = T.MathUtils.clamp(this.away * by, 18, 120); }
+  zoom(by) { this.closer = null; this.away = T.MathUtils.clamp(this.away * by, 12, 95); }
 }

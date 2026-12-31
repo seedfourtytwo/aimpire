@@ -3,8 +3,8 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const FINE = 2, TREES = 3, FLAMES = 240, SMOKE = 260, DROPS = 900, CLOUDS = 26, { clamp, lerp } = T.MathUtils;
-const C = Object.fromEntries(Object.entries({ grass: '#8fae5a', lush: '#6b9a4c', dry: '#d3bb74', soil: '#a98a5e', sand: '#d8c08c', bed: '#5d8f86', snow: '#f4f6f4', ash: '#3a3633', mud: '#6b5a3d', leaf: '#6c9a55', gold: '#c9a14e', bare: '#7a6248' }).map(([k, v]) => [k, new T.Color(v)]));
-C.snow.setRGB(1.25, 1.4, 1.6); // brighter and bluer than paint, or evening light turns it to sand
+const C = Object.fromEntries(Object.entries({ grass: '#8fbf55', lush: '#6fae48', dry: '#d6c070', soil: '#b08c5c', sand: '#ecdcae', bed: '#79c4bd', snow: '#f4f6f4', ash: '#3a3633', mud: '#6b5a3d', leaf: '#5fae48', pine: '#2f8a4a', gold: '#e2a63e', bare: '#7a6248' }).map(([k, v]) => [k, new T.Color(v)]));
+C.snow.setRGB(1.1, 1.18, 1.28); // brighter and bluer than paint, or the sun turns it to sand
 const BEDS = ['#a3a19a', '#dcd8c8', '#8aa48a', '#b07352'].map(c => new T.Color(c)); // granite, chalk, green ore, rust
 const EASED = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow'];
 /** The same number for the same place every time, 0 to 1. */
@@ -13,14 +13,16 @@ const chance = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.545
 export class Country {
   constructor(scene, look) {
     this.scene = scene; this.look = look; this.time = 0; this.idle = true; this.at = new T.Object3D(); this.c = new T.Color(); this.c2 = new T.Color(); this.smoke = []; this.flash = 0;
-    this.sea = new T.Mesh(new T.CircleGeometry(560, 64).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#4f9a9c', roughness: 0.62, metalness: 0, transparent: true, opacity: 0.8 }));
-    const deep = new T.Mesh(new T.CircleGeometry(560, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#3c7f86' })); deep.position.y = -7; scene.add(this.sea, deep);
+    this.sea = new T.Mesh(new T.CircleGeometry(560, 64).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#3fa9bd', roughness: 0.4, metalness: 0, transparent: true, opacity: 0.72 }));
+    const deep = new T.Mesh(new T.CircleGeometry(560, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#2f8ea6' })); deep.position.y = -7; scene.add(this.sea, deep);
     const paint = (g, colour) => { const c = new T.Color(colour), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) c.toArray(a, i); g.setAttribute('color', new T.BufferAttribute(a, 3)); return g.index ? g.toNonIndexed() : g; };
     const tree = mergeGeometries([paint(new T.CylinderGeometry(0.09, 0.13, 0.7, 5).translate(0, 0.35, 0), '#8a7a66'), paint(new T.ConeGeometry(0.72, 1.3, 6).translate(0, 1.2, 0), '#e8e8e8'), paint(new T.ConeGeometry(0.5, 1.1, 6).translate(0, 1.95, 0), '#ffffff')]);
+    const round = mergeGeometries([paint(new T.CylinderGeometry(0.1, 0.15, 1, 5).translate(0, 0.5, 0), '#8a6a4a'), paint(new T.IcosahedronGeometry(0.85, 1).scale(1, 0.92, 1).translate(0, 1.65, 0), '#ffffff')]);
+    this.rounds = this.many(round, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), 40 * 40 * TREES); this.rounds.castShadow = true;
     this.trees = this.many(tree, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), 40 * 40 * TREES); this.trees.castShadow = true;
     this.flames = this.many(new T.ConeGeometry(0.45, 1.6, 5).translate(0, 0.7, 0), new T.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0.9, toneMapped: false }), FLAMES);
     this.puffs = this.many(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#4c4743', transparent: true, opacity: 0.42, roughness: 1, flatShading: true, depthWrite: false }), SMOKE);
-    this.clouds = this.many(new T.IcosahedronGeometry(1, 2), new T.MeshStandardMaterial({ color: '#fff4e4', emissive: '#8f8578', transparent: true, opacity: 0.72, roughness: 1, depthWrite: false }), CLOUDS * 3);
+    this.clouds = this.many(new T.IcosahedronGeometry(1, 2), new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#8f979c', transparent: true, opacity: 0.72, roughness: 1, depthWrite: false }), CLOUDS * 3);
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(DROPS * 6), 3)); this.drops = Array.from({ length: DROPS }, () => [Math.random() * 84 - 42, Math.random() * 30, Math.random() * 84 - 42]);
     this.rain = new T.LineSegments(g, new T.LineBasicMaterial({ color: '#e2efee', transparent: true, opacity: 0.45 })); this.rain.frustumCulled = false; scene.add(this.rain);
   }
@@ -74,19 +76,19 @@ export class Country {
 
   /** Trees stand where plants are thick. Each has its own spot and comes up at its own time. */
   plant() {
-    const { now, look, at, trees, c } = this, { side, gap, half } = look; let k = 0, f = 0; this.burning = [];
+    const { now, look, at, trees, rounds, c } = this, { side, gap, half } = look; let k = 0, r = 0; this.burning = [];
     for (let i = 0; i < side * side; i++) {
       const high = look.heights[i], x0 = (i % side) * gap - half, z0 = Math.floor(i / side) * gap - half; if (high < 0.35) continue;
       if (now.fire[i] > 0.05) this.burning.push([x0, high, z0, now.fire[i]]);
       for (let t = 0; t < TREES; t++) {
         const need = 0.3 + chance(i, t + 3) * 0.6, grown = clamp((now.plant[i] - need) * 3.2, 0, 1); if (grown < 0.06) continue;
         const x = x0 + (chance(i, t + 7) - 0.5) * gap, z = z0 + (chance(i, t + 11) - 0.5) * gap, y = look.height(x, z); if (y < 0.3) continue;
-        const s = grown * (0.75 + chance(i, t + 17) * 0.6) * 1.15; at.position.set(x, y - 0.05, z); at.rotation.set(0, chance(i, t + 19) * 6.3, 0); at.scale.set(s, s * (0.85 + chance(i, t + 23) * 0.4), s); at.updateMatrix(); trees.setMatrixAt(k, at.matrix);
+        const s = grown * (0.75 + chance(i, t + 17) * 0.6) * 1.15; at.position.set(x, y - 0.05, z); at.rotation.set(0, chance(i, t + 19) * 6.3, 0); at.scale.set(s, s * (0.85 + chance(i, t + 23) * 0.4), s); at.updateMatrix(); const pine = chance(Math.floor(i / 160) * 7 + Math.floor((i % side) / 5), 83) * 0.7 + chance(i, t + 41) * 0.3 > 0.5;
         const cold = clamp((9 - this.air.heat) / 9, 0, 1), dry = clamp(1 - now.damp[i] * 3, 0, 1);
-        c.copy(C.leaf).lerp(C.gold, clamp(dry * 0.8 + cold * chance(i, t + 29) * 0.8, 0, 0.85)).offsetHSL((chance(i, t + 31) - 0.5) * 0.04, 0, (chance(i, t + 37) - 0.5) * 0.08).lerp(C.snow, clamp(now.snow[i] * 7, 0, 0.8)).lerp(C.ash, clamp(now.fire[i], 0, 0.8)); trees.setColorAt(k++, c);
+        c.copy(pine ? C.pine : C.leaf).lerp(C.gold, clamp(dry * 0.7 + cold * chance(i, t + 29) * 0.9, 0, 0.9) * (pine ? 0.25 : 1)).offsetHSL((chance(i, t + 31) - 0.5) * 0.04, 0, (chance(i, t + 37) - 0.5) * 0.08).lerp(C.snow, clamp(now.snow[i] * 7, 0, 0.8)).lerp(C.ash, clamp(now.fire[i], 0, 0.8)); if (pine) { trees.setMatrixAt(k, at.matrix); trees.setColorAt(k++, c); } else { rounds.setMatrixAt(r, at.matrix); rounds.setColorAt(r++, c); }
       }
     }
-    trees.count = k; trees.instanceMatrix.needsUpdate = trees.instanceColor.needsUpdate = true;
+    trees.count = k; rounds.count = r; for (const m of [trees, rounds]) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
   }
 
   ease(dt) {
@@ -104,10 +106,10 @@ export class Country {
 
   weather(dt) {
     const { air, look, at, clouds, time } = this, grey = clamp((air.cloud - 0.25) * 1.3, 0, 1); this.flash = Math.max(0, this.flash - dt * 2.2); this.shook = Math.max(0, (this.shook ?? 0) - dt);
-    look.sun.intensity = 3.4 - grey * 2.3; look.glow.intensity = 1.5 + grey * 0.25 + this.flash * 5;
-    const u = look.dome.material.uniforms; u.mid.value.set('#f2c58f').lerp(this.c.set('#a9b4b0'), grey * 0.85); u.high.value.set('#5b8f9c').lerp(this.c.set('#6f8286'), grey * 0.8);
+    look.sun.intensity = 3 - grey * 1.7; look.glow.intensity = 1.5 + grey * 0.25 + this.flash * 5;
+    const u = look.dome.material.uniforms; u.mid.value.set('#bfe6ee').lerp(this.c.set('#c3ccd0'), grey * 0.85); u.high.value.set('#6fbfe6').lerp(this.c.set('#93a5ad'), grey * 0.8);
     this.drift = [(this.drift?.[0] ?? 0) + (0.3 + air.windX * 1.6) * dt, (this.drift?.[1] ?? 0) + air.windZ * 1.6 * dt];
-    const wrap = (v, r) => ((v + r) % (2 * r) + 2 * r) % (2 * r) - r; let n = 0; clouds.material.color.set('#fff4e4').lerp(this.c.set('#8f9a9a'), grey * 0.8);
+    const wrap = (v, r) => ((v + r) % (2 * r) + 2 * r) % (2 * r) - r; let n = 0; clouds.material.color.set('#ffffff').lerp(this.c.set('#a3adb2'), grey * 0.8);
     for (let i = 0; i < CLOUDS; i++) { const s = clamp((air.cloud * 1.25 - i / CLOUDS) * 4, 0, 1); if (s <= 0.02) continue; const x = wrap(chance(i, 41) * 130 + this.drift[0], 65), z = wrap(chance(i, 43) * 130 + this.drift[1], 65), y = 27 + chance(i, 47) * 6, edge = s * clamp((65 - Math.max(Math.abs(x), Math.abs(z))) / 12, 0, 1);
       for (let b = 0; b < 3; b++) { const r = (1.8 + chance(i, b + 51) * 2.4) * edge; at.position.set(x + (b - 1) * 2.6, y + chance(i, b + 57) * 0.9, z + (chance(i, b + 61) - 0.5) * 3); at.rotation.set(0, i + b, 0); at.scale.set(r * 1.4, r * 0.62, r); at.updateMatrix(); clouds.setMatrixAt(n++, at.matrix); } }
     clouds.count = n; clouds.instanceMatrix.needsUpdate = true;

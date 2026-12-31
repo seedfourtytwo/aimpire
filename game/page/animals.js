@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+const turned = new T.Quaternion(), up = new T.Vector3(0, 1, 0);
 const MOST = 240, DEAD = 160;
 // Metres as drawn, a little larger than life so they can be seen: body [long, high, wide], leg length, head, neck, and what is on the head.
 const KINDS = [
@@ -33,6 +34,12 @@ export class Animals {
     this.bones = many(mergeGeometries([-1.5, -0.5, 0.5, 1.5].map(rib).concat(new T.CylinderGeometry(0.04, 0.04, 0.8, 5).rotateZ(Math.PI / 2).translate(0, 0.2, 0))), new T.MeshStandardMaterial({ color: '#efe6d0', roughness: 0.9, flatShading: true }), DEAD);
   }
 
+  /** Who hangs in the air or tumbles. */
+  air(flung) { this.flung = new Map(flung.filter(f => !f.person).map(f => [f.id, f])); }
+
+  /** The animal nearest to a point on the screen, or null. */
+  pick(x, y, near) { let best = null, least = near; for (const [id, a] of this.all) { const p = this.look.onScreen(a.x, this.look.height(a.x, a.z) + 0.6, a.z), d = p ? Math.hypot(p[0] - x, p[1] - y) : 1e9; if (d < least) { least = d; best = id; } } return best; }
+
   clear() { this.all.clear(); this.dead = []; }
 
   /** Where they are now. `pace`: how many times faster than life the days pass. */
@@ -48,11 +55,11 @@ export class Animals {
 
   draw(dt) {
     const { at, look, herds } = this, n = herds.map(() => 0), k = 1 - Math.exp(-dt * (this.pace > 4 ? 7 : 1.8)); this.time += dt;
-    for (const a of this.all.values()) {
-      const { to } = a, kind = KINDS[to.kind], dx = (to.x - a.x) * k, dz = (to.z - a.z) * k, moved = Math.hypot(dx, dz); a.x += dx; a.z += dz;
+    for (const [id, a] of this.all) {
+      const { to } = a, f = this.flung?.get(id), kind = KINDS[to.kind], dx = (to.x - a.x) * k, dz = (to.z - a.z) * k, moved = Math.hypot(dx, dz); a.x += dx; a.z += dz;
       const turn = Math.atan2(Math.sin(to.way - a.way), Math.cos(to.way - a.way)); a.way += turn * (1 - Math.exp(-dt * 5)); a.step += moved * 3.2;
       const going = Math.min(1, moved / Math.max(dt, 1e-3)), size = 0.45 + 0.55 * to.size;
-      at.position.set(a.x, look.height(a.x, a.z) - 0.03 + Math.abs(Math.sin(a.step)) * kind.hop * going, a.z); at.rotation.set(0, -a.way, Math.sin(a.step * 2) * 0.07 * going); at.scale.setScalar(size * 1.15); at.updateMatrix(); herds[to.kind].setMatrixAt(n[to.kind]++, at.matrix);
+      at.position.set(a.x, look.height(a.x, a.z) - 0.03 + Math.abs(Math.sin(a.step)) * kind.hop * going, a.z); at.rotation.set(0, -a.way, Math.sin(a.step * 2) * 0.07 * going); at.scale.setScalar(size * 1.15); if (f) { a.x = f.at[0]; a.z = f.at[2]; at.quaternion.set(...f.turn).multiply(turned.setFromAxisAngle(up, -a.way)); at.position.set(...f.at); at.position.y -= 0.6 * size; } at.updateMatrix(); herds[to.kind].setMatrixAt(n[to.kind]++, at.matrix);
     }
     herds.forEach((h, i) => { h.count = n[i]; h.instanceMatrix.needsUpdate = true; });
     let f = 0, b = 0;

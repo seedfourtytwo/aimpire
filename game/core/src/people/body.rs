@@ -9,6 +9,8 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 
+/// Half the height of a body in the air, in metres. A little more than life, like the people on the page, so a hand can take hold of them.
+pub const HALF: f32 = 1.35;
 /// Metres a second on flat ground.
 const PACE: f32 = 1.6;
 /// How much thirst and hunger grow in a second, and cold at freezing point.

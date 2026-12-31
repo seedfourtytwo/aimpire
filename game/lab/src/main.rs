@@ -1,5 +1,6 @@
 //! `lab replay FILE` replays a save from its first moment and says whether it ends in the same world.
 //! `lab script SEED STEPS` plays a fixed busy script and prints the fingerprint, to compare machines.
+//! `lab whole WORLDS DAYS` lets whole worlds pass, with stones and all, and says who is left and what they died of.
 //! `lab many WORLDS STEPS` runs many worlds at once on every core, to see how fast that goes.
 //! `lab tribes WORLDS DAYS` lets people live in many lands and says how they fared; one land shows its days.
 
@@ -52,6 +53,26 @@ fn main() {
             println!("Same world: {:016x}, {seconds} s, {deeds} deeds, {} bytes", world.digest(), bytes.len());
         }
         Some("script") => println!("{:016x}", script(number(1), number(2)).digest()),
+        Some("whole") => {
+            let (worlds, days) = (number(1), number(2));
+            std::thread::scope(|s| {
+                (1..=worlds).for_each(|seed| {
+                    s.spawn(move || {
+                        let (mut w, mut died, mut told) = (World::new(seed), vec![], 0);
+                        for _ in 0..days * aimpire_core::weather::DAY_STEPS {
+                            w.pass();
+                            for t in w.people.tales.iter().filter(|t| t.step >= told) {
+                                if let aimpire_core::people::What::Died { how, .. } = &t.what {
+                                    died.push(format!("{}{how:?}", t.step / aimpire_core::weather::DAY_STEPS));
+                                }
+                            }
+                            told = w.step;
+                        }
+                        println!("land {seed}: {} people left, died: {}", w.people.bodies.len(), died.join(" "));
+                    });
+                });
+            });
+        }
         Some("many") => {
             let (worlds, steps) = (number(1), number(2));
             let cores = std::thread::available_parallelism().map_or(1, |n| n.get() as u64);

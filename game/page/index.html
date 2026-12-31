@@ -3,73 +3,96 @@
 <head>
 <meta charset="utf-8">
 <title>First land</title>
-<meta name="claude:search" content="A small 3D island with weather, woods and two tribes of people who start with blank minds. They learn by themselves what to make from what lies around, have children and die. Tap someone to see what they do and why, praise or scold them, let the days fly, throw stones, and watch the whole history play out again from its first moment. The land is saved in the browser. A god game foundation.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:search" content="A small god game on a 3D island with weather, animals and two peoples who start with blank minds. They work out by themselves what to make from what lies around. You never give orders: praise, scold, heal, lift, throw, call rain, carve in stone, and everybody who sees it decides for themselves what it meant. Compare the two peoples and follow any invention back to its beginnings. The land is saved in the browser. In the spirit of Black and White and Creatures.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;700&display=swap">
 <style>
-*{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;overflow:hidden;color-scheme:dark;background:#7fa7a0;color:#fffaf0;font:16px/1.4 "Avenir Next",Avenir,"Segoe UI",Roboto,system-ui,sans-serif}
-#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-4px;cursor:grab}
-#view:active{cursor:grabbing}
-header{position:fixed;top:0;left:0;right:0;padding:16px 18px 40px;pointer-events:none;background:linear-gradient(#16302e99,#16302e00);text-shadow:0 1px 8px #1d3a37cc}
-h1{margin:0;font-size:24px;line-height:1.1;font-weight:650}
-#warn{margin:4px 0 0;max-width:34ch;color:#ffe2a8}
-#count{margin:4px 0 0;font-variant-numeric:tabular-nums}
-#day{margin:4px 0 0;font-variant-numeric:tabular-nums;font-weight:600}
-#tribes{margin:4px 0 0;font-variant-numeric:tabular-nums}
-#tribes b{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:.35em}
-#tribes span+span{margin-left:14px}
-#news button{min-height:44px;margin:0;padding:2px 0;border-radius:4px;background:none;font-weight:400;text-align:left;text-shadow:inherit;text-decoration:underline;text-decoration-color:#fffaf080;text-underline-offset:3px}
-#news button:hover{text-decoration-color:#fffaf0}
-#card{pointer-events:auto;width:min(460px,100%);padding:14px 16px 16px;border-radius:18px;background:#16302ef2;display:grid;gap:4px}
-#past{display:flex;gap:14px;align-items:start;margin-top:6px}
-#card canvas{flex:none;width:96px;height:96px;border-radius:10px;background:#e9dfc8}
-#card h2{margin:0;font-size:19px;line-height:1.25}
-#card p{margin:0}
-#because{color:#d5e3dc}
-#touch{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-#praise{background:#ffd48a;color:#2b2410}
-#praise:hover{background:#ffe0a8}
-#scold{background:#7d3b33}
-#scold:hover{background:#934840}
-#leave{margin-left:auto}
-#news{list-style:none;margin:8px 0 0;padding:0;max-width:34ch}
-footer{position:fixed;left:0;right:0;bottom:0;padding:44px 16px max(18px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:12px;pointer-events:none;background:linear-gradient(#16302e00,#16302ed9)}
-#say{margin:0;max-width:38ch;min-height:1.4em;text-align:center;text-wrap:balance}
-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-button{pointer-events:auto;min-height:46px;padding:0 18px;border:0;border-radius:23px;font:inherit;font-weight:600;color:#fffaf0;background:#2f5652;cursor:pointer}
-button:hover{background:#3b6964}
+:root{color-scheme:light;--ink:#15333b;--soft:#4d666c;--paper:#fffffff5;--gold:#f0b02c;--red:#d2553f;--blue:#4a68c4;--line:#15333b1f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#bfe6ee}
+body{color:var(--ink);font:16px/1.35 Gabarito,"Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-4px}
+#view.mouse{cursor:none}
+button{font:600 16px/1.15 Gabarito,"Trebuchet MS",sans-serif;color:var(--ink);background:none;border:0;min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;cursor:pointer}
+button:hover:not(:disabled){background:#15333b14}
+button:active:not(:disabled){transform:scale(.96)}
 button:disabled{opacity:.45;cursor:default}
-button:focus-visible,#view:focus-visible{outline:3px solid #ffe2a8}
-#fly,#now,#here{background:#ffd48a;color:#2b2410}
-#fly:hover,#now:hover,#here:hover{background:#ffe0a8}
-#bar{width:min(340px,80vw);height:6px;border-radius:3px;background:#ffffff40;overflow:hidden}
-#fill{height:100%;width:0;background:#ffd48a}
-.meet nav,.meet #bar,#card[hidden],[hidden],.waking nav,.waking #card,.replay .live,body:not(.replay) .past,.elsewhere .live,.elsewhere .past,body:not(.elsewhere) .away{display:none}
-@media(max-height:480px){#news{display:none}footer{justify-items:end;padding-top:8px}#card{width:min(400px,55%)}}
-@media(max-width:420px){button{padding:0 14px}}
+button:focus-visible,#view:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+.gold{background:var(--gold)}.gold:hover:not(:disabled){background:#ffc04a}
+.edge{box-shadow:inset 0 0 0 1.5px #15333b40}
+.panel{background:var(--paper);border-radius:14px;box-shadow:0 6px 24px #15333b2e;pointer-events:auto}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+#top{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;pointer-events:none}
+#state{padding:8px 16px}#state h1{font-size:18px;line-height:1.15;font-weight:700}#day{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+#time{margin-left:auto;padding:3px;display:flex}
+#peoples{padding:3px;display:flex;align-items:center}#peoples button{padding:0 11px}#tribes{display:flex}
+.dot{display:inline-block;width:.72em;height:.72em;border-radius:50%;margin-right:.4em}
+#warn{flex-basis:100%;width:fit-content;max-width:420px;padding:8px 14px;background:#fff3d6;border-radius:10px}#warn:empty{display:none}
+#low{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#say{max-width:min(480px,100%);padding:9px 16px;text-align:center;text-wrap:pretty;transition:opacity .3s}#say:empty{display:none}
+#moment{width:min(430px,100%);display:flex;align-items:center;padding:4px;animation:rise .35s ease-out}
+#moment .go{flex:1;display:flex;gap:12px;align-items:center;text-align:left;padding:6px 8px;font-weight:400;min-height:60px}
+#moment b,#card b{font-weight:700}#moment span{line-height:1.25}
+.pic{flex:none;width:54px;height:54px;border-radius:9px;background:#efe7d5}
+@keyframes rise{from{transform:translateY(14px);opacity:0}}
+#tools{display:flex;padding:3px;gap:1px;max-width:100%}
+#tools button{display:grid;justify-items:center;gap:3px;padding:6px 4px 5px;width:62px;font-size:13px;font-weight:600}
+#tools svg{width:26px;height:26px;display:block}
+#card{width:min(450px,100%);padding:12px 14px 12px 16px;animation:rise .25s ease-out}
+#card header{display:flex;align-items:start;gap:8px}#card h2{font-size:19px;line-height:1.2;flex:1;padding-top:3px}#card h2 small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+#leave,.shut{margin:-6px -8px 0 0;font-size:22px;padding:0}
+#doing{margin:2px 0 8px}
+#past{display:flex;gap:12px;align-items:start}#hold{width:84px;height:84px}
+#because{color:var(--soft)}
+#touch{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:11px}#touch button{padding:0 4px}
+#family{padding:0;min-height:34px;color:#1d5f6e;text-decoration:underline;text-underline-offset:3px;background:none!important}
+#shade{position:fixed;inset:0;background:#15333b66;display:grid;place-items:center;padding:12px}
+#sheet{width:min(640px,100%);max-height:100%;overflow:auto;padding:16px 18px 18px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#sheet>header{display:flex;align-items:start;gap:10px;position:sticky;top:-16px;background:#fff;margin:-16px -18px 10px;padding:16px 18px 8px;z-index:1}#sheet h2{font-size:22px;line-height:1.15;flex:1}
+#sheet p{max-width:60ch}.soft{color:var(--soft)}
+.line li{display:flex;gap:14px;padding:10px 0;border-top:1px solid var(--line);align-items:center}.line li:first-child{border:0}.line .pic{width:72px;height:72px}
+.you{display:inline-block;background:var(--gold);border-radius:6px;padding:1px 8px;font-weight:600;font-size:14px;margin-top:3px}.you.bad{background:#7d3b33;color:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin-bottom:12px}.two>*:nth-child(even){text-align:right}.two h3{font-size:18px}
+table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{padding:5px 0;border-top:1px solid var(--line);vertical-align:middle;font-weight:400}
+td.p{width:52px}td.p .pic{width:46px;height:46px;display:block}td.p button{padding:0;min-height:46px;display:block}td.p:last-child .pic,td.p:last-child button{margin-left:auto}
+td.b div{height:16px;border-radius:3px;min-width:2px}td.b:nth-child(2) div{margin-left:auto;background:var(--red)}td.b:nth-child(4) div{background:var(--blue)}td.b small{display:block;color:#6b4a00;font-size:13px}td.b:nth-child(2) small{text-align:right}
+th{width:104px;text-align:center;font-size:15px;line-height:1.2;padding:5px 8px}
+#menu{display:grid;gap:6px;justify-items:stretch}#menu button{text-align:left;padding:10px 14px}#menu small{display:block;font-weight:400;color:var(--soft);font-size:14px;margin-top:2px}
+#bar{width:min(340px,80vw);height:8px;border-radius:4px;background:#ffffffb0;overflow:hidden}#fill{height:100%;width:0;background:var(--gold)}
+#over{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.think{position:absolute;left:0;top:0;width:38px;height:38px;margin:-46px 0 0 -19px;border-radius:50%;display:grid;place-items:center;box-shadow:0 2px 8px #15333b40;background:#fff}
+.think svg{width:24px;height:24px}.think.good{background:#ffe08a}.think.bad{background:#4b3030;color:#ffd9cf}
+[hidden],.waking .live,.waking #card,.replay .live,body:not(.replay) .past,.elsewhere .live,.elsewhere .past,body:not(.elsewhere) .away{display:none!important}
+.meet #tools,.meet #moment{display:none}
+@media(max-width:430px){#tools button{width:calc((100vw - 32px)/6)}#touch button{font-size:15px}.two{gap:4px 10px}th{width:84px;font-size:14px;padding:5px 4px}}
+@media(max-height:480px){#low{align-items:flex-end}#card{width:min(420px,56%)}#moment{width:min(360px,50%)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body class="waking">
-<canvas id="view" tabindex="0" aria-label="A small island with two tribes and stones. Tap somebody to meet them, drag a stone to lift it, drag the land or use the arrow keys to look around."></canvas>
-<header><h1>First land</h1><p id="day"></p><p id="tribes"></p><p id="count"></p><ul id="news"></ul><p id="warn" role="alert"></p></header>
-<footer>
-<p id="say" role="status">Waking the land</p>
-<section id="card" aria-labelledby="who" hidden>
-<h2 id="who"></h2><p id="doing"></p>
-<div id="past"><canvas id="hold" width="165" height="165" role="img"></canvas><div><p id="tried"></p><p id="because"></p></div></div>
-<div id="touch"><button id="praise" class="live">Praise</button><button id="scold" class="live">Scold</button><button id="leave">Look away</button></div>
+<canvas id="view" tabindex="0" aria-label="An island with two peoples. Tap somebody to meet them, drag anyone or anything to pick it up, drag the land or use the arrow keys to look around."></canvas>
+<div id="over" aria-hidden="true"></div>
+<div id="top">
+<div id="state" class="panel"><h1 id="date">First land</h1><p id="day"></p></div>
+<div id="time" class="panel"><button id="fly" class="live" aria-pressed="false">Faster</button><button id="more" class="live">Menu</button><button id="now" class="past">Back to your land</button></div>
+<div id="peoples" class="panel live"><div id="tribes"></div><button id="compare" class="edge">Compare</button></div>
+<p id="warn" role="alert"></p>
+</div>
+<div id="low">
+<p id="say" class="panel" role="status">Waking the land</p>
+<section id="moment" class="panel live" hidden aria-live="polite"><button class="go" id="see"><canvas class="pic" id="mpic" width="110" height="110"></canvas><span id="mtext"></span></button><button id="skip" aria-label="Not now">✕</button></section>
+<section id="card" class="panel" aria-labelledby="who" hidden>
+<header><h2 id="who"></h2><button id="leave" aria-label="Look away">✕</button></header>
+<p id="doing"></p>
+<div id="past"><canvas id="hold" class="pic" width="165" height="165" role="img"></canvas><div><p id="tried"></p><p id="because"></p><button id="family">Where it came from</button></div></div>
+<div id="touch" class="live"><button id="praise" class="gold">Praise</button><button id="scold" class="edge">Scold</button><button id="heal" class="edge">Heal</button><button id="carve" class="edge">Carve</button></div>
 </section>
 <div id="bar" hidden><div id="fill"></div></div>
-<nav>
-<button id="stone" class="live">Drop a new stone</button>
-<button id="fly" class="live" aria-pressed="false">Let days fly</button>
-<button id="again" class="live">Watch it all again</button>
-<button id="fresh" class="live">New land</button>
-<button id="now" class="past">Back to your land</button>
-<button id="here" class="away">Play here instead</button>
-</nav>
-</footer>
+<nav id="tools" class="panel live" aria-label="What your hand does"></nav>
+<button id="here" class="away panel gold">Play here instead</button>
+</div>
+<div id="shade" hidden><section id="sheet" class="panel" role="dialog" aria-modal="true" aria-labelledby="stitle" tabindex="-1"><header><h2 id="stitle"></h2><button class="shut" id="shut" aria-label="Close">✕</button></header><div id="inside"></div></section></div>
 <script id="sim" type="text/plain">SIMULATOR</script>
 <script>PAGE</script>
 </body>

@@ -1,19 +1,19 @@
 // Words for the player. The people never see these: to them a doing is a number and a stuff is what their hands feel.
 
-/** Said of somebody: what they are doing, what they are off to do, what a thing was for, and what they like. In the order of `core/src/craft/doings.rs`. */
+/** Said of somebody: what they are doing, what they are off to do, what a thing was for, what they like, and the shortest name for it. In the order of `core/src/craft/doings.rs`. */
 export const DOINGS = [
-  { now: 'dipping it in water to drink', go: 'dip it in water and drink', plain: 'to drink with', like: 'dipping things in water' },
-  { now: 'lying down under it', go: 'lie down under it', plain: 'to lie under', like: 'lying under things' },
-  { now: 'sitting on it on the water', go: 'sit on it, on the water', plain: 'to sit on, on the water', like: 'sitting on things on the water' },
-  { now: 'swinging it', go: 'swing it', plain: 'to swing', like: 'swinging things' },
-  { now: 'pushing with it', go: 'push with it', plain: 'to push with', like: 'pushing with things' },
-  { now: 'climbing on it', go: 'climb on it', plain: 'to climb on', like: 'climbing on things' },
-  { now: 'pulling it through the shallows', go: 'pull it through the shallows', plain: 'to pull through the shallows', like: 'pulling things through the shallows' },
-  { now: 'eating it', go: 'eat it', plain: 'to eat', like: 'eating strange things' },
-  { now: 'burning it to sit beside', go: 'burn it and sit beside it', plain: 'to burn', like: 'burning things' },
+  { now: 'dipping it in water to drink', go: 'dip it in water and drink', plain: 'to drink with', like: 'dipping things in water', short: 'fetch water' },
+  { now: 'lying down under it', go: 'lie down under it', plain: 'to lie under', like: 'lying under things', short: 'shelter' },
+  { now: 'sitting on it on the water', go: 'sit on it, on the water', plain: 'to sit on, on the water', like: 'sitting on things on the water', short: 'float' },
+  { now: 'swinging it', go: 'swing it', plain: 'to swing', like: 'swinging things', short: 'swing' },
+  { now: 'pushing with it', go: 'push with it', plain: 'to push with', like: 'pushing with things', short: 'push' },
+  { now: 'climbing on it', go: 'climb on it', plain: 'to climb on', like: 'climbing on things', short: 'climb' },
+  { now: 'pulling it through the shallows', go: 'pull it through the shallows', plain: 'to pull through the shallows', like: 'pulling things through the shallows', short: 'drag the shallows' },
+  { now: 'eating it', go: 'eat it', plain: 'to eat', like: 'eating strange things', short: 'eat odd things' },
+  { now: 'burning it to sit beside', go: 'burn it and sit beside it', plain: 'to burn', like: 'burning things', short: 'burn' },
 ];
 const URGES = { 20: { now: 'drinking from the hand', go: 'drink from the hand' }, 25: { now: 'picking what can be eaten raw', go: 'pick what can be eaten raw' }, 21: { now: 'huddling up against the cold', go: 'huddle up against the cold' } };
-const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age'], TRIBES = ['Red', 'Blue'];
+const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age', 'under a stone', 'from a fall'], TRIBES = ['Red', 'Blue'];
 const STUFFS = ['granite', 'flint', 'sand', 'clay', 'chalk', 'shell', 'salt', 'green stone', 'black sand', 'red earth', 'wood', 'reed', 'resin', 'fat', 'meat', 'bone', 'berries', 'water', 'hide'];
 const FIRST = ['O', 'Ti', 'Ma', 'Ke', 'Su', 'Lo', 'Na', 'Be', 'I', 'Ru', 'Ha', 'Do', 'Ye', 'Pa'], LAST = ['na', 'ru', 'mi', 'to', 'la', 'ki', 'sha', 'ben', 'vo', 'ra', 'lun'];
 
@@ -31,7 +31,7 @@ export function madeOf(thing) {
 
 export function doing(p) {
   if (p.carried) return 'Too small to walk. Watching from an arm.';
-  if (p.state === 0) return 'Thinking.';
+  if (p.state === 3) return 'Running away!'; if (p.state === 0 || p.doing < 0) return 'Thinking.';
   const { now, go } = URGES[p.doing] ?? DOINGS[p.doing % 20];
   if (p.lost) return `Trying to ${go}, but this is no place for it.`;
   return p.state === 1 ? `Off to ${go}.` : `${now[0].toUpperCase()}${now.slice(1)}.`;
@@ -55,10 +55,27 @@ export function last(w) {
   return out;
 }
 
+/** What they expect of you. */
+export const trust = t => t > 0.5 ? 'adores you' : t > 0.15 ? 'trusts you' : t > -0.15 ? 'doesn’t know what to think of you' : t > -0.5 ? 'is wary of you' : 'is afraid of you';
+export const trusts = t => t > 0.4 ? 'They adore you' : t > 0.12 ? 'They trust you' : t > -0.12 ? 'They don’t know what to think of you' : t > -0.4 ? 'They are wary of you' : 'They fear you';
+
+// What you did, in the order of `Act` in `core/src/people/signs.rs`.
+const ACTS = [w => `praise ${w}`, w => `scold ${w}`, w => `pick up ${w}`, w => `heal ${w}`, w => `hurt ${w}`, w => `kill ${w}`, () => 'carve a stone', () => 'send rain', () => 'throw lightning', () => 'make plants grow'];
+/** What everybody took your last act for: one short line, and the most common reading first. */
+export function sign(s) {
+  const n = s.read.length, saw = `saw you ${ACTS[s.act](s.on === null ? 'somebody' : name(s.on))}`; if (!n) return '';
+  const groups = {}; for (const r of s.read) { const own = r.about === 0 && r.who === s.on, key = r.about === 2 ? 'the spot' : `${DOINGS[r.doing].like}`; (groups[key] ??= []).push(r.who); }
+  const said = Object.entries(groups).sort((a, b) => b[1].length - a[1].length).slice(0, 2).map(([about, who]) => `${who.length === 1 ? `${name(who[0])} thinks` : `${who.length} think`} it was about ${about === 'the spot' ? 'that spot' : about}`);
+  return `${n === 1 ? name(s.read[0].who) : n} ${saw}. ${said.join(', ')}.`.replace(/, ([^,]*)$/, ' and $1');
+}
+
+/** What a thing gave, in a few words. */
+export function gave(g) { const all = ['water', 'food', 'warmth'].map((n, i) => [n, g[i]]).filter(x => x[1] > 0.15).map(([n, v]) => `${v > 1.2 ? 'a lot of' : v > 0.5 ? 'some' : 'a little'} ${n}`); return all.length ? `Gave ${list(all)}` : 'No good yet'; }
+
 /** One tale in a line. */
 export function tale(t) {
   const who = name(t.who), them = tribe(t.tribe), They = them[0].toUpperCase() + them.slice(1);
-  return [() => `${name(t.with)} has a child, ${who}`, () => `${who} died ${DEATHS[t.with]}`, () => `${who} found something better ${DOINGS[t.with].plain}`, () => `${They} saw ${tribe(t.with)} nearby`, () => `${They} went without and moved on`, () => `The last of ${them} is gone`][t.what]();
+  return [() => `${name(t.with)} has a child, ${who}`, () => `${who} died ${DEATHS[t.with]}${t.god ? ', by your hand' : ''}`, () => `${who} found something better ${DOINGS[t.with].plain}`, () => `${They} saw ${tribe(t.with)} nearby`, () => `${They} went without and moved on`, () => `The last of ${them} is gone`][t.what]();
 }
 
 const BLOCKS = [[190, 186, 178], [186, 160, 128], [236, 232, 220], [240, 238, 236], [200, 112, 72], [214, 216, 220], [128, 130, 136], [34, 32, 32], [214, 176, 92], [176, 96, 84]], RUST = { 4: [40, 130, 110], 5: [70, 62, 58], 6: [156, 62, 34] };
