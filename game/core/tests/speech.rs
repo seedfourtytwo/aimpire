@@ -62,7 +62,7 @@ fn two_peoples_have_words_of_their_own() {
     let people = live(2, How::Words, 12, |_, _, _| {});
     let words = |tribe: u8| -> Vec<u16> {
         let own = people.bodies.iter().filter(|b| b.tribe == tribe);
-        own.flat_map(|b| (0..9).filter_map(|d| Some(b.tongue.word_for(d)?.0))).collect()
+        own.flat_map(|b| (0..aimpire_core::craft::doings::DOINGS).filter_map(|d| Some(b.tongue.word_for(d)?.0))).collect()
     };
     let (a, b) = (words(0), words(1));
     assert!(a.len() > 10 && b.len() > 10, "they hardly have words: {} and {}", a.len(), b.len());

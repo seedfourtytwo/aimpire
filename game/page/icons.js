@@ -21,6 +21,6 @@ export const DOING = [
   svg('<path d="M4 7c4 9 12 9 16 0"/><path d="M8 11v3M12 13v3M16 11v3M3 20h18"/>'),
   svg('<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/>'),
   svg('<path d="M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 1-3-1-6 1-10z"/>'),
-  svg('<path d="M12 4c1 3 3 4 3 7a3 3 0 0 1-6 0c0-2 2-3 3-7z"/><path d="M5 14c1 5 13 5 14 0M12 18v3"/>'),
+  svg('<path d="M9 4c0 2 6 2 6 0l4 3-1.5 13h-11L5 7z"/><path d="M12 6v14"/>'),
 ];
 export const SPOT = svg('<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>');

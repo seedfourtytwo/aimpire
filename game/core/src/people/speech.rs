@@ -34,8 +34,8 @@ const BOTH: u64 = 3 * STEPS_PER_SECOND;
 /// How close two must be to help each other, in metres.
 const BESIDE: f32 = 3.0;
 /// How much more two get out of a doing side by side. Two drive animals and fish towards each other, keep each other warm and
-/// give each other a leg up, and one digs or holds while the other fills. Only eating is no easier in company.
-const TOGETHER: [f32; DOINGS] = [1.6, 1.6, 1.6, 1.8, 1.8, 1.5, 2.0, 1.0, 1.4];
+/// give each other a leg up, and one digs or holds while the other fills. Eating and wearing are no better in company.
+const TOGETHER: [f32; DOINGS] = [1.6, 1.6, 1.6, 1.8, 1.8, 1.5, 2.0, 1.0, 1.4, 1.0];
 /// How much is learnt from seeing what a call was about, and from being helped by it.
 const SEEN: f32 = 0.25;
 const HELPED: f32 = 0.3;

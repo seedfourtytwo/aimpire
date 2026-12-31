@@ -11,6 +11,7 @@ export const DOINGS = [
   { now: 'pulling # through the shallows', go: 'pull # through the shallows', did: 'Pulled through the shallows', plain: 'to pull through the shallows', like: 'pulling things through the shallows', short: 'drag the shallows' },
   { now: 'eating #', go: 'eat #', did: 'Ate', plain: 'to eat', like: 'eating strange things', short: 'eat odd things' },
   { now: 'burning #, to sit beside it', go: 'burn # and sit beside it', did: 'Burned', plain: 'to burn', like: 'burning things', short: 'burn' },
+  { now: 'hanging # around the shoulders', go: 'hang # around the shoulders', did: 'Wore', plain: 'to wear', like: 'wearing things', short: 'wear' },
 ];
 const URGES = { 20: { now: 'drinking from the hand', go: 'drink from the hand' }, 25: { now: 'picking what can be eaten raw', go: 'pick what can be eaten raw' }, 21: { now: 'huddling up against the cold', go: 'huddle up against the cold' } };
 const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age', 'from a blow', 'from a fall'], TRIBES = ['Red', 'Blue'];
