@@ -39,12 +39,13 @@ export class Hand {
     if (this.holding?.id === e.pointerId) return this.carry(e);
     if (this.fingers.size === 2) {
       const other = [...this.fingers].find(([id]) => id !== e.pointerId)[1], far = p => Math.max(20, Math.hypot(p[0] - other[0], p[1] - other[1]));
-      look.zoom(far(was) / far(at)); return look.pan((at[0] - was[0]) / 2, (at[1] - was[1]) / 2);
+      const way = p => Math.atan2(p[1] - other[1], p[0] - other[0]), twist = Math.atan2(Math.sin(way(at) - way(was)), Math.cos(way(at) - way(was)));
+      look.zoom(far(was) / far(at)); look.turn += twist; return look.swing(0, (at[1] - was[1]) / 2);
     }
     if (!press || press.id !== e.pointerId) return;
     if (!press.moved && Math.hypot(at[0] - press.x, at[1] - press.y) < TAP) return;
     if (!press.moved) { press.moved = true; if (press.target && this.power === 'hand' && this.can()) return this.take(press.target, e); }
-    if (press.right) look.pan(at[0] - was[0], at[1] - was[1]); else look.swing(at[0] - was[0], at[1] - was[1]);
+    if (press.right) look.swing(at[0] - was[0], at[1] - was[1]); else look.pan(at[0] - was[0], at[1] - was[1]);
   }
 
   up(e, really) {

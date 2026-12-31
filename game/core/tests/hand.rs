@@ -175,3 +175,27 @@ fn a_busy_hand_replays_exactly_and_survives_a_save() {
     while again.pass() {}
     assert_eq!(again.world.digest(), w.digest());
 }
+
+#[test]
+fn whoever_your_lightning_kills_did_not_die_of_hunger() {
+    let mut w = busy(5);
+    w.people.bodies[0].wants[1] = 1.0;
+    w.people.bodies[0].strength = 0.2;
+    let (who, at) = (w.people.bodies[0].id, w.people.bodies[0].at);
+    w.act(Deed::Bolt { at: mm([at[0], 0.0, at[1]]) });
+    pass(&mut w, 120);
+    let told = w.people.tales.iter().find_map(|t| match t.what {
+        What::Died { who: d, how, god } if d == who => Some((how, god)),
+        _ => None,
+    });
+    assert_eq!(told, Some((How::Struck, true)));
+}
+
+#[test]
+fn a_new_carving_wears_away_the_oldest_instead_of_failing() {
+    let mut w = busy(5);
+    let who = w.people.bodies[0].id;
+    (0..30).for_each(|stone| w.act(Deed::Carve { stone, who }));
+    let stones: Vec<u32> = w.people.carvings.iter().map(|c| c.stone).collect();
+    assert_eq!(stones, (6..30).collect::<Vec<u32>>());
+}

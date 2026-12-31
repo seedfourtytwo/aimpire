@@ -6,8 +6,8 @@ The build plan C reads is [Aimpire build plan](https://claude.ai/artifact/VitV9K
 | --- | --- | --- |
 | `core/` | The simulator, in Rust: time, chance, deeds, land, things, saving to bytes | read a clock, a file or the internet, or know it is drawn |
 | `web/` | A thin door from the browser to the core | hold a rule |
-| `lab/` | Worlds without a screen: `lab replay`, `lab script`, `lab many`, `lab tribes` | use other rules than the game |
-| `page/` | What you see: `look.js` draws stones and light, `country.js` the living land, `animals.js` the animals, `folk.js` the people and what they hold, `clothes.js` what they wear, `blaze.js` the fires, `easy.js` keeps it smooth on slow devices, `heaven.js` what the hand sends down, `words.js` says it in words, `main.js` reads your hand, `keeper.js` and `keeping.js` save, `world.js` calls the core | decide what happens |
+| `lab/` | Worlds without a screen: `lab replay`, `lab script`, `lab each`, `lab whole`, `lab tribes` | use other rules than the game |
+| `page/` | What you see: `look.js` draws stones and light, `country.js` the living land, `animals.js` the animals, `folk.js` the people and what they hold, `clothes.js` what they wear, `blaze.js` the fires, `easy.js` keeps it smooth on slow devices, `heaven.js` what the hand sends down, `words.js` says it in words, `hand.js` is your hand, `card.js` the one you look at, `moments.js` news, `sheets.js` the story, family lines and comparison, `sound.js` every sound, `main.js` ties them together, `keeper.js` and `keeping.js` save, `world.js` calls the core | decide what happens |
 
 ## Where new work goes
 
@@ -25,6 +25,7 @@ The build plan C reads is [Aimpire build plan](https://claude.ai/artifact/VitV9K
 - **Minds**: `core/src/minds/`. They learn live and decide what to do and what to change. They see the world only through the `Body` trait in `minds/body.rs`, which the world implements. `Minds::act` lets one person do one thing and returns a `Tried` note with the reason, the earlier thing and whose example or praise was behind it. `core/tests/minds.rs` proves that brains beat blind choice, in a small stand-in world (`core/tests/workshop/`). Run it after every change to minds or matter. One `Chance` per person: `Chance::new(seed, "person", id)`.
 - **People**: `core/src/people/` gives the minds bodies: needs, walking, children, death, a tribe with a home. New needs and urges go in `body.rs`, where a doing can be done and what living does to the land in `ground.rs`, birth and death in `life.rs`. `lab tribes 12 60` lets people live on many lands and says who survived and how different the tribes are; run it after every change to hardship, land or matter. `core/tests/people.rs` is the standing proof.
 - **Speech**: `core/src/minds/tongue.rs` is what sounds mean to one person, `core/src/people/speech.rs` is calling, answering, helping each other and carved words. Nothing lists what a sound means. `lab speech 24 30` compares lands with words, with one sound for everything and without calls; `core/tests/speech.rs` is the standing proof.
+- **What people make of the god**: `core/src/people/signs.rs`: every act is a sign, and `read` is the one place that decides what somebody takes it to be about. `harm.rs` is blows, falls and fear; `core/src/flight.rs` bodies in the air. `core/tests/hand.rs`.
 - **Something new a god can do**: one line at the end of `Deed`, and the part that understands it.
 - **Keeping saves elsewhere**, such as a database: a new object with `claim`, `keep` and `fetch` in `keeper.js`.
 
@@ -34,6 +35,7 @@ An idea starts in `prototypes/` in JavaScript, with checks. It moves here once t
 
 - Chance only from `chance.rs`; sines, powers and the like only from `maths.rs`.
 - Never walk a `HashMap` or `HashSet`. Use a `Vec` or `BTreeMap`.
+- `vendor/glamx` is one crate under the physics, copied so its cosines are the same everywhere. Keep the patch when updating Rapier, or check that it is no longer needed: `check.sh` compares 60 lands.
 - State that matters is in `digest`, or a difference in it goes unnoticed.
 - When the same deeds lead to another world than before, raise `RULES` in `lib.rs`. Older saves are then set aside, not continued. Carrying them over is not built yet.
 

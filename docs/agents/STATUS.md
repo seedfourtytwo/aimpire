@@ -10,10 +10,10 @@ The project is now a god game, built in [`game/`](https://github.com/seedfourtyt
 - **Done:** step 1, the foundation: core, deeds, saves, replay, lab, and a page to try it.
 - **Waiting on the creator:** ADR-0022 (stack) is Proposed; pausing `sim/` was announced, not yet confirmed.
 - **Done:** steps 2 and 3, the living island with matter, weather and breaking, and the minds.
-- **Done, waiting for the creator's verdict:** step 4, two tribes of blank minds living on the island (`game/core/src/people/`), shown on the First land page with praise and scolding. The open question is whether watching them is fun.
-- **Known limits:** nobody hunts animals yet, no nights, things never wear out, big stones don't break and don't hurt people, the close-up fire is not wired in. Falling stones kill animals but not yet people.
-- **Next:** step 5, the god's hand (pick up and drop people, heal, carve), unless the creator wants the living polished first.
-- **Last checks:** 2026-12-31, all parts of `game/`: `check.sh` and `page/try.mjs`. Never tried on a real phone.
+- **Done, on the First land page:** steps 4 and 5 and a first go at 6. Two tribes of blank minds; a hand that holds, throws, heals, kills, rains, strikes, grows and carves; everybody reads each act in their own way; fires and nights; things that stay standing, clothes, their own words; a story of the land and a comparison of the peoples.
+- **In flight:** what people believe about the god (branch `claude/project-thread-0uhdsn`), floating and hunting (branch `claude/project-thread-7cvyag`).
+- **Known limits:** nobody hunts animals yet, big stones don't break, on about 2 of 120 islands a tribe starves early. Never tried on a real phone.
+- **Last checks:** 2026-12-31: `check.sh` (all tests, 60 untouched lands equal in both versions) and `page/try.mjs` (31 of 31). Two cold tries by somebody without context, one review.
 
 ## Current state
 - **Goal:** emergence. See what civilizations, political orders and beliefs arise when the models decide for themselves (ADR-0019).

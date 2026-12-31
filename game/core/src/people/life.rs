@@ -13,7 +13,7 @@ const MOST: usize = 14;
 /// A strong grown-up has a child about once in this many days, if nothing is lacking.
 const BETWEEN: f32 = 14.0;
 /// How many tales are kept.
-const TOLD: usize = 60;
+const TOLD: usize = 400;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum How {
@@ -105,11 +105,12 @@ impl People {
         let mut gone: Vec<(u32, How, bool)> = vec![];
         let mut parents: Vec<usize> = vec![];
         for (i, b) in self.bodies.iter_mut().enumerate() {
+            let struck = b.strength <= 0.0; // by a blow or a fall, just now
             b.wear(heat + land.fires.warmth(b.at[0], b.at[1]), SECONDS);
             let days = b.days(step);
             if b.strength <= 0.0 {
                 let worst = (0..3).fold(0, |w, n| if b.wants[n] > b.wants[w] { n } else { w });
-                let (how, god) = b.harmed.filter(|_| b.wants[worst] < 0.97).unwrap_or(([How::Thirst, How::Hunger, How::Cold][worst], false));
+                let (how, god) = b.harmed.filter(|_| struck || b.wants[worst] < 0.97).unwrap_or(([How::Thirst, How::Hunger, How::Cold][worst], false));
                 gone.push((b.id, how, god));
             } else if days > OLD && self.luck.unit() < (days - OLD) as f32 * 0.01 / turns_a_day {
                 gone.push((b.id, How::Age, false));

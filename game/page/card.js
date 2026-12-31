@@ -16,21 +16,21 @@ export class Card {
   why() { return this.id === null ? null : this.sim().why(this.which(), this.id); }
 
   meet(id) { const { look } = this; look.folk.chosen = id; this.shown = ''; if (look.away > 30) look.closer = 24; document.body.classList.add('meet'); $('card').hidden = false; this.learn('meet'); this.idle(); this.show(); }
-  leave() { if (this.id === null) return; this.look.folk.chosen = null; document.body.classList.remove('meet'); $('card').hidden = true; }
+  leave() { this.waits = false; if (this.id === null) return; this.look.folk.chosen = null; document.body.classList.remove('meet'); $('card').hidden = true; }
 
   show() {
     const { id, look } = this; if (id === null) return; const sim = this.sim(), p = look.folk.all.find(q => q.id === id);
     if (!p) { const t = sim.tales(this.which()).find(q => q.what === 1 && q.who === id); this.leave(); return this.say(t ? `${words.tale(t)}.` : ''); }
-    const w = this.why(), [tried, because = '', still = ''] = words.last(w), lack = ['thirsty', 'hungry', 'cold'].filter((_, i) => p.wants[i] > 0.7).join(' and '), year = p.age === 1 ? 'day' : 'days';
+    const w = this.why(), [tried, because = '', still = ''] = words.last(w, w && sim.made(this.which(), id)), lack = ['thirsty', 'hungry', 'cold'].filter((_, i) => p.wants[i] > 0.7).join(' and '), year = p.age === 1 ? 'day' : 'days';
     const title = `${words.name(id)} of ${words.tribe(p.tribe)}`, about = `${p.age} ${year} old, ${words.trust(p.trust)}`; if (this.title !== title + about) { this.title = title + about; $('who').replaceChildren(title, Object.assign(document.createElement('small'), { textContent: about })); }
-    write('doing', `${look.folk.flung.has(id) ? 'In the air!' : words.doing(p)}${lack ? ` Very ${lack}.` : ''}${p.strength < 0.5 ? ' Close to death.' : p.strength < 0.9 ? ' Hurt or weak.' : ''}`);
+    write('doing', `${this.waits ? 'Time waits while you decide. ' : ''}${look.folk.flung.has(id) ? 'In the air!' : words.doing(p, look.folk.things.get(id))}${lack ? ` Very ${lack}.` : ''}${p.strength < 0.5 ? ' Close to death.' : p.strength < 0.9 ? ' Hurt or weak.' : ''}`);
     write('tried', p.carried ? 'Learns by watching.' : `Last: ${tried}`); write('because', p.carried ? '' : `${because} ${still}`); const h = sim.hears(this.which(), id); write('heard', h ? words.heard(h) : ''); $('heard').hidden = !h; $('family').hidden = p.carried || !w?.grewFrom;
-    const key = `${id}|${p.carried}|${w?.step}`; if (key !== this.shown) { this.shown = key; const thing = p.carried ? null : sim.made(this.which(), id); $('hold').hidden = !thing?.cells.some(Boolean); picture($('hold'), thing); $('hold').setAttribute('aria-label', thing ? `What they tried last, made of ${words.madeOf(thing)}` : ''); $('carve').disabled = $('hold').hidden; }
+    const key = `${id}|${p.carried}|${w?.step}`; if (key !== this.shown) { if (this.shown.split('|')[0] === `${id}`) this.fresh = performance.now(); this.shown = key; const thing = p.carried ? null : sim.made(this.which(), id); $('hold').hidden = !thing?.cells.some(Boolean); picture($('hold'), thing); $('hold').setAttribute('aria-label', thing ? `What they tried last, made of ${words.madeOf(thing)}` : ''); $('carve').disabled = $('hold').hidden; }
     $('praise').disabled = $('scold').disabled = !w || p.carried; $('heal').disabled = p.carried;
   }
 
   touch(much) {
-    const { id } = this, sim = this.sim(), w = this.why(); if (!w) return;
+    const { id } = this, sim = this.sim(), w = this.why(); if (!w || performance.now() - this.fresh < 600) return; this.waits = false; // a tap meant for the try before this one is no praise for this one
     sim.praise(id, much); this.sound.play(much > 0 ? 'praise' : 'scold'); this.look.folk.touch(id, much > 0); this.learn('touch'); this.changed(); const now = this.why(), who = words.name(id), them = w.watched ? ` ${w.watched} who watched took it in too.` : '';
     this.say(`${who} now ${feels(now.likes)} ${words.DOINGS[w.doing].like}${much > 0 && w.changed ? ' and will build on this one' : ''}.${them}`);
   }
@@ -42,6 +42,7 @@ export class Card {
     const taken = new Set(sim.carvings(0).map(c => c.stone)), near = look.stones.map((m, i) => [Math.hypot(m.position.x - s.x, m.position.z - s.z), i]).filter(([d, i]) => d < 9 && !taken.has(i) && look.height(look.stones[i].position.x, look.stones[i].position.z) > 0).sort((a, b) => a[0] - b[0])[0];
     let stone = near?.[1]; if (stone === undefined) { const a = look.turn, x = s.x + Math.sin(a) * 3.4, z = s.z + Math.cos(a) * 3.4; stone = sim.things(0); sim.stone([x, Math.max(0, look.height(x, z)) + 1.3, z]); if (sim.things(0) === stone) return this.say('The land is full of stones. Carve into one that lies here already.'); }
     sim.carve(stone, id); this.sound.play('carve'); this.changed(); this.leave(); look.goTo(near ? look.stones[stone].position.x : s.x, near ? look.stones[stone].position.z : s.z, 22);
+    if (!sim.carvings(0).some(c => c.stone === stone)) return this.say('There was nothing to carve yet.');
     this.say(`Carved in stone. Whoever comes by will see what ${words.name(id)} made ${words.DOINGS[w.doing].plain}, also long after ${words.name(id)} is gone.`);
   }
 }

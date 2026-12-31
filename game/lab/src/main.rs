@@ -1,7 +1,7 @@
 //! `lab replay FILE` replays a save from its first moment and says whether it ends in the same world.
 //! `lab script SEED STEPS` plays a fixed busy script and prints the fingerprint, to compare machines.
 //! `lab whole WORLDS DAYS` lets whole worlds pass, with stones and all, and says who is left and what they died of.
-//! `lab many WORLDS STEPS` runs many worlds at once on every core, to see how fast that goes.
+//! `lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS` runs many worlds at once on every core, to see how fast that goes.
 //! `lab tribes WORLDS DAYS` lets people live in many lands and says how they fared; one land shows its days.
 //! `lab speech WORLDS DAYS` compares lands with words, with one sound for everything, and without calls.
 
@@ -66,6 +66,17 @@ fn script(seed: u64, steps: u64) -> World {
     w
 }
 
+/// Large seeds, as the page picks them.
+fn scattered(n: u64) -> u64 {
+    n * 2_654_435_761 % 4_294_967_291
+}
+
+fn quiet(seed: u64, steps: u64) -> World {
+    let mut w = World::new(seed);
+    (0..steps).for_each(|_| w.pass());
+    w
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let number = |i: usize| args.get(i).and_then(|a| a.parse::<u64>().ok()).unwrap_or_else(|| usage());
@@ -83,13 +94,15 @@ fn main() {
             println!("Same world: {:016x}, {seconds} s, {deeds} deeds, {} bytes", world.digest(), bytes.len());
         }
         Some("script") => println!("{:016x}", script(number(1), number(2)).digest()),
+        // Lands nobody touches, one fingerprint each, to compare with the browser's version.
+        Some("each") => (1..=number(1)).for_each(|n| println!("{:016x}", quiet(scattered(n), number(2)).digest())),
         Some("whole") => {
             let (worlds, days) = (number(1), number(2));
             std::thread::scope(|s| {
                 (1..=worlds).for_each(|n| {
                     s.spawn(move || {
                         // Large and scattered, as the page picks them.
-                        let seed = n * 2_654_435_761 % 4_294_967_291;
+                        let seed = scattered(n);
                         let (mut w, mut died, mut told) = (World::new(seed), vec![], 0);
                         for _ in 0..days * aimpire_core::weather::DAY_STEPS {
                             w.pass();
@@ -130,5 +143,5 @@ fn fail(why: &str) -> ! {
     exit(1)
 }
 fn usage() -> ! {
-    fail("Use: lab replay FILE | lab script SEED STEPS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS")
+    fail("Use: lab replay FILE | lab script SEED STEPS | lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS")
 }

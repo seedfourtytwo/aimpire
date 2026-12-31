@@ -2,16 +2,16 @@
 
 /** Said of somebody: what they are doing, what they are off to do, what a thing was for, what they like, and the shortest name for it. In the order of `core/src/craft/doings.rs`. */
 export const DOINGS = [
-  { now: 'dipping it in water to drink', go: 'dip it in water and drink', plain: 'to drink with', like: 'dipping things in water', short: 'fetch water' },
-  { now: 'lying down under it', go: 'lie down under it', plain: 'to lie under', like: 'lying under things', short: 'shelter' },
-  { now: 'sitting on it on the water', go: 'sit on it, on the water', plain: 'to sit on, on the water', like: 'sitting on things on the water', short: 'float' },
-  { now: 'swinging it', go: 'swing it', plain: 'to swing', like: 'swinging things', short: 'swing' },
-  { now: 'pushing with it', go: 'push with it', plain: 'to push with', like: 'pushing with things', short: 'push' },
-  { now: 'climbing on it', go: 'climb on it', plain: 'to climb on', like: 'climbing on things', short: 'climb' },
-  { now: 'pulling it through the shallows', go: 'pull it through the shallows', plain: 'to pull through the shallows', like: 'pulling things through the shallows', short: 'drag the shallows' },
-  { now: 'eating it', go: 'eat it', plain: 'to eat', like: 'eating strange things', short: 'eat odd things' },
-  { now: 'burning it to sit beside', go: 'burn it and sit beside it', plain: 'to burn', like: 'burning things', short: 'burn' },
-  { now: 'hanging it around the shoulders', go: 'hang it around the shoulders', plain: 'to wear', like: 'wearing things', short: 'wear' },
+  { now: 'dipping # in water to drink', go: 'dip # in water and drink', did: 'Drank with', plain: 'to drink with', like: 'dipping things in water', short: 'fetch water' },
+  { now: 'lying down under #', go: 'lie down under #', did: 'Lay down under', plain: 'to lie under', like: 'lying under things', short: 'shelter' },
+  { now: 'sitting on #, on the water', go: 'sit on #, on the water', did: 'Floated on', plain: 'to sit on, on the water', like: 'sitting on things on the water', short: 'float' },
+  { now: 'swinging #', go: 'swing #', did: 'Swung', plain: 'to swing', like: 'swinging things', short: 'swing' },
+  { now: 'pushing with #', go: 'push with #', did: 'Pushed with', plain: 'to push with', like: 'pushing with things', short: 'push' },
+  { now: 'climbing on #', go: 'climb on #', did: 'Climbed on', plain: 'to climb on', like: 'climbing on things', short: 'climb' },
+  { now: 'pulling # through the shallows', go: 'pull # through the shallows', did: 'Pulled through the shallows', plain: 'to pull through the shallows', like: 'pulling things through the shallows', short: 'drag the shallows' },
+  { now: 'eating #', go: 'eat #', did: 'Ate', plain: 'to eat', like: 'eating strange things', short: 'eat odd things' },
+  { now: 'burning #, to sit beside it', go: 'burn # and sit beside it', did: 'Burned', plain: 'to burn', like: 'burning things', short: 'burn' },
+  { now: 'hanging # around the shoulders', go: 'hang # around the shoulders', did: 'Wore', plain: 'to wear', like: 'wearing things', short: 'wear' },
 ];
 const URGES = { 20: { now: 'drinking from the hand', go: 'drink from the hand' }, 25: { now: 'picking what can be eaten raw', go: 'pick what can be eaten raw' }, 21: { now: 'huddling up against the cold', go: 'huddle up against the cold' } };
 const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age', 'from a blow', 'from a fall'], TRIBES = ['Red', 'Blue'];
@@ -28,28 +28,28 @@ export const tribe = t => `the ${TRIBES[t]}s`;
 const list = all => all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`;
 
 /** What a thing is made from. */
-export function madeOf(thing) {
+export function madeOf(thing, most = 3) {
   if (!thing) return 'nothing'; const count = {};
   for (const s of thing.cells) if (s) for (let n = 0; n < STUFFS.length; n++) if (thing.kinds[s - 1].from >> n & 1) count[n] = (count[n] ?? 0) + 1;
-  return list(Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => STUFFS[n])) || 'nothing';
+  return list(Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, most).map(([n]) => STUFFS[n])) || 'nothing';
 }
 
-export function doing(p) {
+export function doing(p, thing) {
   if (p.carried) return 'Too small to walk. Watching from an arm.';
   if (p.state === 3) return 'Running away!'; if (p.state === 0 || p.doing < 0) return 'Thinking.';
-  const { now, go } = URGES[p.doing] ?? DOINGS[p.doing % 20];
+  const it = `a thing of ${madeOf(thing, 2)}`, { now, go } = Object.fromEntries(Object.entries(URGES[p.doing] ?? DOINGS[p.doing % 20]).map(([k, v]) => [k, v.replace('#', it)]));
   if (p.lost) return `Trying to ${go}, but this is no place for it.`;
   return p.state === 1 ? `Off to ${go}.` : `${now[0].toUpperCase()}${now.slice(1)}.`;
 }
 
 /** What they tried last, what it gave, and why they did it. */
-export function last(w) {
+export function last(w, thing) {
   if (!w) return ['Hasn’t tried anything yet.'];
   const gave = ['water', 'food', 'warmth'].map((n, i) => [n, w.gave[i]]), good = gave.filter(g => g[1] > 0.15).map(g => `${g[1] > 1.2 ? 'a lot of' : g[1] > 0.5 ? 'some' : 'a little'} ${g[0]}`);
   const cost = gave.filter(g => g[1] < -0.15).map(([n]) => n === 'water' ? 'left them thirstier' : n === 'warmth' ? 'left them colder' : w.doing === 7 ? 'made them ill' : 'tired them more than it fed them');
   const got = `It ${list([...(good.length ? [`gave ${list(good)}`] : []), ...cost]) || 'gave nothing'}`, how = w.changed ? w.better > 0.05 && good.length ? ', better than anything they had' : '' : '';
-  const old = w.treasured ? 'the thing you praised,' : w.shownBy !== null ? `something ${name(w.shownBy)} showed them,` : 'something of their own';
-  const out = [`${w.changed ? w.grewFrom ? `Changed ${old}` : 'Made something new' : `Used ${old}`} ${DOINGS[w.doing].plain}. ${got}${how}.`];
+  const what = w.changed ? w.grewFrom ? w.treasured ? 'a new version of what you praised' : w.shownBy !== null ? `their own version of what ${name(w.shownBy)} showed them` : 'a new version of what they had' : 'something entirely new' : w.shownBy !== null ? `what ${name(w.shownBy)} showed them` : 'the same thing as before';
+  const out = [`${DOINGS[w.doing].did} ${what}, made of ${madeOf(thing)}. ${got}${how}.`];
   const why = []; if (w.whim) why.push('just a whim');
   else {
     if (w.need > 0.12) why.push('their body needed it'); if (w.puzzled > 0.05) why.push('it puzzles them');
@@ -64,6 +64,13 @@ export function last(w) {
 export function heard(h) {
   const who = h.from === null ? 'Read' : `Heard ${name(h.from)} call`;
   return `${who} “${spell(h.sound)}”${h.from === null ? ' in the ground' : ''}. ${h.doing < 0 ? 'No idea what it means.' : `${h.sure > 0.5 ? 'Knows' : h.sure > 0.2 ? 'Thinks' : 'Guesses'} it means ${DOINGS[h.doing].like}.`}`;
+}
+/** What happened while the days flew by, the most important first. */
+export function meanwhile(tales, days) {
+  const out = [], of = (what, t) => tales.filter(o => o.what === what && o.tribe === t);
+  for (const t of [0, 1]) { const died = of(1, t), born = of(0, t).length, They = tribe(t).replace('the', 'The'); if (of(5, t).length) out.push(`${They} are gone, ${cause(died)}.`); else if (died.length) out.push(`${They} lost ${died.length}, most ${cause(died)}.`); if (of(6, t).length) out.push(`${They} made fire.`); if (born > 1) out.push(`${They} had ${born} children.`); }
+  const better = tales.filter(o => o.what === 2).length; if (better) out.push(`${better} better way${better > 1 ? 's' : ''} to do things were found.`.replace('way to do things were', 'way to do things was'));
+  return `${days < 2 ? 'Meanwhile' : `In ${days} days`}: ${out.slice(0, 3).join(' ') || 'nothing much happened.'}${out.length > 3 ? ' Tap the date for the rest.' : ''}`;
 }
 /** Why people were lost: "of hunger", from the most common cause. */
 export function cause(deaths) { const n = {}; for (const t of deaths) n[t.with] = (n[t.with] ?? 0) + 1; const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; return top ? DEATHS[top[0]] : ''; }
@@ -81,6 +88,9 @@ export function sign(s) {
   const said = Object.entries(groups).sort((a, b) => b[1].length - a[1].length).slice(0, 2).map(([about, who]) => `${who.length === 1 ? `${name(who[0])} thinks` : `${who.length} think`} it was about ${about === 'the spot' ? 'that spot' : about}`);
   return `${n === 1 ? name(s.read[0].who) : n} ${saw}. ${said.join(', ')}.`.replace(/, ([^,]*)$/, ' and $1');
 }
+
+/** What somebody gets more of now: "food", or "water and food". */
+export const gets = g => list(['water', 'food', 'warmth'].filter((_, i) => g[i] > 0.15));
 
 /** What a thing gave, in a few words. */
 export function gave(g) { const all = ['water', 'food', 'warmth'].map((n, i) => [n, g[i]]).filter(x => x[1] > 0.15).map(([n, v]) => `${v > 1.2 ? 'a lot of' : v > 0.5 ? 'some' : 'a little'} ${n}`); return all.length ? `Gave ${list(all)}` : 'No good yet'; }

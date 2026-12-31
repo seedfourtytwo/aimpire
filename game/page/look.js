@@ -149,8 +149,8 @@ export class Look {
 
   /** Fly to a spot. */
   goTo(x, z, away = Math.min(this.away, 34)) { this.focus.set(x, Math.max(0, this.height(x, z)) + 1, z); this.closer = away; }
-  /** Drag the land along with two fingers or the right button, in pixels. */
-  pan(dx, dy) { const k = this.away * (innerWidth < innerHeight ? 1.6 : 1) * 0.69 / innerHeight, c = Math.cos(this.turn), s = Math.sin(this.turn), a = -dx * k, b = -dy * k / Math.sin(this.tilt), r = this.half; this.focus.x = T.MathUtils.clamp(this.focus.x + a * c + b * s, -r, r); this.focus.z = T.MathUtils.clamp(this.focus.z - a * s + b * c, -r, r); this.focus.y += (Math.max(0, this.height(this.focus.x, this.focus.z)) + 1 - this.focus.y) * 0.2; this.aim.copy(this.focus); }
+  /** Drag the land along with one finger or the mouse, in pixels. */
+  pan(dx, dy) { const k = this.away * (innerWidth < innerHeight ? 1.6 : 1) * 0.69 / innerHeight, c = Math.cos(this.turn), s = Math.sin(this.turn), a = -dx * k, b = -dy * k / Math.sin(this.tilt), r = this.half * 0.85; this.focus.x += a * c + b * s; this.focus.z += b * c - a * s; const far = Math.hypot(this.focus.x, this.focus.z); if (far > r) { this.focus.x *= r / far; this.focus.z *= r / far; } this.focus.y += (Math.max(0, this.height(this.focus.x, this.focus.z)) + 1 - this.focus.y) * 0.2; this.aim.copy(this.focus); }
   /** Where a place in the world is on the screen, in pixels, or null behind the eye. */
   onScreen(x, y, z) { const v = this.v ??= new T.Vector3(); v.set(x, y, z).project(this.cam); return v.z > 1 ? null : [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }
   /** The ground under a point on the screen, or null. */
