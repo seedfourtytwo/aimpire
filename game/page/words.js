@@ -14,7 +14,11 @@ export const DOINGS = [
   { now: 'hanging it around the shoulders', go: 'hang it around the shoulders', plain: 'to wear', like: 'wearing things', short: 'wear' },
 ];
 const URGES = { 20: { now: 'drinking from the hand', go: 'drink from the hand' }, 25: { now: 'picking what can be eaten raw', go: 'pick what can be eaten raw' }, 21: { now: 'huddling up against the cold', go: 'huddle up against the cold' } };
-const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age', 'under a stone', 'from a fall'], TRIBES = ['Red', 'Blue'];
+const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age', 'from a blow', 'from a fall'], TRIBES = ['Red', 'Blue'];
+const STARTS = 'bdghklmnrstw', VOWELS = 'aeiou', syllable = s => STARTS[Math.floor(s / 5) % 12] + VOWELS[s % 5];
+/** How one of their sounds is written, the same as `spell` in `core/src/minds/tongue.rs`. */
+export const spell = sound => syllable(Math.floor(sound / 60)) + syllable(sound % 60);
+
 const STUFFS = ['granite', 'flint', 'sand', 'clay', 'chalk', 'shell', 'salt', 'green stone', 'black sand', 'red earth', 'wood', 'reed', 'resin', 'fat', 'meat', 'bone', 'berries', 'water', 'hide'];
 const FIRST = ['O', 'Ti', 'Ma', 'Ke', 'Su', 'Lo', 'Na', 'Be', 'I', 'Ru', 'Ha', 'Do', 'Ye', 'Pa'], LAST = ['na', 'ru', 'mi', 'to', 'la', 'ki', 'sha', 'ben', 'vo', 'ra', 'lun'];
 
@@ -55,6 +59,14 @@ export function last(w) {
   out.push(`Why: ${list(why)}.`); if (!w.whim && w.liking < -0.08) out.push(w.likingFrom === 'god' ? 'They did it although you scolded it.' : 'They did it although they don’t like it.');
   return out;
 }
+
+/** What they make of a word they have in mind. */
+export function heard(h) {
+  const who = h.from === null ? 'Read' : `Heard ${name(h.from)} call`;
+  return `${who} “${spell(h.sound)}”${h.from === null ? ' in the ground' : ''}. ${h.doing < 0 ? 'No idea what it means.' : `${h.sure > 0.5 ? 'Knows' : h.sure > 0.2 ? 'Thinks' : 'Guesses'} it means ${DOINGS[h.doing].like}.`}`;
+}
+/** Why people were lost: "of hunger", from the most common cause. */
+export function cause(deaths) { const n = {}; for (const t of deaths) n[t.with] = (n[t.with] ?? 0) + 1; const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; return top ? DEATHS[top[0]] : ''; }
 
 /** What they expect of you. */
 export const trust = t => t > 0.5 ? 'adores you' : t > 0.15 ? 'trusts you' : t > -0.15 ? 'doesn’t know what to think of you' : t > -0.5 ? 'is wary of you' : 'is afraid of you';

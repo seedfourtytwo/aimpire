@@ -1,0 +1,19 @@
+Do sounds become words, and do words help? 31 December 2026. `lab speech 24 30`: 24 lands with two tribes each, 30 days.
+Good is all water, food and warmth a person gets in a day. Understood is counted in the last ten days.
+
+Normal land          good a day      together   understood   the same word in both tribes
+  words              10.5 ± 0.6      25%        94%          0 of 213
+  one sound           9.0 ± 0.3      15%        47%          -
+  nobody calls        8.4 ± 0.4      14%        -            -
+
+A dry, hot land (RAIN=0.3 HEAT=8), where nearly half the tribes die out
+  words               4.7 ± 0.8      25%        95%          0 of 93
+  one sound           4.9 ± 0.8      15%        42%          -
+  nobody calls        4.6 ± 0.8      13%        -            -
+
+- "One sound" keeps the calling and the pointing and takes away only the difference between sounds.
+- Words bring more good on normal land. They don't save lives: deaths of want are the same with and without words.
+- What two people gain side by side is set by hand (TOGETHER in people/speech.rs). With smaller gains and calls for every experiment,
+  words were understood just as well, and brought nothing.
+- A tribe often uses one sound for two or three doings.
+- A carved word that people know makes them do what it says a little more: 23% of what they do against 19%, on 5 of 6 lands.

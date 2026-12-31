@@ -3,7 +3,9 @@
 //! `lab whole WORLDS DAYS` lets whole worlds pass, with stones and all, and says who is left and what they died of.
 //! `lab many WORLDS STEPS` runs many worlds at once on every core, to see how fast that goes.
 //! `lab tribes WORLDS DAYS` lets people live in many lands and says how they fared; one land shows its days.
+//! `lab speech WORLDS DAYS` compares lands with words, with one sound for everything, and without calls.
 
+mod speech;
 mod tribes;
 
 use aimpire_core::{save, world::Replay, Deed, World, STEPS_PER_SECOND};
@@ -43,6 +45,11 @@ fn script(seed: u64, steps: u64) -> World {
                 to: [(s % 90 - 80) * 900, 3000 + s % 3600 * 2, 2500],
             }),
             86 => w.act(Deed::Drop),
+            87 => w.act(Deed::Word {
+                x: (s * 13) % 30000 - 15000,
+                z: (s * 7) % 30000 - 15000,
+                sound: (s % 3600) as u16,
+            }),
             88 if !w.people.bodies.is_empty() => {
                 let who = w.people.bodies[(s / 90) as usize % w.people.bodies.len()].id;
                 w.act(Deed::Heal { who });
@@ -79,19 +86,22 @@ fn main() {
         Some("whole") => {
             let (worlds, days) = (number(1), number(2));
             std::thread::scope(|s| {
-                (1..=worlds).for_each(|seed| {
+                (1..=worlds).for_each(|n| {
                     s.spawn(move || {
+                        // Large and scattered, as the page picks them.
+                        let seed = n * 2_654_435_761 % 4_294_967_291;
                         let (mut w, mut died, mut told) = (World::new(seed), vec![], 0);
                         for _ in 0..days * aimpire_core::weather::DAY_STEPS {
                             w.pass();
                             for t in w.people.tales.iter().filter(|t| t.step >= told) {
                                 if let aimpire_core::people::What::Died { how, .. } = &t.what {
-                                    died.push(format!("{}{how:?}", t.step / aimpire_core::weather::DAY_STEPS));
+                                    died.push(format!("{}{}{how:?}", ["R", "B"][t.tribe as usize], t.step / aimpire_core::weather::DAY_STEPS));
                                 }
                             }
                             told = w.step;
                         }
-                        println!("land {seed}: {} people left, died: {}", w.people.bodies.len(), died.join(" "));
+                        let left = [0, 1].map(|t| w.people.bodies.iter().filter(|b| b.tribe == t).count());
+                        println!("land {seed}: {left:?} left, died: {}", died.join(" "));
                     });
                 });
             });
@@ -110,6 +120,7 @@ fn main() {
             println!("{worlds} worlds on {cores} cores: {lived:.0} s of world time in {took:.2} s, {:.0} times real time", lived / took);
         }
         Some("tribes") => tribes::run(number(1), number(2), args.get(3).is_some_and(|a| a == "blind")),
+        Some("speech") => speech::run(number(1), number(2)),
         _ => usage(),
     }
 }
@@ -119,5 +130,5 @@ fn fail(why: &str) -> ! {
     exit(1)
 }
 fn usage() -> ! {
-    fail("Use: lab replay FILE | lab script SEED STEPS | lab many WORLDS STEPS | lab tribes WORLDS DAYS")
+    fail("Use: lab replay FILE | lab script SEED STEPS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS")
 }

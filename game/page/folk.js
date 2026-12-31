@@ -102,8 +102,11 @@ const other = new T.Color(), v2 = colour => other.set(colour);
 
 /** A flat picture of a thing, as large as fits. On stone, if a colour is given. */
 export function picture(canvas, thing, stone) {
-  const g = canvas.getContext('2d'), n = canvas.width; g.clearRect(0, 0, n, n); if (stone) { g.fillStyle = stone; g.beginPath(); g.roundRect(0, 0, n, n, n / 6); g.fill(); } if (!thing) return; const cell = n / SIDE; let low = SIDE, top = 0, left = SIDE, right = 0;
+  const g = canvas.getContext('2d'), n = canvas.width; g.clearRect(0, 0, n, n); if (stone) { g.fillStyle = stone; g.beginPath(); g.roundRect(0, 0, n, n, n / 6); g.fill(); } if (!thing) return; let low = SIDE, top = 0, left = SIDE, right = 0;
   thing.cells.forEach((s, i) => { if (s) { const x = i % SIDE, y = Math.floor(i / SIDE); low = Math.min(low, y); top = Math.max(top, y); left = Math.min(left, x); right = Math.max(right, x); } });
-  const dx = (SIDE - left - right - 1) / 2, dy = (SIDE - low - top - 1) / 2;
-  thing.cells.forEach((s, i) => { if (!s) return; g.fillStyle = `rgb(${colour(thing.kinds[s - 1])})`; g.fillRect((i % SIDE + dx) * cell, n - (Math.floor(i / SIDE) + dy + 1) * cell, cell - 1, cell - 1); });
+  // Small things are drawn larger, and a dark edge keeps pale stuffs from fading into the paper.
+  const wide = Math.max(right - left + 1, top - low + 1, 4) + 1, cell = n / wide, dx = (wide - left - right - 1) / 2, dy = (wide - low - top - 1) / 2, edge = Math.max(2, n / 40);
+  const each = work => thing.cells.forEach((s, i) => { if (s) work(s, (i % SIDE + dx) * cell, n - (Math.floor(i / SIDE) + dy + 1) * cell); });
+  g.fillStyle = '#3b2f26'; each((s, x, y) => g.fillRect(x - edge, y - edge, cell + 2 * edge, cell + 2 * edge));
+  each((s, x, y) => { g.fillStyle = `rgb(${colour(thing.kinds[s - 1])})`; g.fillRect(x, y, cell + 0.5, cell + 0.5); g.fillStyle = '#ffffff30'; g.fillRect(x, y, cell, cell * 0.18); });
 }

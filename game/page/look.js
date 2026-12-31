@@ -143,6 +143,7 @@ export class Look {
     // On a tall screen the card covers the lower half, so what you look at moves up.
     const up = w < h ? (this.folk.chosen === null ? 0.06 : 0.2) : this.folk.chosen === null ? 0 : 0.1; this.raised = (this.raised ?? up) + (up - (this.raised ?? up)) * ease; this.cam.setViewOffset(w, h, 0, this.raised * h, w, h);
     if (this.shake > 0.02) { this.shake *= Math.exp(-dt * 7); this.cam.position.y += Math.sin(performance.now() * 0.06) * this.shake * 0.5; } else this.shake = 0;
+    this.country.eye.value.set(this.aim.x, this.aim.z, T.MathUtils.clamp(26 - this.away * 0.35, 0.01, 18));
     this.easy.pass(dt); this.r.render(this.scene, this.cam);
   }
 

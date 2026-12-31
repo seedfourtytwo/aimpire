@@ -24,7 +24,7 @@ export class Card {
     const w = this.why(), [tried, because = '', still = ''] = words.last(w), lack = ['thirsty', 'hungry', 'cold'].filter((_, i) => p.wants[i] > 0.7).join(' and '), year = p.age === 1 ? 'day' : 'days';
     const title = `${words.name(id)} of ${words.tribe(p.tribe)}`, about = `${p.age} ${year} old, ${words.trust(p.trust)}`; if (this.title !== title + about) { this.title = title + about; $('who').replaceChildren(title, Object.assign(document.createElement('small'), { textContent: about })); }
     write('doing', `${look.folk.flung.has(id) ? 'In the air!' : words.doing(p)}${lack ? ` Very ${lack}.` : ''}${p.strength < 0.5 ? ' Close to death.' : p.strength < 0.9 ? ' Hurt or weak.' : ''}`);
-    write('tried', p.carried ? 'Learns by watching.' : `Last: ${tried}`); write('because', p.carried ? '' : `${because} ${still}`); $('family').hidden = p.carried || !w?.grewFrom;
+    write('tried', p.carried ? 'Learns by watching.' : `Last: ${tried}`); write('because', p.carried ? '' : `${because} ${still}`); const h = sim.hears(this.which(), id); write('heard', h ? words.heard(h) : ''); $('heard').hidden = !h; $('family').hidden = p.carried || !w?.grewFrom;
     const key = `${id}|${p.carried}|${w?.step}`; if (key !== this.shown) { this.shown = key; const thing = p.carried ? null : sim.made(this.which(), id); $('hold').hidden = !thing?.cells.some(Boolean); picture($('hold'), thing); $('hold').setAttribute('aria-label', thing ? `What they tried last, made of ${words.madeOf(thing)}` : ''); $('carve').disabled = $('hold').hidden; }
     $('praise').disabled = $('scold').disabled = !w || p.carried; $('heal').disabled = p.carried;
   }

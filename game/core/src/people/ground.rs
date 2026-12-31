@@ -1,6 +1,10 @@
 //! What the land offers to a body: where each doing can be done, and how much people took there lately.
 
-use super::{body::far, signs::drawn, Tribe};
+use super::{
+    body::far,
+    signs::{drawn, Spot},
+    Tribe,
+};
 use crate::{
     chance::Chance,
     digest::Digest,
@@ -113,13 +117,18 @@ impl Ground {
 
     /// Of a few places that come to mind, the one that looks best and is not too far.
     pub fn pick(&self, land: &Land, tribe: &Tribe, at: [f32; 2], doing: usize, luck: &mut Chance) -> Option<usize> {
+        self.pick_around(land, tribe.home, &tribe.spots, at, doing, luck)
+    }
+
+    /// The same around any spot.
+    pub fn pick_around(&self, land: &Land, around: [f32; 2], spots: &[Spot], at: [f32; 2], doing: usize, luck: &mut Chance) -> Option<usize> {
         let range = match doing {
             0 => TO_WATER,
             1 | 7 | 8 | 9 => 4.0,
             _ => RANGE,
         };
         let reach = (range / GAP) as i32;
-        let middle_cell = cell(tribe.home);
+        let middle_cell = cell(around);
         let (hx, hz) = ((middle_cell % SIDE) as i32, (middle_cell / SIDE) as i32);
         let mut best: Option<(usize, f32)> = None;
         for _ in 0..if doing == 0 { 40 } else { 12 } {
@@ -130,7 +139,7 @@ impl Ground {
             }
             let i = z as usize * SIDE + x as usize;
             let gives = self.gives(land, i, doing);
-            let good = gives - far(middle(i), at) * 0.015 + drawn(&tribe.spots, middle(i));
+            let good = gives - far(middle(i), at) * 0.015 + drawn(spots, middle(i));
             if gives > 0.05 && best.is_none_or(|b| good > b.1) {
                 best = Some((i, good));
             }
