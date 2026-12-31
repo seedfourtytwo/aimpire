@@ -108,6 +108,11 @@ pub extern "C" fn replay_pass(steps: u32) -> u32 {
 pub extern "C" fn step(which: u32) -> f64 {
     with(|d| d.world(which).map_or(0.0, |w| w.step as f64))
 }
+/// 1 if the hand holds something.
+#[no_mangle]
+pub extern "C" fn holding() -> u32 {
+    with(|d| d.played.as_ref().map_or(0, |w| u32::from(w.things.held().is_some())))
+}
 #[no_mangle]
 pub extern "C" fn deeds(which: u32) -> u32 {
     with(|d| d.world(which).map_or(0, |w| w.deeds.len() as u32))

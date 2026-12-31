@@ -162,6 +162,7 @@ impl Part for Things {
             [p.x, p.y, p.z, r.x, r.y, r.z, r.w, v.x, v.y, v.z, w.x, w.y, w.z].iter().for_each(|x| digest.real(*x));
         }
         digest.number(self.held().map_or(u64::MAX, u64::from));
+        self.hand.iter().flat_map(|h| h.to).for_each(|x| digest.real(x));
         digest.number(self.chance.clone().draw());
     }
 }

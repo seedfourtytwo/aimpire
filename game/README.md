@@ -7,7 +7,7 @@ The build plan C reads is [Aimpire build plan](https://claude.ai/artifact/VitV9K
 | `core/` | The simulator, in Rust: time, chance, deeds, land, things, saving to bytes | read a clock, a file or the internet, or know it is drawn |
 | `web/` | A thin door from the browser to the core | hold a rule |
 | `lab/` | Worlds without a screen: `lab replay`, `lab script`, `lab many` | use other rules than the game |
-| `page/` | What you see: `look.js` draws, `main.js` reads your hand, `keeper.js` saves, `world.js` calls the core | decide what happens |
+| `page/` | What you see: `look.js` draws, `main.js` reads your hand, `keeper.js` and `keeping.js` save, `world.js` calls the core | decide what happens |
 
 ## Where new work goes
 
@@ -15,7 +15,7 @@ The build plan C reads is [Aimpire build plan](https://claude.ai/artifact/VitV9K
 - **Breaking and bending**: one file with one door, "knock this thing, give me the pieces". `forces.js` or Rapier's soft bodies can sit behind it, and nothing else may know which. Breaks wait in a queue with a fixed number per step, never a time limit, because a time limit would differ between machines.
 - **Minds**: `core/src/minds/`. They learn live and decide what to do and what to change. They see the world only through the `Body` trait in `minds/body.rs`, which the world implements. `Minds::act` lets one person do one thing and returns a `Tried` note with the reason, the earlier thing and whose example or praise was behind it. `core/tests/minds.rs` proves that brains beat blind choice, in a small stand-in world (`core/tests/workshop/`). Run it after every change to minds or matter. One `Chance` per person: `Chance::new(seed, "person", id)`.
 - **Something new a god can do**: one line at the end of `Deed`, and the part that understands it.
-- **Keeping saves elsewhere**, such as a database: a new object with `keep`, `fetch` and `forget` in `keeper.js`.
+- **Keeping saves elsewhere**, such as a database: a new object with `claim`, `keep` and `fetch` in `keeper.js`.
 
 An idea starts in `prototypes/` in JavaScript, with checks. It moves here once those pass, and its checks become tests in `core/tests/`.
 
@@ -28,6 +28,7 @@ An idea starts in `prototypes/` in JavaScript, with checks. It moves here once t
 
 ## Commands
 
+- `node page/try.mjs` uses the built page like a person and checks that no land is lost. Needs Playwright.
 - `./check.sh` runs everything: tidy code, tests, and the same world in the browser's version and outside it. Run it before a commit.
 - `cargo build --release -p aimpire-web --target wasm32-unknown-unknown --target-dir target && (cd page && npm ci && npm run build)` makes `page/dist/index.html`, one file to open or publish.
 - Needs Rust with `rustup target add wasm32-unknown-unknown`, and Node 22.

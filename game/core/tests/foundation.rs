@@ -37,7 +37,8 @@ fn a_replay_ends_in_exactly_the_same_world() {
 #[test]
 fn a_reopened_world_goes_on_as_if_never_closed() {
     let mut world = World::new(11);
-    play(&mut world, 700); // in the middle of the bustle, with a stone in the hand
+    play(&mut world, 680);
+    assert!(world.things.held().is_some(), "saved in the middle of the bustle, with a stone in the hand");
     let mut again = open(&save(&world)).expect("opens");
     play(&mut world, 900);
     play(&mut again, 900);
@@ -108,7 +109,9 @@ fn nonsense_from_outside_does_no_harm() {
     let mut old = bytes.clone();
     old[4] = 99;
     assert!(matches!(open(&old), Err(Trouble::OtherRules(99))));
-    let mut bent = bytes;
-    bent[9] ^= 1;
-    assert!(matches!(open(&bent), Err(Trouble::Damaged)));
+    for at in (8..bytes.len()).step_by(bytes.len() / 300) {
+        let mut bent = bytes.clone();
+        bent[at] ^= 1 << (at % 8);
+        assert!(matches!(open(&bent), Err(Trouble::Damaged)), "a changed bit at {at} was not noticed");
+    }
 }

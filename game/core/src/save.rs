@@ -2,7 +2,7 @@
 //!
 //! A save holds the seed and all deeds (the history) and the exact state (so opening is instant).
 
-use crate::{world::World, RULES};
+use crate::{digest::Digest, world::World, RULES};
 
 const MARK: &[u8; 4] = b"AIMP";
 
@@ -19,9 +19,17 @@ pub fn save(world: &World) -> Vec<u8> {
     let mut out = Vec::with_capacity(state.len() + 16);
     out.extend_from_slice(MARK);
     out.extend_from_slice(&RULES.to_le_bytes());
-    out.extend_from_slice(&world.digest().to_le_bytes());
+    out.extend_from_slice(&sum(&state).to_le_bytes());
     out.extend_from_slice(&state);
     out
+}
+
+/// A sum over every byte, not only over what the fingerprint covers: one changed bit in the history
+/// or deep inside the physics would otherwise go unnoticed until much later.
+fn sum(bytes: &[u8]) -> u64 {
+    let mut digest = Digest::new();
+    digest.bytes(bytes);
+    digest.end()
 }
 
 pub fn open(bytes: &[u8]) -> Result<World, Trouble> {
@@ -32,10 +40,8 @@ pub fn open(bytes: &[u8]) -> Result<World, Trouble> {
     if rules != RULES {
         return Err(Trouble::OtherRules(rules));
     }
-    let digest = u64::from_le_bytes(bytes[8..16].try_into().expect("eight bytes"));
-    let world: World = postcard::from_bytes(&bytes[16..]).map_err(|_| Trouble::Damaged)?;
-    if world.digest() != digest {
+    if sum(&bytes[16..]).to_le_bytes() != bytes[8..16] {
         return Err(Trouble::Damaged);
     }
-    Ok(world)
+    postcard::from_bytes(&bytes[16..]).map_err(|_| Trouble::Damaged)
 }

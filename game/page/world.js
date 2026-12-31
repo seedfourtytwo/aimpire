@@ -12,6 +12,7 @@ export async function openSimulator(bytes) {
     pass: steps => sim.pass(steps),
     lift: thing => sim.act(0, thing, 0, 0),
     carry: ([x, y, z]) => sim.act(1, mm(x), mm(y), mm(z)),
+    holding: () => sim.holding() === 1,
     drop: () => sim.act(2, 0, 0, 0),
     stone: ([x, y, z]) => sim.act(3, mm(x), mm(y), mm(z)),
     save: () => read(sim.save_world()),
