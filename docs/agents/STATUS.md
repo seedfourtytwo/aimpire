@@ -5,6 +5,13 @@
 **Phase:** foundation done (F1–F6). M0 "petri dish" is built and playable with rule minds; next is running experiment E0 with real models, then M1.
 **Last updated:** 2026-10-06 by the planning session (evening). Handoff: [`handoff-e0-pilot.md`](handoff-e0-pilot.md).
 
+## The game (since 2026-12-31)
+The project is now a god game, built in [`game/`](https://github.com/seedfourtytwo/aimpire/tree/claude/project-thread-477w0h/game) on branch `claude/project-thread-477w0h`. The research simulator below is paused and unchanged. Plan: https://claude.ai/artifact/VitV9KWsLFCCXV54EmZSoa
+- **Done:** step 1, the foundation: core, deeds, saves, replay, lab, and a page to try it.
+- **Waiting on the creator:** ADR-0022 (stack) is Proposed; pausing `sim/` was announced, not yet confirmed.
+- **Next:** step 2 (world) and step 3 (minds) move into `game/core`.
+- **Last checks:** see `game/check.sh`; 2026-12-31, all parts of `game/`.
+
 ## Current state
 - **Goal:** emergence. See what civilizations, political orders and beliefs arise when the models decide for themselves (ADR-0019).
 - **Order (ADR-0015):** F1–F6, then M0 petri dish, M1 seasons and a voice, M2 two tribes, M3 generations, M4 living world, M5 knowledge, M6–M8 society. Side tracks: the **Lab** (ADR-0020) and **native minds** (ADR-0021).
