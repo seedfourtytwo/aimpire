@@ -6,6 +6,7 @@ use crate::{
     digest::Digest,
     land::Land,
     part::{Part, Shared},
+    people::People,
     things::Things,
     weather::{Dials, Weather},
 };
@@ -18,6 +19,7 @@ pub struct World {
     pub step: u64,
     pub land: Land,
     pub things: Things,
+    pub people: People,
     /// Everything done so far, oldest first. With the seed, this is the whole history of the world.
     pub deeds: Vec<Done>,
 }
@@ -26,19 +28,21 @@ impl World {
     pub fn new(seed: u64) -> Self {
         let land = Land::new(seed, Dials::default());
         let things = Things::new(seed, &land);
+        let people = People::new(seed, &land);
         Self {
             seed,
             step: 0,
             land,
             things,
+            people,
             deeds: vec![],
         }
     }
 
     /// The one list of parts. Order matters: earlier parts take their turn first.
-    fn parts<'a>(&'a mut self, (weather, wild): &'a mut (Weather, Wild)) -> ([&'a mut dyn Part; 3], Shared<'a>) {
+    fn parts<'a>(&'a mut self, (weather, wild): &'a mut (Weather, Wild)) -> ([&'a mut dyn Part; 4], Shared<'a>) {
         (
-            [weather, wild, &mut self.things],
+            [weather, wild, &mut self.things, &mut self.people],
             Shared {
                 step: self.step,
                 land: &mut self.land,
@@ -74,7 +78,7 @@ impl World {
         digest.number(self.step);
         self.land.digest(&mut digest);
         // Listed here as well as in `parts`, because reading must not need a changeable world.
-        let parts: [&dyn Part; 1] = [&self.things];
+        let parts: [&dyn Part; 2] = [&self.things, &self.people];
         parts.iter().for_each(|p| p.digest(&mut digest));
         digest.end()
     }

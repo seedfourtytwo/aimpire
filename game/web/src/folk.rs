@@ -1,0 +1,165 @@
+//! The people, for the page: where they are, what they hold and why, what is worth telling, and what a tribe has.
+
+use crate::with;
+use aimpire_core::{
+    craft::Thing,
+    deed::Deed,
+    minds::person::Source,
+    people::{Busy, Goal, How, People, What},
+};
+
+/// Twelve numbers a person: number, tribe, x and z in metres, age in days, 0 thinking 1 walking 2 doing, the doing (20 more if it is an
+/// urge, -1 for none), strength, the lack of water, food and warmth, and 1 if it is carried.
+#[no_mangle]
+pub extern "C" fn folk(which: u32) -> usize {
+    with(|d| {
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| {
+            let row = |b: &aimpire_core::people::Body| {
+                let (state, then) = match &b.goal {
+                    Goal::Think => (0.0, None),
+                    Goal::Walk { then, .. } => (1.0, Some(then)),
+                    Goal::Do { then, .. } => (2.0, Some(then)),
+                };
+                let doing = then.map_or(-1.0, |t| t.doing() as f32 + if matches!(t, Busy::Urge(_)) { 20.0 } else { 0.0 });
+                let carried = f32::from(u8::from(People::is_carried(b, w.step)));
+                [
+                    b.id as f32,
+                    f32::from(b.tribe),
+                    b.at[0],
+                    b.at[1],
+                    b.days(w.step) as f32,
+                    state,
+                    doing,
+                    b.strength,
+                    b.wants[0],
+                    b.wants[1],
+                    b.wants[2],
+                    carried,
+                ]
+            };
+            w.people.bodies.iter().flat_map(row).collect()
+        });
+        d.fill(all)
+    })
+}
+
+/// How many stuffs; for each its twelve blocks, how cooked and how foul it is and which lying stuffs went into it; then 121 cells with the
+/// number of their stuff, 0 for none. Row 0 is the ground.
+fn picture(thing: &Thing) -> Vec<f32> {
+    let kind = |k: &aimpire_core::craft::Kind| {
+        let of = k.lump.of.iter().map(|v| *v as f32);
+        of.chain([k.lump.cooked as f32, k.lump.foul as f32, k.from as f32]).collect::<Vec<_>>()
+    };
+    let kinds = thing.kinds.iter().flat_map(kind);
+    std::iter::once(thing.kinds.len() as f32).chain(kinds).chain(thing.stuff.iter().map(|s| f32::from(*s))).collect()
+}
+
+/// What somebody holds: what they are busy with, or else what they used last.
+#[no_mangle]
+pub extern "C" fn holds(which: u32, who: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).and_then(|w| w.people.body(who)).map_or(vec![], |b| match &b.goal {
+            Goal::Walk { then: Busy::Try(plan), .. } | Goal::Do { then: Busy::Try(plan), .. } => picture(&plan.thing),
+            Goal::Walk { .. } | Goal::Do { .. } => vec![],
+            Goal::Think => b.last.as_ref().map_or(vec![], |l| picture(&l.1)),
+        });
+        d.fill(all)
+    })
+}
+
+/// The best thing anyone alive in a tribe has for a doing, after its number.
+#[no_mangle]
+pub extern "C" fn best(which: u32, tribe: u32, doing: usize) -> usize {
+    with(|d| {
+        let all = d
+            .world(which)
+            .and_then(|w| w.people.best(tribe as u8, doing).map(|(n, work)| [vec![n as f32], picture(&work.thing)].concat()));
+        d.fill(all.unwrap_or_default())
+    })
+}
+
+/// The last thing somebody tried and why. Sixteen numbers, or nothing: the step, the doing, 1 if they changed something, the work it grew from,
+/// who showed that (one more, 0 for nobody), whim, need, puzzled, liking, whose liking (0 nobody, 1 the god, else two more than the person),
+/// what it gave in water, food and warmth, how much better it was than what they had, how much they like the doing now, and how many watched.
+#[no_mangle]
+pub extern "C" fn why(which: u32, who: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).and_then(|w| {
+            let (t, _) = w.people.body(who)?.last.as_ref()?;
+            let mind = w.people.minds.person(who)?;
+            let whose = |s: Option<Source>| match s {
+                None => 0.0,
+                Some(Source::God) => 1.0,
+                Some(Source::Person(p)) => p as f32 + 2.0,
+            };
+            Some([
+                t.step as f32,
+                t.doing as f32,
+                f32::from(u8::from(t.changed)),
+                t.from.unwrap_or(0) as f32,
+                t.shown_by.map_or(0.0, |p| p as f32 + 1.0),
+                f32::from(u8::from(t.why.whim)),
+                t.why.need,
+                t.why.puzzled,
+                t.why.liking,
+                whose(t.liking_from),
+                t.gave[0],
+                t.gave[1],
+                t.gave[2],
+                t.better,
+                mind.likes[t.doing].much,
+                mind.last.as_ref().map_or(0.0, |l| l.watched_by.len() as f32),
+            ])
+        });
+        d.fill(all.into_iter().flatten())
+    })
+}
+
+/// What was worth telling, oldest first, five numbers each: the day since the first, the tribe, what (0 born, 1 died, 2 did better, 3 met,
+/// 4 moved, 5 gone), who, and with what: the parent, the cause of death or the doing.
+#[no_mangle]
+pub extern "C" fn tales(which: u32) -> usize {
+    with(|d| {
+        let row = |t: &aimpire_core::people::Tale| {
+            let (what, who, with) = match t.what {
+                What::Born { who, parent } => (0, who, parent),
+                What::Died { who, how } => (
+                    1,
+                    who,
+                    match how {
+                        How::Thirst => 0,
+                        How::Hunger => 1,
+                        How::Cold => 2,
+                        How::Age => 3,
+                    },
+                ),
+                What::Better { who, doing, .. } => (2, who, u32::from(doing)),
+                What::Met { other } => (3, 0, u32::from(other)),
+                What::Moved => (4, 0, 0),
+                What::Gone => (5, 0, 0),
+            };
+            [(t.step / aimpire_core::weather::DAY_STEPS) as f32, f32::from(t.tribe), what as f32, who as f32, with as f32]
+        };
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| w.people.tales.iter().flat_map(row).collect());
+        d.fill(all)
+    })
+}
+
+/// Where each tribe lives: x and z in metres.
+#[no_mangle]
+pub extern "C" fn homes(which: u32) -> usize {
+    with(|d| {
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| w.people.tribes.iter().flat_map(|t| t.home).collect());
+        d.fill(all)
+    })
+}
+
+/// Praise somebody for what they did last, or scold them: from 1000 to -1000.
+#[no_mangle]
+pub extern "C" fn praise(who: u32, much: i32) {
+    with(|d| {
+        if let Some(w) = &mut d.played {
+            w.act(Deed::Praise { who, much });
+        }
+    });
+}

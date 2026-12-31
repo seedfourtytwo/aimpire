@@ -4,6 +4,12 @@ export const LIVE = 0, REPLAY = 1, STEPS_PER_SECOND = 60;
 const COVER = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow', 'sandy', 'bed'], EVENTS = ['storm', 'flood', 'drought', 'wildfire', 'slide', 'frost', 'quake', 'lava'];
 const mm = metres => Math.round(metres * 1000);
 
+/** Its stuffs, and 121 cells that say which one is there, 0 for none. */
+function thing(a) {
+  if (!a.length) return null; const kinds = Array.from({ length: a[0] }, (_, k) => { const at = 1 + k * 15; return { of: a.slice(at, at + 12), cooked: a[at + 12], foul: a[at + 13], from: a[at + 14] }; });
+  return { kinds, cells: Array.from(a.subarray(1 + kinds.length * 15)) };
+}
+
 export async function openSimulator(bytes) {
   const { instance: { exports: sim } } = await WebAssembly.instantiate(bytes);
   const read = length => new Uint8Array(sim.memory.buffer, sim.buffer(), length).slice();
@@ -37,6 +43,18 @@ export async function openSimulator(bytes) {
     /** Animals: { id, kind, x, z, way, size }. Remains: { x, z, flesh, bone }. */
     beasts(which) { const a = reals(sim.beasts(which)), out = []; for (let i = 0; i < a.length; i += 6) out.push({ id: a[i], kind: a[i + 1], x: a[i + 2], z: a[i + 3], way: a[i + 4], size: a[i + 5] }); return out; },
     remains(which) { const a = reals(sim.remains(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ x: a[i], z: a[i + 1], flesh: a[i + 2], bone: a[i + 3] }); return out; },
+    /** Everybody alive. `doing` is -1 for nothing and 20 more for an urge; `state` is 0 thinking, 1 walking, 2 doing. */
+    folk(which) { const a = reals(sim.folk(which)), out = []; for (let i = 0; i < a.length; i += 12) out.push({ id: a[i], tribe: a[i + 1], x: a[i + 2], z: a[i + 3], age: a[i + 4], state: a[i + 5], doing: a[i + 6], strength: a[i + 7], wants: a.slice(i + 8, i + 11), carried: a[i + 11] === 1 }); return out; },
+    holds: (which, who) => thing(reals(sim.holds(which, who))),
+    /** The best thing a tribe has for a doing, and its number. */
+    best(which, tribe, doing) { const a = reals(sim.best(which, tribe, doing)); return a.length ? { number: a[0], thing: thing(a.subarray(1)) } : {}; },
+    /** The last thing somebody tried, and why. */
+    why(which, who) { const a = reals(sim.why(which, who)); return a.length ? { step: a[0], doing: a[1], changed: a[2] === 1, grewFrom: a[3], shownBy: a[4] ? a[4] - 1 : null, whim: a[5] === 1, need: a[6], puzzled: a[7], liking: a[8], likingFrom: a[9] === 0 ? null : a[9] === 1 ? 'god' : a[9] - 2, gave: a.slice(10, 13), better: a[13], likes: a[14], watched: a[15] } : null; },
+    /** `what`: 0 born, 1 died, 2 did better, 3 met, 4 moved on, 5 the last one is gone. `day` counts from the first. */
+    tales(which) { const a = reals(sim.tales(which)), out = []; for (let i = 0; i < a.length; i += 5) out.push({ day: a[i], tribe: a[i + 1], what: a[i + 2], who: a[i + 3], with: a[i + 4] }); return out; },
+    homes(which) { const a = reals(sim.homes(which)); return Array.from({ length: a.length / 2 }, (_, i) => [a[i * 2], a[i * 2 + 1]]); },
+    /** From 1000, the warmest praise, to -1000. */
+    praise: (who, much) => sim.praise(who, much),
     poses: which => reals(sim.poses(which)),
   };
 }

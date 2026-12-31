@@ -96,3 +96,15 @@ fn the_same_seed_gives_the_same_weather_and_another_seed_does_not() {
     assert_eq!(after(4), after(4));
     assert_ne!(after(4), after(5));
 }
+
+#[test]
+fn water_finds_its_level_instead_of_piling_up() {
+    for seed in 1..=24 {
+        let mut l = Island::new(seed, Dials::default());
+        for _ in 0..240 {
+            l.pass_day();
+            let deepest = l.pool.iter().copied().fold(0.0, f32::max);
+            assert!(deepest < 8.0, "a tower of water of {deepest} on island {seed}, day {}", l.day);
+        }
+    }
+}

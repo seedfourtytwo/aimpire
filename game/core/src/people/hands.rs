@@ -1,0 +1,61 @@
+//! The world's side of the minds' door: real matter from the ground they live on, and a body that feels what it does.
+
+use super::{Body, Tribe};
+use crate::{
+    chance::Chance,
+    craft::{change, doings::DOINGS, looks, outcome, sense, Thing},
+    minds::body::{self, NEEDS},
+};
+
+pub struct Hands<'a> {
+    pub bodies: &'a mut [Body],
+    pub tribes: &'a [Tribe],
+    /// How much the spot gives where somebody is about to do something, 0 to 1.
+    pub gives: f32,
+}
+
+impl Hands<'_> {
+    fn at(&self, who: u32) -> &Body {
+        &self.bodies[self.bodies.binary_search_by_key(&who, |b| b.id).expect("every mind has a body")]
+    }
+    fn tribe(&self, who: u32) -> &Tribe {
+        &self.tribes[self.at(who).tribe as usize]
+    }
+}
+
+impl body::Body for Hands<'_> {
+    type Thing = Thing;
+    fn doings(&self) -> usize {
+        DOINGS
+    }
+    fn senses(&self) -> usize {
+        sense::SENSES
+    }
+    fn nothing(&self) -> Thing {
+        Thing::default()
+    }
+    fn change(&self, thing: &mut Thing, other: Option<&Thing>, who: u32, luck: &mut Chance) -> bool {
+        change::change(thing, other, &self.tribe(who).place, luck);
+        thing.cells() > 0
+    }
+    fn sense(&self, from: &Thing, to: &Thing, out: &mut [f32]) {
+        sense::sense(from, to, out);
+    }
+    fn looks(&self, thing: &Thing) -> u64 {
+        looks(thing)
+    }
+    /// They can take over what they see only if everything in it once lay on their own land.
+    fn within_reach(&self, who: u32, thing: &Thing) -> bool {
+        let seen = self.tribe(who).seen;
+        thing.kinds.iter().all(|k| k.from & !seen == 0)
+    }
+    fn wants(&self, who: u32) -> [f32; NEEDS] {
+        self.at(who).wants
+    }
+    fn attempt(&mut self, who: u32, thing: &Thing, doing: usize) -> [f32; NEEDS] {
+        let gave = outcome(thing, doing, self.gives);
+        let i = self.bodies.binary_search_by_key(&who, |b| b.id).expect("every mind has a body");
+        self.bodies[i].feel(gave);
+        gave
+    }
+}

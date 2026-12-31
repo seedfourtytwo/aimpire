@@ -61,6 +61,16 @@ impl Land {
         mix(mix(h(i, j), h(i + 1, j), u), mix(h(i, j + 1), h(i + 1, j + 1), u), v)
     }
 
+    /// The same by name, for whoever only needs to know what there is. Meat that stinks is left alone.
+    pub fn lies(&self, i: usize) -> Vec<&'static str> {
+        let mut all = self.island.lies(i);
+        for r in self.beasts.remains.iter().filter(|r| beasts::cell(r.x, r.z) == i) {
+            let good = |p: usize| r.kg(p) > 0.3 && r.of[p].foul < 0.35;
+            all.extend(["meat", "fat", "hide", "bone"].iter().enumerate().filter(|(p, _)| good(*p)).map(|(_, name)| name));
+        }
+        all
+    }
+
     /// Everything someone could pick up at this cell: what the ground offers, and what is left of the dead.
     pub fn matter_at(&self, i: usize) -> Vec<Lump> {
         let mut all = self.island.matter_at(i);

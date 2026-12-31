@@ -3,6 +3,7 @@ import * as T from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { Country } from './country.js';
 import { Animals } from './animals.js';
+import { Folk } from './folk.js';
 
 const SKY = '#f2c58f', FAR = '#7fa7a0', DUST = 220;
 
@@ -18,7 +19,7 @@ export class Look {
     this.cam = new T.PerspectiveCamera(38, 1, 0.5, 900);
     this.turn = 0.6; this.tilt = 0.62; this.away = 78;
     this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
-    this.light(); this.sky(); this.marks(); this.country = new Country(this.scene, this); this.animals = new Animals(this.scene, this);
+    this.light(); this.sky(); this.marks(); this.country = new Country(this.scene, this); this.animals = new Animals(this.scene, this); this.folk = new Folk(this.scene, this); this.aim = new T.Vector3(0, 2.5, 0);
   }
 
   light() {
@@ -51,8 +52,8 @@ export class Look {
   /** Draw another world from here on. */
   show(land, cover, sky) {
     for (const s of this.stones) { this.scene.remove(s); s.geometry.dispose(); s.material.dispose(); }
-    this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = []; this.animals.clear();
-    this.shape(land); this.country.show(cover, sky, true);
+    this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
+    this.folk.clear(); this.animals.clear(); this.shape(land); this.country.show(cover, sky, true);
   }
 
   /** The ground itself: first of all, and again when weather, lava or a slide moved it. */
@@ -111,13 +112,17 @@ export class Look {
     this.puffs = this.puffs.filter(p => (p.age += dt) < 1.1);
     this.puffs.forEach((p, i) => { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const slow = 1 - 2.4 * dt; p.vx *= slow; p.vy *= slow; p.vz *= slow; this.at.position.set(p.x, p.y, p.z); this.at.scale.setScalar(p.size * (1 + p.age * 1.5) * (1 - p.age / 1.1)); this.at.updateMatrix(); this.dust.setMatrixAt(i, this.at.matrix); });
     this.dust.count = this.puffs.length; this.dust.instanceMatrix.needsUpdate = true;
-    this.country.draw(dt); this.animals.draw(dt);
+    this.country.draw(dt); this.animals.draw(dt); this.folk.draw(dt);
+    // Look at the one you chose, or at the whole land.
+    const one = this.folk.places.get(this.folk.chosen), ease = 1 - Math.exp(-dt * 4); this.aim.lerp(one ? new T.Vector3(one.x, this.height(one.x, one.z) + 1, one.z) : new T.Vector3(0, 2.5, 0), ease);
+    if (this.over) { this.tilt += (this.over - this.tilt) * ease; if (Math.abs(this.over - this.tilt) < 0.01) this.over = null; }
+    if (this.closer) { this.away += (this.closer - this.away) * ease; if (Math.abs(this.closer - this.away) < 0.3) this.closer = null; }
     const w = innerWidth, h = innerHeight; if (this.w !== w || this.h !== h) { this.r.setSize(this.w = w, this.h = h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
     const away = this.away * (w < h ? 1.6 : 1), flat = Math.cos(this.tilt) * away;
-    this.cam.position.set(Math.sin(this.turn) * flat, Math.sin(this.tilt) * away + 1, Math.cos(this.turn) * flat); this.cam.position.y = Math.max(this.cam.position.y, this.height(this.cam.position.x, this.cam.position.z) + 2.5); this.cam.lookAt(0, 2.5, 0);
+    this.cam.position.set(this.aim.x + Math.sin(this.turn) * flat, this.aim.y - 1.5 + Math.sin(this.tilt) * away, this.aim.z + Math.cos(this.turn) * flat); this.cam.position.y = Math.max(this.cam.position.y, this.height(this.cam.position.x, this.cam.position.z) + 2.5); this.cam.lookAt(this.aim);
     this.r.render(this.scene, this.cam);
   }
 
-  swing(dx, dy) { this.turn -= dx * 0.006; this.tilt = T.MathUtils.clamp(this.tilt + dy * 0.005, 0.22, 1.35); }
-  zoom(by) { this.away = T.MathUtils.clamp(this.away * by, 18, 120); }
+  swing(dx, dy) { this.over = null; this.turn -= dx * 0.006; this.tilt = T.MathUtils.clamp(this.tilt + dy * 0.005, 0.22, 1.35); }
+  zoom(by) { this.closer = null; this.away = T.MathUtils.clamp(this.away * by, 18, 120); }
 }

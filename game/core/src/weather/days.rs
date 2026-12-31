@@ -69,7 +69,9 @@ fn water(l: &mut Island) {
         l.damp[i] += drink;
         l.pool[i] -= drink;
         let Some((j, drop)) = l.down(i) else { continue };
-        let run = l.pool[i].min((0.25 + drop * 0.35) * pull * l.pool[i]);
+        // Never more than makes both as high, or a whole lake would jump to and fro and pile up into a tower.
+        let level = (l.ground(i) + l.pool[i] - l.ground(j).max(0.0) - l.pool[j]) / 2.0;
+        let run = l.pool[i].min((0.25 + drop * 0.35) * pull * l.pool[i]).min(level);
         l.pool[i] -= run;
         l.flow[i] += run;
         let roots = 1.0 - 0.94 * unit(l.plant[i] * 1.6);

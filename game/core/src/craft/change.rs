@@ -47,9 +47,9 @@ const WAYS: [(u32, Way); 12] = [
     (8, work_in),
     (3, |o, full, _, place, luck| {
         let cells = piece_of(o, pick(full, luck));
-        treat(o, &cells, place, |t| (soak(t, 0.3, &place.ways), None));
+        treat(o, &cells, place, 0, |t| (soak(t, 0.3, &place.ways), None));
     }),
-    (3, |o, full, _, place, _| treat(o, full, place, |t| (heat(t, Fire::SUN, &place.ways).0, None))),
+    (3, |o, full, _, place, _| treat(o, full, place, 0, |t| (heat(t, Fire::SUN, &place.ways).0, None))),
     (6, struck),
     (2, bent),
 ];
@@ -92,7 +92,8 @@ fn move_cells(o: &mut Thing, full: &[usize], to: fn(usize, usize) -> (usize, usi
 }
 
 /// Do something to the stuff of these cells. What shrinks to less than half leaves gaps; what burns away is gone.
-fn treat(o: &mut Thing, cells: &[usize], place: &Place, what: impl Fn(&Lump) -> (Lump, Option<Lump>)) {
+/// `also` is where the stuff that was added came from.
+fn treat(o: &mut Thing, cells: &[usize], place: &Place, also: u32, what: impl Fn(&Lump) -> (Lump, Option<Lump>)) {
     let mut pieces: Vec<(u8, u8)> = cells.iter().map(|i| (o.stuff[*i], o.piece[*i])).collect();
     pieces.sort_unstable();
     pieces.dedup();
@@ -102,7 +103,10 @@ fn treat(o: &mut Thing, cells: &[usize], place: &Place, what: impl Fn(&Lump) -> 
         if !done.iter().any(|d| d.0 == stuff) {
             let was = o.kinds[stuff as usize - 1].clone();
             let (left, ran) = what(&was.lump);
-            let (kind, litres) = was.became(&ran.unwrap_or(left), &place.ways);
+            let (mut kind, litres) = was.became(&ran.unwrap_or(left), &place.ways);
+            if kind.look != was.look {
+                kind.from |= also;
+            }
             done.push((stuff, kind, litres));
         }
         let (_, kind, litres) = done.iter().find(|d| d.0 == stuff).expect("just added");
@@ -130,7 +134,7 @@ fn in_fire(o: &mut Thing, full: &[usize], other: Option<&Thing>, place: &Place, 
     }
     let fire = Fire::new(fire_heat(&pick(&fuels, luck).lump, 0.0, 0.0, &place.ways), 5.0);
     let fire = if luck.unit() < 0.5 { fire.shut() } else { fire };
-    treat(o, full, place, |t| {
+    treat(o, full, place, 0, |t| {
         let (left, ran, _) = heat(t, fire, &place.ways);
         (left, ran)
     });
@@ -166,8 +170,9 @@ fn work_in(o: &mut Thing, full: &[usize], other: Option<&Thing>, place: &Place, 
     let cells = piece_of(o, pick(full, luck));
     let own = other.map_or(&[][..], |t| &t.kinds);
     let stuffs: Vec<&Kind> = place.around.iter().chain(own).collect();
-    let add = pick(&stuffs, luck).lump.scale(pick(&[0.1, 0.3, 1.0], luck));
-    treat(o, &cells, place, |t| {
+    let stuff = pick(&stuffs, luck);
+    let add = stuff.lump.scale(pick(&[0.1, 0.3, 1.0], luck));
+    treat(o, &cells, place, stuff.from, |t| {
         let (a, b) = (pound(t, &place.ways), pound(&add, &place.ways));
         // What does not crush cannot be worked.
         if a.bond > 0.3 || b.bond > 0.3 && b.weave < 0.4 {

@@ -1,0 +1,132 @@
+//! Birth, growing up, and death.
+
+use super::{body::far, hands::Hands, Body, People, SECONDS, TURN};
+use crate::{land::Land, weather::DAY_STEPS};
+use serde::{Deserialize, Serialize};
+
+/// Days until a child walks by itself, until it can have children, and until it grows old.
+pub const WALKS: i64 = 4;
+pub const GROWN: i64 = 10;
+pub const OLD: i64 = 50;
+/// The most people one tribe can have. Every mind costs time, and a phone has to keep up.
+const MOST: usize = 14;
+/// A strong grown-up has a child about once in this many days, if nothing is lacking.
+const BETWEEN: f32 = 14.0;
+/// How many tales are kept.
+const TOLD: usize = 60;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum How {
+    Thirst,
+    Hunger,
+    Cold,
+    Age,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum What {
+    Born {
+        who: u32,
+        parent: u32,
+    },
+    Died {
+        who: u32,
+        how: How,
+    },
+    /// Nobody in the tribe ever got this much from this doing.
+    Better {
+        who: u32,
+        doing: u8,
+        work: u32,
+    },
+    /// They did something in sight of strangers, for the first time in days.
+    Met {
+        other: u8,
+    },
+    /// Too many went without, and they moved their home.
+    Moved,
+    /// The last one of a tribe is gone.
+    Gone,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Tale {
+    pub step: u64,
+    pub tribe: u8,
+    pub what: What,
+}
+
+impl People {
+    pub(super) fn tell(&mut self, step: u64, tribe: u8, what: What) {
+        self.tales.push(Tale { step, tribe, what });
+        if self.tales.len() > TOLD {
+            self.tales.remove(0);
+        }
+    }
+
+    /// A small child is carried and fed by whoever raises it, and sees everything they do. True if this one is.
+    pub(super) fn carried(&mut self, i: usize, step: u64) -> bool {
+        let child = &self.bodies[i];
+        if !Self::is_carried(child, step) {
+            return false;
+        }
+        let holder = child.parent.and_then(|p| self.bodies.iter().find(|b| b.id == p)).map(|b| (b.id, b.at, b.wants));
+        // If the parent died, the nearest of the tribe takes it.
+        let holder = holder.or_else(|| {
+            let others = self.bodies.iter().filter(|b| b.tribe == child.tribe && b.days(step) >= GROWN);
+            others.min_by(|a, b| far(a.at, child.at).total_cmp(&far(b.at, child.at))).map(|b| (b.id, b.at, b.wants))
+        });
+        let Some((id, at, wants)) = holder else { return false };
+        let child = &mut self.bodies[i];
+        (child.parent, child.at, child.wants) = (Some(id), at, wants);
+        true
+    }
+
+    /// Bodies wear, the weak and the old die, and the strong have children.
+    pub(super) fn age(&mut self, step: u64, land: &Land) {
+        let heat = land.island.sky.heat;
+        let turns_a_day = (DAY_STEPS / TURN) as f32;
+        let mut gone: Vec<(u32, How)> = vec![];
+        let mut parents: Vec<usize> = vec![];
+        for (i, b) in self.bodies.iter_mut().enumerate() {
+            b.wear(heat, SECONDS);
+            let days = b.days(step);
+            if b.strength <= 0.0 {
+                let worst = (0..3).fold(0, |w, n| if b.wants[n] > b.wants[w] { n } else { w });
+                gone.push((b.id, [How::Thirst, How::Hunger, How::Cold][worst]));
+            } else if days > OLD && self.luck.unit() < (days - OLD) as f32 * 0.01 / turns_a_day {
+                gone.push((b.id, How::Age));
+            } else if (GROWN..OLD).contains(&days) && b.strength > 0.9 && self.luck.unit() < 1.0 / (BETWEEN * turns_a_day) {
+                parents.push(i);
+            }
+        }
+        for i in parents {
+            let (parent, tribe, at) = (self.bodies[i].id, self.bodies[i].tribe, self.bodies[i].at);
+            if self.bodies.iter().filter(|b| b.tribe == tribe).count() >= MOST {
+                continue;
+            }
+            let hands = Hands {
+                bodies: &mut self.bodies,
+                tribes: &self.tribes,
+                gives: 0.0,
+            };
+            let who = self.minds.birth(step, Some(parent), &hands);
+            self.bodies.push(Body::new(who, tribe, step as i64, Some(parent), at));
+            self.tell(step, tribe, What::Born { who, parent });
+        }
+        for (who, how) in gone {
+            let Some(i) = self.bodies.iter().position(|b| b.id == who) else { continue };
+            let tribe = self.bodies.remove(i).tribe;
+            self.minds.death(who);
+            self.tell(step, tribe, What::Died { who, how });
+            if !self.bodies.iter().any(|b| b.tribe == tribe) {
+                self.tell(step, tribe, What::Gone);
+            }
+        }
+    }
+
+    /// Is this one still so small that somebody carries it? The first people never were.
+    pub fn is_carried(b: &Body, step: u64) -> bool {
+        b.parent.is_some() && b.days(step) < WALKS
+    }
+}

@@ -20,6 +20,7 @@ pub mod maths;
 pub mod matter;
 pub mod minds;
 pub mod part;
+pub mod people;
 pub mod save;
 pub mod slice;
 pub mod things;
@@ -34,4 +35,4 @@ pub const STEPS_PER_SECOND: u64 = 60;
 
 /// Goes up whenever the same deeds would lead to a different world than before.
 /// A save remembers it, so an old world is never silently replayed under new rules.
-pub const RULES: u32 = 3;
+pub const RULES: u32 = 4;

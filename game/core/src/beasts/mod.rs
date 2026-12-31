@@ -67,7 +67,7 @@ pub struct Beasts {
     chance: Chance,
     pub all: Vec<Beast>,
     pub remains: Vec<Remains>,
-    /// Places that frighten grazers and hunters alike in the coming moment. Whoever walks the land may add theirs.
+    /// Places that frighten grazers and hunters alike in the coming moment. People write theirs here.
     pub frights: Vec<[f32; 2]>,
     pub tally: Tally,
     next: u32,

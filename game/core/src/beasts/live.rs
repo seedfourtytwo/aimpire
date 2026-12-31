@@ -78,7 +78,6 @@ impl Beasts {
                 self.die(i);
             }
         }
-        self.frights.clear();
     }
 
     /// The nearest ground that does not burn.

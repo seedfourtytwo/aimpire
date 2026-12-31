@@ -9,9 +9,11 @@
 The project is now a god game, built in [`game/`](https://github.com/seedfourtytwo/aimpire/tree/claude/project-thread-477w0h/game) on branch `claude/project-thread-477w0h`. The research simulator below is paused and unchanged. Plan: https://claude.ai/artifact/VitV9KWsLFCCXV54EmZSoa
 - **Done:** step 1, the foundation: core, deeds, saves, replay, lab, and a page to try it.
 - **Waiting on the creator:** ADR-0022 (stack) is Proposed; pausing `sim/` was announced, not yet confirmed.
-- **Started:** step 3, the minds module, is merged into `game/core/src/minds/` but not yet part of a world, because no real body exists for it.
-- **Next:** matter, land and weather move into `game/core`; then minds get a real body (step 4).
-- **Last checks:** 2026-12-31, all parts of `game/`: `check.sh` and `page/try.mjs` pass; two outside reviews, the last on saving, whose two findings are fixed. Never tried on a real phone. The minds module was not in those reviews.
+- **Done:** steps 2 and 3, the living island with matter, weather and breaking, and the minds.
+- **Done, waiting for the creator's verdict:** step 4, two tribes of blank minds living on the island (`game/core/src/people/`), shown on the First land page with praise and scolding. The open question is whether watching them is fun.
+- **Known limits:** no animals, no nights, things never wear out, big stones don't break and don't hurt people, the close-up fire is not wired in. Brains beat blind choice only by a small margin with real matter (`game/core/tests/minds.txt`).
+- **Next:** step 5, the god's hand (pick up and drop people, heal, carve), unless the creator wants the living polished first.
+- **Last checks:** 2026-12-31, all parts of `game/`: `check.sh` and `page/try.mjs`. Never tried on a real phone.
 
 ## Current state
 - **Goal:** emergence. See what civilizations, political orders and beliefs arise when the models decide for themselves (ADR-0019).
