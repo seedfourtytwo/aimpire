@@ -11,4 +11,6 @@ for run in "1 3000" "2 3000" "3 45000"; do
   seed=${run% *}; a=$(target/release/lab script $run); b=$(node page/same.mjs $run)
   [ "$a" = "$b" ] && echo "seed $seed: same world in the browser's version and outside it ($a)" || { echo "seed $seed DIFFERS: $a and $b"; exit 1; }
 done
+# Many lands for a minute each: a difference in the last digit shows on one land in twenty.
+diff <(target/release/lab each 60 3000) <(node page/each.mjs 60 3000) && echo "60 lands nobody touched: the same in both versions"
 node page/same.mjs 4 3000 target/browser.aim > /dev/null && target/release/lab replay target/browser.aim

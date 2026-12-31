@@ -29,7 +29,7 @@ export class Moments {
       const key = this.id(t);
       if (t.what === 2 && folk.places.has(t.who)) {
         const line = sim.line(which, t.work), yours = line.slice(1).find(w => w.praised || w.carved);
-        out.push({ key, who: t.who, thing: line.length ? sim.work(which, t.work) : null, worth: yours ? 9 : 4 + Math.min(2, line.length / 4), text: yours ? [words.name(t.who), ` made something better ${words.DOINGS[t.with].plain}. It grew from what you ${yours.carved ? 'carved' : 'praised'}.`] : [words.name(t.who), ` made something better ${words.DOINGS[t.with].plain} than any of ${words.tribe(t.tribe)} before.`] });
+        out.push({ key, who: t.who, work: t.work, thing: line.length ? sim.work(which, t.work) : null, worth: yours ? 9 : 4 + Math.min(2, line.length / 4), text: ((got, by) => yours ? [words.name(t.who), ` gets more ${got} than anybody before by ${by}. It grew from what you ${yours.carved ? 'carved' : 'praised'}.`] : [words.name(t.who), ` found a better way to get ${got}: ${by}.`])(line.length && words.gets(line[0].gave) || 'something', words.DOINGS[t.with].like) });
       }
       if (t.what === 1) {
         const same = this.later.filter(o => o.what === 1 && o.tribe === t.tribe && o.with === t.with && !o.god && t.day - o.day < 3), n = same.length;
@@ -47,8 +47,8 @@ export class Moments {
       if (p.carried) continue;
       if (p.strength < 0.4) { const n = [0, 1, 2].reduce((a, b) => p.wants[b] > p.wants[a] ? b : a); if (p.wants[n] > 0.9) out.push({ key: `weak${p.id}|${Math.floor(sim.day(which) / 3)}`, who: p.id, worth: 8, text: [words.name(p.id), ` is dying of ${NEEDS[n]}. You could heal them.`] }); }
       const w = sim.why(which, p.id); if (!w || w.step < sim.step(which) - 1500) continue;
-      if (w.changed && w.better > 0.12) out.push({ key: `new${w.work}`, who: p.id, thing: sim.made(which, p.id), worth: 3 + Math.min(1.5, w.better), text: [words.name(p.id), ` tried something of their own ${words.DOINGS[w.doing].plain}, and it worked better than before.`] });
-      else if (w.changed && w.gave.some(g => g < -0.25)) out.push({ key: `bad${w.work}`, who: p.id, thing: sim.made(which, p.id), worth: 2.7, text: [words.name(p.id), ` tried something ${words.DOINGS[w.doing].plain}. It went badly.`] });
+      if (w.changed && w.better > 0.12) out.push({ key: `new${w.work}`, work: w.work, who: p.id, thing: sim.made(which, p.id), worth: 3 + Math.min(1.5, w.better), text: [words.name(p.id), ` tried ${words.DOINGS[w.doing].like} in a new way, and it worked better than before.`] });
+      else if (w.changed && w.gave.some(g => g < -0.25)) out.push({ key: `bad${w.work}`, work: w.work, who: p.id, thing: sim.made(which, p.id), worth: 2.7, text: [words.name(p.id), ` tried ${words.DOINGS[w.doing].like}. It went badly.`] });
     }
     return out;
   }

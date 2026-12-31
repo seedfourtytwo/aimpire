@@ -24,7 +24,7 @@ button[aria-pressed=true],button[aria-pressed=true]:hover:not(:disabled){backgro
 .panel{background:var(--paper);border-radius:14px;box-shadow:0 6px 24px #15333b2e;pointer-events:auto}
 h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 #top{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;pointer-events:none}
-#state{padding:8px 16px}#state h1{font-size:18px;line-height:1.15;font-weight:700}#day{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+#state{padding:7px 16px;text-align:left;border-radius:14px}#state:hover:not(:disabled){background:#fff}#date{display:block;font-size:18px;line-height:1.2;font-weight:700}#day{display:block;font-weight:400;color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
 #time{margin-left:auto;order:1;padding:3px;display:flex}@media(max-width:700px){#peoples{order:2}}
 #peoples{padding:3px;display:flex;align-items:center}#peoples button{padding:0 11px}#tribes{display:flex}
 .dot{display:inline-block;width:.72em;height:.72em;border-radius:50%;margin-right:.4em}
@@ -37,7 +37,7 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 .pic{flex:none;width:54px;height:54px;border-radius:9px;background:#efe7d5}
 @keyframes rise{from{transform:translateY(14px);opacity:0}}
 #tools{display:flex;padding:3px;gap:1px;max-width:100%}
-#tools button{display:grid;justify-items:center;gap:3px;padding:6px 4px 5px;width:62px;font-size:13px;font-weight:600}
+#tools button{display:grid;justify-items:center;gap:3px;padding:6px 2px 5px;width:66px;font-size:13px;font-weight:600}
 #tools svg{width:26px;height:26px;display:block}
 #card{width:min(450px,100%);padding:12px 14px 12px 16px;animation:rise .25s ease-out}
 #card header{display:flex;align-items:start;gap:8px}#card h2{font-size:19px;line-height:1.2;flex:1;padding-top:3px}#card h2 small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
@@ -53,6 +53,7 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 #sheet p{max-width:60ch}.soft{color:var(--soft)}
 .line li{display:flex;gap:14px;padding:10px 0;border-top:1px solid var(--line);align-items:center}.line li:first-child{border:0}.line .pic{width:72px;height:72px}
 .you{display:inline-block;background:var(--gold);border-radius:6px;padding:1px 8px;font-weight:600;font-size:14px;margin-top:3px}.you.bad{background:#7d3b33;color:#fff}
+#story h3{margin:14px 0 2px;font-size:16px}#story li>*{padding:6px 0;min-height:0;font-weight:400;text-align:left}#story li>button{min-height:40px;width:100%;text-decoration:underline;text-decoration-color:#15333b40;text-underline-offset:3px;border-radius:0}#story .you{margin:0 0 0 8px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin-bottom:12px}.two>:not(button):nth-child(even){text-align:right}.two h3{font-size:18px}
 table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{padding:5px 0;border-top:1px solid var(--line);vertical-align:middle;font-weight:400}
 td.p{width:52px}td.p .pic{width:46px;height:46px;display:block}td.p button{padding:0;min-height:46px;display:block}td.p:last-child .pic,td.p:last-child button{margin-left:auto}
@@ -68,16 +69,16 @@ th{width:104px;text-align:center;font-size:15px;line-height:1.2;padding:5px 8px}
 .think svg{width:24px;height:24px}.think.good{background:#ffe08a}.think.bad{background:#4b3030;color:#ffd9cf}
 [hidden],.waking .live,.waking #card,.replay .live,body:not(.replay) .past,.elsewhere .live,.elsewhere .past,body:not(.elsewhere) .away{display:none!important}
 .meet #tools,.meet #moment{display:none}
-@media(max-width:430px){#tools button{width:calc((100vw - 32px)/6)}#touch button{font-size:15px}.two{gap:4px 10px}th{width:84px;font-size:14px;padding:5px 4px}}
-@media(max-height:480px){#low{align-items:flex-end}#card{width:min(420px,56%)}#moment{width:min(360px,50%)}}
+@media(max-width:430px){#tools button{width:calc((100vw - 32px)/6);font-size:12px}#touch button{font-size:15px}.two{gap:4px 10px}th{width:84px;font-size:14px;padding:5px 4px}}
+@media(max-height:480px){.meet #say{display:none}#low{align-items:flex-end}#card{width:min(420px,56%)}#moment{width:min(360px,50%)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body class="waking">
-<canvas id="view" tabindex="0" aria-label="An island with two peoples. Tap somebody to meet them, drag anyone or anything to pick it up, drag the land or use the arrow keys to look around."></canvas>
+<canvas id="view" tabindex="0" aria-label="An island with two peoples. Tap somebody to meet them, drag anyone or anything to pick it up, drag the land to move over it, turn it with the right mouse button, two fingers or the arrow keys."></canvas>
 <div id="over" aria-hidden="true"></div>
 <div id="top">
-<div id="state" class="panel"><h1 id="date">First land</h1><p id="day"></p></div>
+<button id="state" class="panel"><span id="date">First land</span><span id="day"></span></button>
 <div id="time" class="panel"><button id="fly" class="live" aria-pressed="false">Faster</button><button id="more" class="live">Menu</button><button id="now" class="past">Back to your land</button></div>
 <div id="peoples" class="panel live"><div id="tribes"></div><button id="compare" class="edge">Compare</button></div>
 <p id="warn" role="alert"></p>
