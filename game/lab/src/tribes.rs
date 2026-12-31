@@ -3,6 +3,7 @@
 use std::fmt::Write;
 
 use aimpire_core::{
+    beasts::{Wild, MOMENT},
     land::Land,
     part::{Part, Shared},
     people::{How, People, What},
@@ -50,6 +51,9 @@ fn one(seed: u64, days: u64, show: bool, blind: bool) -> Fate {
         land.pass_day();
         for turn in 0..DAY_STEPS / people.every() {
             let step = day * DAY_STEPS + turn * people.every();
+            if step.is_multiple_of(MOMENT) {
+                Wild.turn(&mut Shared { step, land: &mut land });
+            }
             people.turn(&mut Shared { step, land: &mut land });
             for (tried, _) in people.bodies.iter().filter_map(|b| b.last.as_ref()).filter(|l| l.0.step == step) {
                 let tribe = people.body(tried.who).map_or(0, |b| b.tribe as usize);
