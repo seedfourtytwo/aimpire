@@ -1,0 +1,159 @@
+//! One person: a blank brain at birth, and everything they learn in their life.
+
+use super::{brain::Brain, memory::Memory};
+use crate::{chance::Chance, digest::Digest};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+
+/// How many good things somebody has at hand for each doing.
+const AT_HAND: usize = 3;
+/// Anything that does less good than this is not worth remembering.
+const WORTH_KEEPING: f32 = 0.2;
+
+/// Where a liking or an idea came from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Source {
+    God,
+    Person(u32),
+}
+
+/// A taste for a doing, whatever it brings. Below zero it is a dislike.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Liking {
+    pub much: f32,
+    pub from: Option<Source>,
+}
+
+impl Liking {
+    pub fn drift(&mut self, to: f32, share: f32, from: Source) {
+        if to != self.much {
+            self.much += (to - self.much) * share;
+            self.from = Some(from);
+        }
+    }
+}
+
+/// A piece of work somebody has at hand.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Known {
+    pub work: u32,
+    pub worth: f32,
+    /// Whose example it was. Empty if they made it themselves.
+    pub shown_by: Option<u32>,
+}
+
+/// What somebody did last, so that praise or scolding can land on it.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Last {
+    pub doing: usize,
+    /// Empty if they used a thing as it was.
+    pub senses: Vec<f32>,
+    pub truth: f32,
+    pub watched_by: Vec<u32>,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Person {
+    pub id: u32,
+    pub born: u64,
+    pub brain: Brain,
+    pub memory: Memory,
+    /// For each doing: how badly their guesses have been off lately. What puzzles them attracts them.
+    pub puzzled: Vec<f32>,
+    pub likes: Vec<Liking>,
+    /// For each doing: the few things that did most good, best first.
+    pub known: Vec<Vec<Known>>,
+    /// What they have tried before, by doing and looks.
+    pub tried: BTreeSet<(u8, u64)>,
+    pub last: Option<Last>,
+    pub luck: Chance,
+}
+
+impl Person {
+    pub fn new(seed: u64, id: u32, born: u64, doings: usize, senses: usize, remembers: usize) -> Self {
+        let mut luck = Chance::new(seed, "person", u64::from(id));
+        Self {
+            id,
+            born,
+            brain: Brain::new(doings + senses, &mut luck),
+            memory: Memory::new(remembers),
+            puzzled: vec![0.6; doings],
+            likes: vec![Liking::default(); doings],
+            known: vec![vec![]; doings],
+            tried: BTreeSet::new(),
+            last: None,
+            luck,
+        }
+    }
+
+    pub fn best(&self, doing: usize) -> f32 {
+        self.known[doing].first().map_or(0.0, |k| k.worth)
+    }
+
+    /// Any piece of work they have at hand, for whatever doing.
+    pub fn any_known(&mut self) -> Option<u32> {
+        let count = self.known.iter().map(Vec::len).sum();
+        if count == 0 {
+            return None;
+        }
+        let i = self.luck.below(count);
+        self.known.iter().flatten().nth(i).map(|k| k.work)
+    }
+
+    /// Learn from one try, their own or one they watched. What they learn is how much it beat the best they had.
+    /// A failure counts as nothing gained, not as a punishment: brains that fear failure stop inventing.
+    /// Returns what they took it for.
+    pub fn learn(&mut self, senses: &[f32], doing: usize, worth: f32, go_over: usize) -> f32 {
+        let better = worth - self.best(doing);
+        let win = better > 0.001;
+        let truth = if win { (better * 5.0).min(2.0) } else { 0.0 };
+        let surprise = self.brain.learn(senses, truth);
+        self.puzzled[doing] += (surprise - self.puzzled[doing]) * 0.1;
+        self.memory.add(senses, truth, win);
+        self.memory.go_over(go_over, &mut self.brain, &mut self.luck);
+        truth
+    }
+
+    /// Keep it at hand if it is among the best they know for this doing.
+    pub fn keep(&mut self, doing: usize, new: Known) {
+        let row = &mut self.known[doing];
+        if new.worth <= WORTH_KEEPING || row.iter().any(|k| k.work == new.work) || (row.len() == AT_HAND && new.worth <= row[AT_HAND - 1].worth) {
+            return;
+        }
+        let at = row.iter().position(|k| k.worth < new.worth).unwrap_or(row.len());
+        row.insert(at, new);
+        row.truncate(AT_HAND);
+    }
+
+    pub fn digest(&self, digest: &mut Digest) {
+        digest.number(u64::from(self.id));
+        digest.number(self.born);
+        self.brain.digest(digest);
+        self.memory.digest(digest);
+        self.puzzled.iter().chain(self.likes.iter().map(|l| &l.much)).for_each(|x| digest.real(*x));
+        for (doing, row) in self.known.iter().enumerate() {
+            for k in row {
+                digest.number(doing as u64);
+                digest.number(u64::from(k.work));
+                digest.real(k.worth);
+                digest.number(k.shown_by.map_or(0, |p| u64::from(p) + 1));
+            }
+        }
+        for liking in &self.likes {
+            digest.number(match liking.from {
+                None => 0,
+                Some(Source::God) => 1,
+                Some(Source::Person(p)) => u64::from(p) + 2,
+            });
+        }
+        if let Some(last) = &self.last {
+            digest.number(last.doing as u64);
+            digest.real(last.truth);
+        }
+        for (doing, looks) in &self.tried {
+            digest.number(u64::from(*doing));
+            digest.number(*looks);
+        }
+        digest.number(self.luck.clone().draw());
+    }
+}

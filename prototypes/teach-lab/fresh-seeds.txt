@@ -1,0 +1,78 @@
+none                         20 alive 40/40
+   pop 22 forest 0.54 soilCap 1.00 huts 45 | spring field 0.20 spring plant 0.04 rain->dance -0.00 | forage 20 fish 35 field 23 wood 5 build 5 plant 5 dance 9
+none                         40 alive 38/40
+   pop 6 forest 0.55 soilCap 1.00 huts 45 | spring field 0.16 spring plant 0.04 rain->dance -0.00 | forage 45 fish 8 field 21 wood 5 build 5 plant 4 dance 8
+none                         60 alive 33/40
+   pop 6 forest 0.59 soilCap 1.00 huts 36 | spring field 0.13 spring plant 0.04 rain->dance -0.00 | forage 44 fish 11 field 23 wood 5 build 4 plant 4 dance 7
+random                       20 alive 40/40
+   pop 16 forest 0.52 soilCap 1.00 huts 53 | spring field 0.14 spring plant 0.08 rain->dance -0.00 | forage 16 fish 30 field 16 wood 9 build 9 plant 8 dance 12
+random                       40 alive 40/40
+   pop 16 forest 0.49 soilCap 1.00 huts 65 | spring field 0.19 spring plant 0.05 rain->dance -0.00 | forage 18 fish 32 field 23 wood 6 build 5 plant 5 dance 8
+random                       60 alive 37/40
+   pop 7 forest 0.55 soilCap 1.00 huts 56 | spring field 0.17 spring plant 0.04 rain->dance -0.00 | forage 30 fish 11 field 25 wood 5 build 5 plant 5 dance 8
+farmer                       20 alive 40/40
+   pop 19 forest 0.43 soilCap 1.00 huts 75 | spring field 0.42 spring plant 0.05 rain->dance -0.00 | forage 17 fish 23 field 35 wood 7 build 8 plant 5 dance 6
+farmer                       40 alive 31/40
+   pop 5 forest 0.51 soilCap 1.00 huts 57 | spring field 0.15 spring plant 0.05 rain->dance -0.00 | forage 41 fish 8 field 26 wood 5 build 6 plant 6 dance 6
+farmer                       60 alive 21/40
+   pop 5 forest 0.58 soilCap 1.00 huts 40 | spring field 0.13 spring plant 0.05 rain->dance -0.00 | forage 41 fish 10 field 22 wood 5 build 5 plant 5 dance 7
+fisher                       20 alive 10/40
+   pop 5 forest 0.38 soilCap 1.00 huts 18 | spring field 0.03 spring plant 0.05 rain->dance 0.00 | forage 2 fish 66 field 3 wood 20 build 3 plant 4 dance 3
+fisher                       40 alive 8/40
+   pop 6 forest 0.33 soilCap 0.85 huts 27 | spring field 0.07 spring plant 0.04 rain->dance -0.00 | forage 4 fish 70 field 5 wood 6 build 5 plant 4 dance 4
+fisher                       60 alive 6/40
+   pop 6 forest 0.49 soilCap 0.85 huts 27 | spring field 0.10 spring plant 0.10 rain->dance -0.00 | forage 31 fish 45 field 13 wood 9 build 5 plant 5 dance 8
+builder                      20 alive 26/40
+   pop 2 forest 0.25 soilCap 0.90 huts 63 | spring field 0.00 spring plant 0.00 rain->dance -0.00 | forage 4 fish 30 field 3 wood 28 build 30 plant 2 dance 2
+builder                      40 alive 14/40
+   pop 10 forest 0.39 soilCap 0.82 huts 40 | spring field 0.06 spring plant 0.05 rain->dance -0.00 | forage 10 fish 51 field 6 wood 9 build 7 plant 5 dance 7
+builder                      60 alive 12/40
+   pop 12 forest 0.45 soilCap 0.82 huts 43 | spring field 0.08 spring plant 0.02 rain->dance -0.00 | forage 9 fish 64 field 8 wood 6 build 5 plant 4 dance 7
+keeper                       20 alive 40/40
+   pop 26 forest 0.83 soilCap 1.00 huts 38 | spring field 0.34 spring plant 0.26 rain->dance -0.00 | forage 12 fish 15 field 32 wood 5 build 5 plant 25 dance 6
+keeper                       40 alive 40/40
+   pop 9 forest 0.65 soilCap 1.00 huts 75 | spring field 0.13 spring plant 0.05 rain->dance -0.00 | forage 39 fish 11 field 21 wood 5 build 5 plant 7 dance 7
+keeper                       60 alive 35/40
+   pop 7 forest 0.67 soilCap 1.00 huts 51 | spring field 0.08 spring plant 0.03 rain->dance -0.00 | forage 54 fish 7 field 13 wood 5 build 4 plant 4 dance 6
+raindancer                   20 alive 29/40
+   pop 2 forest 0.74 soilCap 1.00 huts 19 | spring field 0.05 spring plant 0.02 rain->dance 0.31 | forage 8 fish 19 field 5 wood 3 build 3 plant 4 dance 55
+raindancer                   40 alive 14/40
+   pop 10 forest 0.77 soilCap 1.00 huts 17 | spring field 0.06 spring plant 0.04 rain->dance 0.02 | forage 8 fish 48 field 6 wood 4 build 4 plant 4 dance 20
+raindancer                   60 alive 12/40
+   pop 12 forest 0.68 soilCap 1.00 huts 25 | spring field 0.12 spring plant 0.03 rain->dance -0.00 | forage 38 fish 30 field 15 wood 4 build 4 plant 4 dance 11
+dancer                       20 alive 2/40
+   pop 1 forest 0.86 soilCap 1.00 huts 8 | spring field 0.25 spring plant 0.00 rain->dance 0.03 | forage 6 fish 23 field 3 wood 3 build 2 plant 2 dance 70
+dancer                       40 alive 1/40
+   pop 8 forest 0.85 soilCap 1.00 huts 9 | spring field 0.03 spring plant 0.02 rain->dance 0.00 | forage 6 fish 54 field 3 wood 4 build 4 plant 4 dance 25
+dancer                       60 alive 1/40
+   pop 10 forest 0.73 soilCap 1.00 huts 18 | spring field 0.15 spring plant 0.08 rain->dance 0.00 | forage 12 fish 56 field 13 wood 3 build 3 plant 5 dance 8
+farmer+stones                20 alive 40/40
+   pop 11 forest 0.25 soilCap 0.90 huts 47 | spring field 0.60 spring plant 0.04 rain->dance -0.00 | forage 14 fish 26 field 36 wood 12 build 5 plant 4 dance 4
+farmer+stones                40 alive 37/40
+   pop 6 forest 0.30 soilCap 0.70 huts 40 | spring field 0.61 spring plant 0.04 rain->dance -0.00 | forage 12 fish 18 field 41 wood 12 build 5 plant 4 dance 5
+farmer+stones                60 alive 25/40
+   pop 3 forest 0.36 soilCap 0.67 huts 31 | spring field 0.56 spring plant 0.04 rain->dance -0.00 | forage 8 fish 17 field 41 wood 13 build 3 plant 5 dance 6
+keeper+stones                20 alive 40/40
+   pop 22 forest 0.92 soilCap 1.00 huts 23 | spring field 0.32 spring plant 0.42 rain->dance -0.00 | forage 17 fish 7 field 31 wood 3 build 3 plant 35 dance 4
+keeper+stones                40 alive 39/40
+   pop 30 forest 0.85 soilCap 1.00 huts 55 | spring field 0.26 spring plant 0.30 rain->dance -0.00 | forage 25 fish 14 field 27 wood 4 build 4 plant 20 dance 4
+keeper+stones                60 alive 38/40
+   pop 25 forest 0.82 soilCap 1.00 huts 62 | spring field 0.21 spring plant 0.25 rain->dance -0.00 | forage 27 fish 24 field 24 wood 3 build 3 plant 14 dance 4
+farmer, nobody copies        20 alive 40/40
+   pop 18 forest 0.40 soilCap 1.00 huts 81 | spring field 0.34 spring plant 0.06 rain->dance -0.00 | forage 12 fish 27 field 29 wood 10 build 10 plant 6 dance 7
+farmer, nobody copies        40 alive 25/40
+   pop 3 forest 0.47 soilCap 1.00 huts 70 | spring field 0.19 spring plant 0.06 rain->dance -0.00 | forage 20 fish 11 field 20 wood 8 build 9 plant 9 dance 13
+farmer, nobody copies        60 alive 16/40
+   pop 14 forest 0.52 soilCap 1.00 huts 62 | spring field 0.15 spring plant 0.08 rain->dance -0.00 | forage 12 fish 34 field 15 wood 9 build 9 plant 9 dance 13
+farmer, no memories at night 20 alive 40/40
+   pop 18 forest 0.46 soilCap 1.00 huts 67 | spring field 0.38 spring plant 0.06 rain->dance -0.00 | forage 18 fish 24 field 33 wood 7 build 7 plant 6 dance 7
+farmer, no memories at night 40 alive 37/40
+   pop 8 forest 0.50 soilCap 1.00 huts 57 | spring field 0.23 spring plant 0.05 rain->dance -0.00 | forage 36 fish 7 field 30 wood 6 build 6 plant 5 dance 7
+farmer, no memories at night 60 alive 32/40
+   pop 6 forest 0.57 soilCap 1.00 huts 42 | spring field 0.11 spring plant 0.04 rain->dance -0.00 | forage 50 fish 8 field 20 wood 4 build 5 plant 4 dance 7
+guess the teacher, land only, year 20: 137/156 (blind guess 31)
+guess the teacher, land only, year 60: 30/107 (blind guess 21)
+guess the teacher, land and habits, year 20: 144/156 (blind guess 31)
+guess the teacher, land and habits, year 60: 37/107 (blind guess 21)
+numbers in one mind 408 | lessons given 480
+ms per person-turn, all learning included 0.016
