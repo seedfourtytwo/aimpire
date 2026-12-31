@@ -12,7 +12,7 @@ fn world() -> (World, usize, [i32; 3]) {
     let w = World::new(3);
     let l = &w.land.island;
     let good = |i: &usize| l.pool[*i] < 0.02 && l.plant[*i] > 0.3 && l.rock[*i] > 1.0;
-    let i = l.order.iter().map(|i| *i as usize).filter(good).last().expect("a green spot");
+    let i = l.order.iter().map(|i| *i as usize).rfind(good).expect("a green spot");
     let at = [i % SIDE, i / SIDE].map(|v| ((v as f32 * GAP - Land::reach()) * 1000.0) as i32);
     (w, i, [at[0], 0, at[1]])
 }

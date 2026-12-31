@@ -8,13 +8,13 @@ import { Marks } from './marks.js';
 import { Blaze } from './blaze.js';
 import { Heaven } from './heaven.js';
 import { Works } from './works.js';
+import { Easy } from './easy.js';
 
 const SKY = '#bfe6ee', FAR = '#c9eaef', DUST = 220;
 
 export class Look {
   constructor(canvas) {
     this.r = new T.WebGLRenderer({ canvas, antialias: true });
-    this.r.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.r.shadowMap.enabled = true;
     this.r.toneMapping = T.ACESFilmicToneMapping;
     this.r.toneMappingExposure = 1.12;
@@ -29,7 +29,7 @@ export class Look {
   light() {
     this.scene.add(this.glow = new T.HemisphereLight('#e8f5ff', '#8a7a50', 1.5));
     const sun = this.sun = new T.DirectionalLight('#fff0d0', 3);
-    sun.position.set(-50, 66, 30); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    sun.position.set(-50, 66, 30); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); this.easy = new Easy(this.r, sun);
     Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 170 });
     sun.shadow.normalBias = 0.12;
     this.scene.add(sun);
@@ -143,7 +143,7 @@ export class Look {
     // On a tall screen the card covers the lower half, so what you look at moves up.
     const up = w < h ? (this.folk.chosen === null ? 0.06 : 0.2) : this.folk.chosen === null ? 0 : 0.1; this.raised = (this.raised ?? up) + (up - (this.raised ?? up)) * ease; this.cam.setViewOffset(w, h, 0, this.raised * h, w, h);
     if (this.shake > 0.02) { this.shake *= Math.exp(-dt * 7); this.cam.position.y += Math.sin(performance.now() * 0.06) * this.shake * 0.5; } else this.shake = 0;
-    this.r.render(this.scene, this.cam);
+    this.easy.pass(dt); this.r.render(this.scene, this.cam);
   }
 
   /** Fly to a spot. */
