@@ -1,0 +1,116 @@
+//! People on the real island: do they live, stay themselves over a save, and grow apart where their land differs?
+//! `lab tribes WORLDS DAYS` shows the same for many lands and longer times.
+
+use aimpire_core::{
+    deed::Deed,
+    land::Land,
+    minds::person::Source,
+    part::{Part, Shared},
+    people::{People, What},
+    save,
+    weather::{Dials, DAY_STEPS},
+    world::Replay,
+    World,
+};
+
+/// People and weather without stones, which is much faster and leads to the same lives.
+fn alone(seed: u64, days: u64, mut each_day: impl FnMut(&People, &Land)) -> People {
+    let mut land = Land::new(seed, Dials::default());
+    let mut people = People::new(seed, &land);
+    for day in 0..days {
+        land.pass_day();
+        for turn in 0..DAY_STEPS / people.every() {
+            let step = day * DAY_STEPS + turn * people.every();
+            people.turn(&mut Shared { step, land: &mut land });
+        }
+        each_day(&people, &land);
+    }
+    people
+}
+
+#[test]
+fn tribes_live_have_children_and_keep_to_their_own_land() {
+    let life = |seed: u64| {
+        let mut born = 0;
+        let people = alone(seed, 24, |people, land| {
+            born = born.max(people.bodies.iter().filter(|b| b.parent.is_some()).count());
+            for b in &people.bodies {
+                assert!(land.height(b.at[0], b.at[1]) > -0.6, "somebody walked into the sea at {:?}", b.at);
+                let seen = people.tribes[b.tribe as usize].seen;
+                for k in people.minds.person(b.id).expect("a body has a mind").known.iter().flatten() {
+                    let thing = &people.minds.works[&k.work].thing;
+                    assert!(thing.kinds.iter().all(|k| k.from & !seen == 0), "they have something their land can't make");
+                }
+            }
+            assert_eq!(people.bodies.len(), people.minds.people.len());
+        });
+        let alive = (0..people.tribes.len()).filter(|t| people.bodies.iter().any(|b| b.tribe as usize == *t)).count();
+        let made = people.tribes.iter().map(|t| t.best.iter().filter(|b| **b > 0.7).count()).max().unwrap_or(0);
+        println!("land {seed}: {alive} tribes, {} people, {born} children at once, good at {made} doings", people.bodies.len());
+        (alive, born, made)
+    };
+    let lands: Vec<_> = std::thread::scope(|s| {
+        let hands: Vec<_> = (1..=4).map(|seed| s.spawn(move || life(seed))).collect();
+        hands.into_iter().map(|h| h.join().expect("a land crashed")).collect()
+    });
+    assert!(lands.iter().map(|l| l.0).sum::<usize>() >= 7, "too many tribes died out");
+    assert!(lands.iter().all(|l| l.1 > 2 && l.2 >= 3), "no children, or nothing worked out");
+}
+
+#[test]
+fn the_same_deeds_give_the_same_people_also_after_a_save() {
+    let script = |reopen: bool| {
+        let mut w = World::new(5);
+        for s in 0..4800u64 {
+            if reopen && s == 2400 {
+                w = save::open(&save::save(&w)).expect("its own save opens");
+            }
+            if s % 400 == 399 {
+                let who = w.people.bodies[(s / 400) as usize % w.people.bodies.len()].id;
+                w.act(Deed::Praise {
+                    who,
+                    much: if s % 800 == 399 { 900 } else { -700 },
+                });
+            }
+            w.pass();
+        }
+        w
+    };
+    let (a, b) = (script(false), script(true));
+    assert_eq!(a.digest(), b.digest());
+    let mut replay = Replay::new(a.seed, a.deeds.clone(), a.step);
+    while replay.pass() {}
+    assert_eq!(replay.world.digest(), a.digest());
+    assert!(a.people.bodies.iter().any(|b| b.last.is_some()), "nobody tried anything in 80 seconds");
+    println!("a save with people takes {} KB", save::save(&a).len() / 1024);
+}
+
+#[test]
+fn praise_and_scolding_reach_the_one_they_are_meant_for() {
+    let mut w = World::new(7);
+    let tried = |w: &World| w.people.bodies.iter().find_map(|b| b.last.as_ref().map(|l| (b.id, l.0.doing)));
+    while tried(&w).is_none() {
+        w.pass();
+    }
+    let (who, doing) = tried(&w).expect("just seen");
+    let like = |w: &World| w.people.minds.person(who).expect("alive").likes[doing];
+    let before = like(&w).much;
+    w.act(Deed::Praise { who, much: 1_000_000 });
+    let praised = like(&w);
+    assert!(praised.much > before && praised.much <= 1.0 && praised.from == Some(Source::God));
+    w.act(Deed::Praise { who, much: -1000 });
+    assert!(like(&w).much < praised.much);
+    // Nobody has this number. It must not matter.
+    w.act(Deed::Praise { who: 9999, much: 1000 });
+}
+
+#[test]
+fn a_death_is_told_and_leaves_no_trace_of_a_body() {
+    let people = alone(3, 12, |_, _| {});
+    for t in &people.tales {
+        if let What::Died { who, .. } = t.what {
+            assert!(people.body(who).is_none() && people.minds.person(who).is_none());
+        }
+    }
+    assert!(people.tales.iter().any(|t| matches!(t.what, What::Better { .. })), "nothing worth telling in twelve days");
+}
