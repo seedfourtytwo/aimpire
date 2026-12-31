@@ -143,6 +143,11 @@ impl Person {
         row.truncate(AT_HAND);
     }
 
+    /// Is this the thing the god praised?
+    pub fn treasures(&self, doing: usize, known: Option<&Known>) -> bool {
+        known.is_some_and(|k| self.treasure[doing].as_ref().is_some_and(|t| t.work == k.work))
+    }
+
     /// The god praised this thing, or scolded it.
     pub fn treasure(&mut self, doing: usize, known: &Known, much: f32) {
         let had = &mut self.treasure[doing];

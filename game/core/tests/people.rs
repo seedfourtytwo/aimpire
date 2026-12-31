@@ -128,3 +128,24 @@ fn a_death_is_told_and_leaves_no_trace_of_a_body() {
     }
     assert!(people.tales.iter().any(|t| matches!(t.what, What::Better { .. })), "nothing worth telling in twelve days");
 }
+
+/// Praise makes people keep things that somebody else may have forgotten, while others die and are born. Nothing may be missing.
+#[test]
+fn a_god_who_praises_all_day_never_breaks_a_life() {
+    let (mut land, mut touched) = (Land::new(3, Dials::default()), 0);
+    let mut people = People::new(3, &land);
+    for step in (0..14 * DAY_STEPS).step_by(people.every() as usize) {
+        if step % DAY_STEPS == 0 {
+            land.pass_day();
+        }
+        let shared = &mut Shared { step, land: &mut land };
+        if step % 600 == 0 && !people.bodies.is_empty() {
+            let who = people.bodies[(step / 600) as usize % people.bodies.len()].id;
+            let much = if step % 1800 == 0 { -900 } else { 900 };
+            people.deed(&Deed::Praise { who, much }, shared);
+            touched += 1;
+        }
+        people.turn(shared);
+    }
+    assert!(touched > 300 && people.minds.people.iter().any(|p| p.treasure.iter().any(Option::is_some)));
+}

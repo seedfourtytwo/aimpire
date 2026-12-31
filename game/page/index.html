@@ -21,14 +21,13 @@ h1{margin:0;font-size:24px;line-height:1.1;font-weight:650}
 #tribes span+span{margin-left:14px}
 #news button{min-height:44px;margin:0;padding:2px 0;border-radius:4px;background:none;font-weight:400;text-align:left;text-shadow:inherit;text-decoration:underline;text-decoration-color:#fffaf080;text-underline-offset:3px}
 #news button:hover{text-decoration-color:#fffaf0}
-#card{pointer-events:auto;width:min(460px,100%);padding:14px 16px 16px;border-radius:18px;background:#16302ef2;display:grid;grid-template-columns:84px 1fr;gap:4px 14px}
-#card canvas{width:84px;height:84px;border-radius:10px;background:#e9dfc8;grid-row:span 2}
-#card h2{margin:0;font-size:19px;line-height:1.25;align-self:end}
+#card{pointer-events:auto;width:min(460px,100%);padding:14px 16px 16px;border-radius:18px;background:#16302ef2;display:grid;gap:4px}
+#past{display:flex;gap:14px;align-items:start;margin-top:6px}
+#card canvas{flex:none;width:96px;height:96px;border-radius:10px;background:#e9dfc8}
+#card h2{margin:0;font-size:19px;line-height:1.25}
 #card p{margin:0}
-#doing{align-self:start}
-#tried,#because{grid-column:1/-1}
 #because{color:#d5e3dc}
-#touch{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#touch{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #praise{background:#ffd48a;color:#2b2410}
 #praise:hover{background:#ffe0a8}
 #scold{background:#7d3b33}
@@ -57,7 +56,8 @@ button:focus-visible,#view:focus-visible{outline:3px solid #ffe2a8}
 <footer>
 <p id="say" role="status">Waking the land</p>
 <section id="card" aria-labelledby="who" hidden>
-<canvas id="hold" width="165" height="165" role="img"></canvas><h2 id="who"></h2><p id="doing"></p><p id="tried"></p><p id="because"></p>
+<h2 id="who"></h2><p id="doing"></p>
+<div id="past"><canvas id="hold" width="165" height="165" role="img"></canvas><div><p id="tried"></p><p id="because"></p></div></div>
 <div id="touch"><button id="praise" class="live">Praise</button><button id="scold" class="live">Scold</button><button id="leave">Look away</button></div>
 </section>
 <div id="bar" hidden><div id="fill"></div></div>

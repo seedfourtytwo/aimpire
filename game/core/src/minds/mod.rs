@@ -48,6 +48,8 @@ pub struct Tried {
     pub from: Option<u32>,
     /// Whose example that earlier work was.
     pub shown_by: Option<u32>,
+    /// They went on from it, or used it, because the god had praised it.
+    pub treasured: bool,
     pub why: Why,
     /// Who gave them their liking for this doing.
     pub liking_from: Option<Source>,
@@ -65,6 +67,8 @@ pub struct Plan<T> {
     pub thing: T,
     /// What they use, or what they changed to get it.
     pub from: Option<Known>,
+    /// The god had praised that thing before they planned this.
+    pub treasured: bool,
     /// How the change felt. Empty if they use something as it is.
     pub senses: Vec<f32>,
 }
@@ -204,6 +208,7 @@ impl<T: Clone> Minds<T> {
                 why,
                 liking_from,
                 thing: self.works[&used.work].thing.clone(),
+                treasured: person.treasures(doing, Some(&used)),
                 from: Some(used),
                 senses: vec![],
             });
@@ -215,6 +220,7 @@ impl<T: Clone> Minds<T> {
             why,
             liking_from,
             thing: idea.thing.clone(),
+            treasured: person.treasures(doing, idea.from.as_ref()),
             from: idea.from.clone(),
             senses: idea.senses.clone(),
         })
@@ -233,6 +239,7 @@ impl<T: Clone> Minds<T> {
             changed,
             from: None,
             shown_by: plan.from.as_ref().and_then(|k| k.shown_by),
+            treasured: plan.treasured,
             why: plan.why,
             liking_from: plan.liking_from,
             gave: body.attempt(who, &plan.thing, doing),

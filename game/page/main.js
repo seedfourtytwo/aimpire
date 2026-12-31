@@ -52,15 +52,15 @@ async function start() {
   function card() {
     const id = look.folk.chosen; if (id === null) return; const p = look.folk.all.find(q => q.id === id);
     if (!p) { const t = sim.tales(which).find(q => q.what === 1 && q.who === id); return leave(t ? `${words.tale(t)}.` : HINT); }
-    const w = sim.why(which, id), thing = look.folk.things.get(id), [tried, because = '', still = ''] = words.last(w), lack = ['thirsty', 'hungry', 'cold'].filter((_, i) => p.wants[i] > 0.7).join(' and ');
+    const w = sim.why(which, id), [tried, because = '', still = ''] = words.last(w), lack = ['thirsty', 'hungry', 'cold'].filter((_, i) => p.wants[i] > 0.7).join(' and ');
     write('who')(`${words.name(id)} of ${words.tribe(p.tribe)}`); write('doing')(`${words.doing(p)}${lack ? ` Very ${lack}.` : ''}${p.strength < 0.5 ? ' Close to death.' : ''}`); write('tried')(p.carried ? p.age ? `${p.age} day${p.age > 1 ? 's' : ''} old.` : 'Born today.' : `Last: ${tried}`); write('because')(p.carried ? '' : `${because} ${still}`);
-    const key = `${id}|${p.state}|${p.doing}|${w?.step}`; if (key !== shown) { shown = key; picture($('hold'), thing); $('hold').setAttribute('aria-label', thing ? `In hand: made of ${words.madeOf(thing)}` : 'Empty hands'); }
+    const key = `${id}|${p.carried}|${w?.step}`; if (key !== shown) { shown = key; const thing = p.carried ? null : sim.made(which, id); $('hold').hidden = !thing; picture($('hold'), thing); $('hold').setAttribute('aria-label', thing ? `What they tried last, made of ${words.madeOf(thing)}` : ''); }
     $('praise').disabled = $('scold').disabled = !w || p.carried;
   }
   const touch = much => () => {
     const id = look.folk.chosen, w = id === null ? null : sim.why(LIVE, id); if (!w) return;
     sim.praise(id, much); look.folk.touch(id, much > 0); keeping.save(); const now = sim.why(LIVE, id), seen = w.watched ? ` ${w.watched} who watched took some of it in too.` : '';
-    say(`${words.name(id)} now ${now.likes > 0.5 ? 'loves' : now.likes > 0.05 ? 'likes' : now.likes < -0.5 ? 'hates' : now.likes < -0.05 ? 'dislikes' : 'doesn’t mind'} ${words.DOINGS[w.doing].like}.${seen}`);
+    say(`${words.name(id)} now ${now.likes > 0.5 ? 'loves' : now.likes > 0.05 ? 'likes' : now.likes < -0.5 ? 'hates' : now.likes < -0.05 ? 'dislikes' : 'doesn’t mind'} ${words.DOINGS[w.doing].like}${much > 0 ? ' and will build on this one' : ''}.${seen}`);
   };
   const fly = on => { flying = on; $('fly').textContent = on ? 'Slow down' : 'Let days fly'; $('fly').setAttribute('aria-pressed', on); };
   press('praise', touch(900), false); press('scold', touch(-900), false); press('leave', () => leave());

@@ -70,6 +70,15 @@ pub extern "C" fn holds(which: u32, who: u32) -> usize {
     })
 }
 
+/// What somebody tried last, also when it failed. This is what praise and scolding land on.
+#[no_mangle]
+pub extern "C" fn made(which: u32, who: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).and_then(|w| w.people.body(who)?.last.as_ref()).map_or(vec![], |l| picture(&l.1));
+        d.fill(all)
+    })
+}
+
 /// The best thing anyone alive in a tribe has for a doing, after its number.
 #[no_mangle]
 pub extern "C" fn best(which: u32, tribe: u32, doing: usize) -> usize {
@@ -81,9 +90,10 @@ pub extern "C" fn best(which: u32, tribe: u32, doing: usize) -> usize {
     })
 }
 
-/// The last thing somebody tried and why. Sixteen numbers, or nothing: the step, the doing, 1 if they changed something, the work it grew from,
+/// The last thing somebody tried and why. Seventeen numbers, or nothing: the step, the doing, 1 if they changed something, the work it grew from,
 /// who showed that (one more, 0 for nobody), whim, need, puzzled, liking, whose liking (0 nobody, 1 the god, else two more than the person),
-/// what it gave in water, food and warmth, how much better it was than what they had, how much they like the doing now, and how many watched.
+/// what it gave in water, food and warmth, how much better it was than what they had, how much they like the doing now, how many watched,
+/// and 1 if it is, or grew from, something the god had praised before.
 #[no_mangle]
 pub extern "C" fn why(which: u32, who: u32) -> usize {
     with(|d| {
@@ -112,6 +122,7 @@ pub extern "C" fn why(which: u32, who: u32) -> usize {
                 t.better,
                 mind.likes[t.doing].much,
                 mind.last.as_ref().map_or(0.0, |l| l.watched_by.len() as f32),
+                f32::from(u8::from(t.treasured)),
             ])
         });
         d.fill(all.into_iter().flatten())
