@@ -219,11 +219,35 @@ impl<T: Clone> Minds<T> {
         self.proven(i, doing, why).or_else(|| self.plan_for(i, doing, why, body))
     }
 
+    /// In dire need nobody experiments: they use what gave them the most of it, where `place` says how much a doing gives around here
+    /// now. Nothing if all of it is worse than `bare` hands. `need` is a place in what a thing `gave`.
+    pub fn rely(&self, who: u32, need: usize, bare: f32, place: impl Fn(usize) -> f32) -> Option<Plan<T>> {
+        let i = self.at(who)?;
+        let person = &self.people[i];
+        let mut best: Option<(f32, usize, &Known)> = None;
+        for (doing, known) in person.known.iter().enumerate() {
+            let Some(k) = known.iter().max_by(|a, b| a.gave[need].total_cmp(&b.gave[need])) else { continue };
+            if k.gave[need] <= bare || best.as_ref().is_some_and(|b| k.gave[need] <= b.0) {
+                continue;
+            }
+            let good = k.gave[need] * place(doing);
+            if good > best.as_ref().map_or(bare, |b| b.0) {
+                best = Some((good, doing, k));
+            }
+        }
+        let (_, doing, used) = best?;
+        Some(self.with(i, doing, Why { need: 1.0, ..Why::default() }, used.clone()))
+    }
+
     /// Use the best they have for it, just as it is.
     fn proven(&self, i: usize, doing: usize, why: Why) -> Option<Plan<T>> {
+        let used = self.people[i].known[doing].first()?.clone();
+        Some(self.with(i, doing, why, used))
+    }
+
+    fn with(&self, i: usize, doing: usize, why: Why, used: Known) -> Plan<T> {
         let person = &self.people[i];
-        let used = person.known[doing].first()?.clone();
-        Some(Plan {
+        Plan {
             doing,
             why,
             liking_from: person.likes[doing].from.filter(|_| why.liking != 0.0),
@@ -231,7 +255,7 @@ impl<T: Clone> Minds<T> {
             treasured: person.treasures(doing, Some(&used)),
             from: Some(used),
             senses: vec![],
-        })
+        }
     }
 
     /// `i` is their place in `people`.

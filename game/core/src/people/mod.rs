@@ -193,7 +193,16 @@ impl People {
         self.weigh_beliefs(i, step, land);
         let known = self.minds.person(self.bodies[i].id).map(|p| &p.known);
         let then = match self.bodies[i].urge(known) {
-            Some(need) => Busy::Urge(need),
+            Some(need) => {
+                // Whoever starves reaches for what they know works here, and only without that for bare hands.
+                let (home, raw) = (self.home(i), Busy::Urge(need).seeks());
+                let place = |doing| if doing == BURNS { 1.0 } else { self.ground.around(land, home, doing) };
+                let bare = body::BARE[need as usize] * place(raw);
+                match self.minds.rely(self.bodies[i].id, need as usize, bare, place) {
+                    Some(plan) => Busy::Try(Box::new(plan)),
+                    None => Busy::Urge(need),
+                }
+            }
             None => {
                 let hands = Hands {
                     bodies: &mut self.bodies,

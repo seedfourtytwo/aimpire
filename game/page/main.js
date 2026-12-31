@@ -10,6 +10,7 @@ import { Sound } from './sound.js';
 import { FAST, MENU, PAUSE, PLAY, POWERS } from './icons.js';
 import { because } from './because.js';
 import * as sheets from './sheets.js';
+import * as winter from './winter.js';
 import * as words from './words.js';
 
 const $ = id => document.getElementById(id), mood = document.body.classList, newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
@@ -19,7 +20,7 @@ const say = (text, stay = false) => { write('say')(text); hush = stay ? Infinity
 
 // What you are told at the start, one thing at a time. Each goes once you have done it.
 const FIRST = [
-  ['meet', 'Two peoples just woke up on this island. They know nothing. Tap somebody to look into their head.'],
+  ['meet', 'Two peoples just woke up on this island. They know nothing, and in # days winter comes. Tap somebody to look into their head.'],
   ['touch', 'Praise what they tried, and they will build on it. Scold it, and they will leave it.'],
   ['take', 'Drag somebody to pick them up. Whoever sees it will wonder what it meant.'],
   ['compare', 'Now and then, compare the two peoples. What you teach makes them grow apart.'],
@@ -56,7 +57,7 @@ async function start() {
   // The first few minutes.
   let learnt = {}; try { learnt = JSON.parse(localStorage.getItem('first-land-learnt')) ?? {}; } catch { /* a browser that keeps nothing starts from the first hint */ }
   const learn = what => { if (learnt[what]) return; learnt[what] = 1; try { localStorage.setItem('first-land-learnt', JSON.stringify(learnt)); } catch { /* shown again next time */ } };
-  const hint = () => FIRST.find(([k]) => !learnt[k])?.[1];
+  const hint = () => FIRST.find(([k]) => !learnt[k])?.[1].replace('and in # days winter comes', winter.when(sim, LIVE).winter ? 'and it is winter' : `and in ${winter.when(sim, LIVE).to} days winter comes`);
   // The first one stays until it is done. The others go after a while and come back later.
   const hinted = {}, times = {}, idle = () => { if (!stopped && which === LIVE && !sim.folk(LIVE).length) return say('Nobody is left on this land. Begin a new one from the menu, or watch it all again.', true); const h = which === LIVE && !stopped && hint(), now = performance.now(); if (h && (!learnt.meet || !(now - hinted[h] < 60000))) { hinted[h] ??= now; if (now - hinted[h] > 60000) { hinted[h] = now; times[h] = (times[h] ?? 0) + 1; } if (times[h] > 1) return write('say')(''); say(h, !learnt.meet); } else write('say')(''); };
 
@@ -68,7 +69,7 @@ async function start() {
   function almanac() {
     const s = sim.sky(which), hour = sim.hour(which), wet = look.heaven.showers.length ? 'your rain' : s.rain > 0.02 ? (s.heat < 1 ? 'snow' : s.rain > 0.12 ? 'heavy rain' : 'rain') : s.cloud > 0.6 ? 'clouds' : look.day.light < 0.35 ? 'clear night' : 'sun', wind = Math.hypot(s.windX, s.windZ), d = seen % s.year;
     write('date')(`Year ${Math.floor((sim.step(which) - 1) / DAY / s.year) + 1}, ${SEASONS[Math.floor((d + s.year / 24) / s.year * 4) % 4]}`);
-    const n = sim.news(which).findLast(n => seen - n.day < 2 && NEWS[n.what]); write('day')(`${Math.round(hour.heat)}°, ${n ? NEWS[n.what].toLowerCase() : `${wet}${wind > 1.35 ? ', strong wind' : ''}`}`);
+    const n = sim.news(which).findLast(n => seen - n.day < 2 && NEWS[n.what]); const near = winter.sign(sim, which); write('day')(`${Math.round(hour.heat)}°, ${n ? NEWS[n.what].toLowerCase() : near || `${wet}${wind > 1.35 ? ', strong wind' : ''}`}`);
   }
 
   const today = () => Math.floor((sim.step(which) - 1) / DAY), sound = new Sound(), bubbles = new Bubbles($('over'), look), moments = new Moments(m => { sound.play('tap'); if (m.who === undefined) return home(m.tribe); const now = sim.why(which, m.who); if (m.work && now?.work !== m.work && sim.line(which, m.work).length) return sheets.family(sim, which, m.work, today()); card.meet(m.who); });
@@ -92,7 +93,7 @@ async function start() {
         else if (p && name === 'stone') { if (sim.things(LIVE) >= 300) return say('The land is full: 300 stones is the most it holds.'); const r = look.half - 1.5; if (Math.abs(p.x) > r || Math.abs(p.z) > r) return; sim.stone([p.x, Math.max(0, p.y) + 14, p.z]); say('A stone falls from the sky.'); fell = { stone: sim.things(LIVE) - 1, at: performance.now() + 3200 }; }
         else if (!p && name !== 'heal') return say('Tap the land itself.');
         else if (p && WEATHER[name]) { const at = [p.x, p.z].map(v => Math.max(1.5 - look.half, Math.min(look.half - 1.5, v))); sim[name](at); look.heaven[WEATHER[name]](...at); sound.play(WEATHER[name] === 'grove' ? 'grow' : WEATHER[name]); look.country.show(sim.cover(LIVE), sim.sky(LIVE)); }
-        else return; fly(false); if (name !== 'heal') pause(false); keeping.save();
+        else return; fly(false); if (paused && name !== 'heal' && name !== 'word') say('Time stands still. This happens as soon as you let it go on.', true); keeping.save();
       },
     },
   });

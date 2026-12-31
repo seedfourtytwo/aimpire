@@ -1,6 +1,7 @@
 // Two pages to read in peace: where a thing came from, and how the two peoples compare.
-import { picture } from './folk.js';
+import { picture } from './things.js';
 import * as words from './words.js';
+import * as winter from './winter.js';
 import { DOING, POWERS, SPOT } from './icons.js';
 
 const $ = id => document.getElementById(id), COLOURS = ['#d2553f', '#4a68c4'];
@@ -41,7 +42,7 @@ export function peoples(sim, which, today, go, carve) {
   const bar = (t, d) => { const you = all[t].yours[d], like = you > 0.12 ? 'you taught them' : you < -0.12 ? 'you put them off it' : ''; return el('td', { cls: 'b' }, el('div', { style: { width: `${share[t][d] / most * 100}%` } }), like && el('small', {}, like), word(t, d)); };
   const creeds = [0, 1].map(t => sim.creed(which, t).filter(b => Math.abs(b.how) > 0.12 && (b.god || b.cue)).sort((a, b) => b.god - a.god || b.many - a.many).slice(0, 3));
   const head = d => { const h = el('th', { scope: 'row' }), i = el('span', { cls: 'ico' }); i.innerHTML = DOING[d]; h.append(i, cap(words.DOINGS[d].short)); return h; };
-  const facts = t => el('p', {}, all[t]?.people ? `${sim.folk(which).filter(p => p.tribe === t).length} people. ${words.trusts(all[t].trust)}.` : `Nobody is left. ${lost(t)}`);
+  const w = winter.when(sim, which), facts = t => el('p', {}, all[t]?.people ? `${sim.folk(which).filter(p => p.tribe === t).length} people. ${words.trusts(all[t].trust)}. ${w.winter || w.to < 60 ? winter.outlook(sim, which, t) : ''}` : `Nobody is left. ${lost(t)}`);
   const lost = t => { const why = words.cause(sim.tales(which).filter(o => o.what === 1 && o.tribe === t)); return why && `Most died ${why}.`; };
   const spots = t => { const s = sim.spots(which, t), good = s.filter(x => x.feels > 0).length, bad = s.length - good, say = (n, w) => n ? `${w} ${n} place${n > 1 ? 's' : ''}` : ''; return el('p', { cls: 'soft' }, s.length ? `They ${[say(good, 'love').replace(/$/, good ? good > 1 ? ' (gold rings)' : ' (gold ring)' : ''), say(bad, 'shun').replace(/$/, bad ? bad > 1 ? ' (dark rings)' : ' (dark ring)' : '')].filter(Boolean).join(' and ')} because of you.` : ''); };
   const gone = all.some(t => !t.people), so = gone ? '' : sim.step(which) < 28800 ? 'It is too early to tell them apart.' : apart > 0.3 ? 'They live very different lives by now.' : apart > 0.15 ? 'They are growing apart.' : 'They still live much the same way.';
@@ -63,7 +64,8 @@ export function story(sim, which, today, yours, go) {
   const when = day => day >= today ? 'Today' : day === today - 1 ? 'Yesterday' : `${today - day} days ago`;
   const rows = [...days].sort((a, b) => b[0] - a[0]).map(([day, all]) => el('li', {}, el('span', { cls: 'when' }, when(day)), el('div', {}, ...[...all.values()].sort((a, b) => b.rank - a.rank).map(o => el('p', { cls: o.rank > 4 ? 'big' : o.rank < 2 ? 'soft' : '' }, o.text, o.you ? el('span', { cls: 'you bad' }, 'You') : '')))));
   const mine = yours.slice(0, 6).map(o => el('li', {}, el('button', { onclick: () => { if (o.work) return family(sim, which, o.work, today); close(); go(o); } }, badge(o), el('span', {}, o.text))));
-  open('The story so far', [el('h3', {}, 'Because of you'), mine.length ? el('ul', { id: 'because-you' }, ...mine) : el('p', { cls: 'soft' }, 'Nothing yet. Praise, carve or use your powers, and come back in a few days to see what became of it.'), el('h3', { style: { marginTop: '18px' } }, 'What happened'), rows.length ? el('ul', { id: 'story' }, ...rows) : el('p', { cls: 'soft' }, 'Nothing worth telling yet.')]);
+  const w = winter.when(sim, which), ahead = w.winter ? `Winter, ${w.left} more days.` : `Winter comes in ${w.to} days.`;
+  open('The story so far', [el('p', { id: 'ahead' }, el('b', {}, `${ahead} `), w.winter || w.to < 60 ? winter.outlooks(sim, which) : w.lived > 90 ? '' : 'Nobody here has seen one yet.'), el('h3', {}, 'Because of you'), mine.length ? el('ul', { id: 'because-you' }, ...mine) : el('p', { cls: 'soft' }, 'Nothing yet. Praise, carve or use your powers, and come back in a few days to see what became of it.'), el('h3', { style: { marginTop: '18px' } }, 'What happened'), rows.length ? el('ul', { id: 'story' }, ...rows) : el('p', { cls: 'soft' }, 'Nothing worth telling yet.')]);
 }
 const badge = o => { const e = el('span', { cls: `badge ${o.good ? '' : 'bad'}` }); e.innerHTML = o.act === 5 ? POWERS.hand : o.act === 3 ? POWERS.heal : o.spot ? SPOT : DOING[o.doing] ?? POWERS.hand; return e; };
 

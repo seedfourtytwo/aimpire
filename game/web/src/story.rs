@@ -98,6 +98,15 @@ pub extern "C" fn work(which: u32, work: u32) -> usize {
     })
 }
 
+/// What fishing afloat, striking, poking for roots, climbing for fruit and dragging for fish would bring this tribe in winter.
+#[no_mangle]
+pub extern "C" fn outlook(which: u32, tribe: usize) -> usize {
+    with(|d| {
+        let all = d.world(which).and_then(|w| Some(w.people.ground.winter(&w.land, w.people.tribes.get(tribe)?)));
+        d.fill(all.map_or(vec![], |a| a.to_vec()))
+    })
+}
+
 /// How a tribe lives: how many doings there are, how many people, their trust in the god, how often each doing was done lately, how much they
 /// like each on average, and how much of that liking came from the god.
 #[no_mangle]

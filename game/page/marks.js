@@ -1,6 +1,6 @@
 // What you left on the land: pictures on carved stones, and places a people is drawn to or shuns.
 import * as T from 'three';
-import { picture } from './folk.js';
+import { picture } from './things.js';
 
 const RINGS = 12;
 

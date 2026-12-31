@@ -1,5 +1,5 @@
 // The one you look at: what they do, what they tried last and why, and what you can do about it.
-import { picture } from './folk.js';
+import { picture } from './things.js';
 import * as sheets from './sheets.js';
 import * as words from './words.js';
 import { DOING } from './icons.js';

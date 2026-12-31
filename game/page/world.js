@@ -91,6 +91,7 @@ export async function openSimulator(bytes) {
     line(which, work) { const a = reals(sim.line(which, work)), out = []; for (let i = 0; i < a.length; i += 8) out.push({ work: a[i], maker: a[i + 1], doing: a[i + 2], day: a[i + 3], gave: a.slice(i + 4, i + 7), praised: !!(a[i + 7] & 1), scolded: !!(a[i + 7] & 2), carved: !!(a[i + 7] & 4) }); return out; },
     work: (which, work) => thing(reals(sim.work(which, work))),
     /** How a tribe lives: `spent` and `likes` have one number a doing, `yours` is the part of the likes that you gave. */
+    outlook: (which, t) => [...reals(sim.outlook(which, t))],
     tribe(which, t) { const a = reals(sim.tribe(which, t)); if (!a.length) return null; const n = a[0]; return { people: a[1], trust: a[2], spent: a.slice(3, 3 + n), likes: a.slice(3 + n, 3 + 2 * n), yours: a.slice(3 + 2 * n, 3 + 3 * n) }; },
     spots(which, t) { const a = reals(sim.spots(which, t)), out = []; for (let i = 0; i < a.length; i += 3) out.push({ x: a[i], z: a[i + 1], feels: a[i + 2] }); return out; },
     /** What was called out in the last seconds: how many heard it, took it for what was meant, or for something else. */

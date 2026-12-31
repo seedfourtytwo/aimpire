@@ -26,12 +26,26 @@ const CLEARING: f32 = 4.0;
 /// How much of a cell's food one unit of food takes, and how much grows back in a day.
 const TAKES: f32 = 0.2;
 const GROWS: f32 = 0.12;
+/// Below the first nothing ripens and the ground is hard, above the second everything grows, in degrees over the day.
+const HARD: f32 = 3.0;
+const GROWING: f32 = 9.0;
+/// How far the growing season follows the weather in one day.
+const FOLLOWS: f32 = 0.12;
+/// How much is ripe in an ordinary winter, and how many spots a people lives off then.
+const DEEP: f32 = 0.45;
+const SPOTS: usize = 40;
 
 #[derive(Serialize, Deserialize)]
 pub struct Ground {
     pub day: u32,
     /// How much of what a cell gives was taken, 0 to 1.
     pub taken: Vec<f32>,
+    /// How much is ripe and how soft the ground is, 0 in deep winter to 1. It lags behind the weather, as plants do.
+    pub ripe: f32,
+}
+
+fn ripens(heat: f32) -> f32 {
+    ((heat - HARD) / (GROWING - HARD)).clamp(0.0, 1.0)
 }
 
 pub fn middle(cell: usize) -> [f32; 2] {
@@ -48,16 +62,24 @@ impl Ground {
         Self {
             day: land.island.day,
             taken: vec![0.0; SIDE * SIDE],
+            ripe: ripens(land.island.sky.heat),
         }
     }
 
     pub fn new_day(&mut self, land: &Land) {
         self.day = land.island.day;
-        self.taken.iter_mut().for_each(|t| *t = (*t - GROWS).max(0.0));
+        self.ripe += (ripens(land.island.sky.heat) - self.ripe) * FOLLOWS;
+        let grows = GROWS * (0.2 + 0.8 * self.ripe);
+        self.taken.iter_mut().for_each(|t| *t = (*t - grows).max(0.0));
     }
 
     /// How much a doing gives in this cell, 0 to 1. The doings are listed in `craft/doings.rs`.
     pub fn gives(&self, land: &Land, i: usize, doing: usize) -> f32 {
+        self.gives_when(land, i, doing, self.ripe)
+    }
+
+    /// The same if this much were ripe.
+    fn gives_when(&self, land: &Land, i: usize, doing: usize, ripe: f32) -> f32 {
         let l = &land.island;
         if doing == 8 {
             return super::flame::at(land, i);
@@ -66,6 +88,9 @@ impl Ground {
             return 0.0;
         }
         let left = 1.0 - self.taken[i];
+        // In winter no fruit hangs, roots sit in hard ground and small animals sleep. Fish do not mind, nor do the herds.
+        let (fruit, dug, small) = (ripe, 0.25 + 0.75 * ripe, 0.5 + 0.5 * ripe);
+        let green = (0.25 + l.plant[i]).min(1.0);
         match doing {
             // Standing or running water; in damp ground a hole slowly fills; snow melts in the hand.
             0 if l.pool[i] > 0.03 || l.flow[i] > 0.15 || l.snow[i] > 0.05 => 1.0,
@@ -74,11 +99,34 @@ impl Ground {
             2 | 6 if l.is_shore(i) || l.pool[i] > 0.4 => left,
             2 | 6 => 0.0,
             // Small animals, roots and grubs are where something grows; fruit and eggs are up in the trees.
-            3 | 4 => left * (0.25 + l.plant[i]).min(1.0),
-            5 => left * (l.plant[i] * 1.2).min(1.0),
-            RAW => left * (l.plant[i] * 1.2).min(1.0).max((0.25 + l.plant[i]).min(1.0) * 0.8),
+            3 => left * green * small,
+            4 => left * green * dug,
+            5 => left * (l.plant[i] * 1.2).min(1.0) * fruit,
+            RAW => left * ((l.plant[i] * 1.2).min(1.0) * fruit).max(green * 0.8 * dug),
+            // What can be eaten as it lies there gets scarce too.
+            7 => 0.15 + 0.85 * fruit,
             _ => 1.0,
         }
+    }
+
+    /// How much a doing gives in the better spots around a home now, 0 to 1.
+    pub fn around(&self, land: &Land, home: [f32; 2], doing: usize) -> f32 {
+        self.better(land, home, doing, self.ripe)
+    }
+
+    fn better(&self, land: &Land, home: [f32; 2], doing: usize, ripe: f32) -> f32 {
+        let (reach, middle_cell) = ((RANGE / GAP) as usize, cell(home));
+        let near = |at: usize| at.saturating_sub(reach)..=(at + reach).min(SIDE - 1);
+        let (x, z) = (middle_cell % SIDE, middle_cell / SIDE);
+        let mut spots: Vec<f32> = near(z).flat_map(|z| near(x).map(move |x| z * SIDE + x)).map(|i| self.gives_when(land, i, doing, ripe)).collect();
+        spots.sort_by(|a, b| b.total_cmp(a));
+        spots.iter().take(SPOTS).sum::<f32>() / SPOTS as f32
+    }
+
+    /// What each way to get food would bring around this home in the middle of winter, with the best things they have. Only for the
+    /// player to see. Over 20 peoples, 6 of the 8 with less than 0.7 in all lost a third or more in winter, and 1 of the 12 with more.
+    pub fn winter(&self, land: &Land, tribe: &Tribe) -> [f32; 5] {
+        [2, 3, 4, 5, 6].map(|doing| tribe.best[doing] * self.better(land, tribe.home, doing, DEEP))
     }
 
     /// What living somewhere does to the plants: feet wear a clearing around a home.
@@ -157,6 +205,6 @@ impl Ground {
     }
 
     pub fn digest(&self, digest: &mut Digest) {
-        self.taken.iter().for_each(|t| digest.real(*t));
+        self.taken.iter().chain([&self.ripe]).for_each(|t| digest.real(*t));
     }
 }

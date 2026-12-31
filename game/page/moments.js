@@ -1,6 +1,7 @@
 // Picks the one moment worth your attention, instead of a list to work through. Most of what happens is never shown: people live on without you.
-import { picture } from './folk.js';
+import { picture } from './things.js';
 import * as words from './words.js';
+import * as winter from './winter.js';
 
 const $ = id => document.getElementById(id), SHOWN = 24, PAUSE = 9; // seconds one stays, and seconds of quiet after it
 const NEEDS = ['thirst', 'hunger', 'cold'];
@@ -27,6 +28,7 @@ export class Moments {
     const today = Math.floor((sim.step(which) - 1) / 14400); this.later = (this.later ?? []).concat(fresh).slice(-30).filter(t => t.what === 5 || t.day >= today - 1);
     // What came of what you did is the best news there is.
     if (which === 0) for (const o of this.yours?.() ?? []) if (!o.key.startsWith('killed') && !o.key.startsWith('spot') && !o.quiet) { const cut = o.text.indexOf(' ', 4), n = o.text.indexOf('. ') + 1; out.push({ key: o.key, who: folk.places.has(o.who) ? o.who : undefined, work: o.work, tribe: o.tribe, thing: o.work ? sim.work(which, o.work) : null, worth: 8 + Math.min(1.5, o.worth / 10), text: [o.text.slice(0, n || cut), o.text.slice(n || cut)] }); }
+    out.push(...winter.news(sim, which));
     for (const t of this.later) {
       const key = this.id(t);
       if (t.what === 2 && folk.places.has(t.who)) {

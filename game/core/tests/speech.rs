@@ -57,17 +57,25 @@ fn sounds_come_to_mean_something() {
     assert!(words > 75.0 && words > one_sound + 20.0);
 }
 
+/// Neighbours who met now and then take over a word: on 1 of 12 lands both said the same for water. So this counts four lands together.
 #[test]
 fn two_peoples_have_words_of_their_own() {
-    let people = live(2, How::Words, 12, |_, _, _| {});
-    let words = |tribe: u8| -> Vec<u16> {
-        let own = people.bodies.iter().filter(|b| b.tribe == tribe);
-        own.flat_map(|b| (0..aimpire_core::craft::doings::DOINGS).filter_map(|d| Some(b.tongue.word_for(d)?.0))).collect()
+    let one = |seed| {
+        let people = live(seed, How::Words, 12, |_, _, _| {});
+        let words = |tribe: u8| -> Vec<u16> {
+            let own = people.bodies.iter().filter(|b| b.tribe == tribe);
+            own.flat_map(|b| (0..aimpire_core::craft::doings::DOINGS).filter_map(|d| Some(b.tongue.word_for(d)?.0))).collect()
+        };
+        let (a, b) = (words(0), words(1));
+        assert!(a.len() > 10 && b.len() > 10, "they hardly have words: {} and {}", a.len(), b.len());
+        [a.iter().filter(|w| b.contains(w)).count(), a.len()]
     };
-    let (a, b) = (words(0), words(1));
-    assert!(a.len() > 10 && b.len() > 10, "they hardly have words: {} and {}", a.len(), b.len());
-    let same = a.iter().filter(|w| b.contains(w)).count();
-    assert!(same * 10 < a.len(), "{same} of {} words are the same", a.len());
+    let all: Vec<[usize; 2]> = std::thread::scope(|s| {
+        let hands: Vec<_> = (1..=4).map(|seed| s.spawn(move || one(seed))).collect();
+        hands.into_iter().map(|h| h.join().expect("a land crashed")).collect()
+    });
+    let [same, of] = [0, 1].map(|k| all.iter().map(|a| a[k]).sum::<usize>());
+    assert!(same * 10 < of, "{same} of {of} words are the same");
 }
 
 /// The god carves the tribe's own word beside its home. Those who read it do more of what it says than the same people do without it.
