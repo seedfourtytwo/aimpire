@@ -46,7 +46,7 @@ export function doing(p, thing) {
 
 /** What they tried last, what it gave, and why they did it. */
 export function last(w, thing) {
-  if (!w) return ['Hasn’t tried anything yet.'];
+  if (!w) return ['Hasn’t tried anything yet. Give them a moment.'];
   const gave = ['water', 'food', 'warmth'].map((n, i) => [n, w.gave[i]]), good = gave.filter(g => g[1] > 0.15).map(g => `${g[1] > 1.2 ? 'a lot of' : g[1] > 0.5 ? 'some' : 'a little'} ${g[0]}`);
   const cost = gave.filter(g => g[1] < -0.15).map(([n]) => n === 'water' ? 'left them thirstier' : n === 'warmth' ? 'left them colder' : w.doing === 7 ? 'made them ill' : 'tired them more than it fed them');
   const got = `It ${list([...(good.length ? [`gave ${list(good)}`] : []), ...cost]) || 'gave nothing'}`, how = w.changed ? w.better > 0.05 && good.length ? ', better than anything they had' : '' : '';

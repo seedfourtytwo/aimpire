@@ -30,7 +30,7 @@ export class Hand {
 
   down(e) {
     const { fingers } = this; this.view.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); this.sense(e);
-    if (fingers.size > 1) { this.press = null; return this.letGo(); }
+    if (fingers.size > 1) { this.twist = 0; this.press = null; return this.letGo(); }
     const right = e.button === 2; this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, target: right ? null : this.under(e), right, moved: false };
   }
 
@@ -40,7 +40,8 @@ export class Hand {
     if (this.fingers.size === 2) {
       const other = [...this.fingers].find(([id]) => id !== e.pointerId)[1], far = p => Math.max(20, Math.hypot(p[0] - other[0], p[1] - other[1]));
       const way = p => Math.atan2(p[1] - other[1], p[0] - other[0]), twist = Math.atan2(Math.sin(way(at) - way(was)), Math.cos(way(at) - way(was)));
-      look.zoom(far(was) / far(at)); look.turn += twist; return look.swing(0, (at[1] - was[1]) / 2);
+      // A pinch always turns a little. Only a clear turn of the fingers turns the view.
+      this.twist += twist; look.zoom(far(was) / far(at)); if (Math.abs(this.twist) > 0.3) look.turn += twist; return look.swing(0, (at[1] - was[1]) / 2);
     }
     if (!press || press.id !== e.pointerId) return;
     if (!press.moved && Math.hypot(at[0] - press.x, at[1] - press.y) < TAP) return;

@@ -130,8 +130,8 @@ fn a_carved_word_is_read_and_followed() {
     );
     // With six lands luck alone could hide it. `lab carved 48 22` says how strong it is, and `speech.txt` keeps the numbers.
     let more = pairs.iter().filter(|p| p[1] > p[0]).count();
-    // In points, not as a ratio: since people keep what works, some do the named thing 60% of the time already and can't do a fifth more.
-    assert!(mean(1) > mean(0) + 0.04 && more * 3 > pairs.len() * 2, "more of it on {more} of {} lands", pairs.len());
+    // Only the direction: on 32 lands the word brings 3 points more, give or take 2, and twelve lands can't show how much.
+    assert!(mean(1) > mean(0) && more * 3 > pairs.len() * 2, "more of it on {more} of {} lands", pairs.len());
 }
 
 #[test]

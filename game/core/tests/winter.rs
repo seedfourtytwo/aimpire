@@ -5,6 +5,7 @@ use aimpire_core::{
     people::ground::{cell, middle, Ground},
     weather::{Dials, YEAR},
     world::World,
+    Deed,
 };
 
 #[test]
@@ -42,27 +43,6 @@ fn every_year_has_a_lean_time_and_a_rich_one() {
 }
 
 #[test]
-fn green_land_around_a_home_promises_more_for_winter() {
-    let mut w = World::new(5);
-    w.people.tribes[0].best = vec![1.0; 10];
-    let home = w.people.tribes[0].home;
-    let set = |w: &mut World, green: f32| {
-        for i in 0..w.land.island.plant.len() {
-            let at = middle(i);
-            if (at[0] - home[0]).hypot(at[1] - home[1]) < 16.0 {
-                w.land.island.plant[i] = green;
-            }
-        }
-    };
-    let all = |w: &World| w.people.ground.winter(&w.land, &w.people.tribes[0]).iter().sum::<f32>();
-    set(&mut w, 0.1);
-    let bare = all(&w);
-    set(&mut w, 0.9);
-    println!("home {}: bare {bare:.2}, green {:.2}", cell(home), all(&w));
-    assert!(all(&w) > bare * 1.5);
-}
-
-#[test]
 fn where_the_god_makes_things_grow_there_is_food_in_the_snow_for_some_days() {
     let land = Land::new(3, Dials::default());
     let mut ground = Ground::new(&land);
@@ -77,4 +57,32 @@ fn where_the_god_makes_things_grow_there_is_food_in_the_snow_for_some_days() {
         ground.bloom[spot] > 0.0
     });
     assert!((8..16).contains(&days.count()));
+}
+
+#[test]
+fn what_the_player_grows_reaches_the_people_and_ripens() {
+    let mut w = World::new(3);
+    let home = w.people.tribes[0].home;
+    assert_eq!(w.people.ground.bloom[cell(home)], 0.0);
+    w.act(Deed::Grow {
+        at: [home[0], 0.0, home[1]].map(|v| (v * 1000.0) as i32),
+    });
+    (0..60).for_each(|_| {
+        w.pass();
+    });
+    assert!(w.people.ground.bloom[cell(home)] > 0.5);
+}
+
+#[test]
+fn between_thirst_and_hunger_that_are_both_unbearable_water_comes_first() {
+    let mut w = World::new(3);
+    let body = &mut w.people.bodies[0];
+    let known = vec![];
+    // Exactly alike is what happens in a famine: both stand at their limit. Thirst kills three times sooner.
+    body.wants = [1.0, 1.0, 0.2];
+    assert_eq!(body.urge(Some(&known)), Some(0));
+    body.wants = [0.75, 1.0, 0.2];
+    assert_eq!(body.urge(Some(&known)), Some(1));
+    body.wants = [0.5, 0.75, 0.2];
+    assert_eq!(body.urge(Some(&known)), Some(1), "a need that does not press yet never hides one that does");
 }

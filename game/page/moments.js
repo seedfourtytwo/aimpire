@@ -30,7 +30,7 @@ export class Moments {
     if (which === 0) for (const o of this.yours?.() ?? []) if (!o.key.startsWith('killed') && !o.key.startsWith('spot') && !o.quiet) { const cut = o.text.indexOf(' ', 4), n = o.text.indexOf('. ') + 1; out.push({ key: o.key, who: folk.places.has(o.who) ? o.who : undefined, work: o.work, tribe: o.tribe, thing: o.work ? sim.work(which, o.work) : null, worth: 8 + Math.min(1.5, o.worth / 10), text: [o.text.slice(0, n || cut), o.text.slice(n || cut)] }); }
     out.push(...winter.news(sim, which));
     // Two groups that keep apart. It often heals, so it is only a warning.
-    for (const t of sim.homes(which).keys()) { const r = sim.rift(which, t), first = r?.group.find(id => folk.places.has(id)); if (r && r.deep > 0.45 && first !== undefined) out.push({ key: `rift${t}|${Math.floor(sim.day(which) / 12)}`, who: first, tribe: t, worth: 9, text: [`${cap(words.tribe(t))} are growing apart.`, ` ${words.name(first)}${r.group.length > 1 ? ` and ${r.group.length - 1} others` : ''} keep away from the rest. They may make up, or leave.`] }); }
+    for (const t of sim.homes(which).keys()) { const r = sim.rift(which, t), first = r?.group.find(id => folk.places.has(id)); if (r && r.deep > 0.45 && first !== undefined) out.push({ key: `rift${t}|${Math.floor(sim.day(which) / 30)}`, who: first, tribe: t, worth: 9, text: [`${cap(words.tribe(t))} are growing apart.`, ` ${words.name(first)}${r.group.length > 1 ? ` and ${r.group.length - 1} others` : ''} keep away from the rest. They may make up, or leave.`] }); }
     for (const t of this.later) {
       const key = this.id(t);
       if (t.what === 2 && folk.places.has(t.who)) {
@@ -54,7 +54,7 @@ export class Moments {
     for (const t of sim.homes(which).keys()) for (const b of sim.creed(which, t)) if (!b.god && b.cue && b.many * 2 > folk.all.filter(p => p.tribe === t).length && Math.abs(b.how) > 0.15) out.push({ key: `creed${t}|${b.cue}|${b.doing}|${b.how > 0}`, tribe: t, worth: 5.5, text: [cap(words.tribe(t)), ` have come to believe that ${words.belief(b)}. ${words.right(b)}`] });
     for (const p of folk.all) {
       if (p.carried) continue;
-      if (p.strength < 0.4) { const n = [0, 1, 2].reduce((a, b) => p.wants[b] > p.wants[a] ? b : a); if (p.wants[n] > 0.9) out.push({ key: `weak${p.id}|${Math.floor(sim.day(which) / 3)}`, who: p.id, worth: 8, text: [words.name(p.id), ` is dying of ${NEEDS[n]}. You could heal them.`] }); }
+      if (p.strength < 0.4) { const n = [0, 1, 2].reduce((a, b) => p.wants[b] > p.wants[a] ? b : a); if (p.wants[n] > 0.9) out.push({ key: `weak${p.id}|${Math.floor(sim.day(which) / 3)}`, who: p.id, worth: winter.when(sim, which).winter ? 14 : 8, text: [words.name(p.id), ` is dying of ${NEEDS[n]}. You could heal them.`] }); }
       const w = sim.why(which, p.id); if (!w || w.step < sim.step(which) - 1500) continue;
       if (w.changed && w.better > 0.12) out.push({ key: `new${w.work}`, work: w.work, who: p.id, thing: sim.made(which, p.id), worth: 3 + Math.min(1.5, w.better), text: [words.name(p.id), ` tried ${words.DOINGS[w.doing].like} in a new way, and it worked better than before.`] });
       else if (w.changed && w.gave.some(g => g < -0.25)) out.push({ key: `bad${w.work}`, work: w.work, who: p.id, thing: sim.made(which, p.id), worth: 2.7, text: [words.name(p.id), ` tried ${words.DOINGS[w.doing].like}. It went badly.`] });

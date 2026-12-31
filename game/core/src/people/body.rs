@@ -31,6 +31,9 @@ pub(super) const STILLS: f32 = 0.3;
 const RAGS: f32 = 0.15;
 /// Above this, bodies do what bodies do without being taught.
 const URGE: f32 = 0.7;
+/// How a need presses against the others. Thirst and cold kill three times sooner than hunger, so between two that are unbearable they
+/// come first. Without this whole peoples sat over poor food and died of thirst beside a stream.
+const PRESSES: [f32; NEEDS] = [1.15, 1.0, 1.15];
 /// What bare hands and a warm neighbour give when an urge takes over.
 pub(super) const BARE: [f32; NEEDS] = [0.5, 0.45, 0.45];
 
@@ -199,9 +202,12 @@ impl Body {
 
     /// A strong need that nothing they know of stills better than bare hands would.
     pub fn urge(&self, known: Option<&Vec<Vec<Known>>>) -> Option<u8> {
-        let worst = (0..NEEDS).max_by(|a, b| self.wants[*a].total_cmp(&self.wants[*b]))?;
-        let knows = known?.iter().flatten().any(|k| k.gave[worst] > BARE[worst]);
-        (self.wants[worst] > if knows { 0.80 } else { URGE }).then_some(worst as u8)
+        let known = known?;
+        let strong = |need: &usize| self.wants[*need] > if known.iter().flatten().any(|k| k.gave[*need] > BARE[*need]) { 0.80 } else { URGE };
+        (0..NEEDS)
+            .filter(strong)
+            .max_by(|a, b| (self.wants[*a] * PRESSES[*a]).total_cmp(&(self.wants[*b] * PRESSES[*b])))
+            .map(|need| need as u8)
     }
 
     /// Give in to an urge. Returns the food it took from the land.
