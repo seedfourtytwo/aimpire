@@ -1,6 +1,7 @@
 //! The world: its land, its parts, and the list of everything the god ever did in it.
 
 use crate::{
+    beasts::Wild,
     deed::{Deed, Done},
     digest::Digest,
     land::Land,
@@ -35,9 +36,9 @@ impl World {
     }
 
     /// The one list of parts. Order matters: earlier parts take their turn first.
-    fn parts<'a>(&'a mut self, weather: &'a mut Weather) -> ([&'a mut dyn Part; 2], Shared<'a>) {
+    fn parts<'a>(&'a mut self, (weather, wild): &'a mut (Weather, Wild)) -> ([&'a mut dyn Part; 3], Shared<'a>) {
         (
-            [weather, &mut self.things],
+            [weather, wild, &mut self.things],
             Shared {
                 step: self.step,
                 land: &mut self.land,
@@ -47,8 +48,8 @@ impl World {
 
     /// A god does something, now. It is written down and takes effect before the next step.
     pub fn act(&mut self, deed: Deed) {
-        let mut weather = Weather;
-        let (parts, mut shared) = self.parts(&mut weather);
+        let mut nature = (Weather, Wild);
+        let (parts, mut shared) = self.parts(&mut nature);
         for part in parts {
             part.deed(&deed, &mut shared);
         }
@@ -57,8 +58,8 @@ impl World {
 
     /// Let one step of time pass.
     pub fn pass(&mut self) {
-        let mut weather = Weather;
-        let (parts, mut shared) = self.parts(&mut weather);
+        let mut nature = (Weather, Wild);
+        let (parts, mut shared) = self.parts(&mut nature);
         for part in parts {
             if shared.step % part.every() == 0 {
                 part.turn(&mut shared);

@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { Country } from './country.js';
+import { Animals } from './animals.js';
 
 const SKY = '#f2c58f', FAR = '#7fa7a0', DUST = 220;
 
@@ -17,7 +18,7 @@ export class Look {
     this.cam = new T.PerspectiveCamera(38, 1, 0.5, 900);
     this.turn = 0.6; this.tilt = 0.62; this.away = 78;
     this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
-    this.light(); this.sky(); this.marks(); this.country = new Country(this.scene, this);
+    this.light(); this.sky(); this.marks(); this.country = new Country(this.scene, this); this.animals = new Animals(this.scene, this);
   }
 
   light() {
@@ -50,7 +51,7 @@ export class Look {
   /** Draw another world from here on. */
   show(land, cover, sky) {
     for (const s of this.stones) { this.scene.remove(s); s.geometry.dispose(); s.material.dispose(); }
-    this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
+    this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = []; this.animals.clear();
     this.shape(land); this.country.show(cover, sky, true);
   }
 
@@ -110,7 +111,7 @@ export class Look {
     this.puffs = this.puffs.filter(p => (p.age += dt) < 1.1);
     this.puffs.forEach((p, i) => { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const slow = 1 - 2.4 * dt; p.vx *= slow; p.vy *= slow; p.vz *= slow; this.at.position.set(p.x, p.y, p.z); this.at.scale.setScalar(p.size * (1 + p.age * 1.5) * (1 - p.age / 1.1)); this.at.updateMatrix(); this.dust.setMatrixAt(i, this.at.matrix); });
     this.dust.count = this.puffs.length; this.dust.instanceMatrix.needsUpdate = true;
-    this.country.draw(dt);
+    this.country.draw(dt); this.animals.draw(dt);
     const w = innerWidth, h = innerHeight; if (this.w !== w || this.h !== h) { this.r.setSize(this.w = w, this.h = h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
     const away = this.away * (w < h ? 1.6 : 1), flat = Math.cos(this.tilt) * away;
     this.cam.position.set(Math.sin(this.turn) * flat, Math.sin(this.tilt) * away + 1, Math.cos(this.turn) * flat); this.cam.position.y = Math.max(this.cam.position.y, this.height(this.cam.position.x, this.cam.position.z) + 2.5); this.cam.lookAt(0, 2.5, 0);

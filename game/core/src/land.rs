@@ -2,7 +2,9 @@
 //! and this keeps the heights that stones, hands and people meet in step with it.
 
 use crate::{
+    beasts::{self, Beasts},
     digest::Digest,
+    matter::Lump,
     weather::{Dials, Island, YEAR},
 };
 use serde::{Deserialize, Serialize};
@@ -18,6 +20,7 @@ const MOVED: f32 = 0.04;
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Land {
     pub island: Island,
+    pub beasts: Beasts,
     /// Metres, row by row: `heights[z * SIDE + x]`.
     pub heights: Vec<f32>,
     /// Goes up whenever `heights` changes.
@@ -30,7 +33,8 @@ impl Land {
         let mut island = Island::new(seed, dials);
         (0..2 * YEAR).for_each(|_| island.pass_day());
         let heights = tops(&island);
-        Self { island, heights, shaped: 0 }
+        let beasts = Beasts::new(seed, &island);
+        Self { island, beasts, heights, shaped: 0 }
     }
 
     pub fn pass_day(&mut self) {
@@ -57,8 +61,18 @@ impl Land {
         mix(mix(h(i, j), h(i + 1, j), u), mix(h(i, j + 1), h(i + 1, j + 1), u), v)
     }
 
+    /// Everything someone could pick up at this cell: what the ground offers, and what is left of the dead.
+    pub fn matter_at(&self, i: usize) -> Vec<Lump> {
+        let mut all = self.island.matter_at(i);
+        for r in self.beasts.remains.iter().filter(|r| beasts::cell(r.x, r.z) == i) {
+            all.extend(r.of.iter().filter(|t| t.mass() > 0.05));
+        }
+        all
+    }
+
     pub fn digest(&self, digest: &mut Digest) {
         self.island.fingerprint(digest);
+        self.beasts.digest(digest);
         self.heights.iter().for_each(|h| digest.real(*h));
     }
 }

@@ -39,8 +39,9 @@ async function start() {
   const fly = on => { flying = on; $('fly').textContent = on ? 'Slow down' : 'Let days fly'; $('fly').setAttribute('aria-pressed', on); };
   press('fly', () => { letGo(); fly(!flying); say(flying ? 'About a day a second. Watch the woods, the streams and the snow.' : HINT); }, false);
 
-  const refresh = () => { const day = sim.day(which); if (day !== seen) { seen = day; if (sim.shaped(which) !== form) { form = sim.shaped(which); look.shape(sim.land(which)); } look.country.show(sim.cover(which), sim.sky(which)); almanac(); } for (let i = look.stones.length; i < sim.things(which); i++) look.addStone(sim.shape(which, i)); look.move(sim.poses(which)); };
-  const show = w => { which = w; seen = sim.day(w); form = sim.shaped(w); look.show(sim.land(w), sim.cover(w), sim.sky(w)); almanac(); refresh(); };
+  let moment = -1;
+  const refresh = () => { const m = Math.floor((sim.step(which) - 1) / 120); if (m !== moment) { moment = m; look.animals.show(sim.beasts(which), sim.remains(which), which === REPLAY ? speed : flying ? FLY : 1); } const day = sim.day(which); if (day !== seen) { seen = day; if (sim.shaped(which) !== form) { form = sim.shaped(which); look.shape(sim.land(which)); } look.country.show(sim.cover(which), sim.sky(which)); almanac(); } for (let i = look.stones.length; i < sim.things(which); i++) look.addStone(sim.shape(which, i)); look.move(sim.poses(which)); };
+  const show = w => { which = w; moment = -1; seen = sim.day(w); form = sim.shaped(w); look.show(sim.land(w), sim.cover(w), sim.sky(w)); almanac(); refresh(); };
 
   /** Open the last land, or begin one. */
   async function wake() {
@@ -132,7 +133,7 @@ async function start() {
     }
     look.draw(over && which === REPLAY ? 1 : owed, dt, which === LIVE ? holding?.thing ?? null : null);
     if (now > age && !broken) {
-      age = now + 200; write('count')(`${sim.things(which)} stones, ${lived()} old`); write('fresh')(untouched() ? 'Bring my old land back' : 'New land');
+      age = now + 200; write('count')(`${sim.things(which)} stones, ${look.animals.tell()}${lived()} old`); write('fresh')(untouched() ? 'Bring my old land back' : 'New land');
       if (which === REPLAY) $('fill').style.width = `${sim.step(REPLAY) / Math.max(1, sim.step(LIVE)) * 100}%`;
     }
   }
