@@ -1,0 +1,25 @@
+What makes brains better inventors with real matter (core/src/craft), 31 December 2026.
+Score: a tribe's best things after 9,000 tries, added up over nine doings.
+
+96 fresh tribes each (seeds from 20001)      9,000 tries     27,000 tries
+  blind choice                               9.9 ± 0.2       12.8 ± 0.2
+  brains before                              11.2 ± 0.2
+  brains now                                 11.6 ± 0.2
+  brains now, also sensing how good
+  the starting thing is (not kept)           11.6 ± 0.2      14.7 ± 0.2
+
+48 tribes each (seeds from 9001)
+  perfect judgement: the best of the 24 ideas is always tried                      19.4 ± 0.3
+  a frozen brain schooled beforehand on far more tries than a life holds            8.7 ± 0.2
+  the same, and it keeps learning                                                  11.0 ± 0.2
+  brains before                                                                    10.9 ± 0.2
+
+The schooled brain picks small steps about five times better than chance, and still invents no better.
+So the limit is not judging the next small step. It is reaching things that only work once several steps are right,
+such as a vessel that holds water: only then does anybody feel that it was a good idea.
+
+Kept, each a small gain or simpler: two things at hand instead of three, a big leap counts in full, no dwelling on old wins.
+Tried and not kept: a separate skill per doing, elders teaching children, everybody watching, longer lives, more blind tries,
+fewer ideas, choosing among ideas by weighted chance, keeping unrelated designs, thinking 24 steps on, and
+some water for leaky vessels. None was clearly better than chance would explain.
+Many settings were compared, so small differences mean little; only the first table was run on fresh seeds.
