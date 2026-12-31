@@ -19,6 +19,7 @@ for (let s = 0; s < steps; s++) {
   if (m > 72 && m < 86) sim.carry([(m - 80) * 900, 3000 + s % 3600 * 2, 2500].map(v => v / 1000));
   if (m === 86) sim.drop();
   if (m === 88) { const all = sim.folk(LIVE); if (all.length) { const who = all[Math.floor(s / 90) % all.length].id; sim.heal(who); sim.carve(Math.floor(s / 90) % 16, who); } }
+  if (m === 87) sim.carveWord([(s * 13) % 30000 - 15000, (s * 7) % 30000 - 15000].map(v => v / 1000), s % 3600);
   if (m === 89) sim[['rain', 'grow', 'bolt'][Math.floor(s / 90) % 3]]([(s * 71) % 40000 - 20000, (s * 29) % 40000 - 20000].map(v => v / 1000));
   sim.pass(1);
 }

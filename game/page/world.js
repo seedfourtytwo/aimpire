@@ -82,6 +82,14 @@ export async function openSimulator(bytes) {
     /** How a tribe lives: `spent` and `likes` have one number a doing, `yours` is the part of the likes that you gave. */
     tribe(which, t) { const a = reals(sim.tribe(which, t)); if (!a.length) return null; const n = a[0]; return { people: a[1], trust: a[2], spent: a.slice(3, 3 + n), likes: a.slice(3 + n, 3 + 2 * n), yours: a.slice(3 + 2 * n, 3 + 3 * n) }; },
     spots(which, t) { const a = reals(sim.spots(which, t)), out = []; for (let i = 0; i < a.length; i += 3) out.push({ x: a[i], z: a[i + 1], feels: a[i + 2] }); return out; },
+    /** What was called out in the last seconds: how many heard it, took it for what was meant, or for something else. */
+    calls(which) { const a = reals(sim.calls(which)), out = []; for (let i = 0; i < a.length; i += 5) out.push({ who: a[i], sound: a[i + 1], heard: a[i + 2], right: a[i + 3], wrong: a[i + 4] }); return out; },
+    /** The sound most of a tribe uses for a doing, how many use it, and how many use another one. */
+    words(which, t) { const a = reals(sim.words(which, t)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ doing: a[i], sound: a[i + 1], use: a[i + 2], others: a[i + 3] }); return out; },
+    /** The sound in somebody's mind, whose it was (null: a carving) and what they take it for (-1: no idea). */
+    hears(which, who) { const a = reals(sim.hears(which, who)); return a.length ? { sound: a[0], from: a[1] ? a[1] - 1 : null, doing: a[2], sure: a[3] } : null; },
+    carvedWords(which) { const a = reals(sim.carved_words(which)), out = []; for (let i = 0; i < a.length; i += 3) out.push({ x: a[i], z: a[i + 1], sound: a[i + 2] }); return out; },
+    carveWord: ([x, z], sound) => sim.carve_word(x, z, sound),
     poses: which => reals(sim.poses(which)),
   };
 }

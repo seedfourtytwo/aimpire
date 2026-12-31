@@ -11,7 +11,7 @@ export class Hand {
    */
   constructor(view, look, { can, on, sim }) {
     Object.assign(this, { view, look, can, on, sim, power: 'hand', fingers: new Map(), holding: null, press: null, mouse: null });
-    this.glove = new Glove(look.scene); this.at = new T.Vector3(); this.grip = new T.Vector3(); this.pose = 'point'; this.shown = 0;
+    this.glove = new Glove(look.scene); this.at = new T.Vector3(); this.grip = new T.Vector3(); this.pose = 'point'; this.hover = new T.Mesh(new T.RingGeometry(0.7, 0.86, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, depthTest: false })); this.hover.renderOrder = 2; look.scene.add(this.hover); this.shown = 0;
     view.addEventListener('contextmenu', e => e.preventDefault());
     view.addEventListener('pointerdown', e => this.down(e)); view.addEventListener('pointermove', e => this.move(e));
     for (const k of ['pointerup', 'pointercancel']) view.addEventListener(k, e => this.up(e, k === 'pointerup'));
@@ -23,8 +23,8 @@ export class Hand {
   /** What is under a point: { person }, { beast }, { stone } or null. People come first. */
   under(e) {
     const mouse = e.pointerType === 'mouse', { look } = this, x = e.clientX, y = e.clientY;
-    const person = look.folk.pick(x, y, mouse ? 20 : 30); if (person !== null) return { person };
-    const beast = look.animals.pick(x, y, mouse ? 16 : 22); if (beast !== null) return { beast };
+    const person = look.folk.pick(x, y, mouse ? 32 : 40); if (person !== null) return { person };
+    const beast = look.animals.pick(x, y, mouse ? 22 : 28); if (beast !== null) return { beast };
     const stone = look.pick(x, y, mouse ? 8 : 20); return stone === null ? null : { stone };
   }
 
@@ -74,6 +74,9 @@ export class Hand {
   /** Moves the glove to where you point. */
   draw(dt, away) {
     const { glove, look, mouse } = this; if (!this.holding && !this.fingers.size) this.shown -= dt;
+    // Whoever you would pick up has a light ring under their feet.
+    const over = mouse && !mouse.touch && !this.holding && !this.fingers.size && away.shows && (this.power === 'hand' || this.power === 'heal') ? look.folk.pick(mouse.x, mouse.y, 32) : null, feet = over !== null && look.folk.places.get(over);
+    this.hover.visible = !!feet; if (feet) this.hover.position.set(feet.x, Math.max(0, look.height(feet.x, feet.z)) + 0.1, feet.z);
     const visible = !!mouse && this.shown > 0 && away.shows; glove.g.visible = visible; if (!visible) { this.was = false; return; }
     if (!this.holding) { const p = look.ground(mouse.x, mouse.y); if (!p) { glove.g.visible = false; return; } this.at.copy(p).setY(Math.max(0, p.y) + 0.3); }
     glove.move(dt, { az: look.turn, dist: Math.max(14, look.away) * (innerWidth < innerHeight ? 2.5 : 1.8) }, this.holding ? this.grip.copy(this.at).setY(this.at.y + 1.5) : this.at, this.holding ? 'grab' : this.power === 'hand' ? 'point' : 'open', !this.was); this.was = true;

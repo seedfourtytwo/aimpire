@@ -67,8 +67,8 @@ pub extern "C" fn carve_word(x: f32, z: f32, sound: u32) {
     with(|d| {
         if let (Some(w), Ok(sound)) = (&mut d.played, u16::try_from(sound)) {
             w.act(Deed::Word {
-                x: (x * 1000.0) as i32,
-                z: (z * 1000.0) as i32,
+                x: (x * 1000.0).round() as i32,
+                z: (z * 1000.0).round() as i32,
                 sound,
             });
         }

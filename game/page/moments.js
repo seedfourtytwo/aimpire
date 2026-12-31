@@ -8,26 +8,37 @@ const NEEDS = ['thirst', 'hunger', 'cold'];
 export class Moments {
   /** `go(moment)` is called when one is taken up. */
   constructor(go) { this.go = go; this.clear(); $('see').onclick = () => { const m = this.now; if (m) { this.end(); go(m); } }; $('skip').onclick = () => { this.quiet = 25; this.end(); }; }
-  clear() { this.now = null; this.quiet = 14; this.seen = new Set(); this.told = null; $('moment').hidden = true; }
+  clear() { this.now = null; this.quiet = 14; this.seen = new Set(); this.kinds = []; this.told = null; $('moment').hidden = true; }
   end() { this.now = null; $('moment').hidden = true; this.quiet = Math.max(this.quiet, PAUSE); }
 
   /** Look around once a second. `busy` means the player is with somebody, so nothing new pops up. */
-  look(sim, which, folk, busy) {
+  look(sim, which, folk, busy, flying) {
+    if (flying && this.now) this.now.left = Math.min(this.now.left, 9);
     if (this.now && (this.now.left -= 1) <= 0 || this.now?.who !== undefined && !folk.places.has(this.now.who)) this.end();
-    const all = this.find(sim, which, folk); if (this.now || busy || --this.quiet > 0) return;
-    const best = all.filter(m => !this.seen.has(m.key)).sort((a, b) => b.worth - a.worth)[0]; if (!best) return;
+    const all = this.find(sim, which, folk); const urgent = all.some(m => m.worth >= 50 && !this.seen.has(m.key)); if (this.now && !urgent || busy || --this.quiet > 0 && !urgent) return;
+    // The same kind of news again is worth less each time.
+    const kind = m => m.text[1].slice(0, 22), worth = m => m.worth - 1.2 * this.kinds.filter(k => k === kind(m)).length;
+    const best = all.filter(m => !this.seen.has(m.key) && worth(m) > 1.5).sort((a, b) => worth(b) - worth(a))[0]; if (!best) return; this.kinds = [...this.kinds, kind(best)].slice(-7);
     this.seen.add(best.key); if (this.seen.size > 400) this.seen = new Set([...this.seen].slice(-200)); this.show(best);
   }
 
   find(sim, which, folk) {
     const out = [], tales = sim.tales(which), fresh = this.told === null ? [] : tales.slice(Math.max(0, tales.findLastIndex(t => this.id(t) === this.told) + 1)); if (tales.length) this.told = this.id(tales.at(-1)); else this.told ??= '';
-    this.later = (this.later ?? []).concat(fresh).slice(-12);
+    this.later = (this.later ?? []).concat(fresh).slice(-30);
     for (const t of this.later) {
       const key = this.id(t);
       if (t.what === 2 && folk.places.has(t.who)) {
         const line = sim.line(which, t.work), yours = line.slice(1).find(w => w.praised || w.carved);
         out.push({ key, who: t.who, thing: line.length ? sim.work(which, t.work) : null, worth: yours ? 9 : 4 + Math.min(2, line.length / 4), text: yours ? [words.name(t.who), ` made something better ${words.DOINGS[t.with].plain}. It grew from what you ${yours.carved ? 'carved' : 'praised'}.`] : [words.name(t.who), ` made something better ${words.DOINGS[t.with].plain} than any of ${words.tribe(t.tribe)} before.`] });
       }
+      if (t.what === 1) {
+        const same = this.later.filter(o => o.what === 1 && o.tribe === t.tribe && o.with === t.with && !o.god && t.day - o.day < 3), n = same.length;
+        if (t.god) out.push({ key, tribe: t.tribe, worth: 3, text: [words.name(t.who), ` of ${words.tribe(t.tribe)} died ${words.cause([t])}, by your hand.`] });
+        else out.push({ key: `lost${t.tribe}|${t.with}|${Math.floor(t.day / 3)}`, tribe: t.tribe, worth: 7 + Math.min(3, n), text: n > 1 ? [`${n} of ${words.tribe(t.tribe)}`, ` died ${words.cause([t])}.`] : [words.name(t.who), ` of ${words.tribe(t.tribe)} died ${words.cause([t])}.`] });
+      }
+      if (t.what === 5) out.push({ key, tribe: 1 - t.tribe, worth: 50, text: [cap(words.tribe(t.tribe)), ` are gone. Most of the last died ${words.cause(this.later.filter(o => o.what === 1 && o.tribe === t.tribe)) || 'out'}.`] });
+      if (t.what === 6) out.push({ key, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, worth: 7.5, text: [words.name(t.who), t.with ? ` rubbed wood until it caught fire. ${cap(words.tribe(t.tribe))} have a fire now.` : ` brought fire home to ${words.tribe(t.tribe)}.`] });
+      if (t.what === 7) out.push({ key, tribe: t.tribe, worth: 3, text: ['The last fire', ` of ${words.tribe(t.tribe)} went out.`] });
       if (t.what === 4) out.push({ key, tribe: t.tribe, worth: 5, text: [cap(words.tribe(t.tribe)), ' went without for too long. They left their home and look for a better one.'] });
       if (t.what === 3) out.push({ key, tribe: t.tribe, worth: 2.5, text: [cap(words.tribe(t.tribe)), ` came near ${words.tribe(t.with)} and watched them.`] });
       if (t.what === 0 && folk.places.has(t.who)) out.push({ key, who: t.who, worth: 2, text: [words.name(t.who), ` was born, a child of ${words.name(t.with)}. The mind is blank, and learns by watching.`] });

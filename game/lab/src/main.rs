@@ -45,6 +45,11 @@ fn script(seed: u64, steps: u64) -> World {
                 to: [(s % 90 - 80) * 900, 3000 + s % 3600 * 2, 2500],
             }),
             86 => w.act(Deed::Drop),
+            87 => w.act(Deed::Word {
+                x: (s * 13) % 30000 - 15000,
+                z: (s * 7) % 30000 - 15000,
+                sound: (s % 3600) as u16,
+            }),
             88 if !w.people.bodies.is_empty() => {
                 let who = w.people.bodies[(s / 90) as usize % w.people.bodies.len()].id;
                 w.act(Deed::Heal { who });

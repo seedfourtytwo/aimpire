@@ -21,11 +21,18 @@ export class Country {
     const round = mergeGeometries([paint(new T.CylinderGeometry(0.1, 0.15, 1, 5).translate(0, 0.5, 0), '#8a6a4a'), paint(new T.IcosahedronGeometry(0.85, 1).scale(1, 0.92, 1).translate(0, 1.65, 0), '#ffffff')]);
     this.rounds = this.many(round, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), 40 * 40 * TREES); this.rounds.castShadow = true;
     this.trees = this.many(tree, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), 40 * 40 * TREES); this.trees.castShadow = true;
+    for (const m of [this.trees, this.rounds]) this.low(m);
     this.flames = this.many(new T.ConeGeometry(0.45, 1.6, 5).translate(0, 0.7, 0), new T.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0.9, toneMapped: false }), FLAMES);
     this.puffs = this.many(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#4c4743', transparent: true, opacity: 0.42, roughness: 1, flatShading: true, depthWrite: false }), SMOKE);
     this.clouds = this.many(new T.IcosahedronGeometry(1, 2), new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#8f979c', transparent: true, opacity: 0.72, roughness: 1, depthWrite: false }), CLOUDS * 3);
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(DROPS * 6), 3)); this.drops = Array.from({ length: DROPS }, () => [Math.random() * 84 - 42, Math.random() * 30, Math.random() * 84 - 42]);
     this.rain = new T.LineSegments(g, new T.LineBasicMaterial({ color: '#e2efee', transparent: true, opacity: 0.45 })); this.rain.frustumCulled = false; scene.add(this.rain);
+  }
+
+  /** Trees near what you look at are drawn low, so nobody is lost behind them. */
+  low(m) {
+    const eye = this.eye ??= { value: new T.Vector3(0, 0, 14) }, bend = s => { s.uniforms.eye = eye; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 eye;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= mix(.5, 1., smoothstep(eye.z * .45, eye.z, distance(instanceMatrix[3].xz, eye.xy)));'); };
+    m.material.onBeforeCompile = bend; m.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); m.customDepthMaterial.onBeforeCompile = bend;
   }
 
   many(geometry, material, most) { const m = new T.InstancedMesh(geometry, material, most); m.count = 0; m.frustumCulled = false; m.setColorAt(0, new T.Color('#fff')); this.scene.add(m); return m; }
