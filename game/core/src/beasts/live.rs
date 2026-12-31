@@ -53,7 +53,7 @@ impl Beasts {
     pub(super) fn moment(&mut self, l: &mut Island) {
         let mut dead: Vec<u32> = vec![];
         for i in 0..self.all.len() {
-            if dead.contains(&self.all[i].id) {
+            if dead.contains(&self.all[i].id) || self.held.contains(&self.all[i].id) {
                 continue;
             }
             let kind = &KINDS[self.all[i].kind as usize];
@@ -98,7 +98,7 @@ impl Beasts {
                 near = Some(([x, z], d));
             }
         };
-        self.frights.iter().for_each(|f| see(f[0], f[1], sight * 0.7));
+        self.frights.iter().chain(&self.fires).for_each(|f| see(f[0], f[1], sight * 0.7));
         if !KINDS[b.kind as usize].meat {
             // Among trees a hunter comes closer before it is seen.
             let far = sight * (0.9 - 0.45 * unit(l.plant[cell(b.x, b.z)]));

@@ -33,7 +33,13 @@ pub struct Work<T> {
     pub from: Option<u32>,
     pub gave: [f32; NEEDS],
     pub step: u64,
+    /// What the god did with it: any of `PRAISED`, `SCOLDED` and `CARVED` added up. For whoever follows a thing back to its beginnings.
+    pub touched: u8,
 }
+
+pub const PRAISED: u8 = 1;
+pub const SCOLDED: u8 = 2;
+pub const CARVED: u8 = 4;
 
 /// A note of one try, for the log, the drawings and the "why" view.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -106,6 +112,8 @@ pub struct Minds<T> {
     pub works: BTreeMap<u32, Work<T>>,
     /// What each person used or made last, by person, even if nobody keeps it: the god may still praise it.
     pub last_had: BTreeMap<u32, Work<T>>,
+    /// Works that are carved in stone. They are never forgotten.
+    pub carved: Vec<u32>,
     next_person: u32,
     next_work: u32,
     #[serde(skip)]
@@ -120,6 +128,7 @@ impl<T: Clone> Minds<T> {
             people: vec![],
             works: BTreeMap::new(),
             last_had: BTreeMap::new(),
+            carved: vec![],
             next_person: 0,
             next_work: 1,
             ideas: Ideas::default(),
@@ -179,7 +188,7 @@ impl<T: Clone> Minds<T> {
         // Whoever praises somebody's last thing should still be able to see what it grew from.
         let last = self.last_had.values().filter_map(|w| w.from);
         let have = self.people.iter().flat_map(|p| p.known.iter().flatten().chain(p.treasure.iter().flatten())).map(|k| k.work);
-        for work in have.chain(last) {
+        for work in have.chain(last).chain(self.carved.iter().copied()) {
             let mut next = Some(work);
             while let Some(work) = next.filter(|w| keep.insert(*w)) {
                 next = self.works[&work].from;
@@ -204,9 +213,9 @@ impl<T: Clone> Minds<T> {
     }
 
     /// Somebody called them to a doing. If it tempts them at all, they come with the best they have for it, or think of something.
-    pub fn answer<B: Body<Thing = T>>(&mut self, who: u32, doing: usize, body: &B) -> Option<Plan<T>> {
+    pub fn answer<B: Body<Thing = T>>(&mut self, who: u32, doing: usize, eager: f32, body: &B) -> Option<Plan<T>> {
         let i = self.at(who)?;
-        let why = choose::tempted(&self.people[i], &body.wants(who), doing)?;
+        let why = choose::tempted(&self.people[i], &body.wants(who), doing, eager)?;
         self.proven(i, doing, why).or_else(|| self.plan_for(i, doing, why, body))
     }
 
@@ -285,6 +294,7 @@ impl<T: Clone> Minds<T> {
             from,
             gave,
             step,
+            touched: 0,
         };
         if !changed {
             let used = Known { gave: note.gave, ..plan.from? };
@@ -371,6 +381,50 @@ impl<T: Clone> Minds<T> {
         }
         if much > 0.0 && !self.works.contains_key(&last.known.work) {
             self.works.insert(last.known.work, self.last_had[&who].clone());
+        }
+        self.touch(who, last.known.work, if much > 0.0 { PRAISED } else { SCOLDED });
+    }
+
+    fn touch(&mut self, who: u32, work: u32, how: u8) {
+        self.works.get_mut(&work).into_iter().chain(self.last_had.get_mut(&who)).for_each(|w| w.touched |= how);
+    }
+
+    /// A piece of work and what it grew from, newest first, as far as anybody remembers.
+    pub fn line(&self, work: u32) -> Vec<(u32, &Work<T>)> {
+        let mut next = Some(work);
+        std::iter::from_fn(|| {
+            let at = next?;
+            let w = self.works.get(&at)?;
+            next = w.from;
+            Some((at, w))
+        })
+        .collect()
+    }
+
+    /// Something happened that they take to be about a doing: from -1, a punishment for it, to 1, a reward.
+    pub fn omen(&mut self, who: u32, doing: usize, feels: f32) {
+        if let Some(i) = self.at(who) {
+            self.people[i].likes[doing].drift(feels * TASTE, 0.12, Source::God);
+        }
+    }
+
+    /// What somebody made or used last, to keep for good, with what it was for.
+    pub fn keepsake(&mut self, who: u32) -> Option<(Known, T, usize)> {
+        let last = self.person(who)?.last.as_ref()?;
+        let (known, doing) = (last.known.clone(), last.doing);
+        let work = self.last_had.get(&who)?.clone();
+        let thing = work.thing.clone();
+        self.works.entry(known.work).or_insert(work);
+        self.touch(who, known.work, CARVED);
+        Some((known, thing, doing))
+    }
+
+    /// They see a thing the god carved in stone. If they could make it where they live, they will want to go on from it.
+    pub fn shown(&mut self, who: u32, doing: usize, known: &Known, could_make: bool) {
+        let Some(i) = self.at(who) else { return };
+        self.people[i].likes[doing].drift(TASTE, 0.1, Source::God);
+        if could_make {
+            self.people[i].treasure(doing, known, 1.0);
         }
     }
 

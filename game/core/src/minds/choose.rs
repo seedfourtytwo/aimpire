@@ -11,8 +11,6 @@ use std::collections::BTreeMap;
 
 /// How many changes somebody imagines before trying one.
 pub const IDEAS: usize = 24;
-/// How much less than the best a doing may draw them for a call to win them over.
-const TEMPTED: f32 = 0.35;
 /// How often somebody goes on from what the god praised, if there is such a thing.
 const GO_ON: f32 = 0.8;
 
@@ -68,10 +66,11 @@ fn why(person: &Person, wants: &[f32; NEEDS], d: usize) -> Why {
 }
 
 /// Would they rather do this than most other things right now? Somebody who is called asks themselves that.
-pub fn tempted(person: &Person, wants: &[f32; NEEDS], doing: usize) -> Option<Why> {
+/// `eager` is how much less than the best it may draw them.
+pub fn tempted(person: &Person, wants: &[f32; NEEDS], doing: usize, eager: f32) -> Option<Why> {
     let all: Vec<f32> = (0..person.known.len()).map(|d| why(person, wants, d).pull()).collect();
     let top = all.iter().copied().fold(f32::MIN, f32::max);
-    (all[doing] > top - TEMPTED).then(|| Why {
+    (all[doing] > top - eager).then(|| Why {
         called: true,
         ..why(person, wants, doing)
     })

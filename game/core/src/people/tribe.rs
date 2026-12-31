@@ -36,6 +36,10 @@ pub struct Tribe {
     pub best: Vec<f32>,
     /// When they last did something in sight of strangers.
     pub met: Option<u64>,
+    /// How often they did each doing lately. Each day counts a fifth less than the next.
+    pub spent: Vec<f32>,
+    /// Where the god did something they will not forget soon.
+    pub spots: Vec<super::Spot>,
 }
 
 /// All stuffs that can lie on the ground, worked out once.
@@ -74,10 +78,15 @@ impl Tribe {
     fn new(home: usize) -> Self {
         Self {
             home: middle(home),
-            place: Place::new(Ways::earth(), &[]),
+            place: Place {
+                fire: false,
+                ..Place::new(Ways::earth(), &[])
+            },
             seen: 0,
             best: vec![0.0; DOINGS],
             met: None,
+            spent: vec![0.0; DOINGS],
+            spots: vec![],
         }
     }
     pub fn digest(&self, digest: &mut Digest) {

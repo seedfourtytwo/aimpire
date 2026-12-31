@@ -1,5 +1,6 @@
 //! `lab replay FILE` replays a save from its first moment and says whether it ends in the same world.
 //! `lab script SEED STEPS` plays a fixed busy script and prints the fingerprint, to compare machines.
+//! `lab whole WORLDS DAYS` lets whole worlds pass, with stones and all, and says who is left and what they died of.
 //! `lab many WORLDS STEPS` runs many worlds at once on every core, to see how fast that goes.
 //! `lab tribes WORLDS DAYS` lets people live in many lands and says how they fared; one land shows its days.
 //! `lab speech WORLDS DAYS` compares lands with words, with one sound for everything, and without calls.
@@ -30,6 +31,29 @@ fn script(seed: u64, steps: u64) -> World {
                     much: if s % 180 < 90 { 800 } else { -800 },
                 });
             }
+            72 if s % 270 < 90 => {
+                if let Some(who) = w.people.bodies.get((s / 270) as usize % 9).map(|b| b.id) {
+                    w.act(Deed::HoldPerson { who });
+                }
+            }
+            72 => {
+                if let Some(id) = w.land.beasts.all.get((s / 90) as usize % 20).map(|b| b.id) {
+                    w.act(Deed::HoldBeast { id });
+                }
+            }
+            73..=85 => w.act(Deed::Carry {
+                to: [(s % 90 - 80) * 900, 3000 + s % 3600 * 2, 2500],
+            }),
+            86 => w.act(Deed::Drop),
+            88 if !w.people.bodies.is_empty() => {
+                let who = w.people.bodies[(s / 90) as usize % w.people.bodies.len()].id;
+                w.act(Deed::Heal { who });
+                w.act(Deed::Carve { stone: (s / 90 % 16) as u32, who });
+            }
+            89 => {
+                let at = [(s * 71) % 40000 - 20000, 0, (s * 29) % 40000 - 20000];
+                w.act([Deed::Rain { at }, Deed::Grow { at }, Deed::Bolt { at }][(s / 90 % 3) as usize].clone());
+            }
             _ => {}
         }
         w.pass();
@@ -54,6 +78,26 @@ fn main() {
             println!("Same world: {:016x}, {seconds} s, {deeds} deeds, {} bytes", world.digest(), bytes.len());
         }
         Some("script") => println!("{:016x}", script(number(1), number(2)).digest()),
+        Some("whole") => {
+            let (worlds, days) = (number(1), number(2));
+            std::thread::scope(|s| {
+                (1..=worlds).for_each(|seed| {
+                    s.spawn(move || {
+                        let (mut w, mut died, mut told) = (World::new(seed), vec![], 0);
+                        for _ in 0..days * aimpire_core::weather::DAY_STEPS {
+                            w.pass();
+                            for t in w.people.tales.iter().filter(|t| t.step >= told) {
+                                if let aimpire_core::people::What::Died { how, .. } = &t.what {
+                                    died.push(format!("{}{how:?}", t.step / aimpire_core::weather::DAY_STEPS));
+                                }
+                            }
+                            told = w.step;
+                        }
+                        println!("land {seed}: {} people left, died: {}", w.people.bodies.len(), died.join(" "));
+                    });
+                });
+            });
+        }
         Some("many") => {
             let (worlds, steps) = (number(1), number(2));
             let cores = std::thread::available_parallelism().map_or(1, |n| n.get() as u64);

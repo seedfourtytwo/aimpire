@@ -4,11 +4,13 @@
 //! - `thing.rs`: an arrangement of cells, each of some stuff and part of some piece, and plain physical facts about it.
 //! - `change.rs`: the ways hands, fire and water can change a thing. Picked by chance; none of them is called an invention.
 //! - `doings.rs`: what a body can do with a thing and what it gets from that.
+//! - `kindle.rs`: what of a thing burns, and how hot its pieces get when they are rubbed together.
 //! - `sense.rs`: what a person sees and feels of a change.
 
 pub mod change;
 pub mod doings;
 pub mod kind;
+pub mod kindle;
 pub mod sense;
 pub mod thing;
 
@@ -31,6 +33,8 @@ pub struct Place {
     pub ways: Ways,
     /// What lies around to pick up.
     pub around: Vec<Kind>,
+    /// Whether a fire burns there to hold something in.
+    pub fire: bool,
     /// How much each doing gives here.
     pub gives: [f32; DOINGS],
     /// How fast thirst, hunger and cold grow with every try.
@@ -42,6 +46,7 @@ impl Place {
         Self {
             around: around.iter().map(|t| Kind::new(t, &ways)).collect(),
             ways,
+            fire: true,
             gives: [1.0; DOINGS],
             grows: [0.06, 0.09, 0.09],
         }

@@ -7,6 +7,7 @@ use crate::{
     digest::Digest,
     land::{Land, GAP, SIDE},
     maths,
+    meet::{Being, Blow},
     part::{Part, Shared},
     weather::DAY_STEPS,
     STEPS_PER_SECOND,
@@ -27,19 +28,26 @@ pub struct Thing {
     pub corners: Vec<f32>,
     /// 0 to 1, so the look can tell stones apart. It has no effect on anything.
     pub shade: f32,
+    /// Metres from the middle to the farthest corner.
+    pub wide: f32,
+    /// The step at which the god last let go of it or made it. What it hits soon after is the god's doing.
+    pub let_go: Option<u64>,
 }
 
 #[derive(Serialize, Deserialize)]
 struct Hand {
-    thing: u32,
-    to: [f32; 3],
+    what: Being,
+    /// Where it pulls to. Empty until the hand moves.
+    to: Option<[f32; 3]>,
 }
 
 #[derive(Serialize, Deserialize)]
 pub struct Things {
     chance: Chance,
-    physics: PhysicsWorld,
+    pub(crate) physics: PhysicsWorld,
     pub all: Vec<Thing>,
+    /// The bodies of people and animals who are off their feet, see `flight.rs`.
+    pub(crate) flying: Vec<(Being, RigidBodyHandle)>,
     hand: Option<Hand>,
     ground: ColliderHandle,
     /// The shape of the land that `ground` was built from.
@@ -61,6 +69,7 @@ impl Things {
             chance: Chance::new(seed, "things", 0),
             physics,
             all: vec![],
+            flying: vec![],
             hand: None,
             ground,
             shaped: land.shaped,
@@ -93,12 +102,14 @@ impl Things {
         let shade = c.unit();
         let turned = Vector::new(c.between(-1.0, 1.0), c.between(-1.0, 1.0), c.between(-1.0, 1.0));
         let Some(shape) = ColliderBuilder::convex_hull(&corners) else { return };
-        let body = RigidBodyBuilder::dynamic().translation(Vector::new(x, y, z)).rotation(turned).angular_damping(0.4).ccd_enabled(true);
+        let body = RigidBodyBuilder::dynamic().translation(Vector::new(x, y, z)).rotation(turned).angular_damping(1.5).ccd_enabled(true);
         let (body, _) = self.physics.insert(body, shape.density(2600.0).friction(0.8).restitution(0.08));
         self.all.push(Thing {
             body,
             corners: corners.iter().flat_map(|p| [p.x, p.y, p.z]).collect(),
             shade,
+            wide: corners.iter().map(|p| p.length()).fold(0.0, f32::max),
+            let_go: None,
         });
     }
 
@@ -114,8 +125,69 @@ impl Things {
         &self.physics.bodies[self.all[thing].body]
     }
 
-    pub fn held(&self) -> Option<u32> {
-        self.hand.as_ref().map(|h| h.thing)
+    pub fn held(&self) -> Option<Being> {
+        self.hand.as_ref().map(|h| h.what)
+    }
+}
+
+impl Things {
+    /// The hand closes around something, and lets go of what it had.
+    fn grip(&mut self, what: Being, shared: &mut Shared) {
+        self.let_go(shared);
+        self.hand = Some(Hand { what, to: None });
+    }
+
+    fn let_go(&mut self, shared: &mut Shared) {
+        match self.hand.take().map(|h| h.what) {
+            Some(Being::Stone(i)) => self.all[i as usize].let_go = Some(shared.step),
+            Some(being) => shared.land.meet.flung.iter_mut().filter(|f| f.who == being).for_each(|f| f.held = false),
+            None => {}
+        }
+    }
+
+    /// Whatever hangs from the hand is pulled towards it.
+    fn pull(&mut self, body: RigidBodyHandle) {
+        let body = &mut self.physics.bodies[body];
+        let Some([x, y, z]) = self.hand.as_ref().and_then(|h| h.to) else { return };
+        let mut speed = (Vector::new(x, y, z) - body.translation()) * PULL;
+        let fast = speed.length();
+        if fast > FASTEST {
+            speed *= FASTEST / fast;
+        }
+        body.set_linvel(speed, true);
+        body.set_angvel(body.angvel() * 0.94, true);
+    }
+
+    /// A stone in flight, or one that rolls fast, hurts whom it hits.
+    fn crush(&mut self, shared: &mut Shared) {
+        let land = &mut *shared.land;
+        for (i, t) in self.all.iter().enumerate() {
+            let body = &self.physics.bodies[t.body];
+            let (at, v) = (body.translation(), body.linvel());
+            let fast = v.length();
+            if fast < 4.0 || at.y - land.height(at.x, at.z) > t.wide + 1.2 {
+                continue;
+            }
+            land.beasts.strike(at.x, at.z, t.wide + 0.2);
+            let held = self.held() == Some(Being::Stone(i as u32));
+            land.meet.blows.push(Blow {
+                at: [at.x, at.z],
+                wide: t.wide + 0.25,
+                force: (fast - 2.5) / 4.0,
+                speed: [v.x, v.y, v.z],
+                god: held || t.let_go.is_some_and(|s| shared.step < s + 15 * STEPS_PER_SECOND),
+            });
+        }
+        for c in &mut land.meet.carved {
+            if let Some(t) = self.all.get(c.stone as usize) {
+                let at = self.physics.bodies[t.body].translation();
+                c.at = [at.x, at.z];
+                // A carved stone is meant to stay: once it lies, it sinks in a little.
+                if self.physics.bodies[t.body].linvel().length_squared() < 4.0 {
+                    self.physics.bodies[t.body].set_angular_damping(40.0);
+                }
+            }
+        }
     }
 }
 
@@ -137,24 +209,27 @@ impl Part for Things {
         };
         match deed {
             Deed::Lift { thing } => {
-                if let Some(t) = self.all.get(*thing as usize) {
-                    let at = self.physics.bodies[t.body].translation();
-                    self.hand = Some(Hand {
-                        thing: *thing,
-                        to: [at.x, at.y, at.z],
-                    });
+                if (*thing as usize) < self.all.len() {
+                    self.grip(Being::Stone(*thing), shared);
                 }
             }
             Deed::Carry { to } => {
                 if let Some(hand) = &mut self.hand {
-                    hand.to = place(to, 0.3);
+                    hand.to = Some(place(to, 0.3));
                 }
             }
-            Deed::Drop => self.hand = None,
+            Deed::HoldPerson { who } => self.grip(Being::Person(*who), shared),
+            Deed::HoldBeast { id } => {
+                self.grip(Being::Beast(*id), shared);
+                Self::hold_beast(shared.land, *id);
+            }
+            Deed::Drop => self.let_go(shared),
             Deed::Stone { at } => {
                 let [x, y, z] = place(at, 1.2);
                 let size = self.chance.between(0.6, 1.5);
+                let had = self.all.len();
                 self.stone(x, y, z, size);
+                self.all[had..].iter_mut().for_each(|t| t.let_go = Some(shared.step));
             }
             // Everything else is for other parts.
             _ => {}
@@ -178,25 +253,21 @@ impl Part for Things {
                 .collect();
             self.each(|i| throws[i]);
         }
-        if let Some(hand) = &self.hand {
-            let body = &mut self.physics.bodies[self.all[hand.thing as usize].body];
-            let mut speed = (Vector::new(hand.to[0], hand.to[1], hand.to[2]) - body.translation()) * PULL;
-            let fast = speed.length();
-            if fast > FASTEST {
-                speed *= FASTEST / fast;
-            }
-            body.set_linvel(speed, true);
-            body.set_angvel(body.angvel() * 0.94, true);
+        self.embody(&shared.land.meet);
+        let held = self.hand.as_ref().and_then(|h| match h.what {
+            Being::Stone(i) => self.all.get(i as usize).map(|t| t.body),
+            being => self.flying.iter().find(|f| f.0 == being).map(|f| f.1),
+        });
+        match held {
+            // Whoever it was died, or never was.
+            None => self.hand = None,
+            Some(body) => self.pull(body),
         }
+        self.buoy(shared.land);
+        let before = self.speeds();
         self.physics.step();
-        // A big stone in flight or rolling fast kills what it hits.
-        for t in &self.all {
-            let body = &self.physics.bodies[t.body];
-            let at = body.translation();
-            if body.linvel().length_squared() > 16.0 && at.y - shared.land.height(at.x, at.z) < 1.8 {
-                shared.land.beasts.strike(at.x, at.z, 1.1);
-            }
-        }
+        self.land_them(&before, shared.land);
+        self.crush(shared);
     }
 
     fn digest(&self, digest: &mut Digest) {
@@ -205,8 +276,13 @@ impl Part for Things {
             let (p, r, v, w) = (b.translation(), b.rotation(), b.linvel(), b.angvel());
             [p.x, p.y, p.z, r.x, r.y, r.z, r.w, v.x, v.y, v.z, w.x, w.y, w.z].iter().for_each(|x| digest.real(*x));
         }
-        digest.number(self.held().map_or(u64::MAX, u64::from));
-        self.hand.iter().flat_map(|h| h.to).for_each(|x| digest.real(x));
+        digest.number(match self.held() {
+            None => u64::MAX,
+            Some(Being::Stone(i)) => u64::from(i),
+            Some(Being::Person(i)) => 1 << 32 | u64::from(i),
+            Some(Being::Beast(i)) => 2 << 32 | u64::from(i),
+        });
+        self.hand.iter().filter_map(|h| h.to).flatten().for_each(|x| digest.real(x));
         digest.number(self.chance.clone().draw());
     }
 }

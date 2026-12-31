@@ -3,26 +3,33 @@
 //! The minds in `minds/` decide; this part gives them legs, thirst, hunger, cold, children and an end. It says what is
 //! possible where, and what it does to a body. It never says what is a good idea.
 //! - `body.rs`: one body: where it is, what it lacks, how strong it is.
+//! - `flame.rs`: getting something to burn: on a fire, from a fire far off, or by rubbing.
 //! - `ground.rs`: what a stretch of land offers: what lies there, and where a doing can be done.
 //! - `hands.rs`: the world's side of the minds' door.
 //! - `tribe.rs`: where tribes begin, and what their land can make.
 //! - `speech.rs`: calling others, understanding calls, helping each other, and words carved by the god.
+//! - `harm.rs`: stones, falls and the god's hand.
+//! - `signs.rs`: what people make of what the god does.
 //! - `life.rs`: birth, growing up, and death.
 //!
 //! They change the land they live on: feet wear a clearing around a home, fires take wood, food runs out where it is taken.
 //!
-//! What is simple here on purpose: there are no nights, animals only shy away and leave their dead, a thing is used where it was made up and never
+//! What is simple here on purpose: nobody sleeps, animals only shy away and leave their dead, a thing is used where it was made up and never
 //! wears out, and food is a share of what grows in a cell.
 
 pub mod body;
+mod flame;
 pub mod ground;
 mod hands;
+mod harm;
 mod life;
+pub mod signs;
 pub mod speech;
 mod tribe;
 
 pub use body::{Body, Busy, Goal};
 pub use life::{How, Tale, What};
+pub use signs::{About, Act, Carving, Reading, Sign, Spot};
 pub use tribe::Tribe;
 
 use crate::{
@@ -31,6 +38,7 @@ use crate::{
     deed::Deed,
     digest::Digest,
     land::Land,
+    meet::Being,
     minds::{Habits, Minds, Tried, Work},
     part::{Part, Shared},
     STEPS_PER_SECOND,
@@ -62,6 +70,9 @@ pub struct People {
     /// What was worth telling, oldest first.
     pub tales: Vec<Tale>,
     pub speech: Speech,
+    /// What the god did lately and what everybody made of it, oldest first.
+    pub signs: Vec<Sign>,
+    pub carvings: Vec<Carving>,
     luck: Chance,
 }
 
@@ -80,6 +91,8 @@ impl People {
             ground: Ground::new(land),
             tales: vec![],
             speech: Speech::default(),
+            signs: vec![],
+            carvings: vec![],
             luck: Chance::new(seed, "people", 0),
         };
         people.settle(land);
@@ -99,15 +112,20 @@ impl People {
 
     /// Those of the tribe near enough to see what this one does, nearest first. Strangers are watched too warily to learn from:
     /// even one lesson in a thousand from outside makes two tribes the same in the end (`tests/drift.txt`).
-    fn onlookers(&self, i: usize) -> Vec<u32> {
+    fn onlookers(&self, i: usize, land: &Land) -> Vec<u32> {
         let (here, tribe) = (self.bodies[i].at, self.bodies[i].tribe);
+        // In the dark they see little, unless a fire lights it up.
+        let lit = land
+            .light()
+            .max(land.fires.nearest(here[0], here[1]).map_or(0.0, |(f, away)| (f.power * 3.0 - away * 0.5).clamp(0.0, 1.0)));
+        let sees = SEES * (0.3 + 0.7 * lit);
         let mut near: Vec<(f32, u32)> = self
             .bodies
             .iter()
             .enumerate()
             .filter(|(j, b)| *j != i && b.tribe == tribe)
             .map(|(_, b)| (body::far(b.at, here), b.id))
-            .filter(|(far, _)| *far < SEES)
+            .filter(|(far, _)| *far < sees)
             .collect();
         near.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         near.truncate(LOOK_ON);
@@ -116,16 +134,25 @@ impl People {
 
     /// One person's turn: go on with what they were doing, or think of something new.
     fn live(&mut self, i: usize, step: u64, land: &mut Land) {
-        if self.carried(i, step) {
+        if self.carried(i, step) || land.meet.flung(Being::Person(self.bodies[i].id)).is_some() {
             return;
         }
         match std::mem::replace(&mut self.bodies[i].goal, Goal::Think) {
             Goal::Think if self.answers(i, step, land) => {}
             Goal::Think => self.think(i, step, land),
+            Goal::Flee { cell, until } => {
+                if step < until && self.bodies[i].run(ground::middle(cell), land, SECONDS) {
+                    self.bodies[i].goal = Goal::Flee { cell, until };
+                }
+            }
             Goal::Walk { cell, tries, then } => {
                 let stuck = !self.bodies[i].walk(ground::middle(cell), land, SECONDS);
+                let b = &self.bodies[i];
+                if let Some(f) = land.fires.held(b.id) {
+                    [f.x, f.z] = b.at;
+                }
                 self.bodies[i].goal = if stuck && tries < 3 {
-                    match self.ground.pick(land, self.home(i), self.bodies[i].at, then.doing(), &mut self.luck) {
+                    match self.ground.pick(land, &self.tribes[self.bodies[i].tribe as usize], self.bodies[i].at, then.doing(), &mut self.luck) {
                         Some(cell) => Goal::Walk { cell, tries: tries + 1, then },
                         None => Goal::Think,
                     }
@@ -169,9 +196,12 @@ impl People {
                 }
             }
         };
-        let (home, at) = (self.home(i), self.bodies[i].at);
+        let (tribe, at) = (&self.tribes[self.bodies[i].tribe as usize], self.bodies[i].at);
         // Where nothing fits they try it where they stand, and learn that it does nothing there.
-        let own = self.ground.pick(land, home, at, then.doing(), &mut self.luck);
+        let own = match then.doing() {
+            BURNS => Some(flame::seek(land, tribe.home, at)),
+            doing => self.ground.pick(land, tribe, at, doing, &mut self.luck),
+        };
         let told = if matches!(then, Busy::Urge(_)) { self.told(i, step, then.doing()) } else { None };
         let gives = |c: &usize| self.ground.gives(land, *c, then.doing());
         let found = own.filter(|c| told.is_none() || gives(c) > 0.5);
@@ -194,11 +224,20 @@ impl People {
         if let Busy::Urge(_) = then {
             (self.bodies[i].called, self.bodies[i].with) = (None, None);
         }
-        let gives = self.ground.gives(land, cell, doing);
+        let gives = match &then {
+            Busy::Try(plan) if doing == BURNS => match self.set_alight(i, step, &plan.thing, land) {
+                flame::Lit::Here(gives) => gives,
+                flame::Lit::Carry(home) => {
+                    self.bodies[i].goal = Goal::Walk { cell: home, tries: 0, then };
+                    return;
+                }
+            },
+            _ => self.ground.gives(land, cell, doing),
+        };
         let took = match then {
             Busy::Urge(need) => self.bodies[i].bare(need, gives),
             Busy::Try(plan) => {
-                let (id, onlookers) = (self.bodies[i].id, self.onlookers(i));
+                let (id, onlookers) = (self.bodies[i].id, self.onlookers(i, land));
                 let thing = plan.thing.clone();
                 let mut hands = Hands {
                     bodies: &mut self.bodies,
@@ -207,7 +246,8 @@ impl People {
                 };
                 let Some(tried) = self.minds.carry_out(step, id, *plan, &onlookers, &mut hands) else { return };
                 let food = tried.gave[1] + self.helped(i, tried.doing, tried.gave);
-                if tried.doing == BURNS && tried.gave[2] > 0.0 {
+                self.tribes[self.bodies[i].tribe as usize].spent[tried.doing] += 1.0;
+                if tried.doing == BURNS && gives > 0.5 {
                     Ground::cut(land, self.home(i), &mut self.luck);
                 }
                 self.remember(i, &tried);
@@ -216,6 +256,7 @@ impl People {
             }
         };
         self.ground.take(cell, doing, took);
+        self.read_stones(i, land);
     }
 
     /// Note it when a tribe has never done so well at something, or when strangers looked on.
@@ -247,15 +288,33 @@ impl People {
     }
 }
 
+/// Where a deed happened, in metres.
+fn metres(at: &crate::deed::Spot) -> [f32; 2] {
+    [at[0], at[2]].map(|v| v as f32 / 1000.0)
+}
+
 impl Part for People {
     fn every(&self) -> u64 {
         TURN
     }
 
-    fn deed(&mut self, deed: &Deed, _: &mut Shared) {
+    fn deed(&mut self, deed: &Deed, shared: &mut Shared) {
+        let step = shared.step;
         match deed {
-            Deed::Praise { who, much } => self.minds.praise(*who, (*much).clamp(-1000, 1000) as f32 / 1000.0),
-            Deed::Word { x, z, sound } => self.carve([*x, *z].map(|v| v as f32 / 1000.0), *sound),
+            Deed::Praise { who, much } => {
+                self.minds.praise(*who, (*much).clamp(-1000, 1000) as f32 / 1000.0);
+                if let Some(at) = self.body(*who).map(|b| b.at) {
+                    self.sign(step, if *much > 0 { Act::Praised } else { Act::Scolded }, at, Some(*who));
+                }
+            }
+            Deed::HoldPerson { who } => self.hold(step, *who, shared.land),
+            Deed::Heal { who } => self.heal(step, *who),
+            Deed::Carve { stone, who } => self.carve(step, *stone, *who, shared.land),
+            // What these do to the land is in `weather/acts.rs`; here is only what people make of them.
+            Deed::Rain { at } => self.sign(step, Act::Rained, metres(at), None),
+            Deed::Bolt { at } => self.sign(step, Act::Struck, metres(at), None),
+            Deed::Grow { at } => self.sign(step, Act::Grown, metres(at), None),
+            Deed::Word { x, z, sound } => self.carve_word([*x, *z].map(|v| v as f32 / 1000.0), *sound),
             _ => {}
         }
     }
@@ -266,12 +325,15 @@ impl Part for People {
             self.ground.new_day(land);
             self.move_on(step, land);
             self.look_around(land);
-            for (t, tribe) in self.tribes.iter().enumerate() {
+            for (t, tribe) in self.tribes.iter_mut().enumerate() {
+                tribe.fade();
                 Ground::tread(land, tribe.home, self.bodies.iter().filter(|b| b.tribe as usize == t).count());
             }
         }
         // Animals keep away from people, whatever people have in mind.
+        self.harm(step, land);
         land.beasts.frights = self.bodies.iter().map(|b| b.at).collect();
+        self.mind_fires(step, land);
         for i in 0..self.bodies.len() {
             self.live(i, step, land);
         }
@@ -284,6 +346,7 @@ impl Part for People {
         self.tribes.iter().for_each(|t| t.digest(digest));
         self.ground.digest(digest);
         self.speech.digest(digest);
+        self.digest_signs(digest);
         digest.number(self.tales.len() as u64);
         digest.number(self.luck.clone().draw());
     }

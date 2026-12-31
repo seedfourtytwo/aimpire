@@ -24,6 +24,8 @@ use serde::{Deserialize, Serialize};
 /// How far a call carries, in metres, and how many seconds it stays in mind.
 const HEARS: f32 = 10.0;
 const MINDS: u64 = 15 * STEPS_PER_SECOND;
+/// How much less than what draws them most a doing may draw them for a call to win them over.
+const TEMPTED: f32 = 0.35;
 /// How far they walk to join in, in metres.
 const COMES: f32 = 10.0;
 /// Seconds a caller waits for others, and seconds two take together.
@@ -39,7 +41,7 @@ const SEEN: f32 = 0.25;
 const HELPED: f32 = 0.3;
 /// From how far a carving can be read, in metres, how often somebody who comes by heeds it, and how many there can be.
 const READS: f32 = 9.0;
-const HEEDS: f32 = 0.12;
+const HEEDS: f32 = 0.3;
 const CARVINGS: usize = 12;
 /// How many calls are kept for the page to show.
 const KEEPS: usize = 40;
@@ -175,7 +177,7 @@ impl People {
 
     /// Do they come to what they heard or read? True if they are on their way.
     pub(super) fn answers(&mut self, i: usize, step: u64, land: &Land) -> bool {
-        self.read(i, step);
+        self.notice(i, step);
         let known = self.minds.person(self.bodies[i].id).map(|p| &p.known);
         let urge = self.bodies[i].urge(known).is_some();
         let Some(heard) = &mut self.bodies[i].heard else { return false };
@@ -191,17 +193,19 @@ impl People {
         if self.luck.unit() > sure {
             return false;
         }
+        // A carved word weighs more the more they trust the god.
+        let eager = if heard.from.is_some() { TEMPTED } else { (0.7 + 0.6 * self.bodies[i].trust).max(0.0) };
         let hands = Hands {
             bodies: &mut self.bodies,
             tribes: &self.tribes,
             gives: 0.0,
         };
         let id = hands.bodies[i].id;
-        let Some(plan) = self.minds.answer(id, doing, &hands) else { return false };
+        let Some(plan) = self.minds.answer(id, doing, eager, &hands) else { return false };
         let cell = match heard.from {
             Some(_) => heard.cell,
             // A carving says what to do around it, not exactly where.
-            None => match self.ground.pick(land, middle(heard.cell), middle(heard.cell), doing, &mut self.luck) {
+            None => match self.ground.pick_around(land, middle(heard.cell), &[], middle(heard.cell), doing, &mut self.luck) {
                 Some(cell) => cell,
                 None => return false,
             },
@@ -223,8 +227,8 @@ impl People {
     }
 
     /// A carving nearby comes to mind, unless a call is still fresh.
-    fn read(&mut self, i: usize, step: u64) {
-        let fresh = self.bodies[i].heard.as_ref().is_some_and(|h| step < h.step + MINDS);
+    fn notice(&mut self, i: usize, step: u64) {
+        let fresh = self.bodies[i].heard.as_ref().is_some_and(|h| !h.settled && step < h.step + MINDS);
         if fresh || self.speech.carvings.is_empty() || self.speech.how == How::Mute {
             return;
         }
@@ -329,7 +333,7 @@ impl People {
     }
 
     /// The god carves a sound. The oldest carving wears away if there are too many.
-    pub(super) fn carve(&mut self, at: [f32; 2], sound: Sound) {
+    pub(super) fn carve_word(&mut self, at: [f32; 2], sound: Sound) {
         if sound >= SOUNDS || !at.iter().all(|v| v.abs() <= Land::reach()) {
             return;
         }

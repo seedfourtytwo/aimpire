@@ -69,6 +69,10 @@ pub struct Beasts {
     pub remains: Vec<Remains>,
     /// Places that frighten grazers and hunters alike in the coming moment. People write theirs here.
     pub frights: Vec<[f32; 2]>,
+    /// Where small fires burn. They keep animals away too.
+    pub fires: Vec<[f32; 2]>,
+    /// Those who hang from the god's hand or fly through the air. They can do nothing for now.
+    pub held: Vec<u32>,
     pub tally: Tally,
     next: u32,
     #[serde(skip, default = "Ways::earth")]
@@ -91,6 +95,8 @@ impl Beasts {
             all: vec![],
             remains: vec![],
             frights: vec![],
+            fires: vec![],
+            held: vec![],
             tally: Tally::default(),
             next: 0,
             ways: Ways::earth(),
@@ -156,6 +162,14 @@ impl Beasts {
         dead.len() as u32
     }
 
+    /// A fall or a throw was the end of this one.
+    pub fn kill(&mut self, id: u32) {
+        if let Some(i) = self.all.iter().position(|b| b.id == id) {
+            self.die(i);
+            self.tally.struck += 1;
+        }
+    }
+
     /// It leaves its body where it stood.
     fn die(&mut self, i: usize) {
         let b = self.all.remove(i);
@@ -184,7 +198,8 @@ impl Part for Wild {
         MOMENT
     }
     fn turn(&mut self, shared: &mut Shared) {
-        let Land { island, beasts, .. } = shared.land;
+        let Land { island, beasts, fires, .. } = shared.land;
+        beasts.fires = fires.all.iter().map(|f| [f.x, f.z]).collect();
         beasts.moment(island);
         if shared.step.is_multiple_of(DAY_STEPS) {
             beasts.day(island);

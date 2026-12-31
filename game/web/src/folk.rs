@@ -8,9 +8,9 @@ use aimpire_core::{
     people::{Busy, Goal, How, People, What},
 };
 
-/// Thirteen numbers a person: number, tribe, x and z in metres, age in days, 0 thinking 1 walking 2 doing, the doing (20 more if it is an
+/// Fourteen numbers a person: number, tribe, x and z in metres, age in days, 0 thinking 1 walking 2 doing 3 running away, the doing (20 more if it is an
 /// urge, -1 for none), strength, the lack of water, food and warmth, 1 if it is carried,
-/// and 1 if they are doing it where the land gives nothing for it, such as fishing on dry ground.
+/// 1 if they are doing it where the land gives nothing for it, such as fishing on dry ground, and their trust in the god from -1 to 1.
 #[no_mangle]
 pub extern "C" fn folk(which: u32) -> usize {
     with(|d| {
@@ -20,6 +20,7 @@ pub extern "C" fn folk(which: u32) -> usize {
                     Goal::Think => (0.0, None),
                     Goal::Walk { then, .. } => (1.0, Some(then)),
                     Goal::Do { then, .. } => (2.0, Some(then)),
+                    Goal::Flee { .. } => (3.0, None),
                 };
                 let doing = then.map_or(-1.0, |t| t.doing() as f32 + if matches!(t, Busy::Urge(_)) { 20.0 } else { 0.0 });
                 let lost = matches!(&b.goal, Goal::Do { cell, then, .. } if w.people.ground.gives(&w.land, *cell, then.doing()) <= 0.0);
@@ -38,6 +39,7 @@ pub extern "C" fn folk(which: u32) -> usize {
                     b.wants[2],
                     carried,
                     f32::from(u8::from(lost)),
+                    b.trust,
                 ]
             };
             w.people.bodies.iter().flat_map(row).collect()
@@ -48,7 +50,7 @@ pub extern "C" fn folk(which: u32) -> usize {
 
 /// How many stuffs; for each its twelve blocks, how cooked and how foul it is and which lying stuffs went into it; then 121 cells with the
 /// number of their stuff, 0 for none. Row 0 is the ground.
-fn picture(thing: &Thing) -> Vec<f32> {
+pub(crate) fn picture(thing: &Thing) -> Vec<f32> {
     let kind = |k: &aimpire_core::craft::Kind| {
         let of = k.lump.of.iter().map(|v| *v as f32);
         of.chain([k.lump.cooked as f32, k.lump.foul as f32, k.from as f32]).collect::<Vec<_>>()
@@ -64,7 +66,7 @@ pub extern "C" fn holds(which: u32, who: u32) -> usize {
         let all = d.world(which).and_then(|w| w.people.body(who)).map_or(vec![], |b| match &b.goal {
             Goal::Walk { then: Busy::Try(plan), .. } | Goal::Do { then: Busy::Try(plan), .. } => picture(&plan.thing),
             Goal::Walk { .. } | Goal::Do { .. } => vec![],
-            Goal::Think => b.last.as_ref().map_or(vec![], |l| picture(&l.1)),
+            Goal::Think | Goal::Flee { .. } => b.last.as_ref().map_or(vec![], |l| picture(&l.1)),
         });
         d.fill(all)
     })
@@ -90,10 +92,10 @@ pub extern "C" fn best(which: u32, tribe: u32, doing: usize) -> usize {
     })
 }
 
-/// The last thing somebody tried and why. Seventeen numbers, or nothing: the step, the doing, 1 if they changed something, the work it grew from,
+/// The last thing somebody tried and why. Eighteen numbers, or nothing: the step, the doing, 1 if they changed something, the work it grew from,
 /// who showed that (one more, 0 for nobody), whim, need, puzzled, liking, whose liking (0 nobody, 1 the god, else two more than the person),
 /// what it gave in water, food and warmth, how much better it was than what they had, how much they like the doing now, how many watched,
-/// and 1 if it is, or grew from, something the god had praised before.
+/// 1 if it is, or grew from, something the god had praised before, and the number of the work.
 #[no_mangle]
 pub extern "C" fn why(which: u32, who: u32) -> usize {
     with(|d| {
@@ -123,21 +125,22 @@ pub extern "C" fn why(which: u32, who: u32) -> usize {
                 mind.likes[t.doing].much,
                 mind.last.as_ref().map_or(0.0, |l| l.watched_by.len() as f32),
                 f32::from(u8::from(t.treasured)),
+                t.work as f32,
             ])
         });
         d.fill(all.into_iter().flatten())
     })
 }
 
-/// What was worth telling, oldest first, five numbers each: the day since the first, the tribe, what (0 born, 1 died, 2 did better, 3 met,
-/// 4 moved, 5 gone), who, and with what: the parent, the cause of death or the doing.
+/// What was worth telling, oldest first, seven numbers each: the day since the first, the tribe, what (0 born, 1 died, 2 did better, 3 met,
+/// 4 moved, 5 gone, 6 lit a fire, 7 the last fire went out), who, with what (the parent, the cause of death, the doing, or 1 for rubbed), the work, and 1 if the god's hand was behind it.
 #[no_mangle]
 pub extern "C" fn tales(which: u32) -> usize {
     with(|d| {
         let row = |t: &aimpire_core::people::Tale| {
             let (what, who, with) = match t.what {
                 What::Born { who, parent } => (0, who, parent),
-                What::Died { who, how } => (
+                What::Died { who, how, .. } => (
                     1,
                     who,
                     match how {
@@ -145,14 +148,21 @@ pub extern "C" fn tales(which: u32) -> usize {
                         How::Hunger => 1,
                         How::Cold => 2,
                         How::Age => 3,
+                        How::Struck => 4,
+                        How::Fell => 5,
                     },
                 ),
                 What::Better { who, doing, .. } => (2, who, u32::from(doing)),
                 What::Met { other } => (3, 0, u32::from(other)),
                 What::Moved => (4, 0, 0),
                 What::Gone => (5, 0, 0),
+                What::Lit { who, rubbed } => (6, who, u32::from(rubbed)),
+                What::Dark => (7, 0, 0),
             };
-            [(t.step / aimpire_core::weather::DAY_STEPS) as f32, f32::from(t.tribe), what as f32, who as f32, with as f32]
+            let work = if let What::Better { work, .. } = t.what { work } else { 0 };
+            let god = matches!(t.what, What::Died { god: true, .. });
+            let day = (t.step / aimpire_core::weather::DAY_STEPS) as f32;
+            [day, f32::from(t.tribe), what as f32, who as f32, with as f32, work as f32, f32::from(u8::from(god))]
         };
         let all: Vec<f32> = d.world(which).map_or(vec![], |w| w.people.tales.iter().flat_map(row).collect());
         d.fill(all)

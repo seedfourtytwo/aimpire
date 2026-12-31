@@ -10,7 +10,8 @@ pub extern "C" fn calls(which: u32) -> usize {
     with(|d| {
         let recent = |w: &World| {
             let now = w.people.speech.calls.iter().filter(|c| c.step + 4 * STEPS_PER_SECOND > w.step);
-            now.flat_map(|c| [c.who as f32, f32::from(c.sound), f32::from(c.heard), f32::from(c.right), f32::from(c.wrong)]).collect::<Vec<_>>()
+            now.flat_map(|c| [c.who as f32, f32::from(c.sound), f32::from(c.heard), f32::from(c.right), f32::from(c.wrong)])
+                .collect::<Vec<_>>()
         };
         let all = d.world(which).map_or(vec![], recent);
         d.fill(all)
@@ -53,7 +54,9 @@ pub extern "C" fn hears(which: u32, who: u32) -> usize {
 #[no_mangle]
 pub extern "C" fn carved_words(which: u32) -> usize {
     with(|d| {
-        let all: Vec<f32> = d.world(which).map_or(vec![], |w| w.people.speech.carvings.iter().flat_map(|c| [c.at[0], c.at[1], f32::from(c.sound)]).collect());
+        let all: Vec<f32> = d
+            .world(which)
+            .map_or(vec![], |w| w.people.speech.carvings.iter().flat_map(|c| [c.at[0], c.at[1], f32::from(c.sound)]).collect());
         d.fill(all)
     })
 }

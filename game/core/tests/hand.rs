@@ -1,0 +1,177 @@
+//! The god's hand: what it does to bodies, and what people make of it.
+
+use aimpire_core::{
+    meet::Being,
+    people::{About, Act, How, What},
+    save,
+    world::Replay,
+    Deed, World,
+};
+
+fn pass(w: &mut World, steps: u64) {
+    (0..steps).for_each(|_| w.pass());
+}
+fn mm(at: [f32; 3]) -> [i32; 3] {
+    at.map(|v| (v * 1000.0) as i32)
+}
+/// A world where everybody has done something already.
+fn busy(seed: u64) -> World {
+    let mut w = World::new(seed);
+    pass(&mut w, 1800);
+    w
+}
+/// Lift somebody to so many metres above where they stand.
+fn lift(w: &mut World, who: u32, high: f32) {
+    let at = w.people.body(who).expect("alive").at;
+    w.act(Deed::HoldPerson { who });
+    w.act(Deed::Carry {
+        to: mm([at[0], w.land.height(at[0], at[1]) + high, at[1]]),
+    });
+    pass(w, 120);
+}
+
+#[test]
+fn a_gentle_hand_sets_people_down_unharmed_and_they_go_on() {
+    let mut w = busy(5);
+    let who = w.people.bodies[0].id;
+    lift(&mut w, who, 3.0);
+    let up = w.land.meet.flung(Being::Person(who)).expect("in the hand").at[1];
+    let at = w.people.body(who).expect("alive").at;
+    assert!(up - w.land.height(at[0], at[1]) > 2.5, "hangs in the air");
+    w.act(Deed::Drop);
+    pass(&mut w, 240);
+    assert!(w.land.meet.flung(Being::Person(who)).is_none(), "back on their feet");
+    assert!(w.people.body(who).expect("alive").strength > 0.95);
+}
+
+#[test]
+fn a_fall_from_the_clouds_kills_and_everyone_near_learns_something() {
+    let mut w = busy(5);
+    let who = w.people.bodies[0].id;
+    lift(&mut w, who, 25.0);
+    w.act(Deed::Drop);
+    pass(&mut w, 240);
+    assert!(w.people.body(who).is_none());
+    assert!(w.people.tales.iter().any(|t| matches!(t.what, What::Died { who: d, how: How::Fell, god: true } if d == who)));
+    let sign = w.people.signs.iter().find(|s| s.act == Act::Killed).expect("it was seen");
+    assert!(sign.read.len() > 2, "their tribe was near");
+    assert!(sign.read.iter().all(|r| r.feels < 0.0));
+    let abouts: Vec<_> = sign.read.iter().map(|r| r.about).collect();
+    assert!(abouts.iter().any(|a| *a != abouts[0]), "they don't all take it the same way: {abouts:?}");
+    for r in sign.read.clone() {
+        let mind = w.people.minds.person(r.who).expect("alive");
+        if let About::Own(d) | About::Theirs(d) = r.about {
+            assert!(mind.likes[d as usize].much < 0.05, "they like it less now");
+        }
+        assert!(w.people.body(r.who).expect("alive").trust < -0.1);
+    }
+}
+
+#[test]
+fn a_dropped_stone_kills_by_accident() {
+    let mut w = busy(8);
+    let b = w
+        .people
+        .bodies
+        .iter()
+        .find(|b| matches!(b.goal, aimpire_core::people::Goal::Do { until, .. } if until > w.step + 90))
+        .expect("somebody stands still");
+    let (who, at) = (b.id, b.at);
+    w.act(Deed::Stone {
+        at: mm([at[0], w.land.height(at[0], at[1]) + 5.0, at[1]]),
+    });
+    pass(&mut w, 120);
+    assert!(w.people.body(who).is_none(), "a tonne of rock from five metres");
+    assert!(w.people.tales.iter().any(|t| matches!(t.what, What::Died { who: d, how: How::Struck, god: true } if d == who)));
+}
+
+#[test]
+fn healing_makes_well_and_wins_trust() {
+    let mut w = busy(5);
+    let who = w.people.bodies[1].id;
+    w.people.bodies[1].strength = 0.2;
+    w.act(Deed::Heal { who });
+    let b = w.people.body(who).expect("alive");
+    assert!(b.strength > 0.99 && b.trust > 0.1);
+}
+
+#[test]
+fn those_who_fear_the_hand_run_from_it() {
+    let mut w = busy(5);
+    let who = w.people.bodies[0].id;
+    let near = |w: &World| {
+        let at = w.people.body(who).expect("alive").at;
+        let far = |b: &aimpire_core::people::Body| aimpire_core::people::body::far(b.at, at);
+        w.people.bodies.iter().filter(|b| b.id != who && b.tribe == 0 && far(b) < 6.0).count()
+    };
+    w.people.bodies.iter_mut().for_each(|b| b.trust = -0.9);
+    let before = near(&w);
+    lift(&mut w, who, 2.0);
+    assert!(near(&w) < before.max(1), "{before} before, {} after", near(&w));
+}
+
+#[test]
+fn animals_can_be_lifted_and_live_or_die_by_the_fall() {
+    for (high, lives) in [(2.0, true), (28.0, false)] {
+        let mut w = World::new(5);
+        let id = w.land.beasts.all.iter().find(|b| b.kg > 30.0).expect("a big one").id;
+        let place = |w: &World| w.land.beasts.all.iter().find(|b| b.id == id).map(|b| [b.x, b.z]);
+        let at = place(&w).expect("alive");
+        w.act(Deed::HoldBeast { id });
+        w.act(Deed::Carry {
+            to: mm([at[0], w.land.height(at[0], at[1]) + high, at[1]]),
+        });
+        pass(&mut w, 150);
+        w.act(Deed::Drop);
+        pass(&mut w, 300);
+        assert_eq!(place(&w).is_some(), lives, "after a fall from {high} m");
+        assert!(w.land.meet.flung.is_empty() && w.land.beasts.held.is_empty());
+    }
+}
+
+#[test]
+fn a_carved_stone_teaches_whoever_comes_by() {
+    let mut w = busy(5);
+    pass(&mut w, 1200);
+    let who = w.people.bodies.iter().find(|b| b.last.as_ref().is_some_and(|l| l.1.cells() > 0)).expect("somebody made something").id;
+    let at = w.people.body(who).expect("alive").at;
+    w.act(Deed::Stone {
+        at: mm([at[0] + 3.0, w.land.height(at[0], at[1]) + 2.0, at[1]]),
+    });
+    pass(&mut w, 60);
+    let stone = w.things.all.len() as u32 - 1;
+    w.act(Deed::Carve { stone, who });
+    pass(&mut w, 7200);
+    let c = &w.people.carvings[0];
+    assert!(c.read_by.len() > 2, "read by {:?}", c.read_by);
+    assert!(w.people.minds.works.contains_key(&c.known.work));
+    let taught = c.read_by.iter().filter_map(|p| w.people.minds.person(*p)).filter(|p| p.treasure[c.doing].is_some()).count();
+    assert!(taught > 0);
+}
+
+#[test]
+fn a_busy_hand_replays_exactly_and_survives_a_save() {
+    let mut w = World::new(9);
+    for s in 0..3600u64 {
+        let person = w.people.bodies.get((s / 300) as usize % 6).map_or(9999, |b| b.id);
+        match s % 300 {
+            10 if s % 600 < 300 => w.act(Deed::HoldPerson { who: person }),
+            10 => w.act(Deed::HoldBeast { id: (s / 100) as u32 }),
+            11..=100 => w.act(Deed::Carry {
+                to: [(s % 300) as i32 * 120 - 9000, 9000, 3000],
+            }),
+            101 => w.act(Deed::Drop),
+            200 => w.act(Deed::Heal { who: person }),
+            210 => w.act(Deed::Carve { stone: (s / 300) as u32, who: person }),
+            220 => w.act(Deed::Carve { stone: 9999, who: 9999 }),
+            _ => {}
+        }
+        if s == 1550 {
+            w = save::open(&save::save(&w)).expect("opens with somebody in the hand");
+        }
+        w.pass();
+    }
+    let mut again = Replay::new(9, w.deeds.clone(), w.step);
+    while again.pass() {}
+    assert_eq!(again.world.digest(), w.digest());
+}

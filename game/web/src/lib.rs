@@ -5,9 +5,12 @@
 //! World 0 is the one being played, world 1 a replay.
 
 mod folk;
+mod speech;
+mod story;
 
 use aimpire_core::{
     beasts::{Beast, Remains, KINDS},
+    fires::Fire,
     land, save,
     weather::YEAR,
     world::Replay,
@@ -67,7 +70,8 @@ pub extern "C" fn pass(steps: u32) {
         }
     });
 }
-/// `kind`: 0 lift (x is the thing), 1 carry, 2 drop, 3 stone. Places are in millimetres.
+/// `kind`: 0 lift (x is the thing), 1 carry, 2 drop, 3 stone, 4 hold a person (x), 5 hold an animal (x), 6 heal (x), 7 carve into a stone (x) what somebody
+/// (y) made, 20 a shower, 21 lightning, 22 a grove. Places are in millimetres.
 #[no_mangle]
 pub extern "C" fn act(kind: u32, x: i32, y: i32, z: i32) {
     let deed = match kind {
@@ -75,6 +79,13 @@ pub extern "C" fn act(kind: u32, x: i32, y: i32, z: i32) {
         1 => Deed::Carry { to: [x, y, z] },
         2 => Deed::Drop,
         3 => Deed::Stone { at: [x, y, z] },
+        4 => Deed::HoldPerson { who: x as u32 },
+        5 => Deed::HoldBeast { id: x as u32 },
+        6 => Deed::Heal { who: x as u32 },
+        7 => Deed::Carve { stone: x as u32, who: y as u32 },
+        20 => Deed::Rain { at: [x, y, z] },
+        21 => Deed::Bolt { at: [x, y, z] },
+        22 => Deed::Grow { at: [x, y, z] },
         _ => return,
     };
     with(|d| {
@@ -185,6 +196,27 @@ pub extern "C" fn sky(which: u32) -> usize {
             [s.heat, s.cloud, s.rain, s.wind[0], s.wind[1], s.bolt.map_or(-1.0, |b| b as f32), l.below.shake, YEAR as f32]
         });
         d.fill(all.into_iter().flatten())
+    })
+}
+/// How far today has come, how light it is, and how warm. Each but the last from 0 to 1.
+#[no_mangle]
+pub extern "C" fn hour(which: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).map(|w| [w.land.hour, w.land.light(), w.land.heat()]);
+        d.fill(all.into_iter().flatten())
+    })
+}
+/// The small fires, seven numbers each: its number, its place along x and z, kilowatts, degrees, how much it smokes, and kilograms left.
+/// One in somebody's hand has a number below zero.
+#[no_mangle]
+pub extern "C" fn fires(which: u32) -> usize {
+    with(|d| {
+        let one = |f: &Fire| {
+            let id = if f.held.is_some() { -(f.id as f32) } else { f.id as f32 };
+            [id, f.x, f.z, f.power, f.heat as f32, f.smoke, (f.fuel.mass() + f.bed.mass()) as f32]
+        };
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| w.land.fires.all.iter().flat_map(one).collect());
+        d.fill(all)
     })
 }
 /// What the watcher noticed, oldest first: the day, which event (in the order of `Event`) and how big.
