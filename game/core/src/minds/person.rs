@@ -57,10 +57,14 @@ impl Known {
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Last {
     pub doing: usize,
+    /// What they used or made.
+    pub known: Known,
     /// Empty if they used a thing as it was.
     pub senses: Vec<f32>,
     pub truth: f32,
     pub watched_by: Vec<u32>,
+    /// Those of them who could get or make such a thing where they live.
+    pub could_make: Vec<u32>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -74,6 +78,8 @@ pub struct Person {
     pub likes: Vec<Liking>,
     /// For each doing: the few things that did most good, best first.
     pub known: Vec<Vec<Known>>,
+    /// For each doing: the thing the god praised last. They like to go on from it, even if it does no good yet.
+    pub treasure: Vec<Option<Known>>,
     /// What they have tried before, by doing and looks.
     pub tried: BTreeSet<(u8, u64)>,
     pub last: Option<Last>,
@@ -91,6 +97,7 @@ impl Person {
             puzzled: vec![0.6; doings],
             likes: vec![Liking::default(); doings],
             known: vec![vec![]; doings],
+            treasure: vec![None; doings],
             tried: BTreeSet::new(),
             last: None,
             luck,
@@ -136,6 +143,21 @@ impl Person {
         row.truncate(AT_HAND);
     }
 
+    /// Is this the thing the god praised?
+    pub fn treasures(&self, doing: usize, known: Option<&Known>) -> bool {
+        known.is_some_and(|k| self.treasure[doing].as_ref().is_some_and(|t| t.work == k.work))
+    }
+
+    /// The god praised this thing, or scolded it.
+    pub fn treasure(&mut self, doing: usize, known: &Known, much: f32) {
+        let had = &mut self.treasure[doing];
+        if much > 0.0 {
+            *had = Some(known.clone());
+        } else if had.as_ref().is_some_and(|k| k.work == known.work) {
+            *had = None;
+        }
+    }
+
     /// They used something they have and now know what it does for them, here. It may not be the best after all.
     pub fn felt(&mut self, doing: usize, work: u32, gave: [f32; NEEDS]) {
         let row = &mut self.known[doing];
@@ -159,6 +181,9 @@ impl Person {
                 digest.number(k.shown_by.map_or(0, |p| u64::from(p) + 1));
             }
         }
+        for treasure in &self.treasure {
+            digest.number(treasure.as_ref().map_or(0, |k| u64::from(k.work)));
+        }
         for liking in &self.likes {
             digest.number(match liking.from {
                 None => 0,
@@ -168,6 +193,7 @@ impl Person {
         }
         if let Some(last) = &self.last {
             digest.number(last.doing as u64);
+            digest.number(u64::from(last.known.work));
             digest.real(last.truth);
         }
         for (doing, looks) in &self.tried {

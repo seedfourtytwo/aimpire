@@ -43,7 +43,7 @@ export function last(w) {
   const gave = ['water', 'food', 'warmth'].map((n, i) => [n, w.gave[i]]), good = gave.filter(g => g[1] > 0.15).map(g => `${g[1] > 1.2 ? 'a lot of' : g[1] > 0.5 ? 'some' : 'a little'} ${g[0]}`);
   const cost = gave.filter(g => g[1] < -0.15).map(([n]) => n === 'water' ? 'left them thirstier' : n === 'warmth' ? 'left them colder' : w.doing === 7 ? 'made them ill' : 'tired them more than it fed them');
   const got = `It ${list([...(good.length ? [`gave ${list(good)}`] : []), ...cost]) || 'gave nothing'}`, how = w.changed ? w.better > 0.05 && good.length ? ', better than anything they had' : '' : '';
-  const old = w.shownBy !== null ? `something ${name(w.shownBy)} showed them,` : 'something of their own';
+  const old = w.treasured ? 'the thing you praised,' : w.shownBy !== null ? `something ${name(w.shownBy)} showed them,` : 'something of their own';
   const out = [`${w.changed ? w.grewFrom ? `Changed ${old}` : 'Made something new' : `Used ${old}`} ${DOINGS[w.doing].plain}. ${got}${how}.`];
   const why = []; if (w.whim) why.push('just a whim');
   else {

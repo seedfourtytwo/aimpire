@@ -109,6 +109,26 @@ fn praise_leaves_a_mark_that_can_be_traced() {
     assert!(with > without * 2.0, "{with} against {without}");
 }
 
+/// A thing that does no good is soon forgotten, unless the god praised it: then they go on from it. Scolding ends that.
+#[test]
+fn they_go_on_from_what_was_praised() {
+    let mut tribe = Tribe::new(5, Habits::default());
+    let useless = (0..2000).find_map(|_| tribe.pass().filter(|t| t.changed && t.gave.iter().sum::<f32>() <= 0.0)).unwrap();
+    assert!(!tribe.minds.works.contains_key(&useless.work));
+    tribe.minds.praise(useless.who, 1.0);
+    assert!(tribe.minds.works.contains_key(&useless.work));
+    let grew = (0..400).filter_map(|_| tribe.pass()).filter(|t| t.from == Some(useless.work)).count();
+    println!("a praised thing that does no good was changed further {grew} times");
+    assert!(grew > 0);
+
+    let last = (0..2000).find_map(|_| tribe.pass().filter(|t| t.changed)).unwrap();
+    let treasured = |tribe: &Tribe| tribe.minds.person(last.who).unwrap().treasure[last.doing].as_ref().is_some_and(|k| k.work == last.work);
+    tribe.minds.praise(last.who, 1.0);
+    assert!(treasured(&tribe));
+    tribe.minds.praise(last.who, -1.0);
+    assert!(!treasured(&tribe));
+}
+
 #[test]
 fn scolding_puts_them_off() {
     let mut tribe = Tribe::new(8, Habits::default());

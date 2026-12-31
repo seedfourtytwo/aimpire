@@ -11,6 +11,8 @@ use std::collections::BTreeMap;
 
 /// How many changes somebody imagines before trying one.
 pub const IDEAS: usize = 24;
+/// How often somebody goes on from what the god praised, if there is such a thing.
+const GO_ON: f32 = 0.8;
 
 /// Why somebody chose this doing. The shares let the game show the reason.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -93,9 +95,12 @@ pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTre
     let nothing = body.nothing();
     let mut pick: Option<(usize, f32)> = None;
     for (i, idea) in ideas.0.iter_mut().enumerate() {
-        // Mostly build on something that already works, now and then on something made for another doing or on nothing.
+        // What the god praised comes first, whether it does any good yet or not.
+        // Otherwise mostly build on something that already works, now and then on something made for another doing or on nothing.
         let row = person.known[doing].len();
-        idea.from = if person.luck.unit() >= 0.85 {
+        idea.from = if person.treasure[doing].is_some() && person.luck.unit() < GO_ON {
+            person.treasure[doing].clone()
+        } else if person.luck.unit() >= 0.85 {
             None
         } else if row > 0 && person.luck.unit() < 0.8 {
             let at = person.luck.below(row);
