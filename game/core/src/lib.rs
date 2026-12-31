@@ -19,6 +19,7 @@ pub mod matter;
 pub mod minds;
 pub mod part;
 pub mod save;
+pub mod slice;
 pub mod things;
 pub mod weather;
 pub mod world;
