@@ -4,10 +4,11 @@ use super::island::{around, Island, SIDE, YEAR};
 use crate::maths::{cos, pow, sin, sqrt};
 
 type Law = fn(&mut Island);
-pub const DAY: [(&str, Law); 8] = [
+pub const DAY: [(&str, Law); 9] = [
     ("sky", sky),
     ("rain", rain),
     ("water", water),
+    ("springs", springs),
     ("growth", growth),
     ("fire", fire),
     ("slide", slide),
@@ -100,7 +101,32 @@ fn water(l: &mut Island) {
         let dries = 0.0135 * l.sky.sun * ((l.sky.heat - l.rock[i] * 0.5 + 3.0) / 18.0).clamp(0.0, 1.8) * (1.0 - l.sky.cloud * 0.6);
         l.pool[i] = (l.pool[i] - dries).max(0.0);
         // Sand lets water through to the depths, clay keeps it.
-        l.damp[i] = (l.damp[i] * (0.999 - 0.02 * l.sandy[i] * l.sandy[i]) - dries * (0.3 + 0.55 * l.plant[i])).min(l.soil[i]).max(0.0);
+        let sinks = l.damp[i] * (0.001 + 0.02 * l.sandy[i] * l.sandy[i]);
+        l.deep[i] += sinks;
+        l.damp[i] = (l.damp[i] - sinks - dries * (0.3 + 0.55 * l.plant[i])).min(l.soil[i]).max(0.0);
+    }
+}
+
+/// How much of the water below moves on in a day, how much the ground holds, and how fast the rest wells up.
+const CREEPS: f32 = 0.03;
+const HOLDS: f32 = 1.0;
+const WELLS: f32 = 0.1;
+
+/// Water below the roots creeps downhill for months. Where much of it meets, it wells up: a spring, which a drought
+/// weakens only slowly.
+fn springs(l: &mut Island) {
+    for k in 0..l.order.len() {
+        let i = l.order[k] as usize;
+        if let Some((j, _)) = l.down(i) {
+            let moves = l.deep[i] * CREEPS;
+            l.deep[i] -= moves;
+            if l.is_land(j) {
+                l.deep[j] += moves;
+            }
+        }
+        let wells = (l.deep[i] - HOLDS).max(0.0) * WELLS;
+        l.deep[i] -= wells;
+        l.pool[i] += wells;
     }
 }
 

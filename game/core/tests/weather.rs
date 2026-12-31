@@ -2,6 +2,7 @@
 
 use aimpire_core::{
     digest::Digest,
+    land::Land,
     weather::{watch::EVENTS, Dials, Event, Island, YEAR},
 };
 
@@ -107,4 +108,28 @@ fn water_finds_its_level_instead_of_piling_up() {
             assert!(deepest < 8.0, "a tower of water of {deepest} on island {seed}, day {}", l.day);
         }
     }
+}
+
+/// Island 2710938524 once was loose sand from shore to shore, and 3576916190 began in the middle of a drought.
+#[test]
+fn whoever_arrives_finds_food_and_water() {
+    for seed in (1..=16).map(|n| n * 2_654_435_761 % 4_294_967_291).chain([2_710_938_524, 3_576_916_190]) {
+        let l = Land::new(seed, Dials::default()).island;
+        let mean = |of: &dyn Fn(usize) -> f32| l.order.iter().map(|i| of(*i as usize)).sum::<f32>() / l.order.len() as f32;
+        let (plants, damp) = (mean(&|i| l.plant[i]), mean(&|i| l.damp[i] / l.soil[i].max(0.05)));
+        assert!(plants > 0.4 && damp > 0.2, "island {seed}: green {plants}, damp {damp}");
+    }
+}
+
+#[test]
+fn springs_outlast_a_drought() {
+    let wet = (1..=12).filter(|seed| {
+        let mut l = Island::new(*seed, Dials::default());
+        (0..2 * YEAR).for_each(|_| l.pass_day());
+        l.dials.rain = 0.0;
+        (0..40).for_each(|_| l.pass_day());
+        l.order.iter().filter(|i| l.pool[**i as usize] > 0.03).count() >= 3
+    });
+    let wet = wet.count();
+    assert!(wet >= 8, "after 40 days without rain only {wet} of 12 islands had water standing anywhere");
 }

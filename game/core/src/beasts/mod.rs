@@ -105,10 +105,10 @@ impl Beasts {
             ways: Ways::earth(),
         };
         for (k, kind) in KINDS.iter().enumerate() {
-            // A herd starts out together, loners apart.
+            // Herds start out here and there, loners apart.
             let mut home = all.somewhere(island);
-            for _ in 0..kind.start {
-                if all.chance.unit() > kind.herd {
+            for n in 0..kind.start as usize {
+                if all.chance.unit() > kind.herd || n % (kind.company + 1) == 0 {
                     home = all.somewhere(island);
                 }
                 let age = all.chance.between(0.3, 0.6) * kind.old;
