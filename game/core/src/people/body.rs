@@ -21,10 +21,20 @@ const COOLS: f32 = 0.008;
 const MILD: f32 = 16.0;
 /// How much of a need one unit of good stills.
 const STILLS: f32 = 0.3;
+/// What keeps less warm than this is not worth wearing.
+const RAGS: f32 = 0.15;
 /// Above this, bodies do what bodies do without being taught.
 const URGE: f32 = 0.7;
 /// What bare hands and a warm neighbour give when an urge takes over.
 pub(super) const BARE: [f32; NEEDS] = [0.5, 0.45, 0.45];
+
+/// What somebody has around the shoulders.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Worn {
+    pub thing: Thing,
+    /// How warm it keeps, in units of good. It thins out from day to day.
+    pub warm: f32,
+}
 
 /// What somebody is on their way to do.
 #[derive(Clone, Serialize, Deserialize)]
@@ -86,6 +96,7 @@ pub struct Body {
     pub goal: Goal,
     /// The last thing they tried, with the reasons, and what they did it with.
     pub last: Option<(Tried, Thing)>,
+    pub worn: Option<Worn>,
 }
 
 pub fn far(a: [f32; 2], b: [f32; 2]) -> f32 {
@@ -107,6 +118,7 @@ impl Body {
             swims: false,
             goal: Goal::Think,
             last: None,
+            worn: None,
         }
     }
 
@@ -169,12 +181,28 @@ impl Body {
         }
     }
 
+    /// Put it on and keep it on, if it keeps warm at all.
+    pub fn dress(&mut self, thing: &Thing, warm: f32) {
+        self.worn = (warm > RAGS).then(|| Worn { thing: thing.clone(), warm });
+    }
+
+    /// A day of walking about wears clothes thin, weak stuff sooner. Rags fall off.
+    pub fn fray(&mut self) {
+        let Some(worn) = &mut self.worn else { return };
+        let weak = worn.thing.kinds.iter().map(|k| k.pull).fold(f32::MAX, f32::min);
+        worn.warm *= 1.0 - (0.15 / weak).min(0.5);
+        if worn.warm < RAGS {
+            self.worn = None;
+        }
+    }
+
     /// Time wears on a body. `heat` is in degrees.
     pub fn wear(&mut self, heat: f32, seconds: f32) {
         if self.strength <= 0.0 {
             return;
         }
-        let cold = COOLS * ((MILD - heat) / MILD).clamp(0.0, 1.5);
+        // What they wear keeps the cold out wherever they go.
+        let cold = COOLS * ((MILD - heat) / MILD).clamp(0.0, 1.5) / (1.0 + self.worn.as_ref().map_or(0.0, |w| w.warm));
         for (want, grows) in self.wants.iter_mut().zip([DRIES, HUNGERS, cold - if heat > MILD { COOLS } else { 0.0 }]) {
             *want = (*want + grows * seconds).clamp(0.0, 1.0);
         }
@@ -207,6 +235,10 @@ impl Body {
             if let Busy::Try(plan) = then {
                 digest.number(looks(&plan.thing));
             }
+        }
+        if let Some(worn) = &self.worn {
+            digest.number(looks(&worn.thing));
+            digest.real(worn.warm);
         }
         if let Some((tried, thing)) = &self.last {
             digest.number(u64::from(tried.work));

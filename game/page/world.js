@@ -66,6 +66,9 @@ export async function openSimulator(bytes) {
     why(which, who) { const a = reals(sim.why(which, who)); return a.length ? { step: a[0], doing: a[1], changed: a[2] === 1, grewFrom: a[3], shownBy: a[4] ? a[4] - 1 : null, whim: a[5] === 1, need: a[6], puzzled: a[7], liking: a[8], likingFrom: a[9] === 0 ? null : a[9] === 1 ? 'god' : a[9] - 2, gave: a.slice(10, 13), better: a[13], likes: a[14], watched: a[15], treasured: a[16] === 1, work: a[17] } : null; },
     /** `what`: 0 born, 1 died, 2 did better, 3 met, 4 moved on, 5 the last one is gone. `day` counts from the first. */
     tales(which) { const a = reals(sim.tales(which)), out = []; for (let i = 0; i < a.length; i += 7) out.push({ day: a[i], tribe: a[i + 1], what: a[i + 2], who: a[i + 3], with: a[i + 4], work: a[i + 5], god: a[i + 6] === 1 }); return out; },
+    /** Who wears something: { who, look }, where `look` changes with what it looks like. */
+    dressed(which) { const a = reals(sim.dressed(which)), out = []; for (let i = 0; i < a.length; i += 2) out.push({ who: a[i], look: a[i + 1] }); return out; },
+    wears: (which, who) => thing(reals(sim.wears(which, who))),
     /** Things that stay where they were used: { id, x, z, doing, thing }. */
     standing(which) { const a = reals(sim.standing(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ id: a[i], x: a[i + 1], z: a[i + 2], doing: a[i + 3] }); return out.map(s => ({ ...s, thing: thing(reals(sim.stands(which, s.id))) })); },
     homes(which) { const a = reals(sim.homes(which)); return Array.from({ length: a.length / 2 }, (_, i) => [a[i * 2], a[i * 2 + 1]]); },

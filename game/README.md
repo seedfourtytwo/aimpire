@@ -7,7 +7,7 @@ The build plan C reads is [Aimpire build plan](https://claude.ai/artifact/VitV9K
 | `core/` | The simulator, in Rust: time, chance, deeds, land, things, saving to bytes | read a clock, a file or the internet, or know it is drawn |
 | `web/` | A thin door from the browser to the core | hold a rule |
 | `lab/` | Worlds without a screen: `lab replay`, `lab script`, `lab many`, `lab tribes` | use other rules than the game |
-| `page/` | What you see: `look.js` draws stones and light, `country.js` the living land, `animals.js` the animals, `folk.js` the people and what they hold, `blaze.js` the fires, `easy.js` keeps it smooth on slow devices, `heaven.js` what the hand sends down, `words.js` says it in words, `main.js` reads your hand, `keeper.js` and `keeping.js` save, `world.js` calls the core | decide what happens |
+| `page/` | What you see: `look.js` draws stones and light, `country.js` the living land, `animals.js` the animals, `folk.js` the people and what they hold, `clothes.js` what they wear, `blaze.js` the fires, `easy.js` keeps it smooth on slow devices, `heaven.js` what the hand sends down, `words.js` says it in words, `main.js` reads your hand, `keeper.js` and `keeping.js` save, `world.js` calls the core | decide what happens |
 
 ## Where new work goes
 
@@ -16,6 +16,7 @@ The build plan C reads is [Aimpire build plan](https://claude.ai/artifact/VitV9K
 - **Animals**: `core/src/beasts/`, one by one, two seconds at a time. Kinds are lines of numbers in `kind.rs`; the dead are real matter in `remains.rs`, and `Land::matter_at` lists it with what the ground offers. People scare them through `beasts.frights`, and `strike` kills. `core/tests/beasts.rs` lets them live for decades.
 - **Fires**: `core/src/fires/`, small real fires with fuel, heat, smoke and ash. Lightning, lava, wildfires and rubbing (`craft/kindle.rs`) start them; people feed, fetch and lose them in `people/flame.rs`. Without a fire near, nothing can be baked or burnt. `core/tests/fires.rs`.
 - **What people leave behind**: `core/src/marks/`: things that stay standing and serve whoever comes, and ground worn by feet. Weather, rot, fire and stones take them down. `core/tests/marks.rs`. `page/works.js` draws them.
+- **What people wear**: `wrap` in `core/src/craft/doings.rs` says how warm a thing is around the shoulders, `Worn` in `core/src/people/body.rs` keeps it on and lets it fray.
 - **Day and night**: `weather/hours.rs`, from `Land::light` and `Land::heat`. A day begins at dawn and a third of it is night.
 - **What a god does to sky and land**: `weather/acts.rs`: a shower, lightning, a grove. `core/tests/acts.rs`.
 - **Air, fire, heat and smoke** up close: `core/src/slice/`, a side view in cells of 10 cm. Not wired into the world yet. `core/tests/slice.rs` holds the chains of cause and effect that must appear by themselves.

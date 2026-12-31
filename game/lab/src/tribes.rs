@@ -4,6 +4,7 @@ use std::fmt::Write;
 
 use aimpire_core::{
     beasts::{Wild, MOMENT},
+    craft::doings::DOINGS,
     fires::{self, Burning},
     land::Land,
     marks::Wear,
@@ -46,7 +47,7 @@ fn one(seed: u64, days: u64, show: bool, blind: bool) -> Fate {
     let mut people = People::new(seed, &land);
     people.minds.habits.blind = blind;
     // What each tribe did, by quarter of the whole time.
-    let mut did = vec![[[0.0f32; 9]; 2]; 4];
+    let mut did = vec![[[0.0f32; DOINGS]; 2]; 4];
     let (mut born, mut died, mut told) = (0, [0; 6], 0);
     let (mut line, mut lit) = (String::new(), [0; 2]);
     for day in 0..days {
@@ -120,6 +121,8 @@ fn one(seed: u64, days: u64, show: bool, blind: bool) -> Fate {
         .collect::<Vec<_>>()
         .join(" ");
     let _ = writeln!(line, "    {:?}, standing (doing:worth@age) {lost}, worn {:.0} cells", m.tally, m.worn.iter().sum::<f32>());
+    let dressed: Vec<String> = people.bodies.iter().filter_map(|b| b.worn.as_ref()).map(|w| format!("{:.1}", w.warm)).collect();
+    let _ = writeln!(line, "    dressed {} of {}: {}", dressed.len(), people.bodies.len(), dressed.join(" "));
     for t in &people.tribes {
         let best: Vec<String> = t.best.iter().map(|b| format!("{b:.1}")).collect();
         line += &format!("    lies {:018b}, best {}\n", t.seen, best.join(" "));

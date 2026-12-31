@@ -67,6 +67,28 @@ fn a_bigger_trap_or_pot_gives_more_but_never_without_end() {
 }
 
 #[test]
+fn a_hide_around_the_shoulders_keeps_warm_and_stones_or_strips_do_not() {
+    let sheet = |of: &Lump| outcome(&made(of, &["aaaa", "aaaa", "aaaa", "aaaa"]), 9)[2];
+    let strip = outcome(&made(&hide(), &["aaaaaaaa"]), 9)[2];
+    println!(
+        "warm: hide {}, reeds {}, wood {}, granite {}, a strip of hide {strip}",
+        sheet(&hide()),
+        sheet(&reed()),
+        sheet(&wood()),
+        sheet(&granite())
+    );
+    assert!(sheet(&hide()) > 1.2 && sheet(&hide()) > sheet(&reed()) * 1.5);
+    assert!(sheet(&granite()) < 0.0 && strip < sheet(&hide()) * 0.6);
+}
+
+#[test]
+fn what_hangs_on_nothing_falls() {
+    let mut t = made(&wood(), &["b..c.", "b....", ".....", "aa...", "a...."]);
+    t.fall();
+    assert_eq!(t, made(&wood(), &[".....", "b....", "b....", "aa...", "a..c."]));
+}
+
+#[test]
 fn a_heap_of_wood_can_be_climbed_and_a_heap_of_berries_cannot() {
     let up = |of: &Lump| outcome(&made(of, &["...ff", "..def", "abcde"]), 5)[1];
     println!("climbing wood {}, berries {}", up(&wood()), up(&berry()));
@@ -170,7 +192,7 @@ fn brains_beat_blind_luck_with_real_matter_too() {
     let start = std::time::Instant::now();
     let (brains, blind) = (tribes(count, false), tribes(count, true));
     for (name, rows) in [("brains", &brains), ("blind", &blind)] {
-        let each: Vec<String> = (0..9).map(|d| format!("{:.2}", rows.iter().map(|r| r[d]).sum::<f32>() / rows.len() as f32)).collect();
+        let each: Vec<String> = (0..rows[0].len()).map(|d| format!("{:.2}", rows.iter().map(|r| r[d]).sum::<f32>() / rows.len() as f32)).collect();
         let spread = (rows.iter().map(|r| (r.iter().sum::<f32>() - mean(rows)).powi(2)).sum::<f32>() / (count - 1) as f32 / count as f32).sqrt();
         println!("{name:7} {:.2} give or take {spread:.2} | {}", mean(rows), each.join(" "));
     }

@@ -54,6 +54,8 @@ const SEES: f32 = 6.0;
 const LOOK_ON: usize = 3;
 /// The doing that burns something, by its place in `craft/doings.rs`.
 const BURNS: usize = 8;
+/// The doing that hangs something around the shoulders.
+const WEARS: usize = 9;
 /// How many tries somebody remembers. Enough for a third of a life, and it keeps saves small.
 const REMEMBERS: usize = 400;
 
@@ -254,6 +256,9 @@ impl People {
                 if gives > 0.3 {
                     land.marks.leave(ground::middle(cell), &thing, doing);
                 }
+                if tried.doing == WEARS {
+                    self.bodies[i].dress(&thing, tried.gave[2]);
+                }
                 self.remember(i, &tried);
                 self.bodies[i].last = Some((tried, thing));
                 food
@@ -329,6 +334,7 @@ impl Part for People {
             self.ground.new_day(land);
             self.move_on(step, land);
             self.look_around(land);
+            self.bodies.iter_mut().for_each(Body::fray);
             for (t, tribe) in self.tribes.iter_mut().enumerate() {
                 tribe.fade();
                 Ground::tread(land, tribe.home, self.bodies.iter().filter(|b| b.tribe as usize == t).count());

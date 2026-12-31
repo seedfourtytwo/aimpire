@@ -191,11 +191,10 @@ impl Thing {
         }
         up
     }
-    /// What does not tip over: every group of touching cells needs its weight over its own feet.
-    /// Not asked of things to climb, as those lean on the tree.
-    pub fn upright(&self) -> Thing {
-        let mut up = self.empty();
+    /// Every group of cells that touch, lowest first.
+    fn groups(&self) -> Vec<Vec<usize>> {
         let mut seen = [false; N];
+        let mut all = vec![];
         for start in 0..N {
             if seen[start] || !self.full(start) {
                 continue;
@@ -210,6 +209,45 @@ impl Thing {
                 }
                 next += 1;
             }
+            all.push(group);
+        }
+        all
+    }
+    /// What hangs on nothing falls, until it lies on the rest or as low as the lowest of it.
+    pub fn fall(&mut self) {
+        loop {
+            let groups = self.groups();
+            if groups.len() < 2 {
+                return;
+            }
+            let floor = groups[0][0] / S;
+            let mut fell = false;
+            for mut group in groups {
+                if group.iter().any(|i| i / S <= floor) {
+                    continue;
+                }
+                // From below, so that no cell lands on one of its own that has yet to move.
+                group.sort_unstable();
+                while group.iter().all(|i| i / S > floor && (!self.full(i - S) || group.binary_search(&(i - S)).is_ok())) {
+                    for i in &mut group {
+                        let (stuff, piece) = (self.stuff[*i], self.piece[*i]);
+                        self.set(*i, 0, 0);
+                        *i -= S;
+                        self.set(*i, stuff, piece);
+                    }
+                    fell = true;
+                }
+            }
+            if !fell {
+                return;
+            }
+        }
+    }
+    /// What does not tip over: every group of touching cells needs its weight over its own feet.
+    /// Not asked of things to climb, as those lean on the tree.
+    pub fn upright(&self) -> Thing {
+        let mut up = self.empty();
+        for group in self.groups() {
             let weight: f32 = group.iter().map(|i| self.weigh(*i)).sum();
             let middle = group.iter().map(|i| self.weigh(*i) * (i % S) as f32).sum::<f32>() / weight;
             let feet = || group.iter().filter(|i| **i < S).map(|i| (i % S) as f32);

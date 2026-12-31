@@ -89,7 +89,7 @@ fn tribe(seed: u64, god: God, taste: usize) -> Vec<f32> {
             minds.death(old);
         }
     }
-    (0..9).map(|d| minds.people.iter().map(|p| p.best(d)).fold(0.0, f32::max)).collect()
+    (0..aimpire_core::craft::doings::DOINGS).map(|d| minds.people.iter().map(|p| p.best(d)).fold(0.0, f32::max)).collect()
 }
 
 #[test]
