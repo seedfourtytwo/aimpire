@@ -18,6 +18,7 @@ pub extern "C" fn folk(which: u32) -> usize {
             let row = |b: &aimpire_core::people::Body| {
                 let (state, then) = match &b.goal {
                     Goal::Think => (0.0, None),
+                    Goal::Flee { .. } => (3.0, None),
                     Goal::Walk { then, .. } => (1.0, Some(then)),
                     Goal::Do { then, .. } => (2.0, Some(then)),
                 };
@@ -64,7 +65,7 @@ pub extern "C" fn holds(which: u32, who: u32) -> usize {
         let all = d.world(which).and_then(|w| w.people.body(who)).map_or(vec![], |b| match &b.goal {
             Goal::Walk { then: Busy::Try(plan), .. } | Goal::Do { then: Busy::Try(plan), .. } => picture(&plan.thing),
             Goal::Walk { .. } | Goal::Do { .. } => vec![],
-            Goal::Think => b.last.as_ref().map_or(vec![], |l| picture(&l.1)),
+            Goal::Think | Goal::Flee { .. } => b.last.as_ref().map_or(vec![], |l| picture(&l.1)),
         });
         d.fill(all)
     })
@@ -137,7 +138,7 @@ pub extern "C" fn tales(which: u32) -> usize {
         let row = |t: &aimpire_core::people::Tale| {
             let (what, who, with) = match t.what {
                 What::Born { who, parent } => (0, who, parent),
-                What::Died { who, how } => (
+                What::Died { who, how, .. } => (
                     1,
                     who,
                     match how {
@@ -145,6 +146,8 @@ pub extern "C" fn tales(which: u32) -> usize {
                         How::Hunger => 1,
                         How::Cold => 2,
                         How::Age => 3,
+                        How::Struck => 4,
+                        How::Fell => 5,
                     },
                 ),
                 What::Better { who, doing, .. } => (2, who, u32::from(doing)),

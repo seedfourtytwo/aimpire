@@ -5,6 +5,7 @@ import { Country } from './country.js';
 import { Animals } from './animals.js';
 import { Folk } from './folk.js';
 import { Blaze } from './blaze.js';
+import { Heaven } from './heaven.js';
 
 const SKY = '#f2c58f', FAR = '#7fa7a0', DUST = 220;
 
@@ -20,7 +21,7 @@ export class Look {
     this.cam = new T.PerspectiveCamera(38, 1, 0.5, 900);
     this.turn = 0.6; this.tilt = 0.62; this.away = 78;
     this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
-    this.light(); this.sky(); this.marks(); this.country = new Country(this.scene, this); this.animals = new Animals(this.scene, this); this.folk = new Folk(this.scene, this); this.blaze = new Blaze(this.scene, this); this.day = this.goal = { hour: 0.2, light: 1 }; this.aim = new T.Vector3(0, 2.5, 0);
+    this.light(); this.sky(); this.marks(); this.country = new Country(this.scene, this); this.animals = new Animals(this.scene, this); this.folk = new Folk(this.scene, this); this.blaze = new Blaze(this.scene, this); this.heaven = new Heaven(this.scene, this); this.day = this.goal = { hour: 0.2, light: 1 }; this.aim = new T.Vector3(0, 2.5, 0);
   }
 
   light() {
@@ -54,7 +55,7 @@ export class Look {
   show(land, cover, sky) {
     for (const s of this.stones) { this.scene.remove(s); s.geometry.dispose(); s.material.dispose(); }
     this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
-    this.folk.clear(); this.blaze.clear(); this.animals.clear(); this.shape(land); this.country.show(cover, sky, true);
+    this.folk.clear(); this.blaze.clear(); this.heaven.clear(); this.animals.clear(); this.shape(land); this.country.show(cover, sky, true);
   }
 
   /** The ground itself: first of all, and again when weather, lava or a slide moved it. */
@@ -125,7 +126,7 @@ export class Look {
     this.puffs = this.puffs.filter(p => (p.age += dt) < 1.1);
     this.puffs.forEach((p, i) => { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const slow = 1 - 2.4 * dt; p.vx *= slow; p.vy *= slow; p.vz *= slow; this.at.position.set(p.x, p.y, p.z); this.at.scale.setScalar(p.size * (1 + p.age * 1.5) * (1 - p.age / 1.1)); this.at.updateMatrix(); this.dust.setMatrixAt(i, this.at.matrix); });
     this.dust.count = this.puffs.length; this.dust.instanceMatrix.needsUpdate = true;
-    this.pass(dt); this.country.draw(dt); this.blaze.draw(dt, this.day.light, [this.country.air?.windX ?? 0, this.country.air?.windZ ?? 0]); this.animals.draw(dt); this.folk.draw(dt);
+    this.pass(dt); this.country.draw(dt); this.heaven.draw(dt); this.blaze.draw(dt, this.day.light, [this.country.air?.windX ?? 0, this.country.air?.windZ ?? 0]); this.animals.draw(dt); this.folk.draw(dt);
     // Look at the one you chose, or at the whole land.
     const one = this.folk.places.get(this.folk.chosen), ease = 1 - Math.exp(-dt * 4); this.aim.lerp(one ? new T.Vector3(one.x, this.height(one.x, one.z) + 1, one.z) : new T.Vector3(0, 2.5, 0), ease);
     if (this.over) { this.tilt += (this.over - this.tilt) * ease; if (Math.abs(this.over - this.tilt) < 0.01) this.over = null; }

@@ -36,6 +36,8 @@ pub struct Tribe {
     pub best: Vec<f32>,
     /// When they last did something in sight of strangers.
     pub met: Option<u64>,
+    /// Where the god did something they will not forget soon.
+    pub spots: Vec<super::Spot>,
 }
 
 /// All stuffs that can lie on the ground, worked out once.
@@ -81,6 +83,7 @@ impl Tribe {
             seen: 0,
             best: vec![0.0; DOINGS],
             met: None,
+            spots: vec![],
         }
     }
     pub fn digest(&self, digest: &mut Digest) {

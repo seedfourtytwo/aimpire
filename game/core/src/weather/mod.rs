@@ -5,8 +5,10 @@
 //! - `island.rs`: what the land is made of, and how a fresh one is made.
 //! - `lies.rs`: what someone finds lying about at a spot.
 //! - `hours.rs`: day and night.
+//! - `acts.rs`: rain, lightning and growth from a god's hand.
 //! - `days.rs`: the laws of one day. To add one, write a function and add a line to `DAY`, at the end.
 
+mod acts;
 pub mod days;
 pub mod hours;
 pub mod island;
@@ -18,6 +20,7 @@ pub use island::{Bed, Dials, Island, SIDE, YEAR};
 pub use watch::{Event, News};
 
 use crate::{
+    deed::Deed,
     digest::Digest,
     part::{Part, Shared},
 };
@@ -32,10 +35,14 @@ impl Part for Weather {
     fn every(&self) -> u64 {
         hours::MOMENT
     }
+    fn deed(&mut self, deed: &Deed, shared: &mut Shared) {
+        Self::act(deed, shared);
+    }
     fn turn(&mut self, shared: &mut Shared) {
         shared.land.hour = hours::hour(shared.step);
         if shared.step.is_multiple_of(DAY_STEPS) {
             shared.land.pass_day();
+            Self::storm(shared.land);
         }
     }
     fn digest(&self, _: &mut Digest) {}

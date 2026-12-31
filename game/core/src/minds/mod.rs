@@ -105,6 +105,8 @@ pub struct Minds<T> {
     pub works: BTreeMap<u32, Work<T>>,
     /// What each person used or made last, by person, even if nobody keeps it: the god may still praise it.
     pub last_had: BTreeMap<u32, Work<T>>,
+    /// Works that are carved in stone. They are never forgotten.
+    pub carved: Vec<u32>,
     next_person: u32,
     next_work: u32,
     #[serde(skip)]
@@ -119,6 +121,7 @@ impl<T: Clone> Minds<T> {
             people: vec![],
             works: BTreeMap::new(),
             last_had: BTreeMap::new(),
+            carved: vec![],
             next_person: 0,
             next_work: 1,
             ideas: Ideas::default(),
@@ -178,7 +181,7 @@ impl<T: Clone> Minds<T> {
         // Whoever praises somebody's last thing should still be able to see what it grew from.
         let last = self.last_had.values().filter_map(|w| w.from);
         let have = self.people.iter().flat_map(|p| p.known.iter().flatten().chain(p.treasure.iter().flatten())).map(|k| k.work);
-        for work in have.chain(last) {
+        for work in have.chain(last).chain(self.carved.iter().copied()) {
             let mut next = Some(work);
             while let Some(work) = next.filter(|w| keep.insert(*w)) {
                 next = self.works[&work].from;
@@ -351,6 +354,32 @@ impl<T: Clone> Minds<T> {
         }
         if much > 0.0 && !self.works.contains_key(&last.known.work) {
             self.works.insert(last.known.work, self.last_had[&who].clone());
+        }
+    }
+
+    /// Something happened that they take to be about a doing: from -1, a punishment for it, to 1, a reward.
+    pub fn omen(&mut self, who: u32, doing: usize, feels: f32) {
+        if let Some(i) = self.at(who) {
+            self.people[i].likes[doing].drift(feels * TASTE, 0.12, Source::God);
+        }
+    }
+
+    /// What somebody made or used last, to keep for good, with what it was for.
+    pub fn keepsake(&mut self, who: u32) -> Option<(Known, T, usize)> {
+        let last = self.person(who)?.last.as_ref()?;
+        let (known, doing) = (last.known.clone(), last.doing);
+        let work = self.last_had.get(&who)?.clone();
+        let thing = work.thing.clone();
+        self.works.entry(known.work).or_insert(work);
+        Some((known, thing, doing))
+    }
+
+    /// They see a thing the god carved in stone. If they could make it where they live, they will want to go on from it.
+    pub fn shown(&mut self, who: u32, doing: usize, known: &Known, could_make: bool) {
+        let Some(i) = self.at(who) else { return };
+        self.people[i].likes[doing].drift(TASTE, 0.1, Source::God);
+        if could_make {
+            self.people[i].treasure(doing, known, 1.0);
         }
     }
 

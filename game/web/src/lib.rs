@@ -68,7 +68,7 @@ pub extern "C" fn pass(steps: u32) {
         }
     });
 }
-/// `kind`: 0 lift (x is the thing), 1 carry, 2 drop, 3 stone. Places are in millimetres.
+/// `kind`: 0 lift (x is the thing), 1 carry, 2 drop, 3 stone, 20 a shower, 21 lightning, 22 a grove. Places are in millimetres.
 #[no_mangle]
 pub extern "C" fn act(kind: u32, x: i32, y: i32, z: i32) {
     let deed = match kind {
@@ -76,6 +76,9 @@ pub extern "C" fn act(kind: u32, x: i32, y: i32, z: i32) {
         1 => Deed::Carry { to: [x, y, z] },
         2 => Deed::Drop,
         3 => Deed::Stone { at: [x, y, z] },
+        20 => Deed::Rain { at: [x, y, z] },
+        21 => Deed::Bolt { at: [x, y, z] },
+        22 => Deed::Grow { at: [x, y, z] },
         _ => return,
     };
     with(|d| {

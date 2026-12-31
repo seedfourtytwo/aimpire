@@ -53,7 +53,7 @@ impl Beasts {
     pub(super) fn moment(&mut self, l: &mut Island) {
         let mut dead: Vec<u32> = vec![];
         for i in 0..self.all.len() {
-            if dead.contains(&self.all[i].id) {
+            if dead.contains(&self.all[i].id) || self.held.contains(&self.all[i].id) {
                 continue;
             }
             let kind = &KINDS[self.all[i].kind as usize];

@@ -22,6 +22,10 @@ export async function openSimulator(bytes) {
     holding: () => sim.holding() === 1,
     drop: () => sim.act(2, 0, 0, 0),
     stone: ([x, y, z]) => sim.act(3, mm(x), mm(y), mm(z)),
+    /** A shower, lightning or a grove at a spot. The cover and the sky have changed after each. */
+    rain: ([x, z]) => sim.act(20, mm(x), 0, mm(z)),
+    bolt: ([x, z]) => sim.act(21, mm(x), 0, mm(z)),
+    grow: ([x, z]) => sim.act(22, mm(x), 0, mm(z)),
     save: () => read(sim.save_world()),
     /** False if these bytes are damaged or from a version with other rules. */
     open(save) { const at = sim.room(save.length); /* first: this can move the memory */ new Uint8Array(sim.memory.buffer, at, save.length).set(save); return sim.open_world() === 1; },

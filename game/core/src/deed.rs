@@ -10,15 +10,50 @@ pub type Spot = [i32; 3];
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Deed {
     /// Take hold of a thing.
-    Lift { thing: u32 },
+    Lift {
+        thing: u32,
+    },
     /// Move the hand. What it holds is pulled along and can swing, drag and knock into things.
-    Carry { to: Spot },
+    Carry {
+        to: Spot,
+    },
     /// Let go. The thing keeps the speed it had, so letting go while moving is throwing.
     Drop,
     /// Let a new stone fall from the sky.
-    Stone { at: Spot },
+    Stone {
+        at: Spot,
+    },
     /// Praise somebody for what they did last, or scold them if it is below zero. In thousandths, from -1000 to 1000.
-    Praise { who: u32, much: i32 },
+    Praise {
+        who: u32,
+        much: i32,
+    },
+    /// Take hold of a person or an animal, by its number. `Carry` and `Drop` work as they do for stones.
+    HoldPerson {
+        who: u32,
+    },
+    HoldBeast {
+        id: u32,
+    },
+    /// Make somebody well again.
+    Heal {
+        who: u32,
+    },
+    /// Carve what somebody made last into a stone, for everyone who comes by.
+    Carve {
+        stone: u32,
+        who: u32,
+    },
+    /// A shower around a spot, a stroke of lightning, or plants that spring up. All of them within the laws, in `weather/acts.rs`.
+    Rain {
+        at: Spot,
+    },
+    Bolt {
+        at: Spot,
+    },
+    Grow {
+        at: Spot,
+    },
 }
 
 /// A deed and the step at which it happened.

@@ -6,6 +6,7 @@ use crate::{
     digest::Digest,
     fires::Fires,
     matter::Lump,
+    meet::Meetings,
     weather::{hours, Dials, Island, YEAR},
 };
 use serde::{Deserialize, Serialize};
@@ -25,6 +26,8 @@ pub struct Land {
     pub hour: f32,
     pub beasts: Beasts,
     pub fires: Fires,
+    /// Blows, bodies in the air and carved stones.
+    pub meet: Meetings,
     /// Metres, row by row: `heights[z * SIDE + x]`.
     pub heights: Vec<f32>,
     /// Goes up whenever `heights` changes.
@@ -44,6 +47,7 @@ impl Land {
             hour: 0.0,
             beasts,
             fires,
+            meet: Meetings::default(),
             heights,
             shaped: 0,
         }
@@ -105,6 +109,7 @@ impl Land {
         self.island.fingerprint(digest);
         self.beasts.digest(digest);
         self.fires.digest(digest);
+        self.meet.digest(digest);
         self.heights.iter().for_each(|h| digest.real(*h));
     }
 }
