@@ -36,11 +36,28 @@ pub struct Land {
     pub shaped: u32,
 }
 
+/// How green the island has to be before anybody lives on it, from 0 to 1, and how many years it may take.
+const ENOUGH: f32 = 0.4;
+const WAITS: u32 = 12;
+
+/// How thickly the land is grown over, from 0 to 1.
+fn green(l: &Island) -> f32 {
+    let (cells, plants) = (0..l.plant.len()).filter(|i| l.is_land(*i)).fold((0, 0.0), |(n, sum), i| (n + 1, sum + l.plant[i]));
+    plants / cells.max(1) as f32
+}
+
 impl Land {
     /// An island that has already seen two years of weather, so its streams, woods and bare spots are its own.
     pub fn new(seed: u64, dials: Dials) -> Self {
         let mut island = Island::new(seed, dials);
         (0..2 * YEAR).for_each(|_| island.pass_day());
+        // After a great fire or an eruption nothing feeds anybody. People and animals come once it is green again.
+        for _ in 0..WAITS {
+            if green(&island) > ENOUGH {
+                break;
+            }
+            (0..YEAR).for_each(|_| island.pass_day());
+        }
         let heights = tops(&island);
         let beasts = Beasts::new(seed, &island);
         let fires = Fires::new(seed);

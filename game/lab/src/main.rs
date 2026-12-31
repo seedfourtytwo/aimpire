@@ -79,19 +79,22 @@ fn main() {
         Some("whole") => {
             let (worlds, days) = (number(1), number(2));
             std::thread::scope(|s| {
-                (1..=worlds).for_each(|seed| {
+                (1..=worlds).for_each(|n| {
                     s.spawn(move || {
+                        // Large and scattered, as the page picks them.
+                        let seed = n * 2_654_435_761 % 4_294_967_291;
                         let (mut w, mut died, mut told) = (World::new(seed), vec![], 0);
                         for _ in 0..days * aimpire_core::weather::DAY_STEPS {
                             w.pass();
                             for t in w.people.tales.iter().filter(|t| t.step >= told) {
                                 if let aimpire_core::people::What::Died { how, .. } = &t.what {
-                                    died.push(format!("{}{how:?}", t.step / aimpire_core::weather::DAY_STEPS));
+                                    died.push(format!("{}{}{how:?}", ["R", "B"][t.tribe as usize], t.step / aimpire_core::weather::DAY_STEPS));
                                 }
                             }
                             told = w.step;
                         }
-                        println!("land {seed}: {} people left, died: {}", w.people.bodies.len(), died.join(" "));
+                        let left = [0, 1].map(|t| w.people.bodies.iter().filter(|b| b.tribe == t).count());
+                        println!("land {seed}: {left:?} left, died: {}", died.join(" "));
                     });
                 });
             });
