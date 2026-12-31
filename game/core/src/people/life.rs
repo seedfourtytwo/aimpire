@@ -21,6 +21,9 @@ pub enum How {
     Hunger,
     Cold,
     Age,
+    /// Hit by a stone or by lightning.
+    Struck,
+    Fell,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -32,6 +35,8 @@ pub enum What {
     Died {
         who: u32,
         how: How,
+        /// The god's hand was behind it.
+        god: bool,
     },
     /// Nobody in the tribe ever got this much from this doing.
     Better {
@@ -86,16 +91,17 @@ impl People {
     pub(super) fn age(&mut self, step: u64, land: &Land) {
         let heat = land.island.sky.heat;
         let turns_a_day = (DAY_STEPS / TURN) as f32;
-        let mut gone: Vec<(u32, How)> = vec![];
+        let mut gone: Vec<(u32, How, bool)> = vec![];
         let mut parents: Vec<usize> = vec![];
         for (i, b) in self.bodies.iter_mut().enumerate() {
             b.wear(heat, SECONDS);
             let days = b.days(step);
             if b.strength <= 0.0 {
                 let worst = (0..3).fold(0, |w, n| if b.wants[n] > b.wants[w] { n } else { w });
-                gone.push((b.id, [How::Thirst, How::Hunger, How::Cold][worst]));
+                let (how, god) = b.harmed.filter(|_| b.wants[worst] < 0.97).unwrap_or(([How::Thirst, How::Hunger, How::Cold][worst], false));
+                gone.push((b.id, how, god));
             } else if days > OLD && self.luck.unit() < (days - OLD) as f32 * 0.01 / turns_a_day {
-                gone.push((b.id, How::Age));
+                gone.push((b.id, How::Age, false));
             } else if (GROWN..OLD).contains(&days) && b.strength > 0.9 && self.luck.unit() < 1.0 / (BETWEEN * turns_a_day) {
                 parents.push(i);
             }
@@ -114,11 +120,11 @@ impl People {
             self.bodies.push(Body::new(who, tribe, step as i64, Some(parent), at));
             self.tell(step, tribe, What::Born { who, parent });
         }
-        for (who, how) in gone {
+        for (who, how, god) in gone {
             let Some(i) = self.bodies.iter().position(|b| b.id == who) else { continue };
             let tribe = self.bodies.remove(i).tribe;
             self.minds.death(who);
-            self.tell(step, tribe, What::Died { who, how });
+            self.tell(step, tribe, What::Died { who, how, god });
             if !self.bodies.iter().any(|b| b.tribe == tribe) {
                 self.tell(step, tribe, What::Gone);
             }

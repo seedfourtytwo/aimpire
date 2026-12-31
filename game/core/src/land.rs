@@ -5,6 +5,7 @@ use crate::{
     beasts::{self, Beasts},
     digest::Digest,
     matter::Lump,
+    meet::Meetings,
     weather::{Dials, Island, YEAR},
 };
 use serde::{Deserialize, Serialize};
@@ -21,6 +22,8 @@ const MOVED: f32 = 0.04;
 pub struct Land {
     pub island: Island,
     pub beasts: Beasts,
+    /// Blows, bodies in the air and carved stones.
+    pub meet: Meetings,
     /// Metres, row by row: `heights[z * SIDE + x]`.
     pub heights: Vec<f32>,
     /// Goes up whenever `heights` changes.
@@ -34,7 +37,13 @@ impl Land {
         (0..2 * YEAR).for_each(|_| island.pass_day());
         let heights = tops(&island);
         let beasts = Beasts::new(seed, &island);
-        Self { island, beasts, heights, shaped: 0 }
+        Self {
+            island,
+            beasts,
+            meet: Meetings::default(),
+            heights,
+            shaped: 0,
+        }
     }
 
     pub fn pass_day(&mut self) {
@@ -83,6 +92,7 @@ impl Land {
     pub fn digest(&self, digest: &mut Digest) {
         self.island.fingerprint(digest);
         self.beasts.digest(digest);
+        self.meet.digest(digest);
         self.heights.iter().for_each(|h| digest.real(*h));
     }
 }

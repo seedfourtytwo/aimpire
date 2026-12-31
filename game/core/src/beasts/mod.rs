@@ -69,6 +69,8 @@ pub struct Beasts {
     pub remains: Vec<Remains>,
     /// Places that frighten grazers and hunters alike in the coming moment. People write theirs here.
     pub frights: Vec<[f32; 2]>,
+    /// Those who hang from the god's hand or fly through the air. They can do nothing for now.
+    pub held: Vec<u32>,
     pub tally: Tally,
     next: u32,
     #[serde(skip, default = "Ways::earth")]
@@ -91,6 +93,7 @@ impl Beasts {
             all: vec![],
             remains: vec![],
             frights: vec![],
+            held: vec![],
             tally: Tally::default(),
             next: 0,
             ways: Ways::earth(),
@@ -154,6 +157,14 @@ impl Beasts {
         dead.iter().for_each(|i| self.die(*i));
         self.tally.struck += dead.len() as u32;
         dead.len() as u32
+    }
+
+    /// A fall or a throw was the end of this one.
+    pub fn kill(&mut self, id: u32) {
+        if let Some(i) = self.all.iter().position(|b| b.id == id) {
+            self.die(i);
+            self.tally.struck += 1;
+        }
     }
 
     /// It leaves its body where it stood.

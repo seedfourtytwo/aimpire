@@ -45,8 +45,21 @@ impl Busy {
 #[derive(Clone, Serialize, Deserialize)]
 pub enum Goal {
     Think,
-    Walk { cell: usize, tries: u8, then: Busy },
-    Do { cell: usize, until: u64, then: Busy },
+    Walk {
+        cell: usize,
+        tries: u8,
+        then: Busy,
+    },
+    Do {
+        cell: usize,
+        until: u64,
+        then: Busy,
+    },
+    /// Run from something.
+    Flee {
+        cell: usize,
+        until: u64,
+    },
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -62,6 +75,12 @@ pub struct Body {
     pub wants: [f32; NEEDS],
     /// 1 is healthy. At 0 it dies.
     pub strength: f32,
+    /// What they expect of the god, from -1, only harm, to 1, only good. Everybody starts at 0.
+    pub trust: f32,
+    /// What hurt them last, and whether the god did it.
+    pub harmed: Option<(super::How, bool)>,
+    /// They fell into deep water and have not reached land yet.
+    pub swims: bool,
     pub goal: Goal,
     /// The last thing they tried, with the reasons, and what they did it with.
     pub last: Option<(Tried, Thing)>,
@@ -81,6 +100,9 @@ impl Body {
             at,
             wants: [0.3; NEEDS],
             strength: 1.0,
+            trust: 0.0,
+            harmed: None,
+            swims: false,
             goal: Goal::Think,
             last: None,
         }
@@ -107,11 +129,19 @@ impl Body {
         let slope = (land.height(near[0], near[1]) - here).abs() * 2.0;
         let next = ahead((PACE * seconds / (1.0 + slope)).min(left));
         let deep = land.height(next[0], next[1]);
-        if deep < -0.1 && deep < here {
+        if deep > -0.1 {
+            self.swims = false;
+        }
+        if deep < -0.1 && deep < here && !self.swims {
             return false;
         }
         self.at = next;
         true
+    }
+
+    /// The same, twice as fast. False once they are there or cannot go on.
+    pub fn run(&mut self, to: [f32; 2], land: &Land, seconds: f32) -> bool {
+        !self.there(to) && self.walk(to, land, seconds * 2.0)
     }
 
     /// A strong need that nothing they know of stills better than bare hands would.
@@ -137,6 +167,9 @@ impl Body {
 
     /// Time wears on a body. `heat` is in degrees.
     pub fn wear(&mut self, heat: f32, seconds: f32) {
+        if self.strength <= 0.0 {
+            return;
+        }
         let cold = COOLS * ((MILD - heat) / MILD).clamp(0.0, 1.5);
         for (want, grows) in self.wants.iter_mut().zip([DRIES, HUNGERS, cold - if heat > MILD { COOLS } else { 0.0 }]) {
             *want = (*want + grows * seconds).clamp(0.0, 1.0);
@@ -157,11 +190,12 @@ impl Body {
         digest.number(u64::from(self.id));
         digest.number(self.born as u64);
         digest.number(u64::from(self.parent.map_or(0, |p| p + 1)));
-        self.at.iter().chain(&self.wants).chain([&self.strength]).for_each(|x| digest.real(*x));
+        self.at.iter().chain(&self.wants).chain([&self.strength, &self.trust]).for_each(|x| digest.real(*x));
         let (kind, cell, until, then) = match &self.goal {
             Goal::Think => (0, 0, 0, None),
             Goal::Walk { cell, tries, then } => (1, *cell, u64::from(*tries), Some(then)),
             Goal::Do { cell, until, then } => (2, *cell, *until, Some(then)),
+            Goal::Flee { cell, until } => (3, *cell, *until, None),
         };
         [kind, cell as u64, until].iter().for_each(|n| digest.number(*n));
         if let Some(then) = then {
