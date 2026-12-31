@@ -8,8 +8,9 @@ use aimpire_core::{
     people::{Busy, Goal, How, People, What},
 };
 
-/// Twelve numbers a person: number, tribe, x and z in metres, age in days, 0 thinking 1 walking 2 doing, the doing (20 more if it is an
-/// urge, -1 for none), strength, the lack of water, food and warmth, and 1 if it is carried.
+/// Thirteen numbers a person: number, tribe, x and z in metres, age in days, 0 thinking 1 walking 2 doing, the doing (20 more if it is an
+/// urge, -1 for none), strength, the lack of water, food and warmth, 1 if it is carried,
+/// and 1 if they are doing it where the land gives nothing for it, such as fishing on dry ground.
 #[no_mangle]
 pub extern "C" fn folk(which: u32) -> usize {
     with(|d| {
@@ -21,6 +22,7 @@ pub extern "C" fn folk(which: u32) -> usize {
                     Goal::Do { then, .. } => (2.0, Some(then)),
                 };
                 let doing = then.map_or(-1.0, |t| t.doing() as f32 + if matches!(t, Busy::Urge(_)) { 20.0 } else { 0.0 });
+                let lost = matches!(&b.goal, Goal::Do { cell, then, .. } if w.people.ground.gives(&w.land, *cell, then.doing()) <= 0.0);
                 let carried = f32::from(u8::from(People::is_carried(b, w.step)));
                 [
                     b.id as f32,
@@ -35,6 +37,7 @@ pub extern "C" fn folk(which: u32) -> usize {
                     b.wants[1],
                     b.wants[2],
                     carried,
+                    f32::from(u8::from(lost)),
                 ]
             };
             w.people.bodies.iter().flat_map(row).collect()

@@ -10,7 +10,7 @@ export class Keeping {
   /** The last land and the one before it, or nothing. Until this has worked, nothing is ever written. */
   async open() {
     this.ready = false;
-    try { await keeper.claim(); const land = await keeper.fetch(LAND), before = await keeper.fetch(BEFORE); this.ready = true; this.warn(''); return { land, before }; }
+    try { await keeper.claim(); const land = await keeper.fetch(LAND), before = await keeper.fetch(BEFORE).then(b => b?.length ? b : undefined); this.ready = true; this.warn(''); return { land, before }; }
     catch { this.warn('This browser won’t keep your land after you close it.'); return {}; }
   }
 
@@ -20,6 +20,13 @@ export class Keeping {
     try { this.ready = await keeper.keep({ [`unopened-${Date.now()}`]: land }); } catch { /* told below */ }
     if (!this.ready) this.warn('Your last land couldn’t be opened. It is still there, so this new one won’t be kept.');
     return this.ready;
+  }
+
+  /** The land before the last one can't be opened either: it gets a place of its own, where no later land is written over it. */
+  async setBeforeAside(before) {
+    if (!this.ready) return;
+    try { await keeper.keep({ [`unopened-before-${Date.now()}`]: before, [BEFORE]: new Uint8Array(0) }); }
+    catch { this.ready = false; this.warn('An older land couldn’t be put safely aside, so this one won’t be kept.'); }
   }
 
   /** Asks for a save. If one is running, another follows, so the last change always gets in. */

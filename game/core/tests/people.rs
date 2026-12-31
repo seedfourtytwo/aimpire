@@ -4,7 +4,7 @@
 use aimpire_core::{
     deed::Deed,
     land::Land,
-    minds::person::Source,
+    minds::person::{Liking, Source},
     part::{Part, Shared},
     people::{People, What},
     save,
@@ -102,6 +102,16 @@ fn praise_and_scolding_reach_the_one_they_are_meant_for() {
     assert!(like(&w).much < praised.much);
     // Nobody has this number. It must not matter.
     w.act(Deed::Praise { who: 9999, much: 1000 });
+}
+
+#[test]
+fn a_taste_is_credited_to_whoever_gave_it_not_to_whoever_weakened_it() {
+    let mut taste = Liking::default();
+    taste.drift(1.0, 0.2, Source::God);
+    taste.drift(0.0, 0.1, Source::Person(4));
+    assert_eq!(taste.from, Some(Source::God));
+    taste.drift(-1.0, 0.5, Source::Person(4));
+    assert!(taste.much < 0.0 && taste.from == Some(Source::Person(4)));
 }
 
 #[test]

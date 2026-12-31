@@ -19,7 +19,7 @@ async function start() {
   try { look = new Look($('view')); } catch (e) { console.error(e); return say('This land needs 3D graphics, and this browser didn’t start them. Try the link in Chrome.'); }
 
   let which = LIVE, speed = 1, over = false, stopped = true, broken = false, before = null, age = 0, age2 = 0;
-  const keeping = new Keeping({ bytes: () => sim.save(), warn: write('warn'), lost: () => { letGo(); stopped = true; mood.add('elsewhere'); mood.remove('replay'); $('bar').hidden = true; say('Your land is open in another tab.'); } });
+  const keeping = new Keeping({ bytes: () => sim.save(), warn: write('warn'), lost: () => { letGo(); leave(); stopped = true; mood.add('elsewhere'); mood.remove('replay'); $('bar').hidden = true; say('Your land is open in another tab.'); } });
 
   // Buttons appear where others just were, so a second tap could hit something never meant. After a press that
   // changes the buttons, all of them rest until no tap has come for a moment.
@@ -79,6 +79,8 @@ async function start() {
     const back = !!land && sim.open(land); let text = back ? 'Welcome back. Your land is as you left it.' : HINT;
     if (land && !back && await keeping.setAside(land)) text = 'Your last land couldn’t be opened, so this is a new one. The old one is set aside.';
     if (!back) sim.begin(newSeed());
+    // Made under other rules, so it could never be brought back from the button.
+    if (before) { const now = sim.save(); if ([4, 5, 6, 7].some(i => before[i] !== now[i])) { const old = before; before = null; await keeping.setBeforeAside(old); } }
     if (sim.holding()) sim.drop(); // the page was closed with a stone in the hand
     mood.remove('waking'); show(LIVE); say(text); stopped = false; keeping.save();
   }
@@ -135,7 +137,7 @@ async function start() {
   press('again', () => {
     letGo(); leave(); fly(false); sim.replayBegin(); speed = Math.max(1, sim.step(LIVE) / RATE / 24); over = false;
     mood.add('replay'); $('bar').hidden = false;
-    say(`From the first moment${speed > 1.05 ? `, ${speed < 10 ? speed.toFixed(1) : Math.round(speed)} times faster` : ''}. This is not a film: the world lives it all again.`); show(REPLAY);
+    say(`From the first moment. This is not a film: the world lives it all again${sim.step(LIVE) > DAY * 20 ? ', so a long history takes minutes' : ''}.`); show(REPLAY);
   });
   press('now', () => { mood.remove('replay'); $('bar').hidden = true; say(HINT); show(LIVE); });
   const finish = () => {
@@ -147,16 +149,16 @@ async function start() {
   /** How many people there are, and what they have around their homes. */
   function counts() {
     const all = look.folk.all, homes = sim.homes(which), key = homes.map((_, t) => all.filter(p => p.tribe === t).length).join();
-    if (key !== counts.key) { counts.key = key; $('tribes').replaceChildren(...key.split(',').map((n, t) => { const s = document.createElement('span'), b = document.createElement('b'); b.style.background = ['#e2694f', '#7d97f0'][t]; s.append(b, `${words.tribe(t)[4]}${words.tribe(t).slice(5)}: ${n === '0' ? 'gone' : n}`); return s; })); }
+    if (key !== counts.key) { counts.key = key; if (homes.length && !all.length && which === LIVE) say('Nobody is left on this land. Watch it all again, or begin a new land.'); $('tribes').replaceChildren(...key.split(',').map((n, t) => { const s = document.createElement('span'), b = document.createElement('b'); b.style.background = ['#e2694f', '#7d97f0'][t]; s.append(b, `${words.tribe(t)[4]}${words.tribe(t).slice(5)}: ${n === '0' ? 'gone' : n}`); return s; })); }
     look.folk.keep(homes.map((h, t) => key.split(',')[t] === '0' ? [1e9, 1e9] : h), (t, d) => sim.best(which, t, d));
   }
   let then = performance.now(), owed = 0;
   function pass(dt) {
     if (!over || which === LIVE) owed += dt * RATE * (which === REPLAY ? speed : flying ? FLY : 1);
     let steps = Math.floor(owed); owed -= steps;
-    const until = performance.now() + 12; // never let the world freeze the screen; a slow phone just runs slower
+    const until = performance.now() + (which === REPLAY ? 24 : 12); // never let the world freeze the screen; a slow phone just runs slower
     while (steps > 0) {
-      const some = Math.min(steps, Math.max(1, Math.ceil((which === REPLAY ? speed : flying ? FLY : 1) / 4))); steps -= some;
+      const some = Math.min(steps, Math.min(60, Math.max(1, Math.ceil((which === REPLAY ? speed : flying ? FLY : 1) / 4)))); steps -= some;
       if (which === LIVE) sim.pass(some); else if (!sim.replayPass(some)) { refresh(); finish(); owed = 0; break; }
       refresh(); if (performance.now() > until) { owed = 0; break; }
     }
@@ -165,7 +167,7 @@ async function start() {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, (now - then) / 1000); then = now;
     if (!stopped) try { pass(dt); } catch (e) {
-      console.error(e); stopped = broken = true; keeping.ready = false; holding = null; mood.remove('replay'); $('bar').hidden = true;
+      console.error(e); stopped = broken = true; keeping.ready = false; holding = null; leave(); mood.remove('replay'); $('bar').hidden = true;
       $('fresh').textContent = 'Go on from the last save'; return say('The world stopped by mistake.');
     }
     look.draw(over && which === REPLAY ? 1 : owed, dt, which === LIVE ? holding?.thing ?? null : null);

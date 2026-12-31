@@ -41,7 +41,7 @@ export async function openSimulator(bytes) {
     news(which) { const all = reals(sim.news(which)), out = []; for (let i = 0; i < all.length; i += 3) out.push({ day: all[i], what: EVENTS[all[i + 1]], size: all[i + 2] }); return out; },
     shape(which, thing) { const all = reals(sim.thing_shape(which, thing)); return { shade: all[0], corners: all.subarray(1) }; },
     /** Everybody alive. `doing` is -1 for nothing and 20 more for an urge; `state` is 0 thinking, 1 walking, 2 doing. */
-    folk(which) { const a = reals(sim.folk(which)), out = []; for (let i = 0; i < a.length; i += 12) out.push({ id: a[i], tribe: a[i + 1], x: a[i + 2], z: a[i + 3], age: a[i + 4], state: a[i + 5], doing: a[i + 6], strength: a[i + 7], wants: a.slice(i + 8, i + 11), carried: a[i + 11] === 1 }); return out; },
+    folk(which) { const a = reals(sim.folk(which)), out = []; for (let i = 0; i < a.length; i += 13) out.push({ id: a[i], tribe: a[i + 1], x: a[i + 2], z: a[i + 3], age: a[i + 4], state: a[i + 5], doing: a[i + 6], strength: a[i + 7], wants: a.slice(i + 8, i + 11), carried: a[i + 11] === 1, lost: a[i + 12] === 1 }); return out; },
     holds: (which, who) => thing(reals(sim.holds(which, who))),
     /** The best thing a tribe has for a doing, and its number. */
     best(which, tribe, doing) { const a = reals(sim.best(which, tribe, doing)); return a.length ? { number: a[0], thing: thing(a.subarray(1)) } : {}; },

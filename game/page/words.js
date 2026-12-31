@@ -4,7 +4,7 @@
 export const DOINGS = [
   { now: 'dipping it in water to drink', go: 'dip it in water and drink', plain: 'to drink with', like: 'dipping things in water' },
   { now: 'lying down under it', go: 'lie down under it', plain: 'to lie under', like: 'lying under things' },
-  { now: 'sitting on it on the water', go: 'sit on it on the water', plain: 'to sit on, on the water', like: 'sitting on things on the water' },
+  { now: 'sitting on it on the water', go: 'sit on it, on the water', plain: 'to sit on, on the water', like: 'sitting on things on the water' },
   { now: 'swinging it', go: 'swing it', plain: 'to swing', like: 'swinging things' },
   { now: 'pushing with it', go: 'push with it', plain: 'to push with', like: 'pushing with things' },
   { now: 'climbing on it', go: 'climb on it', plain: 'to climb on', like: 'climbing on things' },
@@ -33,17 +33,19 @@ export function doing(p) {
   if (p.carried) return 'Too small to walk. Watching from an arm.';
   if (p.state === 0) return 'Thinking.';
   const { now, go } = URGES[p.doing] ?? DOINGS[p.doing % 20];
-  return p.state === 1 ? `On the way to ${go}.` : `${now[0].toUpperCase()}${now.slice(1)}.`;
+  if (p.lost) return `Trying to ${go}, but this is no place for it.`;
+  return p.state === 1 ? `Off to ${go}.` : `${now[0].toUpperCase()}${now.slice(1)}.`;
 }
 
 /** What they tried last, what it gave, and why they did it. */
 export function last(w) {
   if (!w) return ['Hasn’t tried anything yet.'];
   const gave = ['water', 'food', 'warmth'].map((n, i) => [n, w.gave[i]]), good = gave.filter(g => g[1] > 0.15).map(g => `${g[1] > 1.2 ? 'a lot of' : g[1] > 0.5 ? 'some' : 'a little'} ${g[0]}`);
-  const got = good.length ? `It gave ${list(good)}` : 'It gave nothing', how = w.changed ? w.better > 0.05 && good.length ? ', better than anything they had' : '' : '';
+  const cost = gave.filter(g => g[1] < -0.15).map(([n]) => n === 'water' ? 'left them thirstier' : n === 'warmth' ? 'left them colder' : w.doing === 7 ? 'made them ill' : 'tired them more than it fed them');
+  const got = `It ${list([...(good.length ? [`gave ${list(good)}`] : []), ...cost]) || 'gave nothing'}`, how = w.changed ? w.better > 0.05 && good.length ? ', better than anything they had' : '' : '';
   const old = w.shownBy !== null ? `something ${name(w.shownBy)} showed them,` : 'something of their own';
   const out = [`${w.changed ? w.grewFrom ? `Changed ${old}` : 'Made something new' : `Used ${old}`} ${DOINGS[w.doing].plain}. ${got}${how}.`];
-  const why = []; if (w.whim) why.push('no reason at all');
+  const why = []; if (w.whim) why.push('just a whim');
   else {
     if (w.need > 0.12) why.push('their body needed it'); if (w.puzzled > 0.05) why.push('it puzzles them');
     if (w.liking > 0.08) why.push(w.likingFrom === 'god' ? 'you praised it' : w.likingFrom === null ? 'they like it' : `${name(w.likingFrom)} likes it`);

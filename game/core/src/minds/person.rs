@@ -27,8 +27,12 @@ pub struct Liking {
 impl Liking {
     pub fn drift(&mut self, to: f32, share: f32, from: Source) {
         if to != self.much {
-            self.much += (to - self.much) * share;
-            self.from = Some(from);
+            let was = self.much;
+            self.much += (to - was) * share;
+            // Whoever only weakens a taste did not give it.
+            if self.much.abs() > was.abs() || self.much * was < 0.0 {
+                self.from = Some(from);
+            }
         }
     }
 }

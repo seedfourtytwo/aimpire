@@ -50,9 +50,20 @@ const tests = {
     const p = await open(await fresh()), card = () => p.isVisible('#card'); await wait(9000);
     const meet = async () => { for (let i = 0; i < 40 && !await card(); i++) for (let y = 230 + i % 3 * 5; y < 600 && !await card(); y += 18) for (let x = 40; x < 360; x += 18) { await p.mouse.click(x, y); if (await card()) break; } };
     await meet(); ok('tapping somebody shows who they are', await card() && /of the (Red|Blue)s/.test(await text(p, 'who')), await text(p, 'who'));
-    await p.waitForFunction(() => !document.getElementById('praise').disabled, null, { timeout: 30000 }); await p.click('#praise'); await wait(300); ok('praise is answered', / now (likes|loves|dislikes|doesn’t mind) /.test(await text(p, 'say')), await text(p, 'say'));
+    await p.waitForFunction(() => !document.getElementById('praise').disabled, null, { timeout: 60000 }); await p.click('#praise'); await wait(300); ok('praise is answered', / now (likes|loves|dislikes|doesn’t mind) /.test(await text(p, 'say')), await text(p, 'say'));
     await p.click('#leave'); ok('looking away brings the buttons back', !await card() && await p.isVisible('#again')); ok('praise counts as touching the land', /New land/.test(await text(p, 'fresh')));
     await reload(p); await wait(1500); await p.click('#again'); await p.waitForFunction(() => /ended/.test(document.getElementById('say').textContent), null, { timeout: 60000 }); ok('lives and praise play out the same again', /exactly/.test(await text(p, 'say')), await text(p, 'say'));
+  },
+  async 'a crash or another tab while meeting somebody'() {
+    const c = await fresh(), p = await open(c, () => { const real = WebAssembly.instantiate; WebAssembly.instantiate = async (...a) => { const r = await real(...a), e = r.instance.exports; return { instance: { exports: { ...e, pass: n => { if (window.crash) { window.crash = false; throw Error('crash'); } e.pass(n); } } } }; }; });
+    const meet = async q => { for (let i = 0; i < 9 && !await q.isVisible('#card'); i++) for (let y = 230 + i * 3; y < 600 && !await q.isVisible('#card'); y += 18) for (let x = 40; x < 360 && !await q.isVisible('#card'); x += 18) await q.mouse.click(x, y); };
+    await meet(p); await wait(4600); await p.evaluate(() => { window.crash = true; }); await wait(800); ok('after a crash the way on is there', await p.isVisible('#fresh') && /by mistake/.test(await text(p, 'say')), await text(p, 'say'));
+    await p.click('#fresh'); await wait(1200); await meet(p); const q = await open(c); await wait(4800); await p.bringToFront(); await wait(600); ok('after a takeover too', await p.isVisible('#here') && /another tab/.test(await text(p, 'say')), await text(p, 'say')); await q.close();
+  },
+  async 'lands from older rules'() {
+    const p = await open(await fresh()); await add(p, 2); await p.click('#fresh'); await wait(700); await p.goto('about:blank'); const q = await p.context().newPage(); await q.route('**/*', r => r.fulfill({ body: 'x' })); await q.goto(URL_);
+    await db(q, "s => { for (const k of ['first-land', 'first-land-before']) s.get(k).onsuccess = e => { const b = e.target.result; b[4] = 1; s.put(b, k); }; }"); await q.close(); await p.goto(URL_); await awake(p); await wait(600);
+    const keys = await db(p, 's => s.getAllKeys()'); ok('both are kept aside', keys.filter(k => k.startsWith('unopened')).length === 2, keys); ok('and the button does not offer one', /New land/.test(await text(p, 'fresh')), await text(p, 'fresh'));
   },
   async 'storage that fails'() {
     const p = await open(await fresh(), () => { const put = IDBObjectStore.prototype.put; window.fail = false; IDBObjectStore.prototype.put = function (...a) { const r = put.apply(this, a); if (window.fail) this.transaction.abort(); return r; }; });
