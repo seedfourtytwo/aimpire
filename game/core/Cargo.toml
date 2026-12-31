@@ -1,0 +1,15 @@
+[package]
+name = "aimpire-core"
+description = "The simulator. No graphics, no files, no clock, no internet."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+libm = "0.2"
+postcard = { version = "1", default-features = false, features = ["use-std"] }
+# enhanced-determinism: the same bits in a browser, on a phone and on a server.
+# Never add `parallel`, `simd8` or `block-solver` without rerunning `check.sh`.
+rapier3d = { version = "=0.36.1", default-features = false, features = ["dim3", "f32", "std", "enhanced-determinism", "serde-serialize"] }
+serde = { version = "1", features = ["derive"] }

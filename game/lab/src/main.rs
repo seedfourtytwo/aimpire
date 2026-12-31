@@ -1,0 +1,68 @@
+//! `lab replay FILE` replays a save from its first moment and says whether it ends in the same world.
+//! `lab script SEED STEPS` plays a fixed busy script and prints the fingerprint, to compare machines.
+//! `lab many WORLDS STEPS` runs many worlds at once on every core, to see how fast that goes.
+
+use aimpire_core::{save, world::Replay, Deed, World, STEPS_PER_SECOND};
+use std::{process::exit, time::Instant};
+
+/// The same script as `page/same.mjs`, which runs it in the browser's version of the simulator.
+fn script(seed: u64, steps: u64) -> World {
+    let mut w = World::new(seed);
+    for s in 0..steps as i32 {
+        match s % 90 {
+            5 => w.act(Deed::Stone {
+                at: [(s * 37) % 9000, 9000, (s * 53) % 9000 - 4000],
+            }),
+            20 => w.act(Deed::Lift { thing: (s / 90 % 16) as u32 }),
+            21..=60 => w.act(Deed::Carry {
+                to: [s % 90 * 180 - 8000, 5000, 1500],
+            }),
+            61 => w.act(Deed::Drop),
+            _ => {}
+        }
+        w.pass();
+    }
+    w
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let number = |i: usize| args.get(i).and_then(|a| a.parse::<u64>().ok()).unwrap_or_else(|| usage());
+    match args.first().map(String::as_str) {
+        Some("replay") => {
+            let path = args.get(1).unwrap_or_else(|| usage());
+            let bytes = std::fs::read(path).unwrap_or_else(|e| fail(&format!("Can't read {path}: {e}")));
+            let world = save::open(&bytes).unwrap_or_else(|e| fail(&format!("Can't open {path}: {e:?}")));
+            let (seconds, deeds) = (world.step / STEPS_PER_SECOND, world.deeds.len());
+            let mut replay = Replay::new(world.seed, world.deeds.clone(), world.step);
+            while replay.pass() {}
+            if replay.world.digest() != world.digest() {
+                fail("The replay ended in a DIFFERENT world.");
+            }
+            println!("Same world: {:016x}, {seconds} s, {deeds} deeds, {} bytes", world.digest(), bytes.len());
+        }
+        Some("script") => println!("{:016x}", script(number(1), number(2)).digest()),
+        Some("many") => {
+            let (worlds, steps) = (number(1), number(2));
+            let cores = std::thread::available_parallelism().map_or(1, |n| n.get() as u64);
+            let start = Instant::now();
+            std::thread::scope(|s| {
+                for c in 0..cores {
+                    s.spawn(move || (c..worlds).step_by(cores as usize).for_each(|seed| drop(script(seed, steps))));
+                }
+            });
+            let took = start.elapsed().as_secs_f64();
+            let lived = (worlds * steps) as f64 / STEPS_PER_SECOND as f64;
+            println!("{worlds} worlds on {cores} cores: {lived:.0} s of world time in {took:.2} s, {:.0} times real time", lived / took);
+        }
+        _ => usage(),
+    }
+}
+
+fn fail(why: &str) -> ! {
+    eprintln!("{why}");
+    exit(1)
+}
+fn usage() -> ! {
+    fail("Use: lab replay FILE | lab script SEED STEPS | lab many WORLDS STEPS")
+}

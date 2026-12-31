@@ -74,3 +74,9 @@ check-client: sync
     else \
         echo "node not found: skipped the player.js syntax check and smoke test (fixture still validated)"; \
     fi
+
+# --- The game (game/) -------------------------------------------------------
+
+# Rules, saves, and the same world in the browser and outside it. Needs Rust with the wasm32 target; not in CI yet.
+check-game:
+    game/check.sh
