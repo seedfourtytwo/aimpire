@@ -6,11 +6,15 @@ use super::{
 };
 use crate::{
     chance::Chance,
+    knock::{bend, strike},
     matter::{
         hands::{fire_heat, heat, mix, pound, soak, Fire},
         Block, Lump,
     },
 };
+
+/// Newtons that two arms and a body's weight can lean with.
+const STRENGTH: f64 = 600.0;
 
 fn pick<T: Copy>(from: &[T], luck: &mut Chance) -> T {
     from[luck.below(from.len())]
@@ -19,7 +23,7 @@ fn pick<T: Copy>(from: &[T], luck: &mut Chance) -> T {
 type Way = fn(&mut Thing, &[usize], Option<&Thing>, &Place, &mut Chance);
 
 /// Each way, and how often hands try it. To add one, write a function and add a line at the end.
-const WAYS: [(u32, Way); 10] = [
+const WAYS: [(u32, Way); 12] = [
     (40, put_on),
     (10, |o, full, _, _, luck| {
         // Knock a piece off.
@@ -46,6 +50,8 @@ const WAYS: [(u32, Way); 10] = [
         treat(o, &cells, place, 0, |t| (soak(t, 0.3, &place.ways), None));
     }),
     (3, |o, full, _, place, _| treat(o, full, place, 0, |t| (heat(t, Fire::SUN, &place.ways).0, None))),
+    (6, struck),
+    (2, bent),
 ];
 
 /// Change it in one way. A thing of too many stuffs is more than hands can manage, and stays as it was.
@@ -132,6 +138,31 @@ fn in_fire(o: &mut Thing, full: &[usize], other: Option<&Thing>, place: &Place, 
         let (left, ran, _) = heat(t, fire, &place.ways);
         (left, ran)
     });
+}
+
+/// Bring it down hard on something that lies around, and keep the largest part.
+fn struck(o: &mut Thing, _: &[usize], _: Option<&Thing>, place: &Place, luck: &mut Chance) {
+    if place.around.is_empty() {
+        return;
+    }
+    let mut anvil = Thing::default();
+    let k = anvil.number(&place.around[luck.below(place.around.len())]);
+    (0..3).for_each(|x| anvil.set(spot(x, 0), k, 1));
+    let speed = f64::from(luck.between(1.0, 7.0));
+    if let Some(left) = strike(o, Some(&anvil), speed, &place.ways).it.into_iter().next() {
+        *o = left;
+    }
+}
+
+/// Hold one end and lean on the other, and keep the largest part.
+fn bent(o: &mut Thing, full: &[usize], _: Option<&Thing>, place: &Place, luck: &mut Chance) {
+    let (hold, at, up) = (pick(full, luck), pick(full, luck), luck.unit() < 0.5);
+    if hold == at {
+        return;
+    }
+    if let Some(left) = bend(o, hold, at, if up { STRENGTH } else { -STRENGTH }, &place.ways).it.into_iter().next() {
+        *o = left;
+    }
 }
 
 /// Crush a piece and work something else into it, a little or as much again.

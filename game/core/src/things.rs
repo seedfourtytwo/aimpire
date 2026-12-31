@@ -1,5 +1,5 @@
 //! Loose things that fall, roll, pile up and can be held. Stones for now.
-//! Whole things are moved by Rapier; bending and breaking will hand over to our own forces later.
+//! Whole things are moved by Rapier; bending and breaking of things made of cells is in `knock`.
 
 use crate::{
     chance::Chance,

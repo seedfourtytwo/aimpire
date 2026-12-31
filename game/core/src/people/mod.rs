@@ -82,14 +82,15 @@ impl People {
         self.bodies.binary_search_by_key(&id, |b| b.id).ok().map(|i| &self.bodies[i])
     }
 
-    /// Those near enough to see what this one does, nearest first.
+    /// Those of the tribe near enough to see what this one does, nearest first. Strangers are watched too warily to learn from:
+    /// even one lesson in a thousand from outside makes two tribes the same in the end (`tests/drift.txt`).
     fn onlookers(&self, i: usize) -> Vec<u32> {
-        let here = self.bodies[i].at;
+        let (here, tribe) = (self.bodies[i].at, self.bodies[i].tribe);
         let mut near: Vec<(f32, u32)> = self
             .bodies
             .iter()
             .enumerate()
-            .filter(|(j, _)| *j != i)
+            .filter(|(j, b)| *j != i && b.tribe == tribe)
             .map(|(_, b)| (body::far(b.at, here), b.id))
             .filter(|(far, _)| *far < SEES)
             .collect();
@@ -174,7 +175,7 @@ impl People {
                 };
                 let Some(tried) = self.minds.carry_out(step, id, *plan, &onlookers, &mut hands) else { return };
                 let food = tried.gave[1];
-                self.remember(i, &tried, &onlookers);
+                self.remember(i, &tried);
                 self.bodies[i].last = Some((tried, thing));
                 food
             }
@@ -182,8 +183,8 @@ impl People {
         self.ground.take(cell, doing, took);
     }
 
-    /// Note it when a tribe has never done so well at something, or first sees it done by strangers.
-    fn remember(&mut self, i: usize, tried: &Tried, onlookers: &[u32]) {
+    /// Note it when a tribe has never done so well at something, or when strangers looked on.
+    fn remember(&mut self, i: usize, tried: &Tried) {
         let tribe = self.bodies[i].tribe;
         let worth: f32 = tried.gave.iter().sum();
         let best = &mut self.tribes[tribe as usize].best[tried.doing];
@@ -199,7 +200,8 @@ impl People {
                 },
             );
         }
-        let stranger = onlookers.iter().filter_map(|o| self.body(*o)).map(|b| b.tribe).find(|t| *t != tribe);
+        let here = self.bodies[i].at;
+        let stranger = self.bodies.iter().find(|b| b.tribe != tribe && body::far(b.at, here) < SEES).map(|b| b.tribe);
         if let Some(other) = stranger {
             let met = &mut self.tribes[tribe as usize].met;
             if met.is_none_or(|last| tried.step > last + crate::weather::DAY_STEPS * 5) {

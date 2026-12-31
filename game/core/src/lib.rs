@@ -13,6 +13,7 @@ pub mod chance;
 pub mod craft;
 pub mod deed;
 pub mod digest;
+pub mod knock;
 pub mod land;
 pub mod maths;
 pub mod matter;
