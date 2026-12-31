@@ -10,12 +10,13 @@
 //! - `tribe.rs`: where tribes begin, and what their land can make.
 //! - `speech.rs`: calling others, understanding calls, helping each other, and words carved by the god.
 //! - `harm.rs`: stones, falls and the god's hand.
+//! - `hunt.rs`: blows that reach an animal.
 //! - `signs.rs`: what people make of what the god does.
 //! - `life.rs`: birth, growing up, and death.
 //!
 //! They change the land they live on: feet wear a clearing around a home, fires take wood, food runs out where it is taken.
 //!
-//! What is simple here on purpose: nobody sleeps, animals only shy away and leave their dead, a thing is used where it was made up and never
+//! What is simple here on purpose: nobody sleeps, animals never strike back, a thing is used where it was made up and never
 //! wears out, and food is a share of what grows in a cell.
 
 pub mod beliefs;
@@ -24,6 +25,7 @@ mod flame;
 pub mod ground;
 mod hands;
 mod harm;
+pub mod hunt;
 mod life;
 pub mod signs;
 pub mod speech;
@@ -160,7 +162,7 @@ impl People {
                     [f.x, f.z] = b.at;
                 }
                 self.bodies[i].goal = if stuck && tries < 3 {
-                    match self.ground.pick(land, &self.tribes[self.bodies[i].tribe as usize], self.bodies[i].at, then.doing(), &mut self.luck) {
+                    match self.ground.pick(land, &self.tribes[self.bodies[i].tribe as usize], self.bodies[i].at, then.seeks(), &mut self.luck) {
                         Some(cell) => Goal::Walk { cell, tries: tries + 1, then },
                         None => Goal::Think,
                     }
@@ -219,18 +221,18 @@ impl People {
                         s.gives[*need as usize] * left > body::BARE[*need as usize]
                     }),
                 };
-                stands.map(|s| ground::cell(s.at)).or_else(|| self.ground.pick(land, tribe, at, doing, &mut self.luck))
+                stands.map(|s| ground::cell(s.at)).or_else(|| self.ground.pick(land, tribe, at, then.seeks(), &mut self.luck))
             }
         };
         let told = if matches!(then, Busy::Urge(_)) { self.told(i, step, then.doing()) } else { None };
-        let gives = |c: &usize| self.ground.gives(land, *c, then.doing());
+        let gives = |c: &usize| self.ground.gives(land, *c, then.seeks());
         let found = own.filter(|c| told.is_none() || gives(c) > 0.5);
         let cell = found.or(told).or(own).unwrap_or(ground::cell(at));
         // They call for what is known to work, not for every experiment, and when a strong need found a good place.
         self.quiet(i);
         let calls = match &then {
             Busy::Try(plan) => !plan.changed(),
-            Busy::Urge(_) => self.ground.gives(land, cell, then.doing()) > 0.5,
+            Busy::Urge(_) => self.ground.gives(land, cell, then.seeks()) > 0.5,
         };
         if calls {
             self.call(i, step, then.doing(), cell);
@@ -252,7 +254,7 @@ impl People {
                     return;
                 }
             },
-            _ => self.ground.gives(land, cell, doing),
+            _ => self.ground.gives(land, cell, then.seeks()),
         };
         let took = match then {
             Busy::Urge(need) => {
@@ -289,6 +291,9 @@ impl People {
                 }
                 if tried.doing == WEARS {
                     self.bodies[i].dress(&thing, tried.gave[2]);
+                }
+                if hunt::strikes(tried.doing) {
+                    self.hit(i, step, &thing, tried.doing, land);
                 }
                 self.remember(i, &tried);
                 self.bodies[i].last = Some((tried, thing));
@@ -374,7 +379,7 @@ impl Part for People {
         }
         // Animals keep away from people, whatever people have in mind.
         self.harm(step, land);
-        land.beasts.frights = self.bodies.iter().map(|b| b.at).collect();
+        land.beasts.frights = self.seen();
         self.mind_fires(step, land);
         for i in 0..self.bodies.len() {
             self.live(i, step, land);

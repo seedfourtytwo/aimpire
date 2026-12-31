@@ -159,6 +159,7 @@ pub extern "C" fn tales(which: u32) -> usize {
                 What::Gone => (5, 0, 0),
                 What::Lit { who, rubbed } => (6, who, u32::from(rubbed)),
                 What::Dark => (7, 0, 0),
+                What::Caught { who, kind } => (8, who, u32::from(kind)),
             };
             let work = if let What::Better { work, .. } = t.what { work } else { 0 };
             let god = matches!(t.what, What::Died { god: true, .. });

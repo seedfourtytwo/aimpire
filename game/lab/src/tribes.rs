@@ -121,6 +121,7 @@ fn one(seed: u64, days: u64, show: bool, blind: bool) -> Fate {
         .collect::<Vec<_>>()
         .join(" ");
     let _ = writeln!(line, "    {:?}, standing (doing:worth@age) {lost}, worn {:.0} cells", m.tally, m.worn.iter().sum::<f32>());
+    let _ = writeln!(line, "    {:?}, animals left {:?}", land.beasts.tally, [0, 1, 2, 3].map(|k| land.beasts.count(k)));
     let dressed: Vec<String> = people.bodies.iter().filter_map(|b| b.worn.as_ref()).map(|w| format!("{:.1}", w.warm)).collect();
     let _ = writeln!(line, "    dressed {} of {}: {}", dressed.len(), people.bodies.len(), dressed.join(" "));
     for t in &people.tribes {

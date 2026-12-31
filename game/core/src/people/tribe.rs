@@ -3,7 +3,7 @@
 use super::{
     beliefs::Record,
     body::far,
-    ground::{cell, middle, RANGE},
+    ground::{cell, middle, RANGE, RAW},
     hands::Hands,
     life::{What, GROWN, OLD},
     Body, People,
@@ -112,10 +112,10 @@ impl People {
             if own.is_empty() || lack(need) * 2 < own.len() {
                 continue;
             }
-            let offers = |home: usize| -> f32 { near(home).map(|i| self.ground.gives(land, i, [0, 5][need])).sum() };
+            let offers = |home: usize| -> f32 { near(home).map(|i| self.ground.gives(land, i, [0, RAW][need])).sum() };
             let here = cell(self.tribes[t].home);
             let mut best = (here, offers(here) * 1.2 + 1.0);
-            for _ in 0..6 {
+            for _ in 0..16 {
                 let to = [0, 1].map(|k| self.tribes[t].home[k] + self.luck.between(-WANDER, WANDER));
                 let there = cell(to);
                 let strangers = self.tribes.iter().enumerate().any(|(o, other)| o != t && far(other.home, to) < APART * 0.6);
@@ -147,9 +147,9 @@ impl People {
             let dry = 1.0 - (l.pool[i] * 2.0).min(1.0) + if l.down(i).is_none_or(|(_, drop)| drop < 1.0) { 0.5 } else { 0.0 };
             let room = near(i).filter(|j| l.is_land(*j) && l.pool[*j] < 0.5).count() as f32 / near(i).count() as f32;
             // What bare hands can pick here. The first people know nothing else, so this has to carry them until they do.
-            let grows: f32 = near(i).map(|j| self.ground.gives(land, j, 5)).sum();
+            let grows: f32 = near(i).map(|j| self.ground.gives(land, j, RAW)).sum();
             let wet: f32 = near(i).map(|j| self.ground.gives(land, j, 0)).sum();
-            (l.is_land(i) && l.lava[i] < 0.01).then(|| dry + room.min(0.7) * 3.0 + (grows / 30.0).min(1.0) * 3.0 + (wet / 20.0).min(1.0) * 2.0)
+            (l.is_land(i) && l.lava[i] < 0.01).then(|| dry + room.min(0.7) * 3.0 + (grows / 40.0).min(1.0) * 3.0 + (wet / 20.0).min(1.0) * 2.0)
         };
         // What a spot is like: which stuffs lie there and how much each doing gives.
         let like = |i: usize| -> Vec<f32> {

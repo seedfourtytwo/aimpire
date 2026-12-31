@@ -104,10 +104,11 @@ export const past = s => { const w = s.on === null ? 'somebody' : name(s.on); re
 /** What a thing gave, in a few words. */
 export function gave(g) { const all = ['water', 'food', 'warmth'].map((n, i) => [n, g[i]]).filter(x => x[1] > 0.15).map(([n, v]) => `${v > 1.2 ? 'a lot of' : v > 0.5 ? 'some' : 'a little'} ${n}`); return all.length ? `Gave ${list(all)}` : 'No good yet'; }
 
+export const BEASTS = ['a hare', 'a deer', 'an ox', 'a wolf'];
 /** One tale in a line. */
 export function tale(t) {
   const who = name(t.who), them = tribe(t.tribe), They = them[0].toUpperCase() + them.slice(1);
-  return [() => `${name(t.with)} has a child, ${who}`, () => `${who} died ${DEATHS[t.with]}${t.god ? ', by your hand' : ''}`, () => `${who} found something better ${DOINGS[t.with].plain}`, () => `${They} saw ${tribe(t.with)} nearby`, () => `${They} ran out of ${t.with ? 'food' : 'water'} and moved their home`, () => `The last of ${them} is gone`, () => t.with ? `${who} rubbed wood until it caught fire` : `${who} brought fire home`, () => `The last fire of ${them} went out`][t.what]();
+  return [() => `${name(t.with)} has a child, ${who}`, () => `${who} died ${DEATHS[t.with]}${t.god ? ', by your hand' : ''}`, () => `${who} found something better ${DOINGS[t.with].plain}`, () => `${They} saw ${tribe(t.with)} nearby`, () => `${They} ran out of ${t.with ? 'food' : 'water'} and moved their home`, () => `The last of ${them} is gone`, () => t.with ? `${who} rubbed wood until it caught fire` : `${who} brought fire home`, () => `The last fire of ${them} went out`, () => `${who} brought down ${BEASTS[t.with]}`][t.what]();
 }
 
 const BLOCKS = [[190, 186, 178], [186, 160, 128], [236, 232, 220], [240, 238, 236], [200, 112, 72], [214, 216, 220], [128, 130, 136], [34, 32, 32], [214, 176, 92], [176, 96, 84]], RUST = { 4: [40, 130, 110], 5: [70, 62, 58], 6: [156, 62, 34] };

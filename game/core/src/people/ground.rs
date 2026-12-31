@@ -2,6 +2,7 @@
 
 use super::{
     body::far,
+    hunt,
     signs::{drawn, Spot},
     Tribe,
 };
@@ -13,9 +14,13 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 
+/// Whatever a hungry body can pick up and eat raw: fruit, roots, grubs. Not a doing of its own.
+pub const RAW: usize = 100;
 /// How far from home people go for something, in metres. For water they go further.
 pub const RANGE: f32 = 10.0;
 const TO_WATER: f32 = 26.0;
+/// How near a place an animal must be to draw whoever wants to strike something, in metres.
+const PREY: f32 = 4.0;
 /// How far feet wear the ground around a home, in metres.
 const CLEARING: f32 = 4.0;
 /// How much of a cell's food one unit of food takes, and how much grows back in a day.
@@ -71,6 +76,7 @@ impl Ground {
             // Small animals, roots and grubs are where something grows; fruit and eggs are up in the trees.
             3 | 4 => left * (0.25 + l.plant[i]).min(1.0),
             5 => left * (l.plant[i] * 1.2).min(1.0),
+            RAW => left * (l.plant[i] * 1.2).min(1.0).max((0.25 + l.plant[i]).min(1.0) * 0.8),
             _ => 1.0,
         }
     }
@@ -140,6 +146,9 @@ impl Ground {
             let i = z as usize * SIDE + x as usize;
             let gives = self.gives(land, i, doing);
             let good = gives - far(middle(i), at) * 0.015 + drawn(spots, middle(i));
+            // Whoever has something to strike with goes where animals are.
+            let prey = hunt::strikes(doing) && land.beasts.all.iter().any(|b| far([b.x, b.z], middle(i)) < PREY);
+            let good = good + if prey { 0.15 } else { 0.0 };
             if gives > 0.05 && best.is_none_or(|b| good > b.1) {
                 best = Some((i, good));
             }

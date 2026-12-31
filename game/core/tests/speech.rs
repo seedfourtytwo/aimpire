@@ -111,7 +111,7 @@ fn a_carved_word_is_read_and_followed() {
         did / all.max(1.0)
     };
     let pairs: Vec<[f32; 2]> = std::thread::scope(|s| {
-        let hands: Vec<_> = (1..=6).map(|seed| s.spawn(move || [share(seed, false), share(seed, true)])).collect();
+        let hands: Vec<_> = (1..=12).map(|seed| s.spawn(move || [share(seed, false), share(seed, true)])).collect();
         hands.into_iter().map(|h| h.join().expect("a land crashed")).collect()
     });
     let mean = |n: usize| pairs.iter().map(|p| p[n]).sum::<f32>() / pairs.len() as f32;
@@ -120,7 +120,8 @@ fn a_carved_word_is_read_and_followed() {
         mean(0) * 100.0,
         mean(1) * 100.0
     );
-    assert!(mean(1) > mean(0) * 1.1);
+    let more = pairs.iter().filter(|p| p[1] > p[0]).count();
+    assert!(mean(1) > mean(0) * 1.25 && more > pairs.len() / 2, "more of it on {more} of {} lands", pairs.len());
 }
 
 #[test]

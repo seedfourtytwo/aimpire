@@ -22,3 +22,7 @@ Later the same day, with the main version of that evening (24 normal lands): nob
 else themselves. A tribe then has words for 9.5 of ten doings with 9.4 different sounds, and 97% of ears take a call as meant. Good a
 day: words 12.8 ± 0.6, one sound 12.1 ± 0.5, nobody calls 11.1 ± 0.4. Calling still helps. How much of that comes from
 the words, and not just from calling and pointing, is not clear from this run.
+- Measured again on 48 lands each, the same evening: 21% against 18% before people could hunt (3.0 points more, give or take 0.4, on 44 of
+  48 lands), and 21% against 19% since they can (1.8 points, give or take 0.6, on 37 of 48). So a carved word works, but weakly. Whether
+  hunting made it weaker is not certain. The 23% against 19% above came from only six lands.
+- Then people were made to heed what they read more often (HEEDS from 0.3 to 0.7): 24% against 14%, on 22 of 24 lands.

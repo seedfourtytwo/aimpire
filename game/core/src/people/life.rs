@@ -60,6 +60,11 @@ pub enum What {
         rubbed: bool,
     },
     Dark,
+    /// An animal fell to somebody's blow. `kind` is its place in `beasts::KINDS`.
+    Caught {
+        who: u32,
+        kind: u8,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

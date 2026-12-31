@@ -41,7 +41,7 @@ const SEEN: f32 = 0.25;
 const HELPED: f32 = 0.3;
 /// From how far a carving can be read, in metres, how often somebody who comes by heeds it, and how many there can be.
 const READS: f32 = 9.0;
-const HEEDS: f32 = 0.3;
+const HEEDS: f32 = 0.7;
 const CARVINGS: usize = 12;
 /// How many calls are kept for the page to show.
 const KEEPS: usize = 40;
