@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Little god</title>
+<meta name="claude:search" content="A small god game on a 3D island where people start with nothing: no fire, tools, houses or words. Drop hints near them, praise near misses, and watch their tiny learning brains make breakthroughs. In the spirit of Black and White and Creatures.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#15333b;--soft:#4d666c;--paper:#fffffff5;--gold:#f0b02c;--life:#5aa7a0;--others:#4f7fc0;--stone:#8a8178;--inborn:#c9d3d3}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden;background:#bfe6ee}
+body{color:var(--ink);font:16px/1.35 Gabarito,"Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:none}canvas.mouse{cursor:none}
+button{font:600 16px/1.1 Gabarito,"Trebuchet MS",sans-serif;color:var(--ink);background:none;border:0;min-height:44px;min-width:44px;padding:0 14px;border-radius:10px;cursor:pointer}
+button:active:not(:disabled){transform:scale(.95)}button:focus-visible,canvas:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}button[aria-pressed=true]{background:var(--ink);color:#fff}button:disabled{color:#5d7276;cursor:default}
+.panel{background:var(--paper);border-radius:14px;box-shadow:0 6px 24px #15333b2e}
+#top{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:flex-start;pointer-events:none}#top>*{pointer-events:auto}
+#state{display:flex;gap:10px;align-items:center;padding:8px 16px 8px 8px}#state svg{width:44px;height:44px;flex:none}#state b{display:block;font-weight:700;font-size:18px;line-height:1.1}#state span{color:var(--soft);font-size:14px}
+#time{display:flex;padding:3px}#time button{padding:0 12px}#menu{margin-left:auto;padding:3px;display:flex;flex-wrap:wrap}
+#log{position:absolute;left:12px;top:calc(max(12px,env(safe-area-inset-top)) + 70px);width:min(372px,calc(100vw - 24px));padding:3px 6px}
+#log>button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 8px;min-height:44px}#logn{font-weight:400;color:var(--soft);font-size:14px}
+#log ul{list-style:none;margin:0;padding:0}#log li{display:flex;align-items:center;gap:4px;min-height:58px;border-top:1px solid #15333b1f}
+#log .go{flex:1;display:flex;gap:8px;align-items:center;text-align:left;font-weight:400;font-size:14px;line-height:1.2;padding:5px 4px 5px 2px}#log .go img{flex:none;width:52px;height:26px}#log .go b{display:block;font-size:15px}
+#log .harm b,#log .habit b{color:#a5271b}#log .almost b{color:#8a5200}#log .new b{color:#1f6b43}#log .do{padding:0 10px;font-size:15px;box-shadow:inset 0 0 0 1px #15333b40}#log .do.up{background:var(--gold);box-shadow:none}
+#log .got{flex:none;width:122px;text-align:center;font-weight:600;font-size:15px}#log .got i{display:block;height:8px;border-radius:4px;background:#e4eded;margin-top:3px;overflow:hidden}#log .got u{display:block;height:100%;background:var(--gold)}
+#low{position:absolute;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}#low>.panel{pointer-events:auto}
+#news{margin:0;padding:0;list-style:none;font-size:15px;text-align:center}#news li{background:#15333be6;color:#fff;border-radius:8px;padding:5px 12px;margin:4px auto 0;width:fit-content}
+#hint{max-width:500px;padding:12px 18px;text-align:center;font-size:17px}
+#card{width:min(440px,100%);padding:10px 14px}#card h2{margin:0;font-size:18px;display:flex;justify-content:space-between;align-items:center}#card h2 button{margin:-8px -10px -8px 0}
+#bars{display:grid;grid-template-columns:auto 1fr auto;gap:5px 10px;align-items:center;font-size:15px;margin:4px 0 8px}#bars i{display:flex;height:12px}#bars u{display:block;transition:width .35s}#bars b{font-weight:600;text-align:right}
+#key{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--soft)}#key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:5px}
+#near{position:absolute;left:0;top:0;width:max-content;max-width:min(330px,calc(100vw - 20px));text-align:center;will-change:transform;pointer-events:none}
+#near p{margin:0 auto 6px;width:fit-content;background:var(--ink);color:#fff;border-radius:10px;padding:6px 12px;font-size:15px}#near div{display:flex;gap:6px;justify-content:center;pointer-events:auto}#near button{background:#fff;box-shadow:0 3px 12px #15333b40}#praise{background:var(--gold)!important}#near button:disabled{opacity:.75}
+#tag{position:absolute;left:0;top:0;padding:4px 10px;border-radius:8px;background:#15333be6;color:#fff;font-size:15px;white-space:nowrap;pointer-events:none;will-change:transform}
+.float{position:absolute;left:0;top:0;pointer-events:none;background:#fff;border-radius:10px;padding:7px 12px;font-weight:600;box-shadow:0 4px 16px #15333b40;width:max-content;max-width:250px;text-align:center;will-change:transform}.float i{display:block;height:8px;border-radius:4px;background:#e4eded;margin-top:5px;overflow:hidden}.float u{display:block;height:100%;background:var(--gold);transition:width .8s .25s}.float.bad u{background:#c4452f}
+#wow{position:absolute;left:0;right:0;top:20%;text-align:center;pointer-events:none;color:#fff;background:#15333bd9;padding:16px 20px;animation:wow 4.6s both}#wow img{height:52px;background:#fff;border-radius:12px;padding:4px 8px}#wow h2{margin:6px 0 0;font-size:44px;line-height:1.05}#wow p{margin:4px 0 0;font-size:18px}
+@keyframes wow{0%{opacity:0;transform:scaleY(.6)}7%{opacity:1;transform:none}88%{opacity:1}100%{opacity:0}}
+#veil{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:#15333b66}#veil .panel{background:#fff;width:min(480px,100%);max-height:100%;overflow:auto;padding:20px 22px}#veil h2{margin:0 0 8px;font-size:28px;line-height:1.1}#veil p{margin:0 0 10px}#vok{background:var(--gold);width:100%;margin-top:10px}#veil td{padding:3px 14px 3px 0}#veil td+td{text-align:right;font-weight:600;white-space:nowrap}
+#veil ul{list-style:none;margin:0;padding:0}#veil li{display:flex;gap:12px;align-items:center;padding:7px 0;font-size:15px}#veil li img,#veil li s{flex:none;width:76px;height:38px;object-fit:contain;text-decoration:none;border-radius:8px}#veil li s{background:#e4eded}#veil li b{display:block;font-size:17px}
+[hidden]{display:none!important}
+@media(max-width:560px){#log{top:calc(max(12px,env(safe-area-inset-top)) + 126px)}#log .go img{display:none}#log .go{padding-left:8px}#time button{padding:0 10px}#near button{padding:0 11px}#wow h2{font-size:36px}#hint{font-size:16px;padding:10px 14px}}
+@media(prefers-reduced-motion:reduce){#bars u,.float u{transition:none}#wow{animation:none}}
+</style></head><body>
+<canvas id="sea" tabindex="0" aria-label="The island. Under More, Next person chooses someone from the keyboard."></canvas>
+<div id="tag" hidden></div>
+<section id="log" class="panel" hidden aria-label="Moments"><button id="logh" aria-expanded="true"><span>Moments</span><span id="logn"></span></button><ul id="logl"></ul></section>
+<div id="near" hidden><p id="deed"></p><div><button id="praise">Praise</button><button id="scold">Scold</button><button id="carve" hidden>Carve</button></div></div>
+<div id="floats"></div>
+<div id="top">
+  <div id="state" class="panel"><svg viewBox="0 0 44 44" aria-hidden="true" id="dial"></svg><div><b id="when">Waking the island…</b><span id="stock"></span></div></div>
+  <div id="time" class="panel" role="group" aria-label="Time"><button data-v="0" aria-pressed="false">Pause</button><button data-v="1" aria-pressed="true">Play</button><button data-v="3" aria-pressed="false">Fast</button><button id="ideas">Breakthroughs</button><button id="more" aria-expanded="false">More</button></div>
+  <div id="menu" class="panel" hidden><button id="next">Next person</button><button id="hintnear">Drop a hint here</button><button id="leave">Leave for 10 years</button><button id="sound" aria-pressed="true">Sound</button><button id="reset">Start over</button></div>
+</div>
+<div id="low"><ul id="news" aria-live="polite"></ul><div id="hint" class="panel" aria-live="polite"></div>
+  <section id="card" class="panel" hidden><h2><span id="who"></span><button id="close">Close</button></h2><div id="bars"></div><div id="key"><span style="--c:var(--inborn)">Chance</span><span style="--c:var(--life)">Own life</span><span style="--c:var(--gold)">You</span><span style="--c:var(--others)">Copied</span><span style="--c:var(--stone)">Stones</span></div></section></div>
+<div id="wow" hidden><img id="wi" alt=""><h2 id="wh"></h2><p id="wp"></p></div>
+<div id="veil" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="vh"><h2 id="vh"></h2><div id="vb"></div><button id="vok"></button></div></div>
+<script>
+// If anything stops the island from starting, say so on screen instead of waiting forever.
+window.trouble = why => { if (window.awake) return; const no3d = /NO3D/.test(why); document.getElementById('when').textContent = 'The island could not start'; const h = document.getElementById('hint'); h.hidden = false;
+  h.textContent = no3d ? 'This window cannot draw 3D. ' : `Something went wrong: ${why}. `; const a = document.createElement('a'); a.href = 'https://claude.ai/artifact/6ozkdeLEovsLrPeetaXAo3'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open it in your web browser'; h.append(a); };
+addEventListener('error', e => trouble(e.message || 'a part of the page did not load'), true); setTimeout(() => trouble('it took too long'), 15000);
+</script>
+<!-- game -->
+<script type="module" src="play.js"></script></body></html>

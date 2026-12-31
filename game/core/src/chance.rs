@@ -30,6 +30,11 @@ impl Chance {
         (self.draw() >> 40) as f32 / (1u32 << 24) as f32
     }
 
+    /// A whole number from 0 up to, but never reaching, `count`.
+    pub fn below(&mut self, count: usize) -> usize {
+        (((self.draw() >> 32) * count as u64) >> 32) as usize
+    }
+
     pub fn between(&mut self, low: f32, high: f32) -> f32 {
         low + (high - low) * self.unit()
     }

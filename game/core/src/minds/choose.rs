@@ -1,0 +1,154 @@
+//! How somebody decides: first what to do, then whether to use what they have or to change it.
+
+use super::{
+    body::{Body, NEEDS},
+    person::{Known, Person},
+    Work,
+};
+use crate::maths;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+/// How many changes somebody imagines before trying one.
+pub const IDEAS: usize = 24;
+
+/// Why somebody chose this doing. The shares let the game show the reason.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Why {
+    /// No reason: now and then people just do something.
+    pub whim: bool,
+    pub need: f32,
+    pub puzzled: f32,
+    pub liking: f32,
+}
+
+/// What somebody is about to try. The arrays are used again for every choice, so choosing makes no garbage.
+pub struct Idea<T> {
+    pub thing: T,
+    pub from: Option<Known>,
+    pub senses: Vec<f32>,
+    looks: u64,
+    good: bool,
+}
+
+pub struct Ideas<T>(pub Vec<Idea<T>>);
+
+impl<T> Default for Ideas<T> {
+    fn default() -> Self {
+        Self(vec![])
+    }
+}
+
+/// How much good something does this body now. A strong need counts far more than a mild one.
+fn good_now(gave: &[f32; NEEDS], wants: &[f32; NEEDS]) -> f32 {
+    gave.iter().zip(wants).map(|(g, w)| if *g > 0.0 { g.min(4.0) * (0.05 + 1.6 * w * w) } else { *g }).sum()
+}
+
+/// Pick a doing: what the body needs and they have something for, what puzzles them, and what they like.
+pub fn doing<T>(person: &mut Person, wants: &[f32; NEEDS], works: &BTreeMap<u32, Work<T>>) -> (usize, Why) {
+    let doings = person.known.len();
+    if person.luck.unit() < 0.15 {
+        let why = Why { whim: true, ..Why::default() };
+        return (person.luck.below(doings), why);
+    }
+    let roll = person.luck.unit();
+    let why = |d: usize| Why {
+        whim: false,
+        need: person.known[d].first().map_or(0.05, |k| good_now(&works[&k.work].gave, wants)),
+        puzzled: 0.15 * person.puzzled[d].min(1.0),
+        liking: person.likes[d].much.clamp(-0.6, 0.6),
+    };
+    let pull = |d: usize| {
+        let w = why(d);
+        w.need + w.puzzled + w.liking
+    };
+    let top = (0..doings).map(pull).fold(f32::MIN, f32::max);
+    let weight = |d: usize| maths::exp((pull(d) - top) / 0.15);
+    let mut left = roll * (0..doings).map(weight).sum::<f32>();
+    let mut pick = doings - 1;
+    for d in 0..doings {
+        left -= weight(d);
+        if left <= 0.0 {
+            pick = d;
+            break;
+        }
+    }
+    (pick, why(pick))
+}
+
+/// Imagine changes and pick one. Returns its place in `ideas`, or nothing if none was possible.
+/// `blind` skips the brain: the first possible change is taken. Tests use it to prove that brains are worth having.
+pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTreeMap<u32, Work<B::Thing>>, ideas: &mut Ideas<B::Thing>, blind: bool) -> Option<usize> {
+    let doings = person.known.len();
+    let blind = blind || person.luck.unit() < 0.1;
+    if ideas.0.is_empty() {
+        ideas.0.extend((0..IDEAS).map(|_| Idea {
+            thing: body.nothing(),
+            from: None,
+            senses: vec![0.0; doings + body.senses()],
+            looks: 0,
+            good: false,
+        }));
+    }
+    let nothing = body.nothing();
+    let mut pick: Option<(usize, f32)> = None;
+    for (i, idea) in ideas.0.iter_mut().enumerate() {
+        // Mostly build on something that already works, now and then on something made for another doing or on nothing.
+        let row = person.known[doing].len();
+        idea.from = if person.luck.unit() >= 0.85 {
+            None
+        } else if row > 0 && person.luck.unit() < 0.8 {
+            let at = person.luck.below(row);
+            Some(person.known[doing][at].clone())
+        } else {
+            person.any_known().and_then(|w| person.known.iter().flatten().find(|k| k.work == w).cloned())
+        };
+        let from = idea.from.as_ref().map_or(&nothing, |k| &works[&k.work].thing);
+        idea.thing.clone_from(from);
+        let changes = match idea.from {
+            Some(_) => 1 + usize::from(person.luck.unit() < 0.3) + usize::from(person.luck.unit() < 0.1),
+            None => 1 + person.luck.below(4),
+        };
+        idea.good = false;
+        for _ in 0..changes {
+            let other = person.any_known().map(|w| &works[&w].thing);
+            idea.good = body.change(&mut idea.thing, other, person.id, &mut person.luck);
+        }
+        if !idea.good {
+            continue;
+        }
+        idea.looks = body.looks(&idea.thing);
+        let again = person.tried.contains(&(doing as u8, idea.looks));
+        if blind {
+            // Even blind choice remembers what it tried, so the comparison is fair.
+            if pick.is_none() || !again {
+                pick = Some((i, 0.0));
+            }
+            if !again {
+                break;
+            }
+            continue;
+        }
+        idea.feel(from, doing, doings, body);
+        let hope = person.brain.guess(&idea.senses) - f32::from(u8::from(again));
+        if pick.is_none_or(|(_, most)| hope > most) {
+            pick = Some((i, hope));
+        }
+    }
+    let (at, _) = pick?;
+    let idea = &mut ideas.0[at];
+    if blind {
+        let from = idea.from.as_ref().map_or(&nothing, |k| &works[&k.work].thing);
+        idea.feel(from, doing, doings, body);
+    }
+    person.tried.insert((doing as u8, idea.looks));
+    Some(at)
+}
+
+impl<T> Idea<T> {
+    fn feel<B: Body<Thing = T>>(&mut self, from: &T, doing: usize, doings: usize, body: &B) {
+        self.senses[..doings].fill(0.0);
+        self.senses[doing] = 1.5;
+        body.sense(from, &self.thing, &mut self.senses[doings..]);
+    }
+}

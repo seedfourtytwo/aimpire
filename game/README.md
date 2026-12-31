@@ -13,7 +13,7 @@ The build plan C reads is [Aimpire build plan](https://claude.ai/artifact/VitV9K
 
 - **World** (matter, forces, weather, fire): new files in `core/src/`, each a `Part` (see `part.rs`), listed once in `World::parts` and once in `World::digest`. A part says how often it takes a turn. What two parts both need goes in `Shared`; parts never call each other.
 - **Breaking and bending**: one file with one door, "knock this thing, give me the pieces". `forces.js` or Rapier's soft bodies can sit behind it, and nothing else may know which. Breaks wait in a queue with a fixed number per step, never a time limit, because a time limit would differ between machines.
-- **Minds**: `core/src/minds/`, also a `Part`. One `Chance` per person: `Chance::new(seed, "person", id)`. A mind changes the world only by moving a body.
+- **Minds**: `core/src/minds/`. They learn live and decide what to do and what to change. They see the world only through the `Body` trait in `minds/body.rs`, which the world implements. `Minds::act` lets one person do one thing and returns a `Tried` note with the reason, the earlier thing and whose example or praise was behind it. `core/tests/minds.rs` proves that brains beat blind choice, in a small stand-in world (`core/tests/workshop/`). Run it after every change to minds or matter. One `Chance` per person: `Chance::new(seed, "person", id)`.
 - **Something new a god can do**: one line at the end of `Deed`, and the part that understands it.
 - **Keeping saves elsewhere**, such as a database: a new object with `claim`, `keep` and `fetch` in `keeper.js`.
 

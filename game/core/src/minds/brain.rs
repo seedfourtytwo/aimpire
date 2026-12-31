@@ -1,0 +1,78 @@
+//! One small network: a row of senses in, 32 cells in the middle, one guess out.
+//! It starts with random weights and knows nothing.
+
+use crate::{chance::Chance, digest::Digest, maths};
+use serde::{Deserialize, Serialize};
+
+pub const CELLS: usize = 32;
+/// How far one lesson moves the weights.
+const PACE: f32 = 0.02;
+
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Brain {
+    /// The weights of one sense lie next to each other, so the processor handles many cells at once.
+    from_senses: Vec<[f32; CELLS]>,
+    rest: [f32; CELLS],
+    to_guess: [f32; CELLS],
+    base: f32,
+}
+
+impl Brain {
+    pub fn new(senses: usize, luck: &mut Chance) -> Self {
+        let size = 1.0 / maths::sqrt(senses as f32);
+        Self {
+            from_senses: (0..senses).map(|_| std::array::from_fn(|_| luck.between(-size, size))).collect(),
+            rest: [0.0; CELLS],
+            to_guess: [0.0; CELLS],
+            base: 0.0,
+        }
+    }
+
+    pub fn guess(&self, senses: &[f32]) -> f32 {
+        self.think(senses).1
+    }
+
+    fn think(&self, senses: &[f32]) -> ([f32; CELLS], f32) {
+        let mut cells = self.rest;
+        for (sense, weights) in senses.iter().zip(&self.from_senses) {
+            if *sense != 0.0 {
+                for (cell, weight) in cells.iter_mut().zip(weights) {
+                    *cell += weight * sense;
+                }
+            }
+        }
+        let mut guess = self.base;
+        for (cell, weight) in cells.iter_mut().zip(&self.to_guess) {
+            *cell = maths::tanh(*cell);
+            guess += *cell * weight;
+        }
+        (cells, guess)
+    }
+
+    /// Learn that these senses should have led to `truth`. Returns how surprising that was.
+    pub fn learn(&mut self, senses: &[f32], truth: f32) -> f32 {
+        let (cells, guess) = self.think(senses);
+        let wrong = truth - guess;
+        let mut push = [0.0; CELLS];
+        for j in 0..CELLS {
+            push[j] = PACE * wrong * self.to_guess[j] * (1.0 - cells[j] * cells[j]);
+            self.to_guess[j] += PACE * wrong * cells[j];
+            self.rest[j] += push[j];
+        }
+        for (sense, weights) in senses.iter().zip(&mut self.from_senses) {
+            if *sense != 0.0 {
+                for (weight, push) in weights.iter_mut().zip(&push) {
+                    *weight += push * sense;
+                }
+            }
+        }
+        self.base += PACE * wrong;
+        wrong.abs()
+    }
+
+    pub fn digest(&self, digest: &mut Digest) {
+        for x in self.from_senses.iter().flatten().chain(&self.rest).chain(&self.to_guess).chain([&self.base]) {
+            digest.real(*x);
+        }
+    }
+}
