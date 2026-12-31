@@ -7,7 +7,7 @@ The build plan C reads is [Aimpire build plan](https://claude.ai/artifact/VitV9K
 | `core/` | The simulator, in Rust: time, chance, deeds, land, things, saving to bytes | read a clock, a file or the internet, or know it is drawn |
 | `web/` | A thin door from the browser to the core | hold a rule |
 | `lab/` | Worlds without a screen: `lab replay`, `lab script`, `lab many`, `lab tribes` | use other rules than the game |
-| `page/` | What you see: `look.js` draws stones and light, `country.js` the living land, `animals.js` the animals, `folk.js` the people and what they hold, `blaze.js` the fires, `heaven.js` what the hand sends down, `words.js` says it in words, `main.js` reads your hand, `keeper.js` and `keeping.js` save, `world.js` calls the core | decide what happens |
+| `page/` | What you see: `look.js` draws stones and light, `country.js` the living land, `animals.js` the animals, `folk.js` the people and what they hold, `blaze.js` the fires, `easy.js` keeps it smooth on slow devices, `heaven.js` what the hand sends down, `words.js` says it in words, `main.js` reads your hand, `keeper.js` and `keeping.js` save, `world.js` calls the core | decide what happens |
 
 ## Where new work goes
 
