@@ -8,8 +8,8 @@ use serde::{Deserialize, Serialize};
 pub const WALKS: i64 = 4;
 pub const GROWN: i64 = 10;
 pub const OLD: i64 = 50;
-/// The most people one tribe can have. Every mind costs time, and a phone has to keep up.
-const MOST: usize = 14;
+/// The most people a land can have, whatever people they belong to. Every mind costs time, and a phone has to keep up.
+const MOST: usize = 28;
 /// A strong grown-up has a child about once in this many days, if nothing is lacking.
 const BETWEEN: f32 = 14.0;
 /// How many tales are kept.
@@ -64,6 +64,12 @@ pub enum What {
     Caught {
         who: u32,
         kind: u8,
+    },
+    /// This people is new: so many left another, after days of keeping apart. `who` is the eldest of them.
+    Left {
+        from: u8,
+        who: u32,
+        many: u8,
     },
 }
 
@@ -122,7 +128,7 @@ impl People {
         }
         for i in parents {
             let (parent, tribe, at) = (self.bodies[i].id, self.bodies[i].tribe, self.bodies[i].at);
-            if self.bodies.iter().filter(|b| b.tribe == tribe).count() >= MOST {
+            if self.bodies.len() >= MOST {
                 continue;
             }
             let hands = Hands {
@@ -134,6 +140,7 @@ impl People {
             let who = self.minds.birth(step, Some(parent), &hands);
             self.bodies.push(Body::new(who, tribe, step as i64, Some(parent), at));
             self.hand_down(parent, self.bodies.len() - 1);
+            self.raise(parent, self.bodies.len() - 1);
             self.tell(step, tribe, What::Born { who, parent });
         }
         for (who, how, god) in gone {

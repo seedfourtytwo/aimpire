@@ -3,6 +3,7 @@
 use super::{
     beliefs::Record,
     body::far,
+    bonds::Rift,
     ground::{cell, middle, RANGE, RAW},
     hands::Hands,
     life::{What, GROWN, OLD},
@@ -22,7 +23,7 @@ use std::sync::OnceLock;
 pub const TRIBES: usize = 2;
 const PEOPLE: usize = 8;
 /// Homes lie at least this far apart, in metres, so that people meet strangers seldom.
-const APART: f32 = 30.0;
+pub(super) const APART: f32 = 30.0;
 /// How far a tribe moves its home at most, along each side.
 const WANDER: f32 = 14.0;
 
@@ -43,6 +44,8 @@ pub struct Tribe {
     pub spent: Vec<f32>,
     /// Where the god did something they will not forget soon.
     pub spots: Vec<super::Spot>,
+    /// Two groups inside that keep apart.
+    pub rift: Rift,
 }
 
 /// All stuffs that can lie on the ground, worked out once.
@@ -60,7 +63,7 @@ fn kinds() -> &'static [Kind] {
 }
 
 /// The cells within reach of a spot.
-fn near(home: usize) -> impl Iterator<Item = usize> {
+pub(super) fn near(home: usize) -> impl Iterator<Item = usize> {
     let reach = RANGE / GAP;
     let (hx, hz) = ((home % SIDE) as f32, (home / SIDE) as f32);
     (0..SIDE * SIDE).filter(move |i| {
@@ -91,6 +94,18 @@ impl Tribe {
             met: None,
             spent: vec![0.0; DOINGS],
             spots: vec![],
+            rift: Rift::default(),
+        }
+    }
+    /// A people that left another. It remembers what it saw and did there, and has its own story from here on.
+    pub(super) fn from(home: [f32; 2], old: &Tribe) -> Self {
+        Self {
+            seen: old.seen,
+            best: old.best.clone(),
+            spent: old.spent.clone(),
+            spots: old.spots.clone(),
+            place: Place { fire: false, ..old.place.clone() },
+            ..Self::new(cell(home))
         }
     }
     pub fn digest(&self, digest: &mut Digest) {
@@ -98,6 +113,7 @@ impl Tribe {
         digest.number(u64::from(self.seen));
         digest.number(self.place.around.iter().fold(0, |all, k| all | u64::from(k.from)));
         digest.number(self.met.map_or(0, |m| m + 1));
+        self.rift.digest(digest);
     }
 }
 

@@ -8,6 +8,7 @@
 
 use super::{
     body::far,
+    bonds,
     ground::{self, middle},
     hands::Hands,
     Body, Busy, Goal, People, SEES,
@@ -211,7 +212,11 @@ impl People {
             return false;
         }
         // A carved word weighs more the more they trust the god.
-        let eager = if heard.from.is_some() { TEMPTED } else { (0.7 + 0.6 * self.bodies[i].trust).max(0.0) };
+        let eager = match heard.from {
+            // They come for a friend more easily than for somebody they can't stand.
+            Some(who) => TEMPTED * (1.0 + self.bodies[i].likes(who)),
+            None => (0.7 + 0.6 * self.bodies[i].trust).max(0.0),
+        };
         let hands = Hands {
             bodies: &mut self.bodies,
             tribes: &self.tribes,
@@ -345,6 +350,9 @@ impl People {
         let extra = gave.map(|g| g.max(0.0) * more);
         self.bodies[i].feel(extra);
         let felt = extra.iter().sum::<f32>() > 0.05;
+        if let Some(j) = with.filter(|_| felt).and_then(|w| self.bodies.iter().position(|b| b.id == w)) {
+            self.bond(i, j, bonds::Tie::Help, bonds::HELPED);
+        }
         self.speech.helped += u64::from(more > 0.0);
         self.speech.extra += extra.iter().sum::<f32>();
         let Some(sound) = called else { return extra[1] };

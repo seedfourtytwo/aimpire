@@ -1,0 +1,10 @@
+What builds up inside a people (`lab grows 12 80`, 12 lands, 80 days, 31 December 2026, main version at c0154e7).
+
+- A people stays at 12 to 14, because `MOST` in people/life.rs stops it at 14.
+- How a tribe spends its days settles: from day 60 on, 94% the same as ten days before, though by then everybody was born here.
+  Whether that is custom or only the place they live in is not shown.
+- They grow more alike. One person's days differ from the tribe's by 0.09 of 1 all along. Pairs that agree on something about nature go
+  from 0.5 to 3.1 shared beliefs, pairs that believe the opposite stay near 0.25.
+- With a kind and a harsh sign near somebody every day, trust falls to about -0.6 and differs from person to person (0.25 to 0.35 on a
+  scale from -1 to 1). Opposite beliefs about the god vanish (0.13 on day 10, 0.00 from day 60).
+So nothing splits a people today.

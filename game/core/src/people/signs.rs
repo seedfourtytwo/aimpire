@@ -132,7 +132,7 @@ impl People {
     /// Everybody near enough sees an act and makes something of it.
     pub(super) fn sign(&mut self, step: u64, act: Act, at: [f32; 2], on: Option<u32>) {
         let target = on.and_then(|id| self.bodies.iter().position(|b| b.id == id));
-        let mut read = vec![];
+        let (mut read, mut felt) = (vec![], vec![]);
         for i in 0..self.bodies.len() {
             // The dead make nothing of it.
             if self.bodies[i].strength <= 0.0 || far(self.bodies[i].at, at) > SEEN || self.bodies[i].days(step) < super::life::WALKS && self.bodies[i].parent.is_some() {
@@ -142,6 +142,9 @@ impl People {
             let trust = &mut self.bodies[i].trust;
             // Harm is remembered longer than kindness.
             *trust = (*trust + feels * if feels < 0.0 { 0.35 } else { 0.2 } + if act == Act::Lifted { 0.03 } else { 0.0 }).clamp(-1.0, 1.0);
+            if feels.abs() > 0.08 {
+                felt.push((i, feels));
+            }
             // Praise and scolding already say what they are about.
             if matches!(act, Act::Praised | Act::Scolded) {
                 if let Some(doing) = target.and_then(|t| self.at_work(t)) {
@@ -162,6 +165,7 @@ impl People {
             }
             read.push(Reading { who, about, feels });
         }
+        self.share(&felt);
         let on = target.map(|t| (self.bodies[t].id, self.bodies[t].tribe));
         let doing = target.and_then(|t| self.at_work(t)).map(|d| d as u8);
         self.signs.push(Sign { step, act, at, on, doing, read });
