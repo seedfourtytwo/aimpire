@@ -54,6 +54,12 @@ pub enum Deed {
     Grow {
         at: Spot,
     },
+    /// Carve a sound into the land, for whoever comes by. `x` and `z` in millimetres.
+    Word {
+        x: i32,
+        z: i32,
+        sound: u16,
+    },
 }
 
 /// A deed and the step at which it happened.

@@ -1,10 +1,16 @@
 //! One body: where it is, what it lacks, how strong it is, and what it is busy with.
 
+use super::speech::Heard;
 use crate::{
-    craft::{looks, Thing},
+    craft::{doings::DOINGS, looks, Thing},
     digest::Digest,
     land::Land,
-    minds::{body::NEEDS, person::Known, Plan, Tried},
+    minds::{
+        body::NEEDS,
+        person::Known,
+        tongue::{Sound, Tongue},
+        Plan, Tried,
+    },
     weather::DAY_STEPS,
 };
 use serde::{Deserialize, Serialize};
@@ -86,6 +92,16 @@ pub struct Body {
     pub goal: Goal,
     /// The last thing they tried, with the reasons, and what they did it with.
     pub last: Option<(Tried, Thing)>,
+    /// What sounds mean to them.
+    pub tongue: Tongue,
+    /// The last call they heard or carving they read, until they know what it was about.
+    pub heard: Option<Heard>,
+    /// What they called out for what they are doing now.
+    pub called: Option<Sound>,
+    /// Who does the same beside them right now.
+    pub with: Option<u32>,
+    /// For each doing: how often calling others to it brought them help, 0 to 1.
+    pub pays: Vec<f32>,
 }
 
 pub fn far(a: [f32; 2], b: [f32; 2]) -> f32 {
@@ -107,6 +123,11 @@ impl Body {
             swims: false,
             goal: Goal::Think,
             last: None,
+            tongue: Tongue::default(),
+            heard: None,
+            called: None,
+            with: None,
+            pays: vec![0.5; DOINGS],
         }
     }
 
@@ -210,6 +231,11 @@ impl Body {
                 digest.number(looks(&plan.thing));
             }
         }
+        self.tongue.digest(digest);
+        self.pays.iter().for_each(|p| digest.real(*p));
+        digest.number(self.heard.as_ref().map_or(0, |h| u64::from(h.sound) + 1));
+        digest.number(self.called.map_or(0, |s| u64::from(s) + 1));
+        digest.number(self.with.map_or(0, |w| u64::from(w) + 1));
         if let Some((tried, thing)) = &self.last {
             digest.number(u64::from(tried.work));
             digest.number(looks(thing));
