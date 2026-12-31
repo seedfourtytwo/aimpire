@@ -76,8 +76,13 @@ impl Bodies {
 /// What a doing gives with this thing where the land gives this much, and what hauling the thing costs.
 pub fn outcome(thing: &Thing, doing: usize, gives: f32) -> [f32; NEEDS] {
     let mut gave = doings::outcome(thing, doing).map(|v| if v > 0.0 { v * gives } else { v });
-    gave[1] -= HAUL * (thing.cells() as f32 + thing.weight());
+    gave[1] -= haul(thing);
     gave
+}
+
+/// What it costs in food to bring a thing where it is used.
+pub fn haul(thing: &Thing) -> f32 {
+    HAUL * (thing.cells() as f32 + thing.weight())
 }
 
 /// A number that is the same for things a person could not tell apart.

@@ -6,6 +6,7 @@ use aimpire_core::{
     beasts::{Wild, MOMENT},
     fires::{self, Burning},
     land::Land,
+    marks::Wear,
     part::{Part, Shared},
     people::{How, People, What},
     weather::{Dials, Weather, DAY_STEPS},
@@ -60,6 +61,9 @@ fn one(seed: u64, days: u64, show: bool, blind: bool) -> Fate {
             if step.is_multiple_of(fires::MOMENT) {
                 Burning.turn(&mut Shared { step, land: &mut land });
             }
+            if step.is_multiple_of(Wear.every()) {
+                Wear.turn(&mut Shared { step, land: &mut land });
+            }
             people.turn(&mut Shared { step, land: &mut land });
             for (tried, _) in people.bodies.iter().filter_map(|b| b.last.as_ref()).filter(|l| l.0.step == step) {
                 let tribe = people.body(tried.who).map_or(0, |b| b.tribe as usize);
@@ -108,6 +112,14 @@ fn one(seed: u64, days: u64, show: bool, blind: bool) -> Fate {
         died[0], died[1], died[2], died[3]
     );
     let _ = writeln!(line, "    {:?}, days with fire at home {:?}", land.fires.tally, lit);
+    let m = &land.marks;
+    let lost = m
+        .standing
+        .iter()
+        .map(|s| format!("{}:{:.1}@{}", s.doing, s.gives.iter().sum::<f32>(), s.age))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let _ = writeln!(line, "    {:?}, standing (doing:worth@age) {lost}, worn {:.0} cells", m.tally, m.worn.iter().sum::<f32>());
     for t in &people.tribes {
         let best: Vec<String> = t.best.iter().map(|b| format!("{b:.1}")).collect();
         line += &format!("    lies {:018b}, best {}\n", t.seen, best.join(" "));

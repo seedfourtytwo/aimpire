@@ -22,7 +22,7 @@ const STILLS: f32 = 0.3;
 /// Above this, bodies do what bodies do without being taught.
 const URGE: f32 = 0.7;
 /// What bare hands and a warm neighbour give when an urge takes over.
-const BARE: [f32; NEEDS] = [0.5, 0.45, 0.45];
+pub(super) const BARE: [f32; NEEDS] = [0.5, 0.45, 0.45];
 
 /// What somebody is on their way to do.
 #[derive(Clone, Serialize, Deserialize)]
@@ -127,7 +127,9 @@ impl Body {
         let ahead = |stride: f32| [0, 1].map(|k| self.at[k] + (to[k] - self.at[k]) / left * stride);
         let near = ahead(0.5);
         let slope = (land.height(near[0], near[1]) - here).abs() * 2.0;
-        let next = ahead((PACE * seconds / (1.0 + slope)).min(left));
+        // A trodden path is quicker than thicket.
+        let path = 1.0 + 0.3 * land.marks.worn[super::ground::cell(self.at)];
+        let next = ahead((PACE * path * seconds / (1.0 + slope)).min(left));
         let deep = land.height(next[0], next[1]);
         if deep > -0.1 {
             self.swims = false;
@@ -152,9 +154,9 @@ impl Body {
     }
 
     /// Give in to an urge. Returns the food it took from the land.
-    pub fn bare(&mut self, need: u8, gives: f32) -> f32 {
+    pub fn bare(&mut self, need: u8, much: f32) -> f32 {
         let mut gave = [0.0; NEEDS];
-        gave[need as usize] = BARE[need as usize] * gives;
+        gave[need as usize] = much;
         self.feel(gave);
         gave[1]
     }

@@ -32,21 +32,21 @@ export class Folk {
     }
   }
 
-  /** The best things a tribe has stand around its home: one place for each doing. `best` gives a thing and its number. */
+  /** The best things a tribe has lie around its home, one place for each doing. What is used where it stands is in works.js. `best` gives a thing and its number. */
   keep(homes, best) {
-    const has = homes.flatMap(([x, z], t) => Array.from({ length: 9 }, (_, d) => ({ x, z, d, ...best(t, d) }))).filter(h => h.thing), key = has.map(h => `${h.x},${h.z},${h.d},${h.number}`).join(); if (key === this.kept) return; this.kept = key; let n = 0;
+    const has = homes.flatMap(([x, z], t) => [0, 2, 3, 4, 7, 8].map(d => ({ x, z, d, ...best(t, d) }))).filter(h => h.thing), key = has.map(h => `${h.x},${h.z},${h.d},${h.number}`).join(); if (key === this.kept) return; this.kept = key; let n = 0;
     for (const { x, z, d, thing } of has) { const a = d / 9 * 6.283, r = 4.2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, y = this.look.height(px, pz); if (y > 0) n = this.build(this.homes, n, thing, px, y, pz, a + Math.PI / 2, 0); }
     this.finish(this.homes, n);
   }
 
-  /** Puts one thing down, cell by cell. `lift` in cells, `lean` turns it around its left end. */
-  build(mesh, n, thing, x, y, z, turn, lean) {
+  /** Puts one thing down, cell by cell. `lean` turns it around its left end, `deep` is how many cells it reaches away from you. */
+  build(mesh, n, thing, x, y, z, turn, lean, deep = 2.2) {
     const cells = thing.cells, sin = Math.sin(turn), cos = Math.cos(turn), sl = Math.sin(lean), cl = Math.cos(lean); let low = SIDE, left = SIDE, right = 0;
     cells.forEach((s, i) => { if (s) { low = Math.min(low, Math.floor(i / SIDE)); left = Math.min(left, i % SIDE); right = Math.max(right, i % SIDE); } });
     const mid = (left + right) / 2;
     for (let i = 0; i < cells.length && n < mesh.instanceMatrix.count; i++) {
       if (!cells[i]) continue; const a = (i % SIDE - mid) * CELL, b = (Math.floor(i / SIDE) - low + 0.5) * CELL, u = a * cl - b * sl, w = a * sl + b * cl;
-      at.position.set(x + u * cos, y + w, z - u * sin); at.rotation.set(0, turn, lean); at.scale.set(CELL, CELL, CELL * 2.2); at.updateMatrix(); mesh.setMatrixAt(n, at.matrix);
+      at.position.set(x + u * cos, y + w, z - u * sin); at.rotation.set(0, turn, lean); at.scale.set(CELL, CELL, CELL * deep); at.updateMatrix(); mesh.setMatrixAt(n, at.matrix);
       const k = thing.kinds[cells[i] - 1]; mesh.setColorAt(n++, c.setRGB(...(k.rgb ??= colour(k)).map(q => q / 255), T.SRGBColorSpace));
     }
     return n;

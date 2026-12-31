@@ -6,6 +6,7 @@ import { Animals } from './animals.js';
 import { Folk } from './folk.js';
 import { Blaze } from './blaze.js';
 import { Heaven } from './heaven.js';
+import { Works } from './works.js';
 
 const SKY = '#f2c58f', FAR = '#7fa7a0', DUST = 220;
 
@@ -21,7 +22,7 @@ export class Look {
     this.cam = new T.PerspectiveCamera(38, 1, 0.5, 900);
     this.turn = 0.6; this.tilt = 0.62; this.away = 78;
     this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
-    this.light(); this.sky(); this.marks(); this.country = new Country(this.scene, this); this.animals = new Animals(this.scene, this); this.folk = new Folk(this.scene, this); this.blaze = new Blaze(this.scene, this); this.heaven = new Heaven(this.scene, this); this.day = this.goal = { hour: 0.2, light: 1 }; this.aim = new T.Vector3(0, 2.5, 0);
+    this.light(); this.sky(); this.marks(); this.country = new Country(this.scene, this); this.animals = new Animals(this.scene, this); this.folk = new Folk(this.scene, this); this.blaze = new Blaze(this.scene, this); this.heaven = new Heaven(this.scene, this); this.works = new Works(this.scene, this); this.day = this.goal = { hour: 0.2, light: 1 }; this.aim = new T.Vector3(0, 2.5, 0);
   }
 
   light() {
@@ -55,11 +56,11 @@ export class Look {
   show(land, cover, sky) {
     for (const s of this.stones) { this.scene.remove(s); s.geometry.dispose(); s.material.dispose(); }
     this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
-    this.folk.clear(); this.blaze.clear(); this.heaven.clear(); this.animals.clear(); this.shape(land); this.country.show(cover, sky, true);
+    this.folk.clear(); this.blaze.clear(); this.heaven.clear(); this.works.clear(); this.animals.clear(); this.shape(land); this.country.show(cover, sky, true);
   }
 
   /** The ground itself: first of all, and again when weather, lava or a slide moved it. */
-  shape({ side, gap, heights }) { Object.assign(this, { side, gap, heights, half: (side - 1) / 2 * gap }); this.country.shape(); }
+  shape({ side, gap, heights }) { Object.assign(this, { side, gap, heights, half: (side - 1) / 2 * gap }); this.country.shape(); this.formed = (this.formed ?? 0) + 1; }
 
   height(x, z) {
     const { side, gap, half, heights } = this, k = v => T.MathUtils.clamp((v + half) / gap, 0, side - 1.001), gx = k(x), gz = k(z), i = gx | 0, j = gz | 0, u = gx - i, v = gz - j, h = (a, b) => heights[b * side + a];

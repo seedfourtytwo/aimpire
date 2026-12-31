@@ -7,7 +7,7 @@ const C = Object.fromEntries(Object.entries({ grass: '#8fae5a', lush: '#6b9a4c',
 C.snow.setRGB(1.25, 1.4, 1.6); // brighter and bluer than paint, or evening light turns it to sand
 const MOON = new T.Color('#9dbbff'), NIGHT = new T.Color('#8fb0e8');
 const BEDS = ['#a3a19a', '#dcd8c8', '#8aa48a', '#b07352'].map(c => new T.Color(c)); // granite, chalk, green ore, rust
-const EASED = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow'];
+const EASED = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow', 'worn'];
 /** The same number for the same place every time, 0 to 1. */
 const chance = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -62,6 +62,7 @@ export class Country {
       else {
         c.copy(C.soil).lerp(BEDS[this.goal.bed[this.cell(x, z)]], clamp(steep * 2.6 + (y - 5.5) * 0.25, 0, 1));
         c.lerp(this.c2.copy(C.dry).lerp(C.grass, clamp(damp * 2.4 - at('sandy', x, z) * 0.7, 0, 1)).lerp(C.lush, clamp(plant - 0.4, 0, 0.6)), clamp(plant * 2.4, 0, 1)).lerp(C.sand, clamp(1 - y / 0.7, 0, 1));
+        c.lerp(this.c2.set('#c2a877'), clamp(at('worn', x, z) * 0.95, 0, 0.8));
         c.lerp(C.ash, clamp(at('ash', x, z) * 0.75, 0, 0.8));
       }
       c.offsetHSL(0, 0, grain * 0.045); if (y > 0) c.lerp(C.snow, clamp(at('snow', x, z) * 9, 0, 0.95));

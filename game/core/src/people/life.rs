@@ -121,6 +121,7 @@ impl People {
                 bodies: &mut self.bodies,
                 tribes: &self.tribes,
                 gives: 0.0,
+                stands: false,
             };
             let who = self.minds.birth(step, Some(parent), &hands);
             self.bodies.push(Body::new(who, tribe, step as i64, Some(parent), at));

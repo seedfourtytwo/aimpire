@@ -182,6 +182,7 @@ impl People {
                     bodies: &mut [],
                     tribes: &[],
                     gives: 0.0,
+                    stands: false,
                 };
                 let id = self.minds.birth(0, None, &hands);
                 let days = self.luck.between(GROWN as f32, OLD as f32 * 0.6);

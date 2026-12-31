@@ -6,6 +6,7 @@ use crate::{
     digest::Digest,
     fires::Burning,
     land::Land,
+    marks::Wear,
     part::{Part, Shared},
     people::People,
     things::Things,
@@ -25,6 +26,9 @@ pub struct World {
     pub deeds: Vec<Done>,
 }
 
+/// The parts that keep nothing for themselves: what they work on is in the land.
+type Nature = (Weather, Wild, Burning, Wear);
+
 impl World {
     pub fn new(seed: u64) -> Self {
         let land = Land::new(seed, Dials::default());
@@ -41,9 +45,9 @@ impl World {
     }
 
     /// The one list of parts. Order matters: earlier parts take their turn first.
-    fn parts<'a>(&'a mut self, (weather, wild, fires): &'a mut (Weather, Wild, Burning)) -> ([&'a mut dyn Part; 5], Shared<'a>) {
+    fn parts<'a>(&'a mut self, (weather, wild, fires, wear): &'a mut Nature) -> ([&'a mut dyn Part; 6], Shared<'a>) {
         (
-            [weather, wild, fires, &mut self.things, &mut self.people],
+            [weather, wild, fires, &mut self.things, wear, &mut self.people],
             Shared {
                 step: self.step,
                 land: &mut self.land,
@@ -53,7 +57,7 @@ impl World {
 
     /// A god does something, now. It is written down and takes effect before the next step.
     pub fn act(&mut self, deed: Deed) {
-        let mut nature = (Weather, Wild, Burning);
+        let mut nature = (Weather, Wild, Burning, Wear);
         let (parts, mut shared) = self.parts(&mut nature);
         for part in parts {
             part.deed(&deed, &mut shared);
@@ -63,7 +67,7 @@ impl World {
 
     /// Let one step of time pass.
     pub fn pass(&mut self) {
-        let mut nature = (Weather, Wild, Burning);
+        let mut nature = (Weather, Wild, Burning, Wear);
         let (parts, mut shared) = self.parts(&mut nature);
         for part in parts {
             if shared.step % part.every() == 0 {

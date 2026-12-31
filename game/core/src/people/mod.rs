@@ -142,6 +142,7 @@ impl People {
             Goal::Walk { cell, tries, then } => {
                 let stuck = !self.bodies[i].walk(ground::middle(cell), land, SECONDS);
                 let b = &self.bodies[i];
+                land.marks.tread(&mut land.island, ground::cell(b.at));
                 if let Some(f) = land.fires.held(b.id) {
                     [f.x, f.z] = b.at;
                 }
@@ -182,6 +183,7 @@ impl People {
                     bodies: &mut self.bodies,
                     tribes: &self.tribes,
                     gives: 0.0,
+                    stands: false,
                 };
                 let id = hands.bodies[i].id;
                 match self.minds.plan(id, &hands) {
@@ -194,7 +196,17 @@ impl People {
         // Where nothing fits they try it where they stand, and learn that it does nothing there.
         let cell = match then.doing() {
             BURNS => Some(flame::seek(land, tribe.home, at)),
-            doing => self.ground.pick(land, tribe, at, doing, &mut self.luck),
+            doing => {
+                // What stands there already is used where it stands.
+                let stands = match &then {
+                    Busy::Try(plan) => land.marks.same(&plan.thing, doing, tribe.home, ground::RANGE),
+                    Busy::Urge(need) => land.marks.best(*need as usize, tribe.home, ground::RANGE).filter(|s| {
+                        let left = self.ground.gives(land, ground::cell(s.at), s.doing as usize);
+                        s.gives[*need as usize] * left > body::BARE[*need as usize]
+                    }),
+                };
+                stands.map(|s| ground::cell(s.at)).or_else(|| self.ground.pick(land, tribe, at, doing, &mut self.luck))
+            }
         };
         let cell = cell.unwrap_or(ground::cell(at));
         self.bodies[i].goal = Goal::Walk { cell, tries: 0, then };
@@ -214,19 +226,32 @@ impl People {
             _ => self.ground.gives(land, cell, doing),
         };
         let took = match then {
-            Busy::Urge(need) => self.bodies[i].bare(need, gives),
+            Busy::Urge(need) => {
+                // Bare hands, or something that stands here and does better.
+                let (n, at) = (need as usize, ground::middle(cell));
+                let stands = land.marks.best(n, at, 1.0).map_or(0.0, |s| s.gives[n] * self.ground.gives(land, cell, s.doing as usize));
+                let own = body::BARE[n] * gives;
+                land.marks.tally.used += u32::from(stands > own);
+                self.bodies[i].bare(need, own.max(stands))
+            }
             Busy::Try(plan) => {
                 let (id, onlookers) = (self.bodies[i].id, self.onlookers(i, land));
                 let thing = plan.thing.clone();
+                let stands = land.marks.same(&thing, doing, ground::middle(cell), 1.0).is_some();
+                land.marks.tally.used += u32::from(stands);
                 let mut hands = Hands {
                     bodies: &mut self.bodies,
                     tribes: &self.tribes,
                     gives,
+                    stands,
                 };
                 let Some(tried) = self.minds.carry_out(step, id, *plan, &onlookers, &mut hands) else { return };
                 let food = tried.gave[1];
                 if tried.doing == BURNS && gives > 0.5 {
                     Ground::cut(land, self.home(i), &mut self.luck);
+                }
+                if gives > 0.3 {
+                    land.marks.leave(ground::middle(cell), &thing, doing);
                 }
                 self.remember(i, &tried);
                 self.bodies[i].last = Some((tried, thing));
@@ -234,6 +259,7 @@ impl People {
             }
         };
         self.ground.take(cell, doing, took);
+        Ground::leave_behind(land, cell, self.home(i), doing, took);
         self.read_stones(i, land);
     }
 

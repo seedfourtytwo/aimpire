@@ -5,6 +5,7 @@ use crate::{
     chance::Chance,
     digest::Digest,
     land::{Land, GAP, SIDE},
+    weather::island::around,
 };
 use serde::{Deserialize, Serialize};
 
@@ -85,6 +86,23 @@ impl Ground {
         let spots = [0; 4].map(|_| cell([0, 1].map(|k| home[k] + luck.between(-RANGE, RANGE))));
         let thickest = spots.into_iter().fold(spots[0], |a, b| if land.island.plant[b] > land.island.plant[a] { b } else { a });
         land.island.plant[thickest] = (land.island.plant[thickest] - 0.03).max(0.0);
+    }
+
+    /// Where no water stands, whoever wants some digs for it, and the hole stays. Scraps from meals make the ground around a home rich.
+    pub fn leave_behind(land: &mut Land, i: usize, home: [f32; 2], doing: usize, food: f32) {
+        let l = &mut land.island;
+        if doing == 0 && l.pool[i] <= 0.03 && l.flow[i] <= 0.05 && l.snow[i] <= 0.05 && l.soil[i] > 0.4 {
+            let dug = 0.012;
+            l.soil[i] -= dug;
+            let rim: Vec<usize> = around(i).map(|n| n.0).filter(|j| l.is_land(*j)).collect();
+            rim.iter().for_each(|j| l.soil[*j] += dug / rim.len() as f32);
+        }
+        if food > 0.0 {
+            let here = cell(home);
+            for j in around(here).map(|n| n.0).chain([here]) {
+                l.ash[j] = (l.ash[j] + 0.0015 * food).min(1.0);
+            }
+        }
     }
 
     pub fn take(&mut self, cell: usize, doing: usize, food: f32) {

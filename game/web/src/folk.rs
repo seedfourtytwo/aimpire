@@ -164,6 +164,26 @@ pub extern "C" fn tales(which: u32) -> usize {
     })
 }
 
+/// What stands on the land, four numbers each: its number, its place along x and z, and the doing it was left from.
+#[no_mangle]
+pub extern "C" fn standing(which: u32) -> usize {
+    with(|d| {
+        let all: Vec<f32> = d
+            .world(which)
+            .map_or(vec![], |w| w.land.marks.standing.iter().flat_map(|s| [s.id as f32, s.at[0], s.at[1], f32::from(s.doing)]).collect());
+        d.fill(all)
+    })
+}
+
+/// What one of them looks like today.
+#[no_mangle]
+pub extern "C" fn stands(which: u32, id: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).and_then(|w| w.land.marks.standing.iter().find(|s| s.id == id)).map_or(vec![], |s| picture(&s.thing));
+        d.fill(all)
+    })
+}
+
 /// Where each tribe lives: x and z in metres.
 #[no_mangle]
 pub extern "C" fn homes(which: u32) -> usize {

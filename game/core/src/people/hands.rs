@@ -3,7 +3,7 @@
 use super::{Body, Tribe};
 use crate::{
     chance::Chance,
-    craft::{change, doings::DOINGS, looks, outcome, sense, Thing},
+    craft::{change, doings::DOINGS, haul, looks, outcome, sense, Thing},
     minds::body::{self, NEEDS},
 };
 
@@ -12,6 +12,8 @@ pub struct Hands<'a> {
     pub tribes: &'a [Tribe],
     /// How much the spot gives where somebody is about to do something, 0 to 1.
     pub gives: f32,
+    /// Whether the very thing stands there already, so nobody has to haul it.
+    pub stands: bool,
 }
 
 impl Hands<'_> {
@@ -53,7 +55,10 @@ impl body::Body for Hands<'_> {
         self.at(who).wants
     }
     fn attempt(&mut self, who: u32, thing: &Thing, doing: usize) -> [f32; NEEDS] {
-        let gave = outcome(thing, doing, self.gives);
+        let mut gave = outcome(thing, doing, self.gives);
+        if self.stands {
+            gave[1] += haul(thing);
+        }
         let i = self.bodies.binary_search_by_key(&who, |b| b.id).expect("every mind has a body");
         self.bodies[i].feel(gave);
         gave
