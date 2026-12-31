@@ -55,13 +55,13 @@ export function fed(sim, which, t, w) {
 export function account(sim, which) {
   const w = when(sim, which); if (w.since === null) return []; const from = w.lived - w.since - (ENDS - STARTS), tales = sim.tales(which);
   const gone = tales.filter(o => o.what === 5 && o.day >= from).map(o => { const k = toll(sim, which, o.tribe, w), why = words.cause(tales.filter(x => x.tribe === o.tribe && x.what === 1 && x.day >= from)); return { tribe: o.tribe, share: 0, text: `${cap(words.tribe(o.tribe))} went in with ${k.before} and are gone${why ? `, most of them ${why}` : ''}.` }; });
-  return gone.concat(alive(sim, which).map(t => { const k = toll(sim, which, t, w), f = w.since < 5 && fed(sim, which, t, w), more = [k.cold && `${k.cold} died of want`, k.went && `${k.went} left`].filter(Boolean).join(', '); return { tribe: t, share: k.now / k.before, mine: f?.mine, fed: f?.text ?? '', text: k.young ? `${cap(words.tribe(t))} are new, ${k.now} of them.` : `${cap(words.tribe(t))} went in with ${k.before} and came out with ${k.now}${more ? ` (${more})` : ''}.` }; })).sort((a, b) => a.share - b.share);
+  return gone.concat(alive(sim, which).map(t => { const k = toll(sim, which, t, w), f = w.since < 5 && fed(sim, which, t, w), more = [k.cold && `${k.cold} died of want`, k.now < k.before && k.old && `${k.old} of old age`, k.went && `${k.went} left`].filter(Boolean).join(', '); return { tribe: t, share: k.now / k.before, mine: f?.mine, fed: f?.text ?? '', text: k.young ? `${cap(words.tribe(t))} are new, ${k.now} of them.` : `${cap(words.tribe(t))} went in with ${k.before} and came out with ${k.now}${more ? ` (${more.replace(/^(\d+) of old/, '$1 died of old')})` : ''}.` }; })).sort((a, b) => a.share - b.share);
 }
 
 /** What winter did: how many there were and are, from births and deaths. */
 export function toll(sim, which, t, w) {
   const from = w.lived - (w.since ?? 0) - (ENDS - STARTS), now = sim.folk(which).filter(p => p.tribe === t).length, own = sim.tales(which).filter(o => o.tribe === t && o.day >= from), died = own.filter(o => o.what === 1), born = own.filter(o => o.what === 0).length, went = sim.tales(which).filter(o => o.what === 9 && o.day >= from && o.with === t).reduce((n, o) => n + o.work, 0), young = own.some(o => o.what === 9);
-  return { now, young, went, before: now - born + died.length + went, cold: died.filter(o => o.with < 3).length };
+  return { now, young, went, before: now - born + died.length + went, cold: died.filter(o => o.with < 3).length, old: died.filter(o => o.with === 3).length };
 }
 
 /** News of the year: { key, tribe, worth, text }. */
