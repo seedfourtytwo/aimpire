@@ -111,7 +111,7 @@ fn a_carved_word_is_read_and_followed() {
         did / all.max(1.0)
     };
     let pairs: Vec<[f32; 2]> = std::thread::scope(|s| {
-        let hands: Vec<_> = (1..=6).map(|seed| s.spawn(move || [share(seed, false), share(seed, true)])).collect();
+        let hands: Vec<_> = (1..=24).map(|seed| s.spawn(move || [share(seed, false), share(seed, true)])).collect();
         hands.into_iter().map(|h| h.join().expect("a land crashed")).collect()
     });
     let mean = |n: usize| pairs.iter().map(|p| p[n]).sum::<f32>() / pairs.len() as f32;
@@ -120,7 +120,9 @@ fn a_carved_word_is_read_and_followed() {
         mean(0) * 100.0,
         mean(1) * 100.0
     );
-    assert!(mean(1) > mean(0) * 1.1);
+    // With six lands luck alone could hide it. `lab carved 48 22` says how strong it is, and `speech.txt` keeps the numbers.
+    let more = pairs.iter().filter(|p| p[1] > p[0]).count();
+    assert!(mean(1) > mean(0) * 1.2 && more * 3 > pairs.len() * 2, "more of it on {more} of {} lands", pairs.len());
 }
 
 #[test]

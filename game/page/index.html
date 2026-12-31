@@ -26,10 +26,12 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 #top{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;pointer-events:none}
 #state{padding:7px 16px;text-align:left;border-radius:14px}#state:hover:not(:disabled){background:#fff}#date{display:block;font-size:18px;line-height:1.2;font-weight:700}#day{display:block;font-weight:400;color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
 #time{margin-left:auto;order:1;padding:3px;display:flex}@media(max-width:700px){#peoples{order:2}}
-#peoples{padding:3px;display:flex;align-items:center}#peoples button{padding:0 11px}#tribes{display:flex}
+#time button{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px}#time svg{width:24px;height:24px}#goon,.broken #pause,.broken #fly{display:none!important}.broken #goon{display:inline!important}
+#peoples{padding:3px;gap:4px;display:flex;align-items:center}#peoples button{padding:0 10px}#tribes{display:flex}
 .dot{display:inline-block;width:.72em;height:.72em;border-radius:50%;margin-right:.4em}
 #warn{order:3;flex-basis:100%;width:fit-content;max-width:420px;padding:8px 14px;background:#fff3d6;border-radius:10px}#warn:empty{display:none}
 #low{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+@media(max-width:380px){#peoples button{padding:0 7px;font-size:15px}}
 #say{max-width:min(480px,100%);padding:9px 16px;text-align:center;text-wrap:pretty;transition:opacity .3s}#say:empty{display:none}
 #moment{width:min(430px,100%);display:flex;align-items:center;padding:4px;animation:rise .35s ease-out}
 #moment .go{flex:1;display:flex;gap:12px;align-items:center;text-align:left;padding:6px 8px;font-weight:400;min-height:60px}
@@ -53,7 +55,11 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 #sheet p{max-width:60ch}.soft{color:var(--soft)}
 .line li{display:flex;gap:14px;padding:10px 0;border-top:1px solid var(--line);align-items:center}.line li:first-child{border:0}.line .pic{width:72px;height:72px}
 .you{display:inline-block;background:var(--gold);border-radius:6px;padding:1px 8px;font-weight:600;font-size:14px;margin-top:3px}.you.bad{background:#7d3b33;color:#fff}
-#story h3{margin:14px 0 2px;font-size:16px}#story li>*{padding:6px 0;min-height:0;font-weight:400;text-align:left}#story li>button{min-height:40px;width:100%;text-decoration:underline;text-decoration-color:#15333b40;text-underline-offset:3px;border-radius:0}#story .you{margin:0 0 0 8px}
+#inside h3{font-size:18px;margin-bottom:4px}
+#because-you button{display:flex;gap:12px;align-items:center;width:calc(100% + 16px);margin:0 -8px;padding:8px;text-align:left;font-weight:400;line-height:1.3}
+.badge{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#ffe08a}.badge.bad{background:#4b3030;color:#ffd9cf}.badge svg{width:26px;height:26px}
+#story li{display:flex;gap:12px;padding:7px 0;border-top:1px solid var(--line)}#story .when{flex:none;width:92px;color:var(--soft);font-size:14px;padding-top:1px}#story .big{font-weight:700}#story .you{margin:0 0 0 8px}
+th .ico{display:block;margin:0 auto}.ico svg{width:24px;height:24px;display:block;margin:0 auto}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin-bottom:12px}.two>:not(button):nth-child(even){text-align:right}.two h3{font-size:18px}
 table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{padding:5px 0;border-top:1px solid var(--line);vertical-align:middle;font-weight:400}
 td.p{width:52px}td.p .pic{width:46px;height:46px;display:block}td.p button{padding:0;min-height:46px;display:block}td.p:last-child .pic,td.p:last-child button{margin-left:auto}
@@ -79,8 +85,8 @@ th{width:104px;text-align:center;font-size:15px;line-height:1.2;padding:5px 8px}
 <div id="over" aria-hidden="true"></div>
 <div id="top">
 <button id="state" class="panel"><span id="date">First land</span><span id="day"></span></button>
-<div id="time" class="panel"><button id="fly" class="live" aria-pressed="false">Faster</button><button id="more" class="live">Menu</button><button id="now" class="past">Back to your land</button></div>
-<div id="peoples" class="panel live"><div id="tribes"></div><button id="compare" class="edge">Compare</button></div>
+<div id="time" class="panel"><button id="pause" class="live" aria-pressed="false" aria-label="Stop time"></button><button id="fly" class="live" aria-pressed="false" aria-label="Faster" title="Faster"></button><button id="more" class="live" aria-label="Menu" title="Menu"><span id="goon">Go on from the last save</span></button><button id="now" class="past">Back to your land</button></div>
+<div id="peoples" class="panel live"><div id="tribes"></div><button id="compare" class="edge">Compare</button><button id="tale" class="edge">Story</button></div>
 <p id="warn" role="alert"></p>
 </div>
 <div id="low">

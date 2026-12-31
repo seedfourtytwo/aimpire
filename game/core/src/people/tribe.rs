@@ -125,7 +125,7 @@ impl People {
             }
             if best.0 != here {
                 self.tribes[t].home = middle(best.0);
-                self.tell(step, t as u8, What::Moved);
+                self.tell(step, t as u8, What::Moved { lack: need as u8 });
             }
         }
     }

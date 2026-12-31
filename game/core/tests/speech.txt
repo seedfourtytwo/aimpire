@@ -17,8 +17,20 @@ A dry, hot land (RAIN=0.3 HEAT=8), where nearly half the tribes die out
   words were understood just as well, and brought nothing.
 - A tribe often uses one sound for two or three doings (no longer so, see below).
 - A carved word that people know makes them do what it says a little more: 23% of what they do against 19%, on 5 of 6 lands.
+- Measured again on 48 lands each, the same evening: 21% against 18% before people could hunt (3.0 points more, give or take 0.4, on 44 of
+  48 lands), and 21% against 19% since they can (1.8 points, give or take 0.6, on 37 of 48). So a carved word works, but weakly. Whether
+  hunting made it weaker is not certain. The 23% against 19% above came from only six lands.
 
 Later the same day, with the main version of that evening (24 normal lands): nobody uses a sound any more that they would take for something
 else themselves. A tribe then has words for 9.5 of ten doings with 9.4 different sounds, and 97% of ears take a call as meant. Good a
 day: words 12.8 ± 0.6, one sound 12.1 ± 0.5, nobody calls 11.1 ± 0.4. Calling still helps. How much of that comes from
 the words, and not just from calling and pointing, is not clear from this run.
+
+Carved words after that (`lab carved 48 22 [TRUST]`, 48 lands, each lived with and without the word, days 14 to 22, share of the named doing):
+  separate words, nothing else changed    14.8% -> 19.5%, 4.7 points more (± 0.4), on 46 of 48 lands
+  read more often, by how much they trust the god:
+    trust -0.8 (they fear it)             1.7 more (± 0.5), on 33 of 48
+    no trust and no fear                  6.2 more (± 0.5), on 46 of 48
+    trust 0.8                             9.9 more (± 0.7), on 47 of 48
+Before, trust hardly mattered: how strongly a read word tempts made no difference (24 lands), only how often it is taken to heart did.
+What the tribe gets out of its days may fall a little (8 ± 5 of 150), as they do what the god says and not what they need. Nobody more dies.

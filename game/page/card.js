@@ -2,6 +2,7 @@
 import { picture } from './folk.js';
 import * as sheets from './sheets.js';
 import * as words from './words.js';
+import { DOING } from './icons.js';
 
 const $ = id => document.getElementById(id), write = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
 const feels = v => v > 0.5 ? 'loves' : v > 0.05 ? 'likes' : v < -0.5 ? 'hates' : v < -0.05 ? 'dislikes' : 'doesn’t mind';
@@ -15,7 +16,7 @@ export class Card {
   get id() { return this.look.folk.chosen; }
   why() { return this.id === null ? null : this.sim().why(this.which(), this.id); }
 
-  meet(id) { const { look } = this; look.folk.chosen = id; this.shown = ''; if (look.away > 30) look.closer = 24; document.body.classList.add('meet'); $('card').hidden = false; this.learn('meet'); this.idle(); this.show(); }
+  meet(id) { const { look } = this; look.folk.chosen = id; this.shown = ''; if (look.away > 30) look.closer = 24; document.body.classList.add('meet'); $('card').hidden = false; this.waits = this.which() === 0 && !!this.why() && !look.folk.all.find(p => p.id === id)?.carried; this.learn('meet'); this.idle(); this.show(); }
   leave() { this.waits = false; if (this.id === null) return; this.look.folk.chosen = null; document.body.classList.remove('meet'); $('card').hidden = true; }
 
   show() {
@@ -23,7 +24,7 @@ export class Card {
     if (!p) { const t = sim.tales(this.which()).find(q => q.what === 1 && q.who === id); this.leave(); return this.say(t ? `${words.tale(t)}.` : ''); }
     const w = this.why(), [tried, because = '', still = ''] = words.last(w, w && sim.made(this.which(), id)), lack = ['thirsty', 'hungry', 'cold'].filter((_, i) => p.wants[i] > 0.7).join(' and '), year = p.age === 1 ? 'day' : 'days';
     const title = `${words.name(id)} of ${words.tribe(p.tribe)}`, about = `${p.age} ${year} old, ${words.trust(p.trust)}`; if (this.title !== title + about) { this.title = title + about; $('who').replaceChildren(title, Object.assign(document.createElement('small'), { textContent: about })); }
-    write('doing', `${this.waits ? 'Time waits while you decide. ' : ''}${look.folk.flung.has(id) ? 'In the air!' : words.doing(p, look.folk.things.get(id))}${lack ? ` Very ${lack}.` : ''}${p.strength < 0.5 ? ' Close to death.' : p.strength < 0.9 ? ' Hurt or weak.' : ''}`);
+    write('doing', `${this.waits ? 'Time waits for you. ' : ''}${look.folk.flung.has(id) ? 'In the air!' : words.doing(p, look.folk.things.get(id))}${lack ? ` Very ${lack}.` : ''}${p.strength < 0.5 ? ' Close to death.' : p.strength < 0.9 ? ' Hurt or weak.' : ''}`);
     write('tried', p.carried ? 'Learns by watching.' : `Last: ${tried}`); write('because', p.carried ? '' : `${because} ${still}`); const h = sim.hears(this.which(), id); write('heard', h ? words.heard(h) : ''); $('heard').hidden = !h; $('family').hidden = p.carried || !w?.grewFrom;
     const key = `${id}|${p.carried}|${w?.step}`; if (key !== this.shown) { if (this.shown.split('|')[0] === `${id}`) this.fresh = performance.now(); this.shown = key; const thing = p.carried ? null : sim.made(this.which(), id); $('hold').hidden = !thing?.cells.some(Boolean); picture($('hold'), thing); $('hold').setAttribute('aria-label', thing ? `What they tried last, made of ${words.madeOf(thing)}` : ''); $('carve').disabled = $('hold').hidden; }
     $('praise').disabled = $('scold').disabled = !w || p.carried; $('heal').disabled = p.carried;
@@ -31,10 +32,10 @@ export class Card {
 
   touch(much) {
     const { id } = this, sim = this.sim(), w = this.why(); if (!w || performance.now() - this.fresh < 600) return; this.waits = false; // a tap meant for the try before this one is no praise for this one
-    sim.praise(id, much); this.sound.play(much > 0 ? 'praise' : 'scold'); this.look.folk.touch(id, much > 0); this.learn('touch'); this.changed(); const now = this.why(), who = words.name(id), them = w.watched ? ` ${w.watched} who watched took it in too.` : '';
+    sim.praise(id, much); this.sound.play(much > 0 ? 'praise' : 'scold'); this.look.folk.touch(id, much > 0); this.bubbles.add(id, DOING[w.doing], much > 0); this.learn('touch'); this.changed(); const now = this.why(), who = words.name(id), them = w.watched ? ` ${w.watched} who watched took it in too.` : '';
     this.say(`${who} now ${feels(now.likes)} ${words.DOINGS[w.doing].like}${much > 0 && w.changed ? ' and will build on this one' : ''}.${them}`);
   }
-  heal() { const { id } = this; this.sim().heal(id); this.sound.play('heal'); this.look.folk.touch(id, true); this.changed(); }
+  heal() { const { id } = this; this.waits = false; this.sim().heal(id); this.sound.play('heal'); this.look.folk.touch(id, true); this.changed(); }
 
   /** Into the nearest stone that carries nothing yet, or into a new one beside them. */
   carve() {

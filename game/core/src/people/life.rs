@@ -48,8 +48,10 @@ pub enum What {
     Met {
         other: u8,
     },
-    /// Too many went without, and they moved their home.
-    Moved,
+    /// Too many went without water (0) or food (1), and they moved their home.
+    Moved {
+        lack: u8,
+    },
     /// The last one of a tribe is gone.
     Gone,
     /// A fire burns at a home where none was, rubbed from wood or brought from elsewhere. And the last one there went out.
@@ -58,6 +60,11 @@ pub enum What {
         rubbed: bool,
     },
     Dark,
+    /// An animal fell to somebody's blow. `kind` is its place in `beasts::KINDS`.
+    Caught {
+        who: u32,
+        kind: u8,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

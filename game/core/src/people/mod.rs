@@ -10,12 +10,13 @@
 //! - `tribe.rs`: where tribes begin, and what their land can make.
 //! - `speech.rs`: calling others, understanding calls, helping each other, and words carved by the god.
 //! - `harm.rs`: stones, falls and the god's hand.
+//! - `hunt.rs`: blows that reach an animal.
 //! - `signs.rs`: what people make of what the god does.
 //! - `life.rs`: birth, growing up, and death.
 //!
 //! They change the land they live on: feet wear a clearing around a home, fires take wood, food runs out where it is taken.
 //!
-//! What is simple here on purpose: nobody sleeps, animals only shy away and leave their dead, a thing is used where it was made up and never
+//! What is simple here on purpose: nobody sleeps, animals never strike back, a thing is used where it was made up and never
 //! wears out, and food is a share of what grows in a cell.
 
 pub mod beliefs;
@@ -24,6 +25,7 @@ mod flame;
 pub mod ground;
 mod hands;
 mod harm;
+pub mod hunt;
 mod life;
 pub mod signs;
 pub mod speech;
@@ -290,6 +292,9 @@ impl People {
                 if tried.doing == WEARS {
                     self.bodies[i].dress(&thing, tried.gave[2]);
                 }
+                if hunt::strikes(tried.doing) {
+                    self.hit(i, step, &thing, tried.doing, land);
+                }
                 self.remember(i, &tried);
                 self.bodies[i].last = Some((tried, thing));
                 food
@@ -374,7 +379,7 @@ impl Part for People {
         }
         // Animals keep away from people, whatever people have in mind.
         self.harm(step, land);
-        land.beasts.frights = self.bodies.iter().map(|b| b.at).collect();
+        land.beasts.frights = self.seen();
         self.mind_fires(step, land);
         for i in 0..self.bodies.len() {
             self.live(i, step, land);

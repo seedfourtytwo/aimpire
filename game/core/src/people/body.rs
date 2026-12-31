@@ -26,7 +26,7 @@ const COOLS: f32 = 0.008;
 /// A body feels no cold above this many degrees.
 const MILD: f32 = 16.0;
 /// How much of a need one unit of good stills.
-const STILLS: f32 = 0.3;
+pub(super) const STILLS: f32 = 0.3;
 /// What keeps less warm than this is not worth wearing.
 const RAGS: f32 = 0.15;
 /// Above this, bodies do what bodies do without being taught.
