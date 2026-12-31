@@ -60,6 +60,8 @@ pub struct Tally {
     pub caught: u32,
     pub burnt: u32,
     pub struck: u32,
+    /// Brought down by people.
+    pub hunted: u32,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -68,7 +70,8 @@ pub struct Beasts {
     pub all: Vec<Beast>,
     pub remains: Vec<Remains>,
     /// Places that frighten grazers and hunters alike in the coming moment. People write theirs here.
-    pub frights: Vec<[f32; 2]>,
+    /// The third number is how much of its sight an animal needs to notice them, 1 for somebody who does not hide.
+    pub frights: Vec<[f32; 3]>,
     /// Where small fires burn. They keep animals away too.
     pub fires: Vec<[f32; 2]>,
     /// Those who hang from the god's hand or fly through the air. They can do nothing for now.
@@ -167,6 +170,14 @@ impl Beasts {
         if let Some(i) = self.all.iter().position(|b| b.id == id) {
             self.die(i);
             self.tally.struck += 1;
+        }
+    }
+
+    /// People brought this one down.
+    pub fn hunted(&mut self, id: u32) {
+        if let Some(i) = self.all.iter().position(|b| b.id == id) {
+            self.die(i);
+            self.tally.hunted += 1;
         }
     }
 

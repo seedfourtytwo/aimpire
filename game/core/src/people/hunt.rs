@@ -1,0 +1,84 @@
+//! Hunting. Whoever swings or thrusts something may hit an animal that is near enough.
+//!
+//! Nothing here says what a weapon is: how good a blow is follows from the thing, in `craft/doings.rs`. Small animals fall to a
+//! poor blow, large ones seldom even to a good one. What falls lies there as real meat, fat, hide and bone, and feeds whoever is near.
+
+use super::{
+    body::{far, STILLS},
+    Goal, People, What,
+};
+use crate::{
+    beasts::remains::MEAT,
+    craft::{doings, Thing},
+    land::Land,
+    maths::pow,
+};
+
+/// How far a leap and an arm reach, in metres.
+const REACH: f32 = 3.0;
+/// How much of an animal's sight it takes to notice somebody who creeps up, against somebody who just walks by.
+const CREEPS: f32 = 0.6;
+/// Kilograms of meat for one unit of food, and how much of that one belly holds.
+const MEAL: f32 = 1.5;
+const FULL: f32 = 2.0;
+/// How far from it they come to eat, in metres.
+const SHARES: f32 = 8.0;
+/// Kilograms.
+const WORTH_TELLING: f32 = 15.0;
+
+/// Swinging and thrusting, by their place in `craft/doings.rs`.
+pub fn strikes(doing: usize) -> bool {
+    doing == 3 || doing == 4
+}
+
+/// How likely a blow brings down an animal of this weight. `good` is what the blow would bring in food from roots and small prey.
+pub fn falls(good: f32, kg: f32) -> f32 {
+    let blow = 0.3 * good * good;
+    blow / (blow + pow(kg, 0.8))
+}
+
+impl People {
+    /// Where people are, and how much of its sight an animal needs to notice them.
+    pub(super) fn seen(&self) -> Vec<[f32; 3]> {
+        let creeps = |goal: &Goal| matches!(goal, Goal::Walk { then, .. } | Goal::Do { then, .. } if strikes(then.doing()));
+        self.bodies.iter().map(|b| [b.at[0], b.at[1], if creeps(&b.goal) { CREEPS } else { 1.0 }]).collect()
+    }
+
+    /// The nearest animal in reach may be hit. If it falls, everybody of the tribe near it eats. Returns whether one fell.
+    pub(super) fn hit(&mut self, i: usize, step: u64, thing: &Thing, doing: usize, land: &mut Land) -> bool {
+        let (at, tribe, who) = (self.bodies[i].at, self.bodies[i].tribe, self.bodies[i].id);
+        let away = |x: f32, z: f32| far([x, z], at);
+        let near = land.beasts.all.iter().filter(|b| away(b.x, b.z) < REACH && !land.beasts.held.contains(&b.id));
+        let Some((id, kind, kg, spot)) = near.min_by(|a, b| away(a.x, a.z).total_cmp(&away(b.x, b.z))).map(|b| (b.id, b.kind, b.kg, [b.x, b.z])) else {
+            return false;
+        };
+        if self.luck.unit() > falls(doings::outcome(thing, doing)[1].max(0.0), kg) {
+            return false;
+        }
+        land.beasts.hunted(id);
+        self.eat(tribe, spot, land);
+        // Small prey is nothing to talk about.
+        if kg > WORTH_TELLING {
+            self.tell(step, tribe, What::Caught { who, kind });
+        }
+        true
+    }
+
+    /// The hungriest first, as long as there is meat.
+    fn eat(&mut self, tribe: u8, spot: [f32; 2], land: &mut Land) {
+        let Some(dead) = land.beasts.remains.iter_mut().rev().find(|r| far([r.x, r.z], spot) < 0.1) else {
+            return;
+        };
+        let mut there: Vec<usize> = (0..self.bodies.len()).filter(|j| self.bodies[*j].tribe == tribe && far(self.bodies[*j].at, spot) < SHARES).collect();
+        there.sort_by(|a, b| self.bodies[*b].wants[1].total_cmp(&self.bodies[*a].wants[1]).then(a.cmp(b)));
+        for j in there {
+            let kg = dead.kg(MEAT);
+            let food = (kg / MEAL).min(FULL).min(self.bodies[j].wants[1] / STILLS);
+            if food <= 0.01 {
+                continue;
+            }
+            dead.of[MEAT] = dead.of[MEAT].scale(f64::from(1.0 - food * MEAL / kg));
+            self.bodies[j].feel([0.0, food, 0.0]);
+        }
+    }
+}
