@@ -25,15 +25,15 @@ export class Card {
     const w = this.why(), [tried, because = '', still = ''] = words.last(w, w && sim.made(this.which(), id)), lack = ['thirsty', 'hungry', 'cold'].filter((_, i) => p.wants[i] > 0.7).join(' and '), year = p.age === 1 ? 'day' : 'days';
     const title = `${words.name(id)} of ${words.tribe(p.tribe)}`, about = `${p.age} ${year} old, ${words.trust(p.trust)}`; if (this.title !== title + about) { this.title = title + about; $('who').replaceChildren(title, Object.assign(document.createElement('small'), { textContent: about })); }
     write('doing', `${this.waits ? 'Time waits for you. ' : ''}${look.folk.flung.has(id) ? 'In the air!' : words.doing(p, look.folk.things.get(id))}${lack ? ` Very ${lack}.` : ''}${p.strength < 0.5 ? ' Close to death.' : p.strength < 0.9 ? ' Hurt or weak.' : ''}`);
-    write('tried', p.carried ? 'Learns by watching.' : `Last: ${tried}`); write('because', p.carried ? '' : `${because} ${still}`); const h = sim.hears(this.which(), id); write('heard', h ? words.heard(h) : ''); $('heard').hidden = !h; $('family').hidden = p.carried || !w?.grewFrom;
+    write('tried', p.carried ? 'Learns by watching.' : `Last: ${tried}`); write('because', p.carried ? '' : `${because} ${still}`); const h = sim.hears(this.which(), id); write('heard', h ? words.heard(h) : ''); $('heard').hidden = !h; const all = sim.believes(this.which(), id), b = all.find(x => x.god && Math.abs(x.how) > 0.2) ?? all[0]; write('belief', b ? `Believes ${words.belief(b)}. ${b.god ? '' : words.right(b)}` : ''); $('belief').hidden = !b; $('family').hidden = p.carried || !w?.grewFrom;
     const key = `${id}|${p.carried}|${w?.step}`; if (key !== this.shown) { if (this.shown.split('|')[0] === `${id}`) this.fresh = performance.now(); this.shown = key; const thing = p.carried ? null : sim.made(this.which(), id); $('hold').hidden = !thing?.cells.some(Boolean); picture($('hold'), thing); $('hold').setAttribute('aria-label', thing ? `What they tried last, made of ${words.madeOf(thing)}` : ''); $('carve').disabled = $('hold').hidden; }
-    $('praise').disabled = $('scold').disabled = !w || p.carried; $('heal').disabled = p.carried;
+    $('praise').disabled = $('scold').disabled = !w || p.carried || performance.now() - this.fresh < 600; $('heal').disabled = p.carried;
   }
 
   touch(much) {
-    const { id } = this, sim = this.sim(), w = this.why(); if (!w || performance.now() - this.fresh < 600) return; this.waits = false; // a tap meant for the try before this one is no praise for this one
+    const { id } = this, sim = this.sim(), w = this.why(), clear = sim.clear(this.which(), id); if (!w || performance.now() - this.fresh < 600) return; this.waits = false; // a tap meant for the try before this one is no praise for this one
     sim.praise(id, much); this.sound.play(much > 0 ? 'praise' : 'scold'); this.look.folk.touch(id, much > 0); this.bubbles.add(id, DOING[w.doing], much > 0); this.learn('touch'); this.changed(); const now = this.why(), who = words.name(id), them = w.watched ? ` ${w.watched} who watched took it in too.` : '';
-    this.say(`${who} now ${feels(now.likes)} ${words.DOINGS[w.doing].like}${much > 0 && w.changed ? ' and will build on this one' : ''}.${them}`);
+    this.say(`${who} now ${feels(now.likes)} ${words.DOINGS[w.doing].like}${much > 0 && w.changed ? ' and will build on this one' : ''}.${them}${much > 0 && clear < 0.2 && sim.signs(0).filter(s => s.act === 0).length > 5 ? ' But you praise so much that it says little by now.' : ''}`);
   }
   heal() { const { id } = this; this.waits = false; this.sim().heal(id); this.sound.play('heal'); this.look.folk.touch(id, true); this.changed(); }
 

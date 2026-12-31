@@ -126,6 +126,7 @@ pub extern "C" fn why(which: u32, who: u32) -> usize {
                 mind.last.as_ref().map_or(0.0, |l| l.watched_by.len() as f32),
                 f32::from(u8::from(t.treasured)),
                 t.work as f32,
+                t.why.belief,
             ])
         });
         d.fill(all.into_iter().flatten())

@@ -7,7 +7,7 @@ const RINGS = 12;
 export class Marks {
   constructor(scene, look) {
     this.scene = scene; this.look = look; this.stones = new Map();
-    this.rings = Array.from({ length: RINGS }, () => { const m = new T.Mesh(new T.RingGeometry(1.5, 1.72, 40, 1, 0, Math.PI * 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false })); m.visible = false; scene.add(m); return m; });
+    this.rings = Array.from({ length: RINGS }, () => { const m = new T.Mesh(new T.RingGeometry(1.5, 1.72, 40, 1, 0, Math.PI * 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false })); m.visible = false; scene.add(m); return m; });
   }
 
   /** `carvings` from the simulator; `thing` gives what one looks like. */
@@ -16,7 +16,7 @@ export class Marks {
     for (const c of carvings) {
       if (this.stones.has(c.stone)) { this.stones.get(c.stone).c = c; continue; }
       const face = document.createElement('canvas'); face.width = face.height = 165; picture(face, thing(c.work), '#8d8a82');
-      const sprite = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(face), transparent: true })); sprite.material.map.colorSpace = T.SRGBColorSpace; sprite.scale.setScalar(1.25); this.scene.add(sprite); this.stones.set(c.stone, { sprite, work: c.work, c });
+      const sprite = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(face), transparent: true, depthTest: false })); sprite.renderOrder = 3; sprite.material.map.colorSpace = T.SRGBColorSpace; sprite.scale.setScalar(1.25); this.scene.add(sprite); this.stones.set(c.stone, { sprite, work: c.work, c });
     }
   }
 
@@ -33,6 +33,6 @@ export class Marks {
   /** Warm rings where a people likes to be, dark ones where it doesn't dare to go. */
   spots(all) { this.rings.forEach((m, i) => { const s = all[i]; m.visible = !!s; if (!s) return; m.position.set(s.x, Math.max(0, this.look.height(s.x, s.z)) + 0.12, s.z); m.material.color.set(s.feels > 0 ? '#ffd65c' : '#46262e'); m.material.opacity = Math.min(0.75, 0.2 + Math.abs(s.feels)); }); }
 
-  draw() { for (const [i, s] of this.stones) { const m = this.look.stones[i]; if (m) s.sprite.position.set(m.position.x, m.position.y + m.geometry.boundingSphere.radius + 1, m.position.z); } }
+  draw() { for (const [i, s] of this.stones) { const m = this.look.stones[i]; if (m) s.sprite.position.set(m.position.x, m.position.y + m.geometry.boundingSphere.radius * 0.45, m.position.z); } }
   clear() { this.carved([]); this.spots([]); this.words([]); }
 }

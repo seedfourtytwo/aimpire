@@ -15,6 +15,8 @@ export class Bubbles {
       const e = document.createElement('div'); e.className = 'call'; e.textContent = spell(c.sound); e.style.visibility = 'hidden'; this.box.append(e); this.all.push({ who: c.who, e, age: 2, word: true }); sound.speak(c.sound, c.who, this.look.away);
     }
   }
+  /** Somebody read a word you carved: what they take it for, or that it tells them nothing. */
+  read(all) { for (const r of all) { const key = `r${r.who}|${r.sound}`; if (this.said?.has(key)) continue; (this.said ??= new Set()).add(key); setTimeout(() => this.said.delete(key), 20000); this.add(r.who, r.took < 0 ? '<b>?</b>' : DOING[r.took], r.went ? true : undefined); } }
   /** One bubble for everybody who made something of it, one after the other. */
   sign(s) { s.read.forEach((r, i) => this.add(r.who, r.about === 2 ? SPOT : DOING[r.doing], r.feels > 0, 0.35 + i * 0.12)); }
   draw(dt) {

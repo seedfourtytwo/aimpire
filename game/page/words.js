@@ -52,7 +52,7 @@ export function last(w, thing) {
   const out = [`${DOINGS[w.doing].did} ${what}, made of ${madeOf(thing)}. ${got}${how}.`];
   const why = []; if (w.whim) why.push('just a whim');
   else {
-    if (w.need > 0.12) why.push('their body needed it'); if (w.puzzled > 0.05) why.push('it puzzles them');
+    if (w.need > 0.12) why.push('their body needed it'); if (w.puzzled > 0.05) why.push('it puzzles them'); if (w.belief > 0.05) why.push('they believe it goes well just now');
     if (w.liking > 0.08) why.push(w.likingFrom === 'god' ? 'you praised it' : w.likingFrom === null ? 'they like it' : `${name(w.likingFrom)} likes it`);
     if (!why.length) why.push('nothing better came to mind');
   }
@@ -72,6 +72,12 @@ export function meanwhile(tales, days) {
   const better = tales.filter(o => o.what === 2).length; if (better) out.push(`${better} better way${better > 1 ? 's' : ''} to do things were found.`.replace('way to do things were', 'way to do things was'));
   return `${days < 2 ? 'Meanwhile' : `In ${days} days`}: ${out.slice(0, 3).join(' ') || 'nothing much happened.'}${out.length > 3 ? ' Story has the rest.' : ''}`;
 }
+const CUES = ['', 'when it rains', 'when it is cold', 'when it is hot', 'in strong wind', 'when nobody is near', 'in a crowd', 'when strangers are near', 'after you did something'];
+/** What a belief says: "you hate climbing for fruit". */
+export const belief = b => b.god ? `you ${b.how > 0 ? 'like' : 'hate'} ${DOINGS[b.doing].like}` : `${DOINGS[b.doing].like} goes ${b.how > 0 ? 'well' : 'badly'} ${CUES[b.cue]}`.trim();
+/** Whether they are right. Only you can see it. */
+export const right = b => ({ 1: 'True.', '-1': 'It is the other way round.', 0: 'It makes no difference.' })[b.so] ?? '';
+
 /** Why people were lost: "of hunger", from the most common cause. */
 export function cause(deaths) { const n = {}; for (const t of deaths) n[t.with] = (n[t.with] ?? 0) + 1; const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; return top ? DEATHS[top[0]] : ''; }
 

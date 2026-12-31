@@ -60,7 +60,7 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 .badge{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#ffe08a}.badge.bad{background:#4b3030;color:#ffd9cf}.badge svg{width:26px;height:26px}
 #story li{display:flex;gap:12px;padding:7px 0;border-top:1px solid var(--line)}#story .when{flex:none;width:92px;color:var(--soft);font-size:14px;padding-top:1px}#story .big{font-weight:700}#story .you{margin:0 0 0 8px}
 th .ico{display:block;margin:0 auto}.ico svg{width:24px;height:24px;display:block;margin:0 auto}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin-bottom:12px}.two>:not(button):nth-child(even){text-align:right}.two h3{font-size:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin-bottom:12px}.two>:not(button):nth-child(even){text-align:right}.creed{border-top:1px solid var(--line);padding-top:8px}.creed p{margin-top:4px;line-height:1.25}.two h3{font-size:18px}
 table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{padding:5px 0;border-top:1px solid var(--line);vertical-align:middle;font-weight:400}
 td.p{width:52px}td.p .pic{width:46px;height:46px;display:block}td.p button{padding:0;min-height:46px;display:block}td.p:last-child .pic,td.p:last-child button{margin-left:auto}
 td.b div{height:16px;border-radius:3px;min-width:2px}td.b:nth-child(2) div{margin-left:auto;background:var(--red)}td.b:nth-child(4) div{background:var(--blue)}td.b small{display:block;color:#6b4a00;font-size:13px}td.b:nth-child(2) small{text-align:right}
@@ -71,7 +71,7 @@ th{width:104px;text-align:center;font-size:15px;line-height:1.2;padding:5px 8px}
 .think{position:absolute;left:0;top:0;width:38px;height:38px;margin:-46px 0 0 -19px;border-radius:50%;display:grid;place-items:center;box-shadow:0 2px 8px #15333b40;background:#fff}
 .call{position:absolute;left:0;top:0;transform-origin:0 0;margin:-38px 0 0 -26px;min-width:52px;text-align:center;padding:3px 10px 4px;border-radius:12px;background:#fff;font-weight:700;font-size:16px;box-shadow:0 2px 8px #15333b40}
 .word{min-height:30px;padding:0 4px;font-size:15px;color:#1d5f6e;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}span.word{text-decoration:none;display:inline-block}td.b:nth-child(2){text-align:right}
-#heard{color:var(--soft)}
+#heard,#belief{color:var(--soft)}
 .think svg{width:24px;height:24px}.think.good{background:#ffe08a}.think.bad{background:#4b3030;color:#ffd9cf}
 [hidden],.waking .live,.waking #card,.replay .live,body:not(.replay) .past,.elsewhere .live,.elsewhere .past,body:not(.elsewhere) .away{display:none!important}
 .meet #tools,.meet #moment{display:none}
@@ -95,7 +95,7 @@ th{width:104px;text-align:center;font-size:15px;line-height:1.2;padding:5px 8px}
 <section id="card" class="panel" aria-labelledby="who" hidden>
 <header><h2 id="who"></h2><button id="leave" aria-label="Look away">✕</button></header>
 <p id="doing"></p>
-<div id="past"><canvas id="hold" class="pic" width="165" height="165" role="img"></canvas><div><p id="tried"></p><p id="because"></p><p id="heard" hidden></p><button id="family">Where it came from</button></div></div>
+<div id="past"><canvas id="hold" class="pic" width="165" height="165" role="img"></canvas><div><p id="tried"></p><p id="because"></p><p id="heard" hidden></p><p id="belief" hidden></p><button id="family">Where it came from</button></div></div>
 <div id="touch" class="live"><button id="praise" class="gold">Praise</button><button id="scold" class="edge">Scold</button><button id="heal" class="edge">Heal</button><button id="carve" class="edge">Carve</button></div>
 </section>
 <div id="bar" hidden><div id="fill"></div></div>

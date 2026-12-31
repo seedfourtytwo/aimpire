@@ -26,7 +26,7 @@ export class Moments {
     const out = [], tales = sim.tales(which), fresh = this.told === null ? [] : tales.slice(Math.max(0, tales.findLastIndex(t => this.id(t) === this.told) + 1)); if (tales.length) this.told = this.id(tales.at(-1)); else this.told ??= '';
     const today = Math.floor((sim.step(which) - 1) / 14400); this.later = (this.later ?? []).concat(fresh).slice(-30).filter(t => t.what === 5 || t.day >= today - 1);
     // What came of what you did is the best news there is.
-    if (which === 0) for (const o of this.yours?.() ?? []) if (!o.key.startsWith('killed') && !o.key.startsWith('spot')) { const cut = o.text.indexOf(' ', 4), n = o.text.indexOf('. ') + 1; out.push({ key: o.key, who: folk.places.has(o.who) ? o.who : undefined, work: o.work, tribe: o.tribe, thing: o.work ? sim.work(which, o.work) : null, worth: 8 + Math.min(1.5, o.worth / 10), text: [o.text.slice(0, n || cut), o.text.slice(n || cut)] }); }
+    if (which === 0) for (const o of this.yours?.() ?? []) if (!o.key.startsWith('killed') && !o.key.startsWith('spot') && !o.quiet) { const cut = o.text.indexOf(' ', 4), n = o.text.indexOf('. ') + 1; out.push({ key: o.key, who: folk.places.has(o.who) ? o.who : undefined, work: o.work, tribe: o.tribe, thing: o.work ? sim.work(which, o.work) : null, worth: 8 + Math.min(1.5, o.worth / 10), text: [o.text.slice(0, n || cut), o.text.slice(n || cut)] }); }
     for (const t of this.later) {
       const key = this.id(t);
       if (t.what === 2 && folk.places.has(t.who)) {
@@ -45,6 +45,7 @@ export class Moments {
       if (t.what === 3) out.push({ key, tribe: t.tribe, worth: 2.5, text: [cap(words.tribe(t.tribe)), ` came near ${words.tribe(t.with)} and watched them.`] });
       if (t.what === 0 && folk.places.has(t.who)) out.push({ key, who: t.who, worth: 2, text: [words.name(t.who), ` was born, a child of ${words.name(t.with)}. The mind is blank, and learns by watching.`] });
     }
+    for (const t of [0, 1]) for (const b of sim.creed(which, t)) if (!b.god && b.cue && b.many * 2 > folk.all.filter(p => p.tribe === t).length && Math.abs(b.how) > 0.15) out.push({ key: `creed${t}|${b.cue}|${b.doing}|${b.how > 0}`, tribe: t, worth: 5.5, text: [cap(words.tribe(t)), ` have come to believe that ${words.belief(b)}. ${words.right(b)}`] });
     for (const p of folk.all) {
       if (p.carried) continue;
       if (p.strength < 0.4) { const n = [0, 1, 2].reduce((a, b) => p.wants[b] > p.wants[a] ? b : a); if (p.wants[n] > 0.9) out.push({ key: `weak${p.id}|${Math.floor(sim.day(which) / 3)}`, who: p.id, worth: 8, text: [words.name(p.id), ` is dying of ${NEEDS[n]}. You could heal them.`] }); }

@@ -63,7 +63,15 @@ export async function openSimulator(bytes) {
     /** The best thing a tribe has for a doing, and its number. */
     best(which, tribe, doing) { const a = reals(sim.best(which, tribe, doing)); return a.length ? { number: a[0], thing: thing(a.subarray(1)) } : {}; },
     /** The last thing somebody tried, and why. */
-    why(which, who) { const a = reals(sim.why(which, who)); return a.length ? { step: a[0], doing: a[1], changed: a[2] === 1, grewFrom: a[3], shownBy: a[4] ? a[4] - 1 : null, whim: a[5] === 1, need: a[6], puzzled: a[7], liking: a[8], likingFrom: a[9] === 0 ? null : a[9] === 1 ? 'god' : a[9] - 2, gave: a.slice(10, 13), better: a[13], likes: a[14], watched: a[15], treasured: a[16] === 1, work: a[17] } : null; },
+    why(which, who) { const a = reals(sim.why(which, who)); return a.length ? { step: a[0], doing: a[1], changed: a[2] === 1, grewFrom: a[3], shownBy: a[4] ? a[4] - 1 : null, whim: a[5] === 1, need: a[6], puzzled: a[7], liking: a[8], likingFrom: a[9] === 0 ? null : a[9] === 1 ? 'god' : a[9] - 2, gave: a.slice(10, 13), better: a[13], likes: a[14], watched: a[15], treasured: a[16] === 1, work: a[17], belief: a[18] } : null; },
+    /** What somebody believes, surest first. `god`: about what you like. `so`: 1 it is so, -1 the other way round, 0 no difference, 2 nobody can tell. */
+    believes(which, who) { const a = reals(sim.believes(which, who)), out = []; for (let i = 0; i < a.length; i += 6) out.push({ cue: a[i], doing: a[i + 1], god: a[i + 2] === 1, how: a[i + 3], from: a[i + 4] ? a[i + 4] - 1 : null, so: a[i + 5] }); return out; },
+    /** The same for what a third of a tribe believes, with how many do. */
+    creed(which, t) { const a = reals(sim.creed(which, t)), out = []; for (let i = 0; i < a.length; i += 6) out.push({ cue: a[i], doing: a[i + 1], god: a[i + 2] === 1, how: a[i + 3], many: a[i + 4], so: a[i + 5] }); return out; },
+    /** How much praise would tell them, 0 to 1. */
+    clear: (which, who) => reals(sim.clear(which, who))[0] ?? 1,
+    /** Who just read a word you carved, what they took it for, and if they are off to do it. */
+    readings(which) { const a = reals(sim.readings(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ who: a[i], sound: a[i + 1], took: a[i + 2], went: a[i + 3] === 1 }); return out; },
     /** `what`: 0 born, 1 died, 2 did better, 3 met, 4 moved on, 5 the last one is gone. `day` counts from the first. */
     tales(which) { const a = reals(sim.tales(which)), out = []; for (let i = 0; i < a.length; i += 7) out.push({ day: a[i], tribe: a[i + 1], what: a[i + 2], who: a[i + 3], with: a[i + 4], work: a[i + 5], god: a[i + 6] === 1 }); return out; },
     /** Who wears something: { who, look }, where `look` changes with what it looks like. */

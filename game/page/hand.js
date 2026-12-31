@@ -78,7 +78,7 @@ export class Hand {
     // Whoever you would pick up has a light ring under their feet.
     const over = mouse && !mouse.touch && !this.holding && !this.fingers.size && away.shows && (this.power === 'hand' || this.power === 'heal') ? look.folk.pick(mouse.x, mouse.y, 32) : null, feet = over !== null && look.folk.places.get(over);
     this.hover.visible = !!feet; if (feet) this.hover.position.set(feet.x, Math.max(0, look.height(feet.x, feet.z)) + 0.1, feet.z);
-    const visible = !!mouse && this.shown > 0 && away.shows; glove.g.visible = visible; if (!visible) { this.was = false; return; }
+    const visible = !!mouse && this.shown > 0 && away.shows; glove.g.visible = visible; look.folk.god = visible ? this.at : null; if (!visible) { this.was = false; return; }
     if (!this.holding) { const p = look.ground(mouse.x, mouse.y); if (!p) { glove.g.visible = false; return; } this.at.copy(p).setY(Math.max(0, p.y) + 0.3); }
     glove.move(dt, { az: look.turn, dist: Math.max(14, look.away) * (innerWidth < innerHeight ? 2.5 : 1.8) }, this.holding ? this.grip.copy(this.at).setY(this.at.y + 1.5) : this.at, this.holding ? 'grab' : this.power === 'hand' ? 'point' : 'open', !this.was); this.was = true;
   }
