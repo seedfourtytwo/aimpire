@@ -1,6 +1,6 @@
 //! One person: a blank brain at birth, and everything they learn in their life.
 
-use super::{brain::Brain, memory::Memory};
+use super::{body::NEEDS, brain::Brain, memory::Memory};
 use crate::{chance::Chance, digest::Digest};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -37,9 +37,16 @@ impl Liking {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Known {
     pub work: u32,
-    pub worth: f32,
+    /// What it gave: as they saw it do for somebody else, until they use it themselves.
+    pub gave: [f32; NEEDS],
     /// Whose example it was. Empty if they made it themselves.
     pub shown_by: Option<u32>,
+}
+
+impl Known {
+    pub fn worth(&self) -> f32 {
+        self.gave.iter().sum()
+    }
 }
 
 /// What somebody did last, so that praise or scolding can land on it.
@@ -87,7 +94,7 @@ impl Person {
     }
 
     pub fn best(&self, doing: usize) -> f32 {
-        self.known[doing].first().map_or(0.0, |k| k.worth)
+        self.known[doing].first().map_or(0.0, Known::worth)
     }
 
     /// Any piece of work they have at hand, for whatever doing.
@@ -117,12 +124,20 @@ impl Person {
     /// Keep it at hand if it is among the best they know for this doing.
     pub fn keep(&mut self, doing: usize, new: Known) {
         let row = &mut self.known[doing];
-        if new.worth <= WORTH_KEEPING || row.iter().any(|k| k.work == new.work) || (row.len() == AT_HAND && new.worth <= row[AT_HAND - 1].worth) {
+        if new.worth() <= WORTH_KEEPING || row.iter().any(|k| k.work == new.work) || (row.len() == AT_HAND && new.worth() <= row[AT_HAND - 1].worth()) {
             return;
         }
-        let at = row.iter().position(|k| k.worth < new.worth).unwrap_or(row.len());
+        let at = row.iter().position(|k| k.worth() < new.worth()).unwrap_or(row.len());
         row.insert(at, new);
         row.truncate(AT_HAND);
+    }
+
+    /// They used the best they have and now know what it does for them, here. It may not be the best after all.
+    pub fn felt(&mut self, doing: usize, gave: [f32; NEEDS]) {
+        let row = &mut self.known[doing];
+        row[0].gave = gave;
+        row.sort_by(|a, b| b.worth().total_cmp(&a.worth()));
+        row.retain(|k| k.worth() > WORTH_KEEPING);
     }
 
     pub fn digest(&self, digest: &mut Digest) {
@@ -135,7 +150,7 @@ impl Person {
             for k in row {
                 digest.number(doing as u64);
                 digest.number(u64::from(k.work));
-                digest.real(k.worth);
+                k.gave.iter().for_each(|x| digest.real(*x));
                 digest.number(k.shown_by.map_or(0, |p| u64::from(p) + 1));
             }
         }

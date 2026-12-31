@@ -103,11 +103,11 @@ fn tribes(count: u64, blind: bool) -> Vec<Vec<f32>> {
 
 fn show(minds: &Minds<Thing>, bodies: &Bodies) {
     for d in 0..bodies.doings() {
-        let Some(best) = minds.people.iter().filter_map(|p| p.known[d].first()).max_by(|a, b| a.worth.total_cmp(&b.worth)) else {
+        let Some(best) = minds.people.iter().filter_map(|p| p.known[d].first()).max_by(|a, b| a.worth().total_cmp(&b.worth())) else {
             continue;
         };
         let t = &minds.works[&best.work].thing;
-        println!("doing {d}, worth {:.2}", best.worth);
+        println!("doing {d}, worth {:.2}", best.worth());
         for y in (0..11).rev().filter(|y| (0..11).any(|x| t.full(spot(x, *y)))) {
             println!(
                 "  {}",

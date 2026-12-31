@@ -19,19 +19,25 @@ async function start() {
   let which = LIVE, speed = 1, over = false, stopped = true, broken = false, before = null, age = 0;
   const keeping = new Keeping({ bytes: () => sim.save(), warn: write('warn'), lost: () => { letGo(); stopped = true; mood.add('elsewhere'); mood.remove('replay'); $('bar').hidden = true; say('Your land is open in another tab.'); } });
 
+  // Buttons appear where others just were, so a second tap could hit something never meant. After a press that
+  // changes the buttons, all of them rest until no tap has come for a moment.
+  let rest = 0;
+  const press = (id, work, changes = true) => { $(id).onclick = () => { const now = performance.now(), early = now < rest; if (early || changes) rest = now + 600; if (!early && !mood.contains('waking')) work(); }; };
+
   const refresh = () => { for (let i = look.stones.length; i < sim.things(which); i++) look.addStone(sim.shape(which, i)); look.move(sim.poses(which)); };
   const show = w => { which = w; look.show(sim.land(w)); refresh(); };
 
   /** Open the last land, or begin one. */
   async function wake() {
+    mood.add('waking'); mood.remove('elsewhere', 'replay'); $('bar').hidden = true; stopped = true;
     const { land, before: old } = await keeping.open(); before = old ?? null;
     const back = !!land && sim.open(land); let text = back ? 'Welcome back. Your land is as you left it.' : HINT;
     if (land && !back && await keeping.setAside(land)) text = 'Your last land couldn’t be opened, so this is a new one. The old one is set aside.';
     if (!back) sim.begin(newSeed());
     if (sim.holding()) sim.drop(); // the page was closed with a stone in the hand
-    mood.remove('elsewhere', 'waking'); show(LIVE); say(text); stopped = false; keeping.save();
+    mood.remove('waking'); show(LIVE); say(text); stopped = false; keeping.save();
   }
-  $('here').onclick = wake;
+  press('here', wake);
   setInterval(() => { if (!stopped && !document.hidden) keeping.save(); }, 4000);
   addEventListener('visibilitychange', () => { if (document.hidden && !stopped) { letGo(); keeping.save(); } });
 
@@ -63,28 +69,28 @@ async function start() {
   view.addEventListener('wheel', e => { e.preventDefault(); look.zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
   view.addEventListener('keydown', e => { const k = { ArrowLeft: [-14, 0], ArrowRight: [14, 0], ArrowUp: [0, 14], ArrowDown: [0, -14] }[e.key]; if (k) { e.preventDefault(); look.swing(...k); } });
 
-  $('stone').onclick = () => {
+  press('stone', () => {
     if (sim.things(LIVE) >= 300) return say('The land is full: 300 stones is the most it holds.');
     const a = Math.random() * 6.283, r = Math.random() * 9; sim.stone([Math.cos(a) * r, 15, Math.sin(a) * r]); refresh(); keeping.save();
-  };
+  }, false);
 
   // A new land. Until you touch it, the same button brings the old one back, so a slip costs nothing.
   const untouched = () => before && sim.deeds(LIVE) === 0;
-  $('fresh').onclick = async () => {
-    if (broken) { sim = await openSimulator(code); broken = false; return wake(); }
+  press('fresh', async () => {
+    if (broken) { mood.add('waking'); sim = await openSimulator(code); broken = false; return wake(); }
     letGo();
     if (untouched()) { const now = sim.save(); if (!sim.open(before)) return say('The old land couldn’t be opened.'); before = null; keeping.swap(now); say('Your old land is back.'); }
     else { before = sim.save(); sim.begin(newSeed()); keeping.swap(before); say('A new land. Your old one is a tap away until you touch a stone here.'); }
     show(LIVE);
-  };
+  });
 
   // Watching it again: the simulator starts over and is handed the same deeds. Nothing was filmed.
-  $('again').onclick = () => {
+  press('again', () => {
     letGo(); sim.replayBegin(); speed = Math.max(1, sim.step(LIVE) / RATE / 24); over = false;
     mood.add('replay'); $('bar').hidden = false;
     say(`From the first moment${speed > 1.05 ? `, ${speed < 10 ? speed.toFixed(1) : Math.round(speed)} times faster` : ''}. This is not a film: the world lives it all again.`); show(REPLAY);
-  };
-  $('now').onclick = () => { mood.remove('replay'); $('bar').hidden = true; say(HINT); show(LIVE); };
+  });
+  press('now', () => { mood.remove('replay'); $('bar').hidden = true; say(HINT); show(LIVE); });
   const finish = () => {
     over = true; const same = sim.digest(REPLAY) === sim.digest(LIVE);
     say(same ? `It ended exactly as your land is now. All ${sim.things(LIVE)} stones, to the last digit.` : 'It ended differently. That should never happen, so please tell Claude.');

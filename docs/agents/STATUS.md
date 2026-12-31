@@ -9,8 +9,9 @@
 The project is now a god game, built in [`game/`](https://github.com/seedfourtytwo/aimpire/tree/claude/project-thread-477w0h/game) on branch `claude/project-thread-477w0h`. The research simulator below is paused and unchanged. Plan: https://claude.ai/artifact/VitV9KWsLFCCXV54EmZSoa
 - **Done:** step 1, the foundation: core, deeds, saves, replay, lab, and a page to try it.
 - **Waiting on the creator:** ADR-0022 (stack) is Proposed; pausing `sim/` was announced, not yet confirmed.
-- **Next:** step 2 (world) and step 3 (minds) move into `game/core`.
-- **Last checks:** see `game/check.sh`; 2026-12-31, all parts of `game/`.
+- **Started:** step 3, the minds module, is merged into `game/core/src/minds/` but not yet part of a world, because no real body exists for it.
+- **Next:** matter, land and weather move into `game/core`; then minds get a real body (step 4).
+- **Last checks:** 2026-12-31, all parts of `game/`: `check.sh` and `page/try.mjs` pass; two outside reviews, the last on saving, whose two findings are fixed. Never tried on a real phone. The minds module was not in those reviews.
 
 ## Current state
 - **Goal:** emergence. See what civilizations, political orders and beliefs arise when the models decide for themselves (ADR-0019).

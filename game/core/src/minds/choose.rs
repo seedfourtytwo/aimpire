@@ -45,7 +45,7 @@ fn good_now(gave: &[f32; NEEDS], wants: &[f32; NEEDS]) -> f32 {
 }
 
 /// Pick a doing: what the body needs and they have something for, what puzzles them, and what they like.
-pub fn doing<T>(person: &mut Person, wants: &[f32; NEEDS], works: &BTreeMap<u32, Work<T>>) -> (usize, Why) {
+pub fn doing(person: &mut Person, wants: &[f32; NEEDS]) -> (usize, Why) {
     let doings = person.known.len();
     if person.luck.unit() < 0.15 {
         let why = Why { whim: true, ..Why::default() };
@@ -54,7 +54,7 @@ pub fn doing<T>(person: &mut Person, wants: &[f32; NEEDS], works: &BTreeMap<u32,
     let roll = person.luck.unit();
     let why = |d: usize| Why {
         whim: false,
-        need: person.known[d].first().map_or(0.05, |k| good_now(&works[&k.work].gave, wants)),
+        need: person.known[d].first().map_or(0.05, |k| good_now(&k.gave, wants)),
         puzzled: 0.15 * person.puzzled[d].min(1.0),
         liking: person.likes[d].much.clamp(-0.6, 0.6),
     };
