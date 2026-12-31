@@ -1,8 +1,8 @@
 """Put the page in one file, dist/index.html. With separate files an earlier page hung in the creator's desktop app."""
 import re, pathlib
-here = pathlib.Path(__file__).parent; order = ['blocks', 'matter', 'laws', 'hands', 'nature', 'names', 'land', 'lists', 'draw', 'bench']; js = []
+here = pathlib.Path(__file__).parent; order = ['blocks', 'matter', 'laws', 'hands', 'nature', 'names', 'land', 'lists', 'draw', 'forces', 'shapes', 'yard', 'bench']; js = []
 for m in order:
-    s = (here / f'{m}.js').read_text(); s = re.sub(r"^import \{([^}]*)\} from '\./(\w+)\.js';", r'const {\1} = $\2;', s, flags=re.M)
+    s = (here / f'{m}.js').read_text(); s = re.sub(r"(?:^|(?<=; ))import \{([^}]*)\} from '\./(\w+)\.js';", r'const {\1} = $\2;', s, flags=re.M)
     names = []
     for d in re.findall(r'^export (?:const|function\*?) (.*)$', s, re.M):
         names.append(re.match(r'\w+', d)[0])

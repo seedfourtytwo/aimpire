@@ -7,13 +7,14 @@ import { NATURE } from './nature.js';
 import { describe, nearest, earthShelf, paint, DID } from './names.js';
 import { DIALS, YEAR, N, makeLand, day } from './land.js';
 import { FORCES, ENERGY, PARTICLES, EVENTS } from './lists.js';
+import { makeYard, SHAPES } from './yard.js';
 import { drawLump, drawFire, drawLand } from './draw.js';
 const $ = id => document.getElementById(id), shelf = earthShelf(), off = new Set(), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let world = { ...EARTH, off }, now = NATURE.clay.make(), past = [], mine = [], log = [['Clay from the river', 'Try a campfire on it.']], busy = false, fire = 0, frame = 0, worlds = 1;
 
 const NAMES = { sun: 'A day in the sun', beside: 'Beside the fire', camp: 'Campfire', blown: 'Blown fire', furnace: 'Blown charcoal in clay walls' };
 $('fires').innerHTML = Object.entries(FIRES).map(([k, f]) => `<button data-fire="${k}">${NAMES[k]}, ${f.T}°</button>`).join('');
-const fill = () => { const v = $('what').value; $('what').innerHTML = (mine.length ? `<optgroup label="Your shelf">${mine.map((m, i) => `<option value="m${i}">${m.name}</option>`).join('')}</optgroup>` : '') + `<optgroup label="Lying around">${Object.entries(NATURE).map(([k, n]) => `<option value="${k}">${n.name}</option>`).join('')}</optgroup>`; if (v) $('what').value = v; };
+const fill = () => { const v = $('what').value; $('what').innerHTML = (mine.length ? `<optgroup label="Your shelf">${mine.map((m, i) => `<option value="m${i}">${m.name}</option>`).join('')}</optgroup>` : '') + `<optgroup label="Lying around">${Object.entries(NATURE).map(([k, n]) => `<option value="${k}">${n.name}</option>`).join('')}</optgroup>`; if (v) $('what').value = v; const o = $('ystuff'), y = o.value; o.innerHTML = '<option value="now">What is on the hearth</option>' + $('what').innerHTML; if (y) o.value = y; };
 const pick = () => { const v = $('what').value; return NATURE[v] ? { t: NATURE[v].make(), name: NATURE[v].name } : { t: copy(mine[+v.slice(1)].t), name: mine[+v.slice(1)].name }; };
 
 function canvas(c, h) { const w = c.clientWidth, d = Math.min(2, devicePixelRatio || 1), H = h ?? w; if (c.width !== Math.round(w * d)) { c.width = w * d; c.height = H * d; } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return [g, w, H]; }
@@ -48,6 +49,15 @@ document.querySelector('.bench').addEventListener('click', async e => { const b 
 $('world').onchange = e => { world = { ...(+e.target.value ? makeWorld(++worlds * 37, 1) : EARTH), off }; log.unshift(+e.target.value ? ['A strange world', 'The same blocks act on each other differently here. The best mix is somewhere else.'] : ['Like Earth again', 'The blocks act on each other as we know them.']); show(); };
 addEventListener('resize', () => { hearth(); });
 
+// The yard.
+const yard = makeYard($('yard')); $('yshape').innerHTML = Object.entries(SHAPES).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join(''); $('yscenes').innerHTML = Object.keys(yard.SCENES).map(k => `<button data-yard="${k}">${k}</button>`).join('');
+let ysnaps = 0, yname = '', yseen = false, ylast = 0; const ysay = t => { $('ysay').textContent = t; };
+$('yscenes').onclick = e => { const k = e.target.dataset?.yard; if (k) { yard.scene(k); ysnaps = 0; yname = k; ysay(SAY[k]); } };
+const SAY = { 'Plank on a stone': 'A plank, a stone under it and a weight on one end. The hand presses the other end with 40 newtons, about the weight of a cat.', 'Bent stick': 'One end is held. The hand bends the other end down, then lets go.', 'Drop a pot': 'Fired clay on the left, wood on the right, the same shape and height.', 'Pull a glued joint': 'Two sticks held together by pitch. The hand pulls harder and harder.' };
+$('ydrop').onclick = () => { const v = $('ystuff').value, t = v === 'now' ? now : NATURE[v] ? NATURE[v].make() : mine[+v.slice(1)].t, f = feel(t, world); if (mass(t) < 1e-3 || f.flows || t.bond < 0.2 && t.weave < 0.3 && f.shape < 0.4) return ysay('That is loose or liquid, so it won’t hold a shape. Heat, wet or mix it first.'); ysay(yard.drop(SHAPES[$('yshape').value][1](), t) ? '' : 'The yard is full. Clear it first.'); };
+$('yclear').onclick = () => { yard.reset(); ysnaps = 0; ysay(''); }; $('yslow').onclick = e => { const s = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', s); yard.slow = s ? 0.12 : 1; }; $('ygrav').onchange = e => { yard.gravity = +e.target.value; };
+new IntersectionObserver(e => { yseen = e[0].isIntersecting; }).observe($('yard')); const yloop = t => { requestAnimationFrame(yloop); if (!yseen) { ylast = t; return; } yard.tick((t - ylast) / 1000); ylast = t; yard.draw(); if (yard.snaps > ysnaps) { ysnaps = yard.snaps; ysay(`${ysnaps} ${ysnaps === 1 ? 'joint has' : 'joints have'} given way.`); } };
+
 // The island.
 const dials = Object.fromEntries(Object.entries(DIALS).map(([k, v]) => [k, v.start])); let L, seed = 11, going = true, quick = false, buf = document.createElement('canvas'), S = 160; buf.width = buf.height = S;
 $('dials').innerHTML = Object.entries(DIALS).map(([k, d]) => `<label class="d">${d.name}<input type="range" id="d-${k}" min="${d.min}" max="${d.max}" step="0.1" value="${d.start}"><output id="o-${k}"></output><small>${d.says}</small></label>`).join('');
@@ -64,4 +74,4 @@ $('blocks').innerHTML = [...new Set(INFO.map(i => i.family))].map(f => `<h3 clas
 $('forces').innerHTML = FORCES.map(card).join(''); $('grains').innerHTML = PARTICLES.map(card).join(''); $('energy').innerHTML = ENERGY.map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join(''); $('events').innerHTML = EVENTS.map(([a, b, c, d, y]) => `<tr><td data-l="Event"><span>${a}${tag(y)}</span></td><td data-l="Cause">${b}</td><td data-l="Sign">${c}</td><td data-l="Leaves">${d}</td></tr>`).join('');
 $('laws').innerHTML = LAWS.map(l => `<div class="law"><h3>${l.name}</h3><button data-law="${l.id}" aria-pressed="true" aria-label="${l.name}">On</button><p>${l.says}</p></div>`).join('');
 $('laws').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.law, stop = !off.has(k); stop ? off.add(k) : off.delete(k); b.textContent = stop ? 'Off' : 'On'; b.setAttribute('aria-pressed', !stop); log.unshift([`${LAWS.find(l => l.id === k).name} is ${stop ? 'switched off' : 'back on'}`, 'Try something on the hearth.']); show(); };
-fill(); read(); fresh(); show(); paintLand(); document.fonts?.ready.then(hearth);
+fill(); yard.scene('Bent stick'); ysay(SAY['Bent stick']); requestAnimationFrame(yloop); read(); fresh(); show(); paintLand(); document.fonts?.ready.then(hearth);

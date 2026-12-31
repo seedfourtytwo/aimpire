@@ -60,5 +60,5 @@ export function feel(t, w = EARTH) {
     carries: met > 0.5 ? 1 : clamp(0.12 * min * t.bond + 0.02), melts: Math.min(min > 0.3 ? eMelt : NONE, met > 0.3 ? mMelt : NONE, slick > 0.4 ? 45 : NONE), wetness, metal: met, living: org, earth: min, sour: t.sour, T: t.T,
   };
 }
-/** What the shape-and-cells physics needs to know about one cell of this lump: weight, strength when pulled, hardness, grip on others, whether water gets through. Work it out once per stuff and keep it. */
-export function cell(t, w = EARTH) { const f = feel(t, w); return { weight: clamp(f.dens, 0.15, 9), pull: 0.5 + 8.5 * Math.sqrt(f.tough * clamp(f.hard / 6)), hard: clamp(f.hard, 0.2, 8), grip: 4 * f.stick, leaks: f.soak > 0.35, bend: f.bend, burns: f.burns, melts: f.melts }; }
+/** What the shape-and-cells physics needs to know about one cell of this lump: weight, strength when pulled, hardness, grip on others, whether water gets through. gives = how far it stays bent instead of breaking. Work it out once per stuff and keep it. */
+export function cell(t, w = EARTH) { const f = feel(t, w); return { weight: clamp(f.dens, 0.15, 9), pull: 0.5 + 8.5 * Math.sqrt(f.tough * clamp(f.hard / 6)), hard: clamp(f.hard, 0.2, 8), grip: 4 * f.stick, leaks: f.soak > 0.35, bend: f.bend, burns: f.burns, melts: f.melts, gives: f.shape, tough: f.tough }; }

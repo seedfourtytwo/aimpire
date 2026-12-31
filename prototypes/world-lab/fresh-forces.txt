@@ -1,0 +1,20 @@
+ok   a dropped stone falls as on Earth  [0.785, 0.785]
+ok   a block stays put until pushed harder than it rubs  [0.00000615, 0.275]
+ok   a longer bar snaps under less, a thicker one takes more  [157, 69.8, 146]
+ok   wood bends far before it breaks, stone hardly at all  [0.1, 0.0196]
+ok   fired clay snaps before stone does, and wood takes the most  [18.9, 69.8, 98.4]
+ok   bent wood springs back; bent metal stays bent  [0.0706, 0.00314, 0.0819, 0.0754]
+ok   a plank over a stone lifts a weight only when the stone is close to the weight  [0.0174, -0.053, 4.21]
+ok   a bent stick throws a pebble; a stone bar does not  [3.23, 0, 0, 1]
+ok   the pebble never gets more energy than the hand put in  [0.373, 0.909, 0.909]
+ok   a pot dropped from chest height breaks; set down gently, or made of wood or metal, it does not  [7, 0, 0, 0]
+ok   a dropped bowl: the clay one breaks, the wooden one holds, and neither bounces to its own height  [4, 0.0761, 0, 0.109]
+ok   a falling stone cracks a shell, falling meat does not  [2.38, 0, 0, 1]
+ok   two pieces laid side by side do not hold without something that grips  [6]
+ok   a glued stick comes apart at the glue, under a pull  [122, loose]
+ok   the same throw goes four times as high at a quarter of the gravity  [0.433, 0.127]
+ok   24 random heaps: no energy from nowhere, nothing flies apart  [0.00533, 0]
+     36 cells cost 70 thousandths of a second per second of movement.
+ok   the same start always gives the same end  [same]
+All right.
+
