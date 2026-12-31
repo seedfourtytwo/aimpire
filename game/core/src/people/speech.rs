@@ -39,9 +39,11 @@ const TOGETHER: [f32; DOINGS] = [1.6, 1.6, 1.6, 1.8, 1.8, 1.5, 2.0, 1.0, 1.4, 1.
 /// How much is learnt from seeing what a call was about, and from being helped by it.
 const SEEN: f32 = 0.25;
 const HELPED: f32 = 0.3;
-/// From how far a carving can be read, in metres, how often somebody who comes by heeds it, and how many there can be.
+/// From how far a carving can be read, in metres, how often somebody who comes by takes it to heart, how much more often if they
+/// trust the god fully (and less if they fear it), and how many carvings there can be.
 const READS: f32 = 9.0;
-const HEEDS: f32 = 0.7;
+const HEEDS: f32 = 0.5;
+const TRUSTS: f32 = 0.4;
 const CARVINGS: usize = 12;
 /// How many calls are kept for the page to show.
 const KEEPS: usize = 40;
@@ -253,7 +255,7 @@ impl People {
         }
         let at = self.bodies[i].at;
         let seen: Vec<&Carving> = self.speech.carvings.iter().filter(|c| far(c.at, at) < READS).collect();
-        if seen.is_empty() || self.luck.unit() > HEEDS {
+        if seen.is_empty() || self.luck.unit() > HEEDS + TRUSTS * self.bodies[i].trust {
             return;
         }
         let one = seen[self.luck.below(seen.len())];

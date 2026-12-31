@@ -4,10 +4,12 @@
 //! `lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS` runs many worlds at once on every core, to see how fast that goes.
 //! `lab tribes WORLDS DAYS` lets people live in many lands and says how they fared; one land shows its days.
 //! `lab beliefs WORLDS DAYS` says what people come to believe, whether it is so, and what believing it costs them.
+//! `lab carved WORLDS DAYS [TRUST]` says how much more of a doing a tribe does once the god carved its word for it by its home.
 //! `lab praise WORLDS DAYS` compares gods who praise nothing, everything, what is useful, or one thing, and one who scolds.
 //! `lab speech WORLDS DAYS` compares lands with words, with one sound for everything, and without calls.
 
 mod beliefs;
+mod carved;
 mod praise;
 mod speech;
 mod tribes;
@@ -140,6 +142,7 @@ fn main() {
         Some("beliefs") => beliefs::run(number(1), number(2)),
         Some("praise") => praise::run(number(1), number(2), args.get(3).map(String::as_str)),
         Some("speech") => speech::run(number(1), number(2)),
+        Some("carved") => carved::run(number(1), number(2), args.get(3).and_then(|t| t.parse().ok())),
         _ => usage(),
     }
 }
@@ -149,5 +152,5 @@ fn fail(why: &str) -> ! {
     exit(1)
 }
 fn usage() -> ! {
-    fail("Use: lab replay FILE | lab script SEED STEPS | lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS | lab praise WORLDS DAYS")
+    fail("Use: lab replay FILE | lab script SEED STEPS | lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS | lab praise WORLDS DAYS | lab carved WORLDS DAYS")
 }
