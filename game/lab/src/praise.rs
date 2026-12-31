@@ -4,6 +4,7 @@
 use aimpire_core::{
     beasts::{Wild, MOMENT},
     chance::Chance,
+    craft::doings::DOINGS,
     deed::Deed,
     land::Land,
     part::{Part, Shared},
@@ -31,7 +32,7 @@ struct Sum {
     good: f32,
     best: f32,
     last: f32,
-    did: [f32; 9],
+    did: [f32; DOINGS],
 }
 
 fn one(seed: u64, days: u64, god: God) -> Sum {
@@ -71,7 +72,7 @@ fn one(seed: u64, days: u64, god: God) -> Sum {
         }
     }
     sum.good += people.speech.extra;
-    let best = |t: usize| (0..9).filter_map(|d| people.best(t as u8, d)).map(|(_, w)| w.gave.iter().sum::<f32>()).sum::<f32>();
+    let best = |t: usize| (0..DOINGS).filter_map(|d| people.best(t as u8, d)).map(|(_, w)| w.gave.iter().sum::<f32>()).sum::<f32>();
     (sum.best, sum.last) = (best(0), best(1));
     sum
 }
@@ -83,7 +84,7 @@ pub fn run(worlds: u64, days: u64, only: Option<&str>) {
     {
         let cores = std::thread::available_parallelism().map_or(1, |n| n.get() as u64);
         let all: Vec<Sum> = std::thread::scope(|s| {
-            let work = |c: u64| move || (c..worlds).step_by(cores as usize).map(|w| one(w + 1001, days, god)).collect::<Vec<_>>();
+            let work = |c: u64| move || (c..worlds).step_by(cores as usize).map(|w| one(w + 1, days, god)).collect::<Vec<_>>();
             let hands: Vec<_> = (0..cores).map(|c| s.spawn(work(c))).collect();
             hands.into_iter().flat_map(|h| h.join().expect("a land crashed")).collect()
         });
@@ -102,7 +103,7 @@ pub fn run(worlds: u64, days: u64, only: Option<&str>) {
             spread(|s| s.lack / s.lives),
             spread(|s| s.died / s.lives * 100.0),
             spread(|s| s.lives),
-            [0, 1, 2, 3, 4, 5, 6, 7, 8].map(|n| (all.iter().map(|s| s.did[n]).sum::<f32>() / did * 100.0).round())
+            std::array::from_fn::<f32, DOINGS, _>(|n| (all.iter().map(|s| s.did[n]).sum::<f32>() / did * 100.0).round())
         );
     }
 }

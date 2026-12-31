@@ -2,6 +2,7 @@
 
 use aimpire_core::{
     beasts::{Wild, MOMENT},
+    craft::doings::DOINGS,
     land::Land,
     part::{Part, Shared},
     people::{
@@ -13,7 +14,7 @@ use aimpire_core::{
 use std::collections::BTreeMap;
 
 /// In words, for whoever runs the lab. The order of `craft/doings.rs`.
-const DOINGS: [&str; 9] = ["drinking", "lying under", "floating", "swinging", "pushing", "climbing", "the shallows", "eating", "burning"];
+const NAMES: [&str; DOINGS] = ["drinking", "lying under", "floating", "swinging", "pushing", "climbing", "the shallows", "eating", "burning", "wearing"];
 
 /// A real difference in what the land gives smaller than this is none.
 const REAL: f32 = 0.05;
@@ -24,7 +25,7 @@ struct Sum {
     good: f32,
     lack: [f32; 3],
     died: f32,
-    did: [f32; 9],
+    did: [f32; DOINGS],
     /// Beliefs held at the end, how many came from somebody else, and how many are right, wrong about the sign, or about nothing real.
     held: f32,
     told: f32,
@@ -109,7 +110,7 @@ fn one(seed: u64, days: u64, superstitious: bool, show: bool) -> Sum {
                 sum.lines.push(format!(
                     "  land {seed} tribe {t}: {many} of {} believe {} goes {} when {cue:?} ({:.2}); really {}",
                     creeds[t].1,
-                    DOINGS[key.1 as usize],
+                    NAMES[key.1 as usize],
                     if *how > 0.0 { "well" } else { "badly" },
                     how,
                     real.map_or("unknown".into(), |r| format!("{r:+.2}"))
@@ -139,7 +140,7 @@ pub fn run(worlds: u64, days: u64) {
             "    lack of water, food, warmth {:?}, deaths of want per 100 days lived {:.2}, share of each doing {:?}",
             [0, 1, 2].map(|n| (all.iter().map(|s| s.lack[n]).sum::<f32>() / add(|s| s.lives) * 100.0).round()),
             add(|s| s.died) / add(|s| s.lives) * 100.0,
-            [0, 1, 2, 3, 4, 5, 6, 7, 8].map(|n| (all.iter().map(|s| s.did[n]).sum::<f32>() / did * 100.0).round())
+            std::array::from_fn::<f32, DOINGS, _>(|n| (all.iter().map(|s| s.did[n]).sum::<f32>() / did * 100.0).round())
         );
         let (held, known) = (add(|s| s.held), add(|s| s.right + s.wrong + s.nothing).max(1.0));
         println!(

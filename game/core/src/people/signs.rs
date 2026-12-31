@@ -214,10 +214,11 @@ impl People {
     pub(super) fn carve(&mut self, step: u64, stone: u32, who: u32, land: &mut Land) {
         let Some((known, thing, doing)) = self.minds.keepsake(who) else { return };
         let had = self.carvings.iter().position(|c| c.stone == stone);
-        if had.is_none() && self.carvings.len() >= STONES {
-            return;
+        // The oldest carving wears away if there are too many.
+        if let Some(i) = had.or((self.carvings.len() >= STONES).then_some(0)) {
+            let old = self.carvings.remove(i).stone;
+            land.meet.carved.retain(|c| c.stone != old);
         }
-        had.map(|i| self.carvings.remove(i));
         self.carvings.push(Carving {
             stone,
             doing,

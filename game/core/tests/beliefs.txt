@@ -26,5 +26,8 @@ each doing. The other tribe is never praised and shows how much is chance: 7.3 t
   with the marks and shared tools of the main version merged in, and a first praise a little clearer
   nobody                  7.5 ± 0.2     12.5 ± 0.4
   praises everything      7.6 ± 0.1     12.1 ± 0.3
+  with clothes, hides and separate words as well, on 100 other lands (seeds from 2001)
+  nobody                  8.3 ± 0.2     12.8 ± 0.3
+  praises everything      8.1 ± 0.2     12.3 ± 0.3
 "Before" already let people give up on praised things that lead nowhere. That alone was not enough, and neither was praise that weighs
 less when it is spread over many doings: what people do most is still praised most.

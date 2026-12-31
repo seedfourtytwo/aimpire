@@ -47,6 +47,9 @@ struct Sum {
     shared: f32,
     both: f32,
     agree: Vec<f32>,
+    /// How many different sounds a tribe uses for the doings it has words for.
+    sounds: f32,
+    named: f32,
 }
 
 /// The word most of a tribe uses for each doing, and the share of those with any word who use it.
@@ -110,6 +113,11 @@ fn one(seed: u64, days: u64, how: How, show: bool) -> Sum {
         }
     }
     sum.agree = tribes.iter().flatten().flatten().filter(|w| w.2 > 1).map(|w| w.1).collect();
+    for all in &tribes {
+        let named: Vec<u16> = all.iter().flatten().map(|w| w.0).collect();
+        sum.named += named.len() as f32;
+        sum.sounds += named.iter().collect::<std::collections::BTreeSet<_>>().len() as f32;
+    }
     if show {
         for (t, all) in tribes.iter().enumerate() {
             let line: Vec<String> = all.iter().map(|w| w.map_or("-".into(), |w| format!("{} {:.0}%", spell(w.0), w.1 * 100.0))).collect();
@@ -161,6 +169,11 @@ pub fn run(worlds: u64, days: u64) {
             agree.iter().sum::<f32>() / agree.len().max(1) as f32 * 100.0,
             add(|s| s.shared),
             add(|s| s.both)
+        );
+        println!(
+            "    a tribe has words for {:.1} doings, with {:.1} different sounds",
+            add(|s| s.named) / worlds as f32 / 2.0,
+            add(|s| s.sounds) / worlds as f32 / 2.0
         );
     }
 }

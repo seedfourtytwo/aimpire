@@ -189,6 +189,27 @@ pub extern "C" fn stands(which: u32, id: u32) -> usize {
     })
 }
 
+/// Who wears something, two numbers each: the person, and a number that changes with what it looks like.
+#[no_mangle]
+pub extern "C" fn dressed(which: u32) -> usize {
+    with(|d| {
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| {
+            let worn = |b: &aimpire_core::people::Body| Some([b.id as f32, (aimpire_core::craft::looks(&b.worn.as_ref()?.thing) & 0xff_ffff) as f32]);
+            w.people.bodies.iter().filter_map(worn).flatten().collect()
+        });
+        d.fill(all)
+    })
+}
+
+/// What somebody has around the shoulders.
+#[no_mangle]
+pub extern "C" fn wears(which: u32, who: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).and_then(|w| w.people.body(who)?.worn.as_ref()).map_or(vec![], |worn| picture(&worn.thing));
+        d.fill(all)
+    })
+}
+
 /// Where each tribe lives: x and z in metres.
 #[no_mangle]
 pub extern "C" fn homes(which: u32) -> usize {

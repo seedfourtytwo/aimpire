@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = ["core", "web", "lab"]
+exclude = ["vendor"]
 
 [workspace.package]
 version = "0.1.0"
@@ -17,3 +18,7 @@ panic = "abort"
 # Tests run the real physics, which is far too slow unoptimised.
 [profile.test]
 opt-level = 2
+
+# One crate under the physics asks the platform for its cosines, which differ in the last digit. See the end of vendor/glamx/src/eigen3.rs.
+[patch.crates-io]
+glamx = { path = "vendor/glamx" }

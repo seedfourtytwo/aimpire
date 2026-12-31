@@ -45,9 +45,10 @@ pub struct Tongue {
 }
 
 impl Tongue {
-    /// The sound that means this doing most clearly to them, if any does.
+    /// The sound that means this doing most clearly to them, if any does. Nobody uses a sound that they would take for something else
+    /// themselves, so words drift apart instead of piling up on one sound.
     pub fn word_for(&self, doing: usize) -> Option<(Sound, f32)> {
-        let clear = self.words.iter().map(|w| (w.sound, w.links[doing])).filter(|w| w.1 > FAINT);
+        let clear = self.words.iter().filter(|w| w.most().0 == doing).map(|w| (w.sound, w.links[doing])).filter(|w| w.1 > FAINT);
         clear.fold(None, |best: Option<(Sound, f32)>, w| if best.is_none_or(|b| w.1 > b.1) { Some(w) } else { best })
     }
 

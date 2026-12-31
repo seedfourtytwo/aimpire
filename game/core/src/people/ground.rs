@@ -124,7 +124,7 @@ impl Ground {
     pub fn pick_around(&self, land: &Land, around: [f32; 2], spots: &[Spot], at: [f32; 2], doing: usize, luck: &mut Chance) -> Option<usize> {
         let range = match doing {
             0 => TO_WATER,
-            1 | 7 | 8 => 4.0,
+            1 | 7 | 8 | 9 => 4.0,
             _ => RANGE,
         };
         let reach = (range / GAP) as i32;

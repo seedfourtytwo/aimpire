@@ -58,6 +58,7 @@ const WAYS: [(u32, Way); 12] = [
 pub fn change(o: &mut Thing, other: Option<&Thing>, place: &Place, luck: &mut Chance) {
     let was = o.clone();
     any_way(o, other, place, luck);
+    o.fall();
     o.tidy();
     if o.kinds.len() > KINDS {
         *o = was;

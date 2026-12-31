@@ -61,6 +61,21 @@ pub extern "C" fn carved_words(which: u32) -> usize {
     })
 }
 
+/// Who read a carved word in the last six seconds, oldest first, four numbers each: who, the sound, what they took it to mean (-1 if they had
+/// no idea), and 1 if they are off to do it.
+#[no_mangle]
+pub extern "C" fn readings(which: u32) -> usize {
+    with(|d| {
+        let recent = |w: &World| {
+            let now = w.people.speech.readings.iter().filter(|r| r.step + 6 * STEPS_PER_SECOND > w.step);
+            now.flat_map(|r| [r.who as f32, f32::from(r.sound), r.took.map_or(-1.0, |t| t as f32), f32::from(u8::from(r.went))])
+                .collect::<Vec<_>>()
+        };
+        let all = d.world(which).map_or(vec![], recent);
+        d.fill(all)
+    })
+}
+
 /// Carve a sound into the land at x and z in metres.
 #[no_mangle]
 pub extern "C" fn carve_word(x: f32, z: f32, sound: u32) {

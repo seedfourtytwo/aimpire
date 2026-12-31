@@ -1,8 +1,8 @@
 //! What a body can do with a thing, and what it gets from that. Quick physics, good enough to live by.
 
-use super::thing::{spot, Thing, N, S};
+use super::thing::{near, spot, Thing, N, S};
 
-pub const DOINGS: usize = 9;
+pub const DOINGS: usize = 10;
 
 /// What bare hands give.
 const BARE: [[f32; 3]; DOINGS] = [
@@ -15,10 +15,11 @@ const BARE: [[f32; 3]; DOINGS] = [
     [0.0, 0.12, 0.0],
     [0.0; 3],
     [0.0; 3],
+    [0.0; 3],
 ];
 
 /// Water, food and warmth from one doing: 0 dip and carry, 1 lie under, 2 sit on it on water, 3 swing, 4 push, 5 climb, 6 pull through shallows,
-/// 7 eat it, 8 burn it to sit beside.
+/// 7 eat it, 8 burn it to sit beside, 9 hang it around the shoulders.
 pub fn outcome(o: &Thing, doing: usize) -> [f32; 3] {
     if o.cells() == 0 {
         return BARE[doing];
@@ -95,6 +96,7 @@ pub fn outcome(o: &Thing, doing: usize) -> [f32; 3] {
                 0.0,
             ]
         }
+        9 => [0.0, 0.0, wrap(o)],
         _ => {
             let fuel: f32 = (0..N).filter_map(|i| o.at(i)).map(|k| k.weight * k.burns).sum();
             [0.0, 0.0, 1.3 * fuel / (fuel + 2.0)]
@@ -105,6 +107,21 @@ pub fn outcome(o: &Thing, doing: usize) -> [f32; 3] {
 /// More room gives more, but ever less so: a belly fills, and only so many fish swim by. `most` is never reached, `half` cells give half of it.
 fn plenty(cells: usize, most: f32, half: f32) -> f32 {
     most * cells as f32 / (cells as f32 + half)
+}
+
+/// How warm it is to walk about with it around the shoulders. What bends lies close and keeps the air still; what is stiff stands off.
+/// Edges and holes let the wind in, and gaps in the stuff do so too.
+fn wrap(o: &Thing) -> f32 {
+    // Every stride tugs at it.
+    let on = o.held(o.handle(), 0.6 + o.weight() * 0.06, false);
+    let close = |i: usize| {
+        let k = on.at(i)?;
+        let bends = ((k.bend - 0.2) / 0.6).clamp(0.0, 1.0);
+        let inside = near(i).filter(|j| on.full(*j)).count() as f32;
+        Some(bends * bends * if k.leaks { 0.6 } else { 1.0 } * (inside / 4.0) * (inside / 4.0))
+    };
+    let close: f32 = (0..N).filter_map(close).sum();
+    2.8 * close / (close + 7.0) - 0.02 * on.weight()
 }
 
 /// How warm and dry it is under it: roof over the body, walls beside it, and room for more people.
