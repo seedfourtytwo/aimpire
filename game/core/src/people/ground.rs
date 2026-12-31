@@ -59,7 +59,7 @@ impl Ground {
         let left = 1.0 - self.taken[i];
         match doing {
             // Standing or running water; in damp ground a hole slowly fills; snow melts in the hand.
-            0 if l.pool[i] > 0.03 || l.flow[i] > 0.05 || l.snow[i] > 0.05 => 1.0,
+            0 if l.pool[i] > 0.03 || l.flow[i] > 0.15 || l.snow[i] > 0.05 => 1.0,
             0 => ((l.damp[i] / l.soil[i].max(0.05) - 0.1) * 1.5).clamp(0.0, 0.8),
             // Fish are at the shore and in deep pools.
             2 | 6 if l.is_shore(i) || l.pool[i] > 0.4 => left,
@@ -91,7 +91,7 @@ impl Ground {
     /// Where no water stands, whoever wants some digs for it, and the hole stays. Scraps from meals make the ground around a home rich.
     pub fn leave_behind(land: &mut Land, i: usize, home: [f32; 2], doing: usize, food: f32) {
         let l = &mut land.island;
-        if doing == 0 && l.pool[i] <= 0.03 && l.flow[i] <= 0.05 && l.snow[i] <= 0.05 && l.soil[i] > 0.4 {
+        if doing == 0 && l.pool[i] <= 0.03 && l.flow[i] <= 0.15 && l.snow[i] <= 0.05 && l.soil[i] > 0.4 {
             let dug = 0.012;
             l.soil[i] -= dug;
             let rim: Vec<usize> = around(i).map(|n| n.0).filter(|j| l.is_land(*j)).collect();

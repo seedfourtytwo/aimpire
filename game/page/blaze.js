@@ -43,6 +43,6 @@ export class Blaze {
     flames.count = f; sticks.count = s; pools.count = p; this.puffs.count = this.smoke.length;
     for (const m of [flames, sticks, pools, this.puffs]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
     const bright = [...this.all].sort((a, b) => b.power - a.power);
-    this.lamps.forEach((l, i) => { const b = bright[i]; l.intensity = b ? Math.min(3, Math.sqrt(b.power)) * (1 + 8 * (1 - light)) * (0.92 + 0.08 * Math.sin(time * 17 + i)) : 0; if (b) l.position.set(b.x, look.height(b.x, b.z) + 1.4, b.z); });
+    this.lamps.forEach((l, i) => { const b = bright[i]; l.intensity = b ? Math.min(3, Math.sqrt(b.power)) * (1 + 5 * (1 - light)) * (0.92 + 0.08 * Math.sin(time * 17 + i)) : 0; if (b) l.position.set(b.x, look.height(b.x, b.z) + 1.4, b.z); });
   }
 }

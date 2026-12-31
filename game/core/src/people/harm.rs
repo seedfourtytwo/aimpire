@@ -1,7 +1,7 @@
 //! Harm: stones, falls and lightning. Bodies do not care who meant what.
 
 use super::{
-    body::far,
+    body::{far, HALF},
     life::How,
     signs::{refuge, Act},
     Body, Goal, People,
@@ -29,8 +29,7 @@ impl People {
             let worst = blows.iter().filter(|b| far(b.at, at) < b.wide).max_by(|a, b| a.force.total_cmp(&b.force));
             if let Some(b) = worst {
                 self.hurt(step, i, b.force, How::Struck, b.god);
-                let half = 0.85;
-                let mut off = Flung::new(Being::Person(id), [at[0], land.height(at[0], at[1]) + half, at[1]], half);
+                let mut off = Flung::new(Being::Person(id), [at[0], land.height(at[0], at[1]) + HALF, at[1]], HALF);
                 // Knocked over, not carried off: a body takes over only part of the speed of what hit it.
                 off.speed = [b.speed[0] * 0.4, (b.speed[1].abs() * 0.15).min(2.5), b.speed[2] * 0.4];
                 off.god = b.god;

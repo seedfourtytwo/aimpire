@@ -32,7 +32,13 @@ pub struct Work<T> {
     pub from: Option<u32>,
     pub gave: [f32; NEEDS],
     pub step: u64,
+    /// What the god did with it: any of `PRAISED`, `SCOLDED` and `CARVED` added up. For whoever follows a thing back to its beginnings.
+    pub touched: u8,
 }
+
+pub const PRAISED: u8 = 1;
+pub const SCOLDED: u8 = 2;
+pub const CARVED: u8 = 4;
 
 /// A note of one try, for the log, the drawings and the "why" view.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -268,6 +274,7 @@ impl<T: Clone> Minds<T> {
             from,
             gave,
             step,
+            touched: 0,
         };
         if !changed {
             let used = Known { gave: note.gave, ..plan.from? };
@@ -355,6 +362,23 @@ impl<T: Clone> Minds<T> {
         if much > 0.0 && !self.works.contains_key(&last.known.work) {
             self.works.insert(last.known.work, self.last_had[&who].clone());
         }
+        self.touch(who, last.known.work, if much > 0.0 { PRAISED } else { SCOLDED });
+    }
+
+    fn touch(&mut self, who: u32, work: u32, how: u8) {
+        self.works.get_mut(&work).into_iter().chain(self.last_had.get_mut(&who)).for_each(|w| w.touched |= how);
+    }
+
+    /// A piece of work and what it grew from, newest first, as far as anybody remembers.
+    pub fn line(&self, work: u32) -> Vec<(u32, &Work<T>)> {
+        let mut next = Some(work);
+        std::iter::from_fn(|| {
+            let at = next?;
+            let w = self.works.get(&at)?;
+            next = w.from;
+            Some((at, w))
+        })
+        .collect()
     }
 
     /// Something happened that they take to be about a doing: from -1, a punishment for it, to 1, a reward.
@@ -371,6 +395,7 @@ impl<T: Clone> Minds<T> {
         let work = self.last_had.get(&who)?.clone();
         let thing = work.thing.clone();
         self.works.entry(known.work).or_insert(work);
+        self.touch(who, known.work, CARVED);
         Some((known, thing, doing))
     }
 

@@ -5,7 +5,10 @@
 //! again more easily, so two people can take opposite lessons from the same act. Whether an unclear act was kind depends on how
 //! much they trust the god by then.
 
-use super::{body::far, ground, Ground, People};
+use super::{
+    body::{far, HALF},
+    ground, Ground, People,
+};
 use crate::{
     craft::Thing,
     digest::Digest,
@@ -181,12 +184,11 @@ impl People {
     /// The hand closes around somebody.
     pub(super) fn hold(&mut self, step: u64, who: u32, land: &mut Land) {
         let Some(b) = self.body(who).filter(|b| !Self::is_carried(b, step)) else { return };
-        let half = 0.85;
-        let at = [b.at[0], land.height(b.at[0], b.at[1]) + half, b.at[1]];
+        let at = [b.at[0], land.height(b.at[0], b.at[1]) + HALF, b.at[1]];
         land.meet.fling(Flung {
             held: true,
             god: true,
-            ..Flung::new(Being::Person(who), at, half)
+            ..Flung::new(Being::Person(who), at, HALF)
         });
         self.sign(step, Act::Lifted, [at[0], at[2]], Some(who));
     }
@@ -273,8 +275,9 @@ impl super::Tribe {
         }
     }
 
-    /// A day passes, and memories of places fade.
+    /// A day passes, and memories fade.
     pub(super) fn fade(&mut self) {
+        self.spent.iter_mut().for_each(|s| *s *= 0.8);
         self.spots.iter_mut().for_each(|s| s.feels *= 0.97);
         self.spots.retain(|s| s.feels.abs() > 0.05);
     }

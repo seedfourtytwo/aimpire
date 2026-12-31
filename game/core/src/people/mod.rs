@@ -247,6 +247,7 @@ impl People {
                 };
                 let Some(tried) = self.minds.carry_out(step, id, *plan, &onlookers, &mut hands) else { return };
                 let food = tried.gave[1];
+                self.tribes[self.bodies[i].tribe as usize].spent[tried.doing] += 1.0;
                 if tried.doing == BURNS && gives > 0.5 {
                     Ground::cut(land, self.home(i), &mut self.luck);
                 }
@@ -292,6 +293,11 @@ impl People {
     }
 }
 
+/// Where a deed happened, in metres.
+fn metres(at: &crate::deed::Spot) -> [f32; 2] {
+    [at[0], at[2]].map(|v| v as f32 / 1000.0)
+}
+
 impl Part for People {
     fn every(&self) -> u64 {
         TURN
@@ -309,6 +315,10 @@ impl Part for People {
             Deed::HoldPerson { who } => self.hold(step, *who, shared.land),
             Deed::Heal { who } => self.heal(step, *who),
             Deed::Carve { stone, who } => self.carve(step, *stone, *who, shared.land),
+            // What these do to the land is in `weather/acts.rs`; here is only what people make of them.
+            Deed::Rain { at } => self.sign(step, Act::Rained, metres(at), None),
+            Deed::Bolt { at } => self.sign(step, Act::Struck, metres(at), None),
+            Deed::Grow { at } => self.sign(step, Act::Grown, metres(at), None),
             _ => {}
         }
     }

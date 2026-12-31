@@ -5,6 +5,7 @@
 //! World 0 is the one being played, world 1 a replay.
 
 mod folk;
+mod story;
 
 use aimpire_core::{
     beasts::{Beast, Remains, KINDS},
@@ -68,7 +69,8 @@ pub extern "C" fn pass(steps: u32) {
         }
     });
 }
-/// `kind`: 0 lift (x is the thing), 1 carry, 2 drop, 3 stone, 20 a shower, 21 lightning, 22 a grove. Places are in millimetres.
+/// `kind`: 0 lift (x is the thing), 1 carry, 2 drop, 3 stone, 4 hold a person (x), 5 hold an animal (x), 6 heal (x), 7 carve into a stone (x) what somebody
+/// (y) made, 20 a shower, 21 lightning, 22 a grove. Places are in millimetres.
 #[no_mangle]
 pub extern "C" fn act(kind: u32, x: i32, y: i32, z: i32) {
     let deed = match kind {
@@ -76,9 +78,10 @@ pub extern "C" fn act(kind: u32, x: i32, y: i32, z: i32) {
         1 => Deed::Carry { to: [x, y, z] },
         2 => Deed::Drop,
         3 => Deed::Stone { at: [x, y, z] },
-        20 => Deed::Rain { at: [x, y, z] },
-        21 => Deed::Bolt { at: [x, y, z] },
-        22 => Deed::Grow { at: [x, y, z] },
+        4 => Deed::HoldPerson { who: x as u32 },
+        5 => Deed::HoldBeast { id: x as u32 },
+        6 => Deed::Heal { who: x as u32 },
+        7 => Deed::Carve { stone: x as u32, who: y as u32 },
         _ => return,
     };
     with(|d| {
