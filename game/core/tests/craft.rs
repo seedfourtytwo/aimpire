@@ -6,6 +6,7 @@ use aimpire_core::{
     matter::{hands, nature::*, Lump, Ways},
     minds::{body::Body, Habits, Minds},
 };
+use std::fmt::Write;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 fn place() -> Place {
@@ -37,6 +38,32 @@ fn a_loose_roof_falls_and_a_carried_one_holds() {
     let (held, floating) = (warm(&["cccccc", "a....b", "a....b", "a....b"]), warm(&["..cc..", "a....b", "a....b", "a....b"]));
     println!("roof on posts {held}, roof on nothing {floating}");
     assert!(held > 1.0 && held > floating + 0.8);
+}
+
+#[test]
+fn a_roof_with_all_its_weight_beside_its_only_foot_tips_over() {
+    let warm = |rows: &[&str]| outcome(&made(&wood(), rows), 1)[2];
+    let (one, two) = (warm(&["aaaaaaaa", "a.......", "a.......", "a......."]), warm(&["aaaaaaaa", "a......a", "a......a", "a......a"]));
+    println!("roof on one foot {one}, on two {two}");
+    assert!(one == 0.0 && two > 1.0);
+}
+
+#[test]
+fn a_bigger_trap_or_pot_gives_more_but_never_without_end() {
+    let box_of = |side: usize| {
+        let mut rows = vec![format!("a{}a", ".".repeat(side)); side];
+        rows.push("a".repeat(side + 2));
+        rows
+    };
+    let gives = |of: &Lump, side: usize, doing: usize| {
+        let rows = box_of(side);
+        outcome(&made(of, &rows.iter().map(String::as_str).collect::<Vec<_>>()), doing).into_iter().fold(0.0, f32::max)
+    };
+    for (of, doing, most) in [(reed(), 6, 3.12), (wood(), 0, 3.8)] {
+        let all: Vec<f32> = [1, 2, 3, 8].iter().map(|side| gives(&of, *side, doing)).collect();
+        println!("doing {doing}: {all:?}");
+        assert!(all[0] < all[1] && all[1] < all[2] && all[3] < most);
+    }
 }
 
 #[test]
@@ -81,8 +108,8 @@ fn tribes(count: u64, blind: bool) -> Vec<Vec<f32>> {
                 minds.death(old);
             }
         }
-        if std::env::var("SHOW").is_ok() && seed == 1 {
-            show(&minds, &bodies);
+        if std::env::var("SHOW").is_ok_and(|v| v == "all" || seed == 1) {
+            print!("{}", show(&minds, &bodies));
         }
         (0..bodies.doings()).map(|d| minds.people.iter().map(|p| p.best(d)).fold(0.0, f32::max)).collect::<Vec<f32>>()
     };
@@ -101,22 +128,25 @@ fn tribes(count: u64, blind: bool) -> Vec<Vec<f32>> {
     rows.into_iter().map(|r| r.1).collect()
 }
 
-fn show(minds: &Minds<Thing>, bodies: &Bodies) {
+fn show(minds: &Minds<Thing>, bodies: &Bodies) -> String {
+    let mut out = String::new();
     for d in 0..bodies.doings() {
         let Some(best) = minds.people.iter().filter_map(|p| p.known[d].first()).max_by(|a, b| a.worth().total_cmp(&b.worth())) else {
             continue;
         };
         let t = &minds.works[&best.work].thing;
-        println!("doing {d}, worth {:.2}", best.worth());
+        let _ = writeln!(out, "doing {d}, worth {:.2}", best.worth());
         for y in (0..11).rev().filter(|y| (0..11).any(|x| t.full(spot(x, *y)))) {
-            println!(
+            let _ = writeln!(
+                out,
                 "  {}",
                 (0..11).map(|x| if t.full(spot(x, y)) { (b'a' + t.stuff[spot(x, y)] - 1) as char } else { '.' }).collect::<String>()
             );
         }
         for (i, k) in t.kinds.iter().enumerate() {
             let near = ALL.iter().min_by(|a, b| off(&a.1(), &k.lump).total_cmp(&off(&b.1(), &k.lump))).unwrap();
-            println!(
+            let _ = writeln!(
+                out,
                 "  {} most like {} (off {:.2}) pull {:.1} hard {:.1} leaks {}",
                 (b'a' + i as u8) as char,
                 near.0,
@@ -127,6 +157,7 @@ fn show(minds: &Minds<Thing>, bodies: &Bodies) {
             );
         }
     }
+    out
 }
 fn off(a: &Lump, b: &Lump) -> f64 {
     a.of.iter().zip(&b.of).map(|(x, y)| (x / a.dry().max(1e-9) - y / b.dry().max(1e-9)).abs()).sum()
@@ -144,6 +175,7 @@ fn brains_beat_blind_luck_with_real_matter_too() {
         println!("{name:7} {:.2} give or take {spread:.2} | {}", mean(rows), each.join(" "));
     }
     println!("{:.1} s for all tribes of 9,000 tries", start.elapsed().as_secs_f32());
-    // With 48 tribes each (TRIBES=48) it was 17.5 against 13.0, give or take 0.6. Before fibre could be tied it was 11.5 against 10.3.
+    // With 48 tribes each (TRIBES=48) it is 12.9 against 11.4, give or take 0.2. The 17.5 against 13.0 of before was partly a mistake
+    // of nature: a bigger trap gave more fish without end, and brains found that out sooner.
     assert!(mean(&brains) > mean(&blind), "brains {} blind {}", mean(&brains), mean(&blind));
 }
