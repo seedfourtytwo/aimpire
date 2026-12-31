@@ -3,14 +3,16 @@
 //! Nothing here schedules a flood, a drought or a wildfire. Those are names that [`watch`] gives to what heat,
 //! water, wind and gravity did, and the land never reads them.
 //! - `island.rs`: what the land is made of, and how a fresh one is made.
+//! - `lies.rs`: what someone finds lying about at a spot.
 //! - `days.rs`: the laws of one day. To add one, write a function and add a line to `DAY`, at the end.
 
 pub mod days;
 pub mod island;
+pub mod lies;
 pub mod watch;
 
 pub use days::DAY;
-pub use island::{Dials, Island, SIDE, YEAR};
+pub use island::{Bed, Dials, Island, SIDE, YEAR};
 pub use watch::{Event, News};
 
 use crate::{
@@ -21,14 +23,15 @@ use crate::{
 /// Steps in one day of the land: four minutes.
 pub const DAY_STEPS: u64 = crate::STEPS_PER_SECOND * 240;
 
-impl Part for Island {
+/// Lets the days pass. The island itself is in `Shared`, because everything else stands on it.
+pub struct Weather;
+
+impl Part for Weather {
     fn every(&self) -> u64 {
         DAY_STEPS
     }
-    fn turn(&mut self, _shared: &mut Shared) {
-        self.pass_day();
+    fn turn(&mut self, shared: &mut Shared) {
+        shared.land.pass_day();
     }
-    fn digest(&self, digest: &mut Digest) {
-        self.fingerprint(digest);
-    }
+    fn digest(&self, _: &mut Digest) {}
 }

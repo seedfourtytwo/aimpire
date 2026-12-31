@@ -4,7 +4,15 @@
 //! returns its length, and `buffer()` says where it is. `page/world.js` is the only code that calls these.
 //! World 0 is the one being played, world 1 a replay.
 
-use aimpire_core::{land, save, world::Replay, Deed, World};
+mod folk;
+
+use aimpire_core::{
+    beasts::{Beast, Remains, KINDS},
+    land, save,
+    weather::YEAR,
+    world::Replay,
+    Deed, World,
+};
 use std::cell::RefCell;
 
 #[derive(Default)]
@@ -134,6 +142,77 @@ pub extern "C" fn land_heights(which: u32) -> usize {
     with(|d| {
         let h = d.world(which).map(|w| w.land.heights.clone()).unwrap_or_default();
         d.fill(h)
+    })
+}
+/// Metres between two corners.
+#[no_mangle]
+pub extern "C" fn land_gap() -> f32 {
+    land::GAP
+}
+/// Goes up when the ground changed shape.
+#[no_mangle]
+pub extern "C" fn land_shaped(which: u32) -> u32 {
+    with(|d| d.world(which).map_or(0, |w| w.land.shaped))
+}
+/// Days since the island rose.
+#[no_mangle]
+pub extern "C" fn day(which: u32) -> u32 {
+    with(|d| d.world(which).map_or(0, |w| w.land.island.day))
+}
+/// What lies on the ground, eleven lists of one number a cell: standing water in metres as drawn, how damp the soil is from 0 to 1,
+/// snow, plants, dead leaves, ash, fire, lava, water running off,
+/// how sandy the soil is, and the kind of bedrock in the order of `Bed`.
+#[no_mangle]
+pub extern "C" fn land_cover(which: u32) -> usize {
+    with(|d| {
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| {
+            let l = &w.land.island;
+            let pool = l.pool.iter().map(|v| v * land::TALL);
+            let damp = l.damp.iter().zip(&l.soil).map(|(d, s)| d / s.max(0.05));
+            let rest = [&l.snow, &l.plant, &l.dead, &l.ash, &l.fire, &l.lava, &l.flow];
+            let bed = l.bed.iter().map(|b| *b as u32 as f32);
+            pool.chain(damp).chain(rest.into_iter().flatten().copied()).chain(l.sandy.iter().copied()).chain(bed).collect()
+        });
+        d.fill(all)
+    })
+}
+/// Warmth in degrees, cloud from 0 to 1, rain, wind along x and z, the cell lightning struck or -1, how hard the ground shook, days in a year.
+#[no_mangle]
+pub extern "C" fn sky(which: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).map(|w| {
+            let (s, l) = (&w.land.island.sky, &w.land.island);
+            [s.heat, s.cloud, s.rain, s.wind[0], s.wind[1], s.bolt.map_or(-1.0, |b| b as f32), l.below.shake, YEAR as f32]
+        });
+        d.fill(all.into_iter().flatten())
+    })
+}
+/// What the watcher noticed, oldest first: the day, which event (in the order of `Event`) and how big.
+#[no_mangle]
+pub extern "C" fn news(which: u32) -> usize {
+    with(|d| {
+        let all: Vec<f32> = d
+            .world(which)
+            .map_or(vec![], |w| w.land.island.news.iter().flat_map(|n| [n.day as f32, n.what as u32 as f32, n.size]).collect());
+        d.fill(all)
+    })
+}
+/// The animals, six numbers each: its number, its kind in the order of `KINDS`, its place along x and z, the way it faces and how grown it is from 0 to 1.
+#[no_mangle]
+pub extern "C" fn beasts(which: u32) -> usize {
+    with(|d| {
+        let one = |b: &Beast| [b.id as f32, f32::from(b.kind), b.x, b.z, b.way, b.kg / KINDS[b.kind as usize].kg];
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| w.land.beasts.all.iter().flat_map(one).collect());
+        d.fill(all)
+    })
+}
+/// What is left of the dead, four numbers each: its place along x and z, and kilograms of flesh and hide, and of bone.
+#[no_mangle]
+pub extern "C" fn remains(which: u32) -> usize {
+    with(|d| {
+        let one = |r: &Remains| [r.x, r.z, r.kg(0) + r.kg(1) + r.kg(2), r.kg(3)];
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| w.land.beasts.remains.iter().flat_map(one).collect());
+        d.fill(all)
     })
 }
 /// Shade, then the corners.

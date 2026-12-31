@@ -72,7 +72,7 @@ fn tribe(seed: u64, god: God, taste: usize) -> Vec<f32> {
                 God::Nobody => 0.0,
                 God::Anything => 1.0,
                 God::Useful => t.gave.iter().sum(),
-                God::Promising => like_a_bowl(&minds.last_made[&who].thing, taste),
+                God::Promising => like_a_bowl(&minds.last_had[&who].thing, taste),
             };
             let praise = if god == God::Anything { whim.unit() < 0.15 } else { good > most + 0.02 };
             if praise {
@@ -94,17 +94,19 @@ fn tribe(seed: u64, god: God, taste: usize) -> Vec<f32> {
 
 #[test]
 #[ignore = "an experiment that takes minutes"]
-fn what_a_god_is_good_for() {
+fn praise_for_carrying_water() {
+    compare(&[God::Nobody, God::Anything, God::Useful, God::Promising], WATER);
+}
+
+#[test]
+#[ignore = "an experiment that takes minutes"]
+fn praise_in_the_shallows() {
+    compare(&[God::Anything, God::Useful, God::Promising], SHALLOWS);
+}
+
+fn compare(gods: &[God], taste: usize) {
     println!("praise for     which god    all doings       water  shallows  tribes above 1 in each");
-    for (god, taste) in [
-        (God::Nobody, WATER),
-        (God::Anything, WATER),
-        (God::Useful, WATER),
-        (God::Promising, WATER),
-        (God::Anything, SHALLOWS),
-        (God::Useful, SHALLOWS),
-        (God::Promising, SHALLOWS),
-    ] {
+    for &god in gods {
         let next = AtomicU64::new(0);
         let work = || {
             let mut rows = vec![];

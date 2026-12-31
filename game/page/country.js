@@ -1,0 +1,129 @@
+// Draws the living land: ground, sea, streams, woods, snow, fire, clouds and rain. It eases from one day to the next and decides nothing.
+import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const FINE = 2, TREES = 3, FLAMES = 240, SMOKE = 260, DROPS = 900, CLOUDS = 26, { clamp, lerp } = T.MathUtils;
+const C = Object.fromEntries(Object.entries({ grass: '#8fae5a', lush: '#6b9a4c', dry: '#d3bb74', soil: '#a98a5e', sand: '#d8c08c', bed: '#5d8f86', snow: '#f4f6f4', ash: '#3a3633', mud: '#6b5a3d', leaf: '#6c9a55', gold: '#c9a14e', bare: '#7a6248' }).map(([k, v]) => [k, new T.Color(v)]));
+C.snow.setRGB(1.25, 1.4, 1.6); // brighter and bluer than paint, or evening light turns it to sand
+const BEDS = ['#a3a19a', '#dcd8c8', '#8aa48a', '#b07352'].map(c => new T.Color(c)); // granite, chalk, green ore, rust
+const EASED = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow'];
+/** The same number for the same place every time, 0 to 1. */
+const chance = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+export class Country {
+  constructor(scene, look) {
+    this.scene = scene; this.look = look; this.time = 0; this.idle = true; this.at = new T.Object3D(); this.c = new T.Color(); this.c2 = new T.Color(); this.smoke = []; this.flash = 0;
+    this.sea = new T.Mesh(new T.CircleGeometry(560, 64).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#4f9a9c', roughness: 0.62, metalness: 0, transparent: true, opacity: 0.8 }));
+    const deep = new T.Mesh(new T.CircleGeometry(560, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#3c7f86' })); deep.position.y = -7; scene.add(this.sea, deep);
+    const paint = (g, colour) => { const c = new T.Color(colour), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) c.toArray(a, i); g.setAttribute('color', new T.BufferAttribute(a, 3)); return g.index ? g.toNonIndexed() : g; };
+    const tree = mergeGeometries([paint(new T.CylinderGeometry(0.09, 0.13, 0.7, 5).translate(0, 0.35, 0), '#8a7a66'), paint(new T.ConeGeometry(0.72, 1.3, 6).translate(0, 1.2, 0), '#e8e8e8'), paint(new T.ConeGeometry(0.5, 1.1, 6).translate(0, 1.95, 0), '#ffffff')]);
+    this.trees = this.many(tree, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), 40 * 40 * TREES); this.trees.castShadow = true;
+    this.flames = this.many(new T.ConeGeometry(0.45, 1.6, 5).translate(0, 0.7, 0), new T.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0.9, toneMapped: false }), FLAMES);
+    this.puffs = this.many(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#4c4743', transparent: true, opacity: 0.42, roughness: 1, flatShading: true, depthWrite: false }), SMOKE);
+    this.clouds = this.many(new T.IcosahedronGeometry(1, 2), new T.MeshStandardMaterial({ color: '#fff4e4', emissive: '#8f8578', transparent: true, opacity: 0.72, roughness: 1, depthWrite: false }), CLOUDS * 3);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(DROPS * 6), 3)); this.drops = Array.from({ length: DROPS }, () => [Math.random() * 84 - 42, Math.random() * 30, Math.random() * 84 - 42]);
+    this.rain = new T.LineSegments(g, new T.LineBasicMaterial({ color: '#e2efee', transparent: true, opacity: 0.45 })); this.rain.frustumCulled = false; scene.add(this.rain);
+  }
+
+  many(geometry, material, most) { const m = new T.InstancedMesh(geometry, material, most); m.count = 0; m.frustumCulled = false; m.setColorAt(0, new T.Color('#fff')); this.scene.add(m); return m; }
+
+  /** Build the ground and the water on it anew. */
+  shape() {
+    const { side, half, look } = { side: this.look.side, half: this.look.half, look: this.look }, n = (side - 1) * FINE;
+    if (!this.top) {
+      const g = new T.PlaneGeometry(half * 2, half * 2, n, n).rotateX(-Math.PI / 2), w = g.clone();
+      g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3)); w.setAttribute('color', new T.BufferAttribute(new Float32Array(w.attributes.position.count * 4), 4));
+      this.top = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 })); this.top.receiveShadow = this.top.castShadow = true;
+      this.water = new T.Mesh(w, new T.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.2, metalness: 0.1, depthWrite: false })); this.water.receiveShadow = true; this.water.frustumCulled = false;
+      this.scene.add(this.top, this.water);
+    }
+    const p = this.top.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, look.height(p.getX(i), p.getZ(i)));
+    p.needsUpdate = true; this.top.geometry.computeVertexNormals(); this.top.geometry.computeBoundingSphere(); this.idle = false;
+  }
+
+  /** What lies on the land and hangs over it from now on. */
+  show(cover, sky, atOnce = false) {
+    this.goal = cover; if (atOnce || !this.now) { this.now = Object.fromEntries(EASED.map(k => [k, cover[k].slice()])); this.smoke = []; this.air = { ...sky }; }
+    if (sky.bolt >= 0 && !atOnce) this.flash = 1; if (sky.shake > 0 && !atOnce) this.shook = 1;
+    this.sky = sky; this.idle = false;
+  }
+
+  cell(x, z) { const { side, gap, half } = this.look, k = v => clamp(Math.round((v + half) / gap), 0, side - 1); return k(z) * side + k(x); }
+  /** A value between cells. */
+  between(list, x, z) { const { side, gap, half } = this.look, k = v => clamp((v + half) / gap, 0, side - 1.001), gx = k(x), gz = k(z), i = gx | 0, j = gz | 0, u = gx - i, v = gz - j, o = j * side + i; return (list[o] * (1 - u) + list[o + 1] * u) * (1 - v) + (list[o + side] * (1 - u) + list[o + side + 1] * u) * v; }
+
+  paint() {
+    const { now, look, c, top, water } = this, p = top.geometry.attributes.position, n = top.geometry.attributes.normal, colour = top.geometry.attributes.color, wp = water.geometry.attributes.position, wc = water.geometry.attributes.color;
+    const at = (k, x, z) => this.between(now[k] ?? this.goal[k], x, z);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), steep = 1 - n.getY(i), plant = at('plant', x, z), damp = at('damp', x, z), grain = chance(i, 1) - 0.5;
+      if (y < 0.25) c.copy(C.sand).lerp(C.bed, clamp(-y / 3, 0, 1));
+      else {
+        c.copy(C.soil).lerp(BEDS[this.goal.bed[this.cell(x, z)]], clamp(steep * 2.6 + (y - 5.5) * 0.25, 0, 1));
+        c.lerp(this.c2.copy(C.dry).lerp(C.grass, clamp(damp * 2.4 - at('sandy', x, z) * 0.7, 0, 1)).lerp(C.lush, clamp(plant - 0.4, 0, 0.6)), clamp(plant * 2.4, 0, 1)).lerp(C.sand, clamp(1 - y / 0.7, 0, 1));
+        c.lerp(C.ash, clamp(at('ash', x, z) * 0.75, 0, 0.8));
+      }
+      c.offsetHSL(0, 0, grain * 0.045); if (y > 0) c.lerp(C.snow, clamp(at('snow', x, z) * 9, 0, 0.95));
+      const lava = at('lava', x, z); if (lava > 0.03) { c.lerp(this.c2.setRGB(1.0, 0.25 * lava, 0.03), clamp(lava * 1.6, 0, 1)); if (lava > 0.5) c.multiplyScalar(1 + lava * 2); }
+      colour.setXYZ(i, c.r, c.g, c.b);
+      const pool = y > 0 ? at('pool', x, z) : 0, flow = y > 0 ? at('flow', x, z) : 0, wet = clamp((pool - 0.05) * 5, 0, 0.85) + clamp((flow - 0.3) * 1.2, 0, 0.7);
+      wp.setXYZ(i, x, y + (wet > 0.02 ? Math.min(pool, 0.45) + 0.05 : -0.4), z); wc.setXYZW(i, 0.16, 0.42, 0.46, clamp(wet, 0, 0.88));
+    }
+    colour.needsUpdate = wp.needsUpdate = wc.needsUpdate = true; water.geometry.computeVertexNormals(); this.plant();
+  }
+
+  /** Trees stand where plants are thick. Each has its own spot and comes up at its own time. */
+  plant() {
+    const { now, look, at, trees, c } = this, { side, gap, half } = look; let k = 0, f = 0; this.burning = [];
+    for (let i = 0; i < side * side; i++) {
+      const high = look.heights[i], x0 = (i % side) * gap - half, z0 = Math.floor(i / side) * gap - half; if (high < 0.35) continue;
+      if (now.fire[i] > 0.05) this.burning.push([x0, high, z0, now.fire[i]]);
+      for (let t = 0; t < TREES; t++) {
+        const need = 0.3 + chance(i, t + 3) * 0.6, grown = clamp((now.plant[i] - need) * 3.2, 0, 1); if (grown < 0.06) continue;
+        const x = x0 + (chance(i, t + 7) - 0.5) * gap, z = z0 + (chance(i, t + 11) - 0.5) * gap, y = look.height(x, z); if (y < 0.3) continue;
+        const s = grown * (0.75 + chance(i, t + 17) * 0.6) * 1.15; at.position.set(x, y - 0.05, z); at.rotation.set(0, chance(i, t + 19) * 6.3, 0); at.scale.set(s, s * (0.85 + chance(i, t + 23) * 0.4), s); at.updateMatrix(); trees.setMatrixAt(k, at.matrix);
+        const cold = clamp((9 - this.air.heat) / 9, 0, 1), dry = clamp(1 - now.damp[i] * 3, 0, 1);
+        c.copy(C.leaf).lerp(C.gold, clamp(dry * 0.8 + cold * chance(i, t + 29) * 0.8, 0, 0.85)).offsetHSL((chance(i, t + 31) - 0.5) * 0.04, 0, (chance(i, t + 37) - 0.5) * 0.08).lerp(C.snow, clamp(now.snow[i] * 7, 0, 0.8)).lerp(C.ash, clamp(now.fire[i], 0, 0.8)); trees.setColorAt(k++, c);
+      }
+    }
+    trees.count = k; trees.instanceMatrix.needsUpdate = trees.instanceColor.needsUpdate = true;
+  }
+
+  ease(dt) {
+    const k = 1 - Math.exp(-dt * 3.5); let far = 0;
+    for (const key of EASED) { const a = this.now[key], b = this.goal[key]; for (let i = 0; i < a.length; i++) { const d = b[i] - a[i]; if (d) { a[i] = Math.abs(d) < 0.002 ? b[i] : a[i] + d * k; far = Math.max(far, Math.abs(d)); } } }
+    return far;
+  }
+
+  draw(dt) {
+    if (!this.now) return; this.time += dt; this.since = (this.since ?? 1) + dt;
+    for (const k of ['heat', 'cloud', 'rain', 'windX', 'windZ']) this.air[k] = lerp(this.air[k], this.sky[k], 1 - Math.exp(-dt * 2.5));
+    if (!this.idle && this.since > 0.05) { this.idle = this.ease(this.since) < 0.002; this.since = 0; this.paint(); }
+    this.weather(dt); this.fires(dt);
+  }
+
+  weather(dt) {
+    const { air, look, at, clouds, time } = this, grey = clamp((air.cloud - 0.25) * 1.3, 0, 1); this.flash = Math.max(0, this.flash - dt * 2.2); this.shook = Math.max(0, (this.shook ?? 0) - dt);
+    look.sun.intensity = 3.4 - grey * 2.3; look.glow.intensity = 1.5 + grey * 0.25 + this.flash * 5;
+    const u = look.dome.material.uniforms; u.mid.value.set('#f2c58f').lerp(this.c.set('#a9b4b0'), grey * 0.85); u.high.value.set('#5b8f9c').lerp(this.c.set('#6f8286'), grey * 0.8);
+    this.drift = [(this.drift?.[0] ?? 0) + (0.3 + air.windX * 1.6) * dt, (this.drift?.[1] ?? 0) + air.windZ * 1.6 * dt];
+    const wrap = (v, r) => ((v + r) % (2 * r) + 2 * r) % (2 * r) - r; let n = 0; clouds.material.color.set('#fff4e4').lerp(this.c.set('#8f9a9a'), grey * 0.8);
+    for (let i = 0; i < CLOUDS; i++) { const s = clamp((air.cloud * 1.25 - i / CLOUDS) * 4, 0, 1); if (s <= 0.02) continue; const x = wrap(chance(i, 41) * 130 + this.drift[0], 65), z = wrap(chance(i, 43) * 130 + this.drift[1], 65), y = 27 + chance(i, 47) * 6, edge = s * clamp((65 - Math.max(Math.abs(x), Math.abs(z))) / 12, 0, 1);
+      for (let b = 0; b < 3; b++) { const r = (1.8 + chance(i, b + 51) * 2.4) * edge; at.position.set(x + (b - 1) * 2.6, y + chance(i, b + 57) * 0.9, z + (chance(i, b + 61) - 0.5) * 3); at.rotation.set(0, i + b, 0); at.scale.set(r * 1.4, r * 0.62, r); at.updateMatrix(); clouds.setMatrixAt(n++, at.matrix); } }
+    clouds.count = n; clouds.instanceMatrix.needsUpdate = true;
+    const count = Math.round(clamp(air.rain * 6, 0, 1) * DROPS), snow = air.heat < 1, p = this.rain.geometry.attributes.position, down = snow ? 4 : 30, long = snow ? 0.16 : 0.9;
+    for (let i = 0; i < count; i++) { const d = this.drops[i]; d[1] -= down * dt; if (d[1] < 0) d[1] += 28; const sway = snow ? Math.sin(time * 2 + i) * 0.4 : 0, tx = air.windX * (snow ? 0.1 : 0.12), tz = air.windZ * (snow ? 0.1 : 0.12); p.setXYZ(i * 2, d[0] + sway, d[1], d[2]); p.setXYZ(i * 2 + 1, d[0] + sway - tx + (snow ? 0.1 : 0), d[1] + long, d[2] - tz); }
+    this.rain.geometry.setDrawRange(0, count * 2); this.rain.visible = count > 0; this.rain.material.opacity = snow ? 0.85 : 0.42; p.needsUpdate = true;
+    this.sea.position.y = Math.sin(time * 0.7) * 0.05; look.scene.position.x = this.shook > 0 ? Math.sin(time * 70) * 0.25 * this.shook : 0;
+  }
+
+  fires(dt) {
+    const { at, flames, puffs, time, air } = this; let n = 0;
+    for (const [x, y, z, hot] of this.burning ?? []) for (let b = 0; b < 3 && n < FLAMES; b++) { const s = hot * (0.7 + 0.35 * Math.sin(time * 11 + x * 3 + b * 2.1)) * 1.2; at.position.set(x + (chance(x * 31 + z, b) - 0.5) * 1.6, y, z + (chance(z * 17 + x, b + 5) - 0.5) * 1.6); at.rotation.set(air.windZ * 0.15, time + b, -air.windX * 0.15); at.scale.set(s, s * (1 + 0.3 * Math.sin(time * 17 + b + z)), s); at.updateMatrix(); flames.setMatrixAt(n++, at.matrix); }
+    flames.count = n; flames.instanceMatrix.needsUpdate = true;
+    for (const [x, y, z] of this.burning ?? []) if (this.smoke.length < SMOKE && Math.random() < dt * 2.5) this.smoke.push({ x, y: y + 1.4, z, age: 0, size: 0.5 + Math.random() * 0.6 });
+    this.smoke = this.smoke.filter(s => (s.age += dt) < 4);
+    this.smoke.forEach((s, i) => { s.x += air.windX * 1.5 * dt; s.z += air.windZ * 1.5 * dt; s.y += 2.2 * dt; at.position.set(s.x, s.y, s.z); at.rotation.set(0, i, 0); at.scale.setScalar(s.size * (0.6 + s.age * 0.7) * clamp((4 - s.age) / 1.5, 0, 1)); at.updateMatrix(); puffs.setMatrixAt(i, at.matrix); });
+    puffs.count = this.smoke.length; puffs.instanceMatrix.needsUpdate = true;
+  }
+}

@@ -54,8 +54,11 @@ pub enum Sign {
     Chill,
     Rot,
     Sour,
+    /// Water meets something hot, or takes salts along. The slice gives these.
+    Hiss,
+    Leach,
 }
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Signs(pub u32);
 impl Signs {
     pub fn add(&mut self, s: Sign) {

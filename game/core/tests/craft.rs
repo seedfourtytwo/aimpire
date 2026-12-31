@@ -144,6 +144,6 @@ fn brains_beat_blind_luck_with_real_matter_too() {
         println!("{name:7} {:.2} give or take {spread:.2} | {}", mean(rows), each.join(" "));
     }
     println!("{:.1} s for all tribes of 9,000 tries", start.elapsed().as_secs_f32());
-    // With 96 tribes each (TRIBES=96) it was 11.1 against 10.1, give or take 0.17. 24 are quicker and only show that it still holds.
+    // With 48 tribes each (TRIBES=48) it was 17.5 against 13.0, give or take 0.6. Before fibre could be tied it was 11.5 against 10.3.
     assert!(mean(&brains) > mean(&blind), "brains {} blind {}", mean(&brains), mean(&blind));
 }

@@ -46,6 +46,14 @@ const tests = {
     await db(q, "s => { s.get('first-land').onsuccess = e => { const b = e.target.result; b[b.length >> 1] ^= 4; s.put(b, 'first-land'); }; }"); await q.close(); await p.goto(URL_); await awake(p);
     ok('it is set aside and said so', /couldn’t be opened/.test(await text(p, 'say')), await text(p, 'say')); const keys = await db(p, 's => s.getAllKeys()'); ok('it is still there', keys.some(k => k.startsWith('unopened')), keys);
   },
+  async 'people'() {
+    const p = await open(await fresh()), card = () => p.isVisible('#card'); await wait(9000);
+    const meet = async () => { for (let i = 0; i < 40 && !await card(); i++) for (let y = 230 + i % 3 * 5; y < 600 && !await card(); y += 18) for (let x = 40; x < 360; x += 18) { await p.mouse.click(x, y); if (await card()) break; } };
+    await meet(); ok('tapping somebody shows who they are', await card() && /of the (Red|Blue)s/.test(await text(p, 'who')), await text(p, 'who'));
+    await p.waitForFunction(() => !document.getElementById('praise').disabled, null, { timeout: 30000 }); await p.click('#praise'); await wait(300); ok('praise is answered', / now (likes|loves|dislikes|doesn’t mind) /.test(await text(p, 'say')), await text(p, 'say'));
+    await p.click('#leave'); ok('looking away brings the buttons back', !await card() && await p.isVisible('#again')); ok('praise counts as touching the land', /New land/.test(await text(p, 'fresh')));
+    await reload(p); await wait(1500); await p.click('#again'); await p.waitForFunction(() => /ended/.test(document.getElementById('say').textContent), null, { timeout: 60000 }); ok('lives and praise play out the same again', /exactly/.test(await text(p, 'say')), await text(p, 'say'));
+  },
   async 'storage that fails'() {
     const p = await open(await fresh(), () => { const put = IDBObjectStore.prototype.put; window.fail = false; IDBObjectStore.prototype.put = function (...a) { const r = put.apply(this, a); if (window.fail) this.transaction.abort(); return r; }; });
     await p.evaluate(() => { window.fail = true; }); await p.click('#stone'); await wait(500); ok('a failed save is said', /aren’t saved/.test(await text(p, 'warn')), await text(p, 'warn'));
@@ -54,5 +62,5 @@ const tests = {
   },
 };
 // Name a test to run only that one: node try.mjs storage
-for (const [name, test] of Object.entries(tests)) if (name.includes(process.argv[2] ?? '')) try { await test(); } catch (e) { ok(name, false, e.message); }
+for (const [name, test] of Object.entries(tests)) if (name.includes(process.argv[2] ?? '')) try { await test(); } catch (e) { ok(name, false, e.message); } finally { for (const c of browser.contexts()) await c.close(); }
 await browser.close(); server.close(); process.exit(bad ? 1 : 0);

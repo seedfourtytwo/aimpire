@@ -7,6 +7,9 @@ pub fn sin(x: f32) -> f32 {
 pub fn cos(x: f32) -> f32 {
     libm::cosf(x)
 }
+pub fn atan2(y: f32, x: f32) -> f32 {
+    libm::atan2f(y, x)
+}
 pub fn exp(x: f32) -> f32 {
     libm::expf(x)
 }
@@ -26,4 +29,11 @@ pub fn exp64(x: f64) -> f64 {
 }
 pub fn pow64(x: f64, y: f64) -> f64 {
     libm::pow(x, y)
+}
+/// For knocks, where thousands of tiny steps add up.
+pub fn sin64(x: f64) -> f64 {
+    libm::sin(x)
+}
+pub fn cos64(x: f64) -> f64 {
+    libm::cos(x)
 }

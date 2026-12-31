@@ -1,5 +1,5 @@
 //! Loose things that fall, roll, pile up and can be held. Stones for now.
-//! Whole things are moved by Rapier; bending and breaking will hand over to our own forces in step 2.
+//! Whole things are moved by Rapier; bending and breaking of things made of cells is in `knock`.
 
 use crate::{
     chance::Chance,
@@ -8,6 +8,7 @@ use crate::{
     land::{Land, GAP, SIDE},
     maths,
     part::{Part, Shared},
+    weather::DAY_STEPS,
     STEPS_PER_SECOND,
 };
 use rapier3d::{parry::utils::Array2, prelude::*};
@@ -40,6 +41,9 @@ pub struct Things {
     physics: PhysicsWorld,
     pub all: Vec<Thing>,
     hand: Option<Hand>,
+    ground: ColliderHandle,
+    /// The shape of the land that `ground` was built from.
+    shaped: u32,
 }
 
 impl Things {
@@ -47,9 +51,7 @@ impl Things {
         let mut physics = PhysicsWorld::new();
         physics.integration_parameters.dt = 1.0 / STEPS_PER_SECOND as f32;
         let across = (SIDE - 1) as f32 * GAP;
-        // Rapier's rows run along z and its columns along x, which is how `Land` counts too.
-        let heights = Array2::from_fn(SIDE, SIDE, |z, x| land.heights[z * SIDE + x]);
-        physics.insert(RigidBodyBuilder::fixed(), ColliderBuilder::heightfield(heights, Vector::new(across, 1.0, across)).friction(0.9));
+        let (_, ground) = physics.insert(RigidBodyBuilder::fixed(), ColliderBuilder::new(ground(land)).friction(0.9));
         // Nothing leaves the land: an unseen wall stands along each side, far higher than a stone can be thrown.
         let edge = across / 2.0 + 1.0;
         for (x, z, wide, deep) in [(edge, 0.0, 1.0, edge + 1.0), (-edge, 0.0, 1.0, edge + 1.0), (0.0, edge, edge + 1.0, 1.0), (0.0, -edge, edge + 1.0, 1.0)] {
@@ -60,10 +62,12 @@ impl Things {
             physics,
             all: vec![],
             hand: None,
+            ground,
+            shaped: land.shaped,
         };
         for _ in 0..16 {
             let (x, z) = (things.chance.between(-11.0, 11.0), things.chance.between(-11.0, 11.0));
-            let size = things.chance.between(0.35, 1.0);
+            let size = things.chance.between(0.6, 1.5);
             things.stone(x, land.height(x, z) + size, z, size);
         }
         things
@@ -98,6 +102,14 @@ impl Things {
         });
     }
 
+    /// Wake things up and add to their speed.
+    fn each(&mut self, push: impl Fn(usize) -> Vector) {
+        for (i, t) in self.all.iter().enumerate() {
+            let body = &mut self.physics.bodies[t.body];
+            body.set_linvel(body.linvel() + push(i), true);
+        }
+    }
+
     pub fn body(&self, thing: usize) -> &RigidBody {
         &self.physics.bodies[self.all[thing].body]
     }
@@ -105,6 +117,12 @@ impl Things {
     pub fn held(&self) -> Option<u32> {
         self.hand.as_ref().map(|h| h.thing)
     }
+}
+
+/// Rapier's rows run along z and its columns along x, which is how `Land` counts too.
+fn ground(land: &Land) -> SharedShape {
+    let across = (SIDE - 1) as f32 * GAP;
+    SharedShape::heightfield(Array2::from_fn(SIDE, SIDE, |z, x| land.heights[z * SIDE + x]), Vector::new(across, 1.0, across))
 }
 
 const METRE: f32 = 1000.0;
@@ -135,13 +153,31 @@ impl Part for Things {
             Deed::Drop => self.hand = None,
             Deed::Stone { at } => {
                 let [x, y, z] = place(at, 1.2);
-                let size = self.chance.between(0.35, 1.0);
+                let size = self.chance.between(0.6, 1.5);
                 self.stone(x, y, z, size);
             }
+            // Everything else is for other parts.
+            _ => {}
         }
     }
 
-    fn turn(&mut self, _shared: &mut Shared) {
+    fn turn(&mut self, shared: &mut Shared) {
+        if self.shaped != shared.land.shaped {
+            self.shaped = shared.land.shaped;
+            self.physics.colliders[self.ground].set_shape(ground(shared.land));
+            self.each(|_| Vector::ZERO);
+        }
+        // An earthquake throws what lies about, once, on the day it comes.
+        let shake = shared.land.island.below.shake;
+        if shake > 0.0 && shared.step.is_multiple_of(DAY_STEPS) {
+            let c = &mut self.chance;
+            let throws: Vec<Vector> = self
+                .all
+                .iter()
+                .map(|_| Vector::new(c.between(-1.0, 1.0), c.between(0.5, 1.5), c.between(-1.0, 1.0)) * shake * 2.0)
+                .collect();
+            self.each(|i| throws[i]);
+        }
         if let Some(hand) = &self.hand {
             let body = &mut self.physics.bodies[self.all[hand.thing as usize].body];
             let mut speed = (Vector::new(hand.to[0], hand.to[1], hand.to[2]) - body.translation()) * PULL;
@@ -153,6 +189,14 @@ impl Part for Things {
             body.set_angvel(body.angvel() * 0.94, true);
         }
         self.physics.step();
+        // A big stone in flight or rolling fast kills what it hits.
+        for t in &self.all {
+            let body = &self.physics.bodies[t.body];
+            let at = body.translation();
+            if body.linvel().length_squared() > 16.0 && at.y - shared.land.height(at.x, at.z) < 1.8 {
+                shared.land.beasts.strike(at.x, at.z, 1.1);
+            }
+        }
     }
 
     fn digest(&self, digest: &mut Digest) {

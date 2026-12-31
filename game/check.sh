@@ -6,8 +6,9 @@ cargo fmt --check
 cargo clippy -q --release --workspace -- -D warnings
 cargo test -q -p aimpire-core
 cargo build -q --release -p aimpire-lab & cargo build -q --release -p aimpire-web --target wasm32-unknown-unknown --target-dir target & wait
-for seed in 1 2 3; do
-  a=$(target/release/lab script $seed 3000); b=$(node page/same.mjs $seed 3000)
+# The last one lives through three days, so people try, learn and take from each other.
+for run in "1 3000" "2 3000" "3 45000"; do
+  seed=${run% *}; a=$(target/release/lab script $run); b=$(node page/same.mjs $run)
   [ "$a" = "$b" ] && echo "seed $seed: same world in the browser's version and outside it ($a)" || { echo "seed $seed DIFFERS: $a and $b"; exit 1; }
 done
 node page/same.mjs 4 3000 target/browser.aim > /dev/null && target/release/lab replay target/browser.aim

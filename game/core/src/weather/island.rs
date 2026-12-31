@@ -4,7 +4,7 @@ use super::watch::{News, Watcher};
 use crate::{
     chance::Chance,
     digest::Digest,
-    maths::{sin, sqrt},
+    maths::{cos, sin, sqrt},
 };
 use serde::{Deserialize, Serialize};
 
@@ -85,6 +85,10 @@ pub struct Island {
     pub below: Below,
     /// Bare rock. Zero or less is sea.
     pub rock: Vec<f32>,
+    /// What the soil is like: 0 heavy clay, 1 loose sand that lets water through and feeds little.
+    pub sandy: Vec<f32>,
+    /// What the rock below is.
+    pub bed: Vec<Bed>,
     pub soil: Vec<f32>,
     /// Water held in the soil, and water standing on it.
     pub damp: Vec<f32>,
@@ -104,6 +108,34 @@ pub struct Island {
     pub news: Vec<News>,
 }
 
+/// Kinds of bedrock. Each covers a stretch of land and leaves its own things lying about.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Bed {
+    Granite,
+    /// White rock full of shells, with flint in it.
+    Chalk,
+    /// Granite with veins of green ore.
+    Green,
+    /// Rusty rock and heavy black sand.
+    Red,
+}
+
+/// A smooth field of chance, about -1 to 1: waves of many lengths laid over each other.
+struct Waves(Vec<[f32; 4]>);
+impl Waves {
+    fn new(chance: &mut Chance, first: f32, step: f32, count: u32) -> Self {
+        let wave = |i: u32| {
+            let (tight, i) = (first + i as f32 * step, i as f32);
+            let mut lean = || (chance.unit() - 0.5) * tight * 2.0;
+            [lean(), lean(), chance.unit() * 6.3, 1.0 / (1.0 + i * 0.55)]
+        };
+        Self((0..count).map(wave).collect())
+    }
+    fn at(&self, x: f32, y: f32) -> f32 {
+        self.0.iter().map(|[a, b, c, tall]| sin(a * x + b * y + c) * tall).sum()
+    }
+}
+
 pub const NEAR: [(i32, i32); 8] = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)];
 
 /// The cells around a cell, with the way to each.
@@ -119,22 +151,19 @@ impl Island {
     pub fn new(seed: u64, dials: Dials) -> Self {
         let mut chance = Chance::new(seed, "weather", 0);
         let none = || vec![0.0f32; SIDE * SIDE];
-        let waves: Vec<[f32; 4]> = (0..14)
-            .map(|i| {
-                let (tight, i) = (0.12 + i as f32 * 0.05, i as f32);
-                let mut lean = || (chance.unit() - 0.5) * tight * 2.0;
-                [lean(), lean(), chance.unit() * 6.3, 1.0 / (1.0 + i * 0.55)]
-            })
-            .collect();
+        let waves = Waves::new(&mut chance, 0.12, 0.05, 14);
+        // A ridge runs across the island and bends, so people on either side seldom meet.
+        let (turn, bend) = (chance.unit() * std::f32::consts::PI, chance.between(-0.5, 0.5));
+        let half = SIDE as f32 / 2.0;
         let mut rock = none();
         let (mut top, mut vent) = (-9.0f32, 0);
         for (i, high) in rock.iter_mut().enumerate() {
             let (x, y) = ((i % SIDE) as f32, (i / SIDE) as f32);
-            let half = SIDE as f32 / 2.0;
             let (dx, dy) = ((x - half + 0.5) / half, (y - half + 0.5) / half);
             let out = dx * dx + dy * dy;
-            let hills: f32 = waves.iter().map(|[a, b, c, tall]| sin(a * x + b * y + c) * tall).sum();
-            *high = (1.0 - out * 1.35) * 9.0 + hills * 2.3 * (1.0 - out * 0.5) - 2.0;
+            let (along, across) = (dx * cos(turn) + dy * sin(turn), dy * cos(turn) - dx * sin(turn));
+            let ridge = (1.0 - (across - bend * along * along).abs() / 0.3).max(0.0);
+            *high = (1.0 - out * 1.35) * 5.5 + ridge * ridge * 7.0 * (1.0 - out).max(0.0) + waves.at(x, y) * 2.3 * (1.0 - out * 0.5) - 1.2;
             if *high > top {
                 (top, vent) = (*high, i as u32);
             }
@@ -146,6 +175,8 @@ impl Island {
             sky: Sky { heat: 15.0, ..Sky::default() },
             below: Below { vent, ..Below::default() },
             rock,
+            sandy: none(),
+            bed: vec![Bed::Granite; SIDE * SIDE],
             soil: none(),
             damp: none(),
             pool: none(),
@@ -169,8 +200,26 @@ impl Island {
                 land.plant[i] = 0.6 * (1.2 - high / 16.0).clamp(0.0, 1.0);
             }
         }
+        land.lay_ground();
         land.sort();
         land
+    }
+
+    /// Where the soil is sand or clay, and which rock lies below. Large stretches, so places differ.
+    fn lay_ground(&mut self) {
+        let soils = Waves::new(&mut self.chance, 0.16, 0.05, 6);
+        let beds = [Waves::new(&mut self.chance, 0.14, 0.04, 5), Waves::new(&mut self.chance, 0.14, 0.04, 5)];
+        for i in 0..SIDE * SIDE {
+            let (x, y) = ((i % SIDE) as f32, (i / SIDE) as f32);
+            let shore = (1.0 - self.rock[i] / 1.2).clamp(0.0, 1.0);
+            self.sandy[i] = (0.45 + soils.at(x, y) * 0.42 + shore * 0.5).clamp(0.0, 1.0);
+            self.bed[i] = match (beds[0].at(x, y) > 0.0, beds[1].at(x, y)) {
+                (true, v) if v > 0.7 => Bed::Green,
+                (true, _) => Bed::Granite,
+                (false, v) if v > 0.7 => Bed::Red,
+                (false, _) => Bed::Chalk,
+            };
+        }
     }
 
     pub fn ground(&self, i: usize) -> f32 {
@@ -227,7 +276,20 @@ impl Island {
         let (s, b) = (&self.sky, &self.below);
         [s.way, s.drift, s.mood, s.cloud, b.strain, b.magma].iter().for_each(|v| digest.real(*v));
         digest.number(u64::from(b.open));
-        for list in [&self.rock, &self.soil, &self.damp, &self.pool, &self.snow, &self.plant, &self.dead, &self.ash, &self.fire, &self.lava] {
+        self.bed.iter().for_each(|b| digest.number(*b as u64));
+        for list in [
+            &self.rock,
+            &self.sandy,
+            &self.soil,
+            &self.damp,
+            &self.pool,
+            &self.snow,
+            &self.plant,
+            &self.dead,
+            &self.ash,
+            &self.fire,
+            &self.lava,
+        ] {
             list.iter().for_each(|v| digest.real(*v));
         }
     }

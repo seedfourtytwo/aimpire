@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>First land</title>
-<meta name="claude:search" content="A small 3D sandbox: a bare square of hills in warm evening light, standing in mist, with loose stones. Lift, drop and throw the stones, let new ones fall from the sky, and watch the whole history of the land play out again from its first moment. The land is saved in the browser. A physics toy and god game foundation.">
+<meta name="claude:search" content="A small 3D island with weather, woods and two tribes of people who start with blank minds. They learn by themselves what to make from what lies around, have children and die. Tap someone to see what they do and why, praise or scold them, let the days fly, throw stones, and watch the whole history play out again from its first moment. The land is saved in the browser. A god game foundation.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 *{box-sizing:border-box}
@@ -11,32 +11,60 @@ html,body{height:100%}
 body{margin:0;overflow:hidden;color-scheme:dark;background:#7fa7a0;color:#fffaf0;font:16px/1.4 "Avenir Next",Avenir,"Segoe UI",Roboto,system-ui,sans-serif}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-4px;cursor:grab}
 #view:active{cursor:grabbing}
-header{position:fixed;top:16px;left:18px;right:18px;pointer-events:none;text-shadow:0 1px 8px #1d3a37cc}
+header{position:fixed;top:0;left:0;right:0;padding:16px 18px 40px;pointer-events:none;background:linear-gradient(#16302e99,#16302e00);text-shadow:0 1px 8px #1d3a37cc}
 h1{margin:0;font-size:24px;line-height:1.1;font-weight:650}
 #warn{margin:4px 0 0;max-width:34ch;color:#ffe2a8}
 #count{margin:4px 0 0;font-variant-numeric:tabular-nums}
+#day{margin:4px 0 0;font-variant-numeric:tabular-nums;font-weight:600}
+#tribes{margin:4px 0 0;font-variant-numeric:tabular-nums}
+#tribes b{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:.35em}
+#tribes span+span{margin-left:14px}
+#news button{min-height:32px;margin:0;padding:2px 0;border-radius:4px;background:none;font-weight:400;text-align:left;text-shadow:inherit;text-decoration:underline;text-decoration-color:#fffaf080;text-underline-offset:3px}
+#news button:hover{text-decoration-color:#fffaf0}
+#card{pointer-events:auto;width:min(460px,100%);padding:14px 16px 16px;border-radius:18px;background:#16302ef2;display:grid;grid-template-columns:84px 1fr;gap:4px 14px}
+#card canvas{width:84px;height:84px;border-radius:10px;background:#e9dfc8;grid-row:span 2}
+#card h2{margin:0;font-size:19px;line-height:1.25;align-self:end}
+#card p{margin:0}
+#doing{align-self:start}
+#tried,#because{grid-column:1/-1}
+#because{color:#d5e3dc}
+#touch{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#praise{background:#ffd48a;color:#2b2410}
+#praise:hover{background:#ffe0a8}
+#scold{background:#7d3b33}
+#scold:hover{background:#934840}
+#leave{margin-left:auto}
+#news{list-style:none;margin:8px 0 0;padding:0;max-width:34ch}
+#news li+li{opacity:.8}
+#news li+li+li{opacity:.6}
 footer{position:fixed;left:0;right:0;bottom:0;padding:44px 16px max(18px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:12px;pointer-events:none;background:linear-gradient(#16302e00,#16302ed9)}
 #say{margin:0;max-width:38ch;min-height:1.4em;text-align:center;text-wrap:balance}
 nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 button{pointer-events:auto;min-height:46px;padding:0 18px;border:0;border-radius:23px;font:inherit;font-weight:600;color:#fffaf0;background:#2f5652;cursor:pointer}
 button:hover{background:#3b6964}
+button:disabled{opacity:.45;cursor:default}
 button:focus-visible,#view:focus-visible{outline:3px solid #ffe2a8}
-#stone,#now,#here{background:#ffd48a;color:#2b2410}
-#stone:hover,#now:hover,#here:hover{background:#ffe0a8}
+#fly,#now,#here{background:#ffd48a;color:#2b2410}
+#fly:hover,#now:hover,#here:hover{background:#ffe0a8}
 #bar{width:min(340px,80vw);height:6px;border-radius:3px;background:#ffffff40;overflow:hidden}
 #fill{height:100%;width:0;background:#ffd48a}
-[hidden],.waking nav,.replay .live,body:not(.replay) .past,.elsewhere .live,.elsewhere .past,body:not(.elsewhere) .away{display:none}
+.meet nav,.meet #bar,#card[hidden],[hidden],.waking nav,.waking #card,.replay .live,body:not(.replay) .past,.elsewhere .live,.elsewhere .past,body:not(.elsewhere) .away{display:none}
 @media(max-width:420px){button{padding:0 14px}}
 </style>
 </head>
 <body class="waking">
-<canvas id="view" tabindex="0" aria-label="A small land with stones. Drag a stone to lift it, drag the land or use the arrow keys to look around."></canvas>
-<header><h1>First land</h1><p id="count"></p><p id="warn" role="alert"></p></header>
+<canvas id="view" tabindex="0" aria-label="A small island with two tribes and stones. Tap somebody to meet them, drag a stone to lift it, drag the land or use the arrow keys to look around."></canvas>
+<header><h1>First land</h1><p id="day"></p><p id="tribes"></p><p id="count"></p><ul id="news"></ul><p id="warn" role="alert"></p></header>
 <footer>
 <p id="say" role="status">Waking the land</p>
+<section id="card" aria-labelledby="who" hidden>
+<canvas id="hold" width="165" height="165" role="img"></canvas><h2 id="who"></h2><p id="doing"></p><p id="tried"></p><p id="because"></p>
+<div id="touch"><button id="praise" class="live">Praise</button><button id="scold" class="live">Scold</button><button id="leave">Look away</button></div>
+</section>
 <div id="bar" hidden><div id="fill"></div></div>
 <nav>
 <button id="stone" class="live">Drop a new stone</button>
+<button id="fly" class="live" aria-pressed="false">Let days fly</button>
 <button id="again" class="live">Watch it all again</button>
 <button id="fresh" class="live">New land</button>
 <button id="now" class="past">Back to your land</button>

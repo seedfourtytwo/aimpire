@@ -1,0 +1,186 @@
+//! Tribes: a home, what lies around it, and how well they ever did.
+
+use super::{
+    body::far,
+    ground::{cell, middle, RANGE},
+    hands::Hands,
+    life::{What, GROWN, OLD},
+    Body, People,
+};
+use crate::{
+    craft::{doings::DOINGS, Kind, Place},
+    digest::Digest,
+    land::{Land, GAP, SIDE},
+    matter::{nature, Ways},
+    weather::DAY_STEPS,
+};
+use serde::{Deserialize, Serialize};
+use std::sync::OnceLock;
+
+/// How many tribes a land begins with, and how many people each.
+pub const TRIBES: usize = 2;
+const PEOPLE: usize = 8;
+/// Homes lie at least this far apart, in metres, so that people meet strangers seldom.
+const APART: f32 = 30.0;
+/// How far a tribe moves its home at most, along each side.
+const WANDER: f32 = 14.0;
+
+#[derive(Serialize, Deserialize)]
+pub struct Tribe {
+    pub home: [f32; 2],
+    /// What lies within reach today.
+    pub place: Place,
+    /// Everything that ever lay within reach, one bit each in the order of `nature::ALL`.
+    pub seen: u32,
+    /// The most good each doing ever did anyone here.
+    pub best: Vec<f32>,
+    /// When they last did something in sight of strangers.
+    pub met: Option<u64>,
+}
+
+/// All stuffs that can lie on the ground, worked out once.
+fn kinds() -> &'static [Kind] {
+    static KINDS: OnceLock<Vec<Kind>> = OnceLock::new();
+    KINDS.get_or_init(|| {
+        let ways = Ways::earth();
+        (0..nature::ALL.len())
+            .map(|n| Kind {
+                from: 1 << n,
+                ..Kind::new(&(nature::ALL[n].1)(), &ways)
+            })
+            .collect()
+    })
+}
+
+/// The cells within reach of a spot.
+fn near(home: usize) -> impl Iterator<Item = usize> {
+    let reach = RANGE / GAP;
+    let (hx, hz) = ((home % SIDE) as f32, (home / SIDE) as f32);
+    (0..SIDE * SIDE).filter(move |i| {
+        let (x, z) = ((i % SIDE) as f32 - hx, (i / SIDE) as f32 - hz);
+        x * x + z * z <= reach * reach
+    })
+}
+
+/// What lies within reach of a spot, one bit each.
+fn lying(land: &Land, home: usize) -> u32 {
+    near(home)
+        .flat_map(|i| land.lies(i))
+        .filter_map(|name| nature::ALL.iter().position(|n| n.0 == name))
+        .fold(0, |all, n| all | 1 << n)
+}
+
+impl Tribe {
+    fn new(home: usize) -> Self {
+        Self {
+            home: middle(home),
+            place: Place::new(Ways::earth(), &[]),
+            seen: 0,
+            best: vec![0.0; DOINGS],
+            met: None,
+        }
+    }
+    pub fn digest(&self, digest: &mut Digest) {
+        self.home.iter().chain(&self.best).for_each(|x| digest.real(*x));
+        digest.number(u64::from(self.seen));
+        digest.number(self.place.around.iter().fold(0, |all, k| all | u64::from(k.from)));
+        digest.number(self.met.map_or(0, |m| m + 1));
+    }
+}
+
+impl People {
+    /// A tribe where most lack something moves on in the morning, like a herd: of a few spots it can walk to, the one that
+    /// offers most of it, if that is clearly better than here. Nobody moves next to strangers.
+    pub(super) fn move_on(&mut self, step: u64, land: &Land) {
+        for t in 0..self.tribes.len() {
+            let own: Vec<&Body> = self.bodies.iter().filter(|b| b.tribe as usize == t).collect();
+            let lack = |need: usize| own.iter().filter(|b| b.wants[need] > 0.75).count();
+            let need = usize::from(lack(1) > lack(0));
+            if own.is_empty() || lack(need) * 2 < own.len() {
+                continue;
+            }
+            let offers = |home: usize| -> f32 { near(home).map(|i| self.ground.gives(land, i, [0, 5][need])).sum() };
+            let here = cell(self.tribes[t].home);
+            let mut best = (here, offers(here) * 1.2 + 1.0);
+            for _ in 0..6 {
+                let to = [0, 1].map(|k| self.tribes[t].home[k] + self.luck.between(-WANDER, WANDER));
+                let there = cell(to);
+                let strangers = self.tribes.iter().enumerate().any(|(o, other)| o != t && far(other.home, to) < APART * 0.6);
+                if !strangers && land.island.is_land(there) && land.island.pool[there] < 0.05 && offers(there) > best.1 {
+                    best = (there, offers(there));
+                }
+            }
+            if best.0 != here {
+                self.tribes[t].home = middle(best.0);
+                self.tell(step, t as u8, What::Moved);
+            }
+        }
+    }
+
+    /// See what lies around each home today.
+    pub(super) fn look_around(&mut self, land: &Land) {
+        for tribe in &mut self.tribes {
+            let lies = lying(land, cell(tribe.home));
+            tribe.seen |= lies;
+            tribe.place.around = kinds().iter().filter(|k| k.from & lies != 0).cloned().collect();
+        }
+    }
+
+    /// Choose where the first people wake up: spots where something grows and water is near, as unlike each other as the land allows.
+    pub(super) fn settle(&mut self, land: &Land) {
+        let good = |i: usize| {
+            let l = &land.island;
+            // Dry and level if the land has such a spot today. It always finds one, also after a flood.
+            let dry = 1.0 - (l.pool[i] * 2.0).min(1.0) + if l.down(i).is_none_or(|(_, drop)| drop < 1.0) { 0.5 } else { 0.0 };
+            let room = near(i).filter(|j| l.is_land(*j) && l.pool[*j] < 0.5).count() as f32 / near(i).count() as f32;
+            let cells = near(i).filter(|j| l.is_land(*j)).count();
+            let grows: f32 = near(i).map(|j| l.plant[j]).sum();
+            let wet: f32 = near(i).map(|j| self.ground.gives(land, j, 0)).sum();
+            (l.is_land(i) && l.lava[i] < 0.01).then(|| dry + room.min(0.7) * 3.0 + (grows / cells as f32).min(0.5) * 2.0 + (wet / 20.0).min(1.0))
+        };
+        // What a spot is like: which stuffs lie there and how much each doing gives.
+        let like = |i: usize| -> Vec<f32> {
+            let lies = lying(land, i);
+            let gives = |doing| near(i).map(|j| self.ground.gives(land, j, doing)).sum::<f32>() / near(i).count() as f32;
+            (0..19).map(|n| (lies >> n & 1) as f32).chain([0, 2, 3, 5].map(|d| gives(d) * 6.0)).collect()
+        };
+        let mut spots: Vec<(usize, f32)> = (0..SIDE * SIDE).filter_map(|i| Some((i, good(i)?))).collect();
+        spots.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        spots.truncate((spots.len() / 4).max(TRIBES));
+        let mut spots: Vec<(usize, f32, Vec<f32>)> = spots.into_iter().map(|(i, good)| (i, good, like(i))).collect();
+        let mut homes: Vec<(usize, f32, Vec<f32>)> = vec![];
+        while homes.len() < TRIBES && !spots.is_empty() {
+            let unlike = |s: &(usize, f32, Vec<f32>)| {
+                let apart = |h: &(usize, f32, Vec<f32>)| {
+                    let away = far(middle(s.0), middle(h.0));
+                    (away / APART).min(1.0) * 20.0 + s.2.iter().zip(&h.2).map(|(a, b)| (a - b).abs()).sum::<f32>()
+                };
+                homes.iter().map(apart).fold(1e6, f32::min) + s.1
+            };
+            let (mut at, mut most) = (0, f32::MIN);
+            for (n, s) in spots.iter().enumerate() {
+                let much = unlike(s);
+                if much > most {
+                    (at, most) = (n, much);
+                }
+            }
+            homes.push(spots.swap_remove(at));
+        }
+        self.tribes = homes.iter().map(|h| Tribe::new(h.0)).collect();
+        self.look_around(land);
+        for t in 0..self.tribes.len() {
+            for _ in 0..PEOPLE {
+                let home = self.tribes[t].home;
+                let at = [0, 1].map(|k| home[k] + self.luck.between(-1.5, 1.5));
+                let hands = Hands {
+                    bodies: &mut [],
+                    tribes: &[],
+                    gives: 0.0,
+                };
+                let id = self.minds.birth(0, None, &hands);
+                let days = self.luck.between(GROWN as f32, OLD as f32 * 0.6);
+                self.bodies.push(Body::new(id, t as u8, -((days * DAY_STEPS as f32) as i64), None, at));
+            }
+        }
+    }
+}
