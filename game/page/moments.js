@@ -24,12 +24,14 @@ export class Moments {
 
   find(sim, which, folk) {
     const out = [], tales = sim.tales(which), fresh = this.told === null ? [] : tales.slice(Math.max(0, tales.findLastIndex(t => this.id(t) === this.told) + 1)); if (tales.length) this.told = this.id(tales.at(-1)); else this.told ??= '';
-    this.later = (this.later ?? []).concat(fresh).slice(-30);
+    const today = Math.floor((sim.step(which) - 1) / 14400); this.later = (this.later ?? []).concat(fresh).slice(-30).filter(t => t.what === 5 || t.day >= today - 1);
+    // What came of what you did is the best news there is.
+    if (which === 0) for (const o of this.yours?.() ?? []) if (!o.key.startsWith('killed') && !o.key.startsWith('spot')) { const cut = o.text.indexOf(' ', 4), n = o.text.indexOf('. ') + 1; out.push({ key: o.key, who: folk.places.has(o.who) ? o.who : undefined, work: o.work, tribe: o.tribe, thing: o.work ? sim.work(which, o.work) : null, worth: 8 + Math.min(1.5, o.worth / 10), text: [o.text.slice(0, n || cut), o.text.slice(n || cut)] }); }
     for (const t of this.later) {
       const key = this.id(t);
       if (t.what === 2 && folk.places.has(t.who)) {
         const line = sim.line(which, t.work), yours = line.slice(1).find(w => w.praised || w.carved);
-        out.push({ key, who: t.who, work: t.work, thing: line.length ? sim.work(which, t.work) : null, worth: yours ? 9 : 4 + Math.min(2, line.length / 4), text: ((got, by) => yours ? [words.name(t.who), ` gets more ${got} than anybody before by ${by}. It grew from what you ${yours.carved ? 'carved' : 'praised'}.`] : [words.name(t.who), ` found a better way to get ${got}: ${by}.`])(line.length && words.gets(line[0].gave) || 'something', words.DOINGS[t.with].like) });
+        out.push({ key, who: t.who, work: t.work, thing: line.length ? sim.work(which, t.work) : null, worth: yours ? 6 : 4 + Math.min(2, line.length / 4), text: ((got, by) => yours ? [words.name(t.who), ` gets more ${got} than anybody before by ${by}, thanks to what you ${yours.carved ? 'carved' : 'praised'}.`] : [words.name(t.who), ` found a better way to get ${got}: ${by}.`])(line.length && words.gets(line[0].gave) || 'something', words.DOINGS[t.with].like) });
       }
       if (t.what === 1) {
         const same = this.later.filter(o => o.what === 1 && o.tribe === t.tribe && o.with === t.with && !o.god && t.day - o.day < 3), n = same.length;
@@ -39,7 +41,7 @@ export class Moments {
       if (t.what === 5) out.push({ key, tribe: 1 - t.tribe, worth: 50, text: [cap(words.tribe(t.tribe)), ` are gone. Most of the last died ${words.cause(this.later.filter(o => o.what === 1 && o.tribe === t.tribe)) || 'out'}.`] });
       if (t.what === 6) out.push({ key, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, worth: 7.5, text: [words.name(t.who), t.with ? ` rubbed wood until it caught fire. ${cap(words.tribe(t.tribe))} have a fire now.` : ` brought fire home to ${words.tribe(t.tribe)}.`] });
       if (t.what === 7) out.push({ key, tribe: t.tribe, worth: 3, text: ['The last fire', ` of ${words.tribe(t.tribe)} went out.`] });
-      if (t.what === 4) out.push({ key, tribe: t.tribe, worth: 5, text: [cap(words.tribe(t.tribe)), ' went without for too long. They left their home and look for a better one.'] });
+      if (t.what === 4) out.push({ key, tribe: t.tribe, worth: 4, text: [cap(words.tribe(t.tribe)), ` ran out of ${t.with ? 'food' : 'water'} and moved their home.`] });
       if (t.what === 3) out.push({ key, tribe: t.tribe, worth: 2.5, text: [cap(words.tribe(t.tribe)), ` came near ${words.tribe(t.with)} and watched them.`] });
       if (t.what === 0 && folk.places.has(t.who)) out.push({ key, who: t.who, worth: 2, text: [words.name(t.who), ` was born, a child of ${words.name(t.with)}. The mind is blank, and learns by watching.`] });
     }

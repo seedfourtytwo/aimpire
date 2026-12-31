@@ -10,6 +10,8 @@ export const POWERS = {
   stone: svg('<path d="M4 16l2-7 6-4 6 3 2 7-4 4H7z"/><path d="M6 9l6 3 6-4M12 12l-1 7"/>'),
 };
 
+export const PAUSE = svg('<path d="M8 5v14M16 5v14"/>', 3), PLAY = svg('<path d="M7 4.5v15l12-7.5z"/>'), FAST = svg('<path d="M4 6v12l8-6zM12.5 6v12l8-6z"/>'), MENU = svg('<path d="M4 7h16M4 12h16M4 17h16"/>');
+
 /** In the order of the doings in `core/src/craft/doings.rs`. */
 export const DOING = [
   svg('<path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/>'),
