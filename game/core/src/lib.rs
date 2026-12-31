@@ -14,6 +14,7 @@ pub mod deed;
 pub mod digest;
 pub mod land;
 pub mod maths;
+pub mod minds;
 pub mod part;
 pub mod save;
 pub mod things;
