@@ -13,6 +13,7 @@ body{margin:0;overflow:hidden;color-scheme:dark;background:#7fa7a0;color:#fffaf0
 #view:active{cursor:grabbing}
 header{position:fixed;top:16px;left:18px;right:18px;pointer-events:none;text-shadow:0 1px 8px #1d3a37cc}
 h1{margin:0;font-size:24px;line-height:1.1;font-weight:650}
+#warn{margin:4px 0 0;max-width:34ch;color:#ffe2a8}
 #count{margin:4px 0 0;font-variant-numeric:tabular-nums}
 footer{position:fixed;left:0;right:0;bottom:0;padding:44px 16px max(18px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:12px;pointer-events:none;background:linear-gradient(#16302e00,#16302ed9)}
 #say{margin:0;max-width:38ch;min-height:1.4em;text-align:center;text-wrap:balance}
@@ -20,17 +21,17 @@ nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 button{pointer-events:auto;min-height:46px;padding:0 18px;border:0;border-radius:23px;font:inherit;font-weight:600;color:#fffaf0;background:#2f5652;cursor:pointer}
 button:hover{background:#3b6964}
 button:focus-visible,#view:focus-visible{outline:3px solid #ffe2a8}
-#stone,#now{background:#ffd48a;color:#2b2410}
-#stone:hover,#now:hover{background:#ffe0a8}
+#stone,#now,#here{background:#ffd48a;color:#2b2410}
+#stone:hover,#now:hover,#here:hover{background:#ffe0a8}
 #bar{width:min(340px,80vw);height:6px;border-radius:3px;background:#ffffff40;overflow:hidden}
 #fill{height:100%;width:0;background:#ffd48a}
-[hidden],.waking nav,.replay .live,body:not(.replay) .past{display:none}
+[hidden],.waking nav,.replay .live,body:not(.replay) .past,.elsewhere .live,.elsewhere .past,body:not(.elsewhere) .away{display:none}
 @media(max-width:420px){button{padding:0 14px}}
 </style>
 </head>
 <body class="waking">
 <canvas id="view" tabindex="0" aria-label="A small land with stones. Drag a stone to lift it, drag the land or use the arrow keys to look around."></canvas>
-<header><h1>First land</h1><p id="count"></p></header>
+<header><h1>First land</h1><p id="count"></p><p id="warn" role="alert"></p></header>
 <footer>
 <p id="say" role="status">Waking the land</p>
 <div id="bar" hidden><div id="fill"></div></div>
@@ -39,6 +40,7 @@ button:focus-visible,#view:focus-visible{outline:3px solid #ffe2a8}
 <button id="again" class="live">Watch it all again</button>
 <button id="fresh" class="live">New land</button>
 <button id="now" class="past">Back to your land</button>
+<button id="here" class="away">Play here instead</button>
 </nav>
 </footer>
 <script id="sim" type="text/plain">SIMULATOR</script>
