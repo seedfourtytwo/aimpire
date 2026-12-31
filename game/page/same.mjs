@@ -14,6 +14,12 @@ for (let s = 0; s < steps; s++) {
   else if (m > 20 && m <= 60) sim.carry([m * 180 - 8000, 5000, 1500].map(v => v / 1000));
   else if (m === 61) sim.drop();
   if (m === 70) { const all = sim.folk(LIVE); if (all.length) sim.praise(all[Math.floor(s / 90) % all.length].id, s % 180 < 90 ? 800 : -800); }
+  if (m === 72 && s % 270 < 90) { const p = sim.folk(LIVE)[Math.floor(s / 270) % 9]; if (p) sim.holdPerson(p.id); }
+  if (m === 72 && s % 270 >= 90) { const b = sim.beasts(LIVE)[Math.floor(s / 90) % 20]; if (b) sim.holdBeast(b.id); }
+  if (m > 72 && m < 86) sim.carry([(m - 80) * 900, 3000 + s % 3600 * 2, 2500].map(v => v / 1000));
+  if (m === 86) sim.drop();
+  if (m === 88) { const all = sim.folk(LIVE); if (all.length) { const who = all[Math.floor(s / 90) % all.length].id; sim.heal(who); sim.carve(Math.floor(s / 90) % 16, who); } }
+  if (m === 89) sim[['rain', 'grow', 'bolt'][Math.floor(s / 90) % 3]]([(s * 71) % 40000 - 20000, (s * 29) % 40000 - 20000].map(v => v / 1000));
   sim.pass(1);
 }
 if (out) fs.writeFileSync(out, sim.save());

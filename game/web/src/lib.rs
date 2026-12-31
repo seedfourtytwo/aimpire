@@ -82,6 +82,9 @@ pub extern "C" fn act(kind: u32, x: i32, y: i32, z: i32) {
         5 => Deed::HoldBeast { id: x as u32 },
         6 => Deed::Heal { who: x as u32 },
         7 => Deed::Carve { stone: x as u32, who: y as u32 },
+        20 => Deed::Rain { at: [x, y, z] },
+        21 => Deed::Bolt { at: [x, y, z] },
+        22 => Deed::Grow { at: [x, y, z] },
         _ => return,
     };
     with(|d| {

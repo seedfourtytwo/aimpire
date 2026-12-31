@@ -76,6 +76,6 @@ export class Hand {
     const { glove, look, mouse } = this; if (!this.holding && !this.fingers.size) this.shown -= dt;
     const visible = !!mouse && this.shown > 0 && away.shows; glove.g.visible = visible; if (!visible) { this.was = false; return; }
     if (!this.holding) { const p = look.ground(mouse.x, mouse.y); if (!p) { glove.g.visible = false; return; } this.at.copy(p).setY(Math.max(0, p.y) + 0.3); }
-    glove.move(dt, { az: look.turn, dist: Math.max(14, look.away) * (innerWidth < innerHeight ? 3.2 : 2.4) }, this.holding ? this.grip.copy(this.at).setY(this.at.y + 1.5) : this.at, this.holding ? 'grab' : this.power === 'hand' ? 'point' : 'open', !this.was); this.was = true;
+    glove.move(dt, { az: look.turn, dist: Math.max(14, look.away) * (innerWidth < innerHeight ? 2.5 : 1.8) }, this.holding ? this.grip.copy(this.at).setY(this.at.y + 1.5) : this.at, this.holding ? 'grab' : this.power === 'hand' ? 'point' : 'open', !this.was); this.was = true;
   }
 }

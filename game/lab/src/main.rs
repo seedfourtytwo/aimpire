@@ -29,6 +29,29 @@ fn script(seed: u64, steps: u64) -> World {
                     much: if s % 180 < 90 { 800 } else { -800 },
                 });
             }
+            72 if s % 270 < 90 => {
+                if let Some(who) = w.people.bodies.get((s / 270) as usize % 9).map(|b| b.id) {
+                    w.act(Deed::HoldPerson { who });
+                }
+            }
+            72 => {
+                if let Some(id) = w.land.beasts.all.get((s / 90) as usize % 20).map(|b| b.id) {
+                    w.act(Deed::HoldBeast { id });
+                }
+            }
+            73..=85 => w.act(Deed::Carry {
+                to: [(s % 90 - 80) * 900, 3000 + s % 3600 * 2, 2500],
+            }),
+            86 => w.act(Deed::Drop),
+            88 if !w.people.bodies.is_empty() => {
+                let who = w.people.bodies[(s / 90) as usize % w.people.bodies.len()].id;
+                w.act(Deed::Heal { who });
+                w.act(Deed::Carve { stone: (s / 90 % 16) as u32, who });
+            }
+            89 => {
+                let at = [(s * 71) % 40000 - 20000, 0, (s * 29) % 40000 - 20000];
+                w.act([Deed::Rain { at }, Deed::Grow { at }, Deed::Bolt { at }][(s / 90 % 3) as usize].clone());
+            }
             _ => {}
         }
         w.pass();
