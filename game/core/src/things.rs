@@ -189,6 +189,14 @@ impl Part for Things {
             body.set_angvel(body.angvel() * 0.94, true);
         }
         self.physics.step();
+        // A big stone in flight or rolling fast kills what it hits.
+        for t in &self.all {
+            let body = &self.physics.bodies[t.body];
+            let at = body.translation();
+            if body.linvel().length_squared() > 16.0 && at.y - shared.land.height(at.x, at.z) < 1.8 {
+                shared.land.beasts.strike(at.x, at.z, 1.1);
+            }
+        }
     }
 
     fn digest(&self, digest: &mut Digest) {

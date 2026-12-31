@@ -65,7 +65,7 @@ fn near(home: usize) -> impl Iterator<Item = usize> {
 /// What lies within reach of a spot, one bit each.
 fn lying(land: &Land, home: usize) -> u32 {
     near(home)
-        .flat_map(|i| land.island.lies(i))
+        .flat_map(|i| land.lies(i))
         .filter_map(|name| nature::ALL.iter().position(|n| n.0 == name))
         .fold(0, |all, n| all | 1 << n)
 }
@@ -142,7 +142,7 @@ impl People {
         let like = |i: usize| -> Vec<f32> {
             let lies = lying(land, i);
             let gives = |doing| near(i).map(|j| self.ground.gives(land, j, doing)).sum::<f32>() / near(i).count() as f32;
-            (0..18).map(|n| (lies >> n & 1) as f32).chain([0, 2, 3, 5].map(|d| gives(d) * 6.0)).collect()
+            (0..19).map(|n| (lies >> n & 1) as f32).chain([0, 2, 3, 5].map(|d| gives(d) * 6.0)).collect()
         };
         let mut spots: Vec<(usize, f32)> = (0..SIDE * SIDE).filter_map(|i| Some((i, good(i)?))).collect();
         spots.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));

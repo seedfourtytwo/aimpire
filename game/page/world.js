@@ -40,6 +40,9 @@ export async function openSimulator(bytes) {
     sky(which) { const [heat, cloud, rain, windX, windZ, bolt, shake, year] = reals(sim.sky(which)); return { heat, cloud, rain, windX, windZ, bolt, shake, year }; },
     news(which) { const all = reals(sim.news(which)), out = []; for (let i = 0; i < all.length; i += 3) out.push({ day: all[i], what: EVENTS[all[i + 1]], size: all[i + 2] }); return out; },
     shape(which, thing) { const all = reals(sim.thing_shape(which, thing)); return { shade: all[0], corners: all.subarray(1) }; },
+    /** Animals: { id, kind, x, z, way, size }. Remains: { x, z, flesh, bone }. */
+    beasts(which) { const a = reals(sim.beasts(which)), out = []; for (let i = 0; i < a.length; i += 6) out.push({ id: a[i], kind: a[i + 1], x: a[i + 2], z: a[i + 3], way: a[i + 4], size: a[i + 5] }); return out; },
+    remains(which) { const a = reals(sim.remains(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ x: a[i], z: a[i + 1], flesh: a[i + 2], bone: a[i + 3] }); return out; },
     /** Everybody alive. `doing` is -1 for nothing and 20 more for an urge; `state` is 0 thinking, 1 walking, 2 doing. */
     folk(which) { const a = reals(sim.folk(which)), out = []; for (let i = 0; i < a.length; i += 13) out.push({ id: a[i], tribe: a[i + 1], x: a[i + 2], z: a[i + 3], age: a[i + 4], state: a[i + 5], doing: a[i + 6], strength: a[i + 7], wants: a.slice(i + 8, i + 11), carried: a[i + 11] === 1, lost: a[i + 12] === 1 }); return out; },
     holds: (which, who) => thing(reals(sim.holds(which, who))),

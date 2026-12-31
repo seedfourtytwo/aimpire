@@ -64,6 +64,9 @@ pub fn meat() -> Lump {
 pub fn bone() -> Lump {
     made(&[(Lime, 0.55), (Life, 0.32), (Slick, 0.05), (Water, 0.06), (Salt, 0.02)], [0.85, 0.1, 0.5, 0.0, 0.02])
 }
+pub fn hide() -> Lump {
+    made(&[(Life, 0.8), (Slick, 0.1), (Salt, 0.01), (Ember, 0.05)], [0.4, 0.05, 0.75, 0.9, 0.0])
+}
 pub fn berry() -> Lump {
     made(&[(Ember, 0.4), (Water, 0.44), (Life, 0.1), (Slick, 0.02), (Salt, 0.01)], [0.1, 0.1, 0.05, 3.0, 0.0])
 }
@@ -73,7 +76,7 @@ pub fn water() -> Lump {
 
 type Make = fn() -> Lump;
 /// Everything above, by name.
-pub const ALL: [(&str, Make); 18] = [
+pub const ALL: [(&str, Make); 19] = [
     ("granite", granite),
     ("flint", flint),
     ("sand", sand),
@@ -92,4 +95,5 @@ pub const ALL: [(&str, Make); 18] = [
     ("bone", bone),
     ("berry", berry),
     ("water", water),
+    ("hide", hide),
 ];

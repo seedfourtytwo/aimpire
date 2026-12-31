@@ -6,7 +6,13 @@
 
 mod folk;
 
-use aimpire_core::{land, save, weather::YEAR, world::Replay, Deed, World};
+use aimpire_core::{
+    beasts::{Beast, Remains, KINDS},
+    land, save,
+    weather::YEAR,
+    world::Replay,
+    Deed, World,
+};
 use std::cell::RefCell;
 
 #[derive(Default)]
@@ -188,6 +194,24 @@ pub extern "C" fn news(which: u32) -> usize {
         let all: Vec<f32> = d
             .world(which)
             .map_or(vec![], |w| w.land.island.news.iter().flat_map(|n| [n.day as f32, n.what as u32 as f32, n.size]).collect());
+        d.fill(all)
+    })
+}
+/// The animals, six numbers each: its number, its kind in the order of `KINDS`, its place along x and z, the way it faces and how grown it is from 0 to 1.
+#[no_mangle]
+pub extern "C" fn beasts(which: u32) -> usize {
+    with(|d| {
+        let one = |b: &Beast| [b.id as f32, f32::from(b.kind), b.x, b.z, b.way, b.kg / KINDS[b.kind as usize].kg];
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| w.land.beasts.all.iter().flat_map(one).collect());
+        d.fill(all)
+    })
+}
+/// What is left of the dead, four numbers each: its place along x and z, and kilograms of flesh and hide, and of bone.
+#[no_mangle]
+pub extern "C" fn remains(which: u32) -> usize {
+    with(|d| {
+        let one = |r: &Remains| [r.x, r.z, r.kg(0) + r.kg(1) + r.kg(2), r.kg(3)];
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| w.land.beasts.remains.iter().flat_map(one).collect());
         d.fill(all)
     })
 }

@@ -7,6 +7,9 @@ pub fn sin(x: f32) -> f32 {
 pub fn cos(x: f32) -> f32 {
     libm::cosf(x)
 }
+pub fn atan2(y: f32, x: f32) -> f32 {
+    libm::atan2f(y, x)
+}
 pub fn exp(x: f32) -> f32 {
     libm::expf(x)
 }

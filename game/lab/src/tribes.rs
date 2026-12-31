@@ -25,13 +25,13 @@ fn unlike(a: &[f32], b: &[f32]) -> f32 {
 
 /// How many cells of each lying stuff are in the best things a tribe has.
 fn stuff(people: &People, tribe: u8) -> Vec<f32> {
-    let mut sum = vec![0.0; 18];
+    let mut sum = vec![0.0; 19];
     for b in people.bodies.iter().filter(|b| b.tribe == tribe) {
         let known = people.minds.person(b.id).map(|p| &p.known);
         for k in known.into_iter().flatten().filter_map(|row| row.first()) {
             let thing = &people.minds.works[&k.work].thing;
             for kind in (0..thing.stuff.len()).filter_map(|i| thing.at(i)) {
-                (0..18).filter(|n| kind.from >> n & 1 == 1).for_each(|n| sum[n] += 1.0 / kind.from.count_ones() as f32);
+                (0..19).filter(|n| kind.from >> n & 1 == 1).for_each(|n| sum[n] += 1.0 / kind.from.count_ones() as f32);
             }
         }
     }

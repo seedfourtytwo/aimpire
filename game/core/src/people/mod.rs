@@ -10,7 +10,7 @@
 //!
 //! They change the land they live on: feet wear a clearing around a home, fires take wood, food runs out where it is taken.
 //!
-//! What is simple here on purpose: there are no animals and no nights, a thing is used where it was made up and never
+//! What is simple here on purpose: there are no nights, animals only shy away and leave their dead, a thing is used where it was made up and never
 //! wears out, and food is a share of what grows in a cell.
 
 pub mod body;
@@ -246,6 +246,8 @@ impl Part for People {
                 Ground::tread(land, tribe.home, self.bodies.iter().filter(|b| b.tribe as usize == t).count());
             }
         }
+        // Animals keep away from people, whatever people have in mind.
+        land.beasts.frights = self.bodies.iter().map(|b| b.at).collect();
         for i in 0..self.bodies.len() {
             self.live(i, step, land);
         }

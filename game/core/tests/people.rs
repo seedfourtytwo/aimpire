@@ -2,6 +2,7 @@
 //! `lab tribes WORLDS DAYS` shows the same for many lands and longer times.
 
 use aimpire_core::{
+    beasts::{Wild, MOMENT},
     deed::Deed,
     land::Land,
     minds::person::{Liking, Source},
@@ -13,7 +14,7 @@ use aimpire_core::{
     World,
 };
 
-/// People and weather without stones, which is much faster and leads to the same lives.
+/// People, animals and weather without stones, which is much faster and leads to the same lives.
 fn alone(seed: u64, days: u64, mut each_day: impl FnMut(&People, &Land)) -> People {
     let mut land = Land::new(seed, Dials::default());
     let mut people = People::new(seed, &land);
@@ -21,6 +22,9 @@ fn alone(seed: u64, days: u64, mut each_day: impl FnMut(&People, &Land)) -> Peop
         land.pass_day();
         for turn in 0..DAY_STEPS / people.every() {
             let step = day * DAY_STEPS + turn * people.every();
+            if step.is_multiple_of(MOMENT) {
+                Wild.turn(&mut Shared { step, land: &mut land });
+            }
             people.turn(&mut Shared { step, land: &mut land });
         }
         each_day(&people, &land);

@@ -67,7 +67,7 @@ export class Country {
       const lava = at('lava', x, z); if (lava > 0.03) { c.lerp(this.c2.setRGB(1.0, 0.25 * lava, 0.03), clamp(lava * 1.6, 0, 1)); if (lava > 0.5) c.multiplyScalar(1 + lava * 2); }
       colour.setXYZ(i, c.r, c.g, c.b);
       const pool = y > 0 ? at('pool', x, z) : 0, flow = y > 0 ? at('flow', x, z) : 0, wet = clamp((pool - 0.05) * 5, 0, 0.85) + clamp((flow - 0.3) * 1.2, 0, 0.7);
-      wp.setXYZ(i, x, y + (wet > 0.02 ? pool + 0.05 : -0.4), z); wc.setXYZW(i, 0.16, 0.42, 0.46, clamp(wet, 0, 0.88));
+      wp.setXYZ(i, x, y + (wet > 0.02 ? Math.min(pool, 0.45) + 0.05 : -0.4), z); wc.setXYZW(i, 0.16, 0.42, 0.46, clamp(wet, 0, 0.88));
     }
     colour.needsUpdate = wp.needsUpdate = wc.needsUpdate = true; water.geometry.computeVertexNormals(); this.plant();
   }

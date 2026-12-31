@@ -14,7 +14,7 @@ export const DOINGS = [
 ];
 const URGES = { 20: { now: 'drinking from the hand', go: 'drink from the hand' }, 25: { now: 'picking what can be eaten raw', go: 'pick what can be eaten raw' }, 21: { now: 'huddling up against the cold', go: 'huddle up against the cold' } };
 const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age'], TRIBES = ['Red', 'Blue'];
-const STUFFS = ['granite', 'flint', 'sand', 'clay', 'chalk', 'shell', 'salt', 'green stone', 'black sand', 'red earth', 'wood', 'reed', 'resin', 'fat', 'meat', 'bone', 'berries', 'water'];
+const STUFFS = ['granite', 'flint', 'sand', 'clay', 'chalk', 'shell', 'salt', 'green stone', 'black sand', 'red earth', 'wood', 'reed', 'resin', 'fat', 'meat', 'bone', 'berries', 'water', 'hide'];
 const FIRST = ['O', 'Ti', 'Ma', 'Ke', 'Su', 'Lo', 'Na', 'Be', 'I', 'Ru', 'Ha', 'Do', 'Ye', 'Pa'], LAST = ['na', 'ru', 'mi', 'to', 'la', 'ki', 'sha', 'ben', 'vo', 'ra', 'lun'];
 
 /** People have no names for each other yet, so these are only for you. */
@@ -25,7 +25,7 @@ const list = all => all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', 
 /** What a thing is made from. */
 export function madeOf(thing) {
   if (!thing) return 'nothing'; const count = {};
-  for (const s of thing.cells) if (s) for (let n = 0; n < 18; n++) if (thing.kinds[s - 1].from >> n & 1) count[n] = (count[n] ?? 0) + 1;
+  for (const s of thing.cells) if (s) for (let n = 0; n < STUFFS.length; n++) if (thing.kinds[s - 1].from >> n & 1) count[n] = (count[n] ?? 0) + 1;
   return list(Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => STUFFS[n])) || 'nothing';
 }
 
