@@ -484,7 +484,7 @@ impl Part for People {
             self.ground.new_day(land);
             self.move_on(step, land);
             self.drift_apart(step, land);
-            self.tell_stories(land);
+            self.tell_stories(step, land);
             self.look_around(land);
             self.spoil(step, land);
             self.heaps.rot(land);
@@ -494,6 +494,7 @@ impl Part for People {
                 Ground::tread(land, tribe.home, self.bodies.iter().filter(|b| b.tribe as usize == t).count());
             }
         }
+        self.fall_asleep(step);
         // Animals keep away from people, whatever people have in mind.
         self.harm(step, land);
         land.beasts.frights = self.seen();

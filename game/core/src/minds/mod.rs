@@ -663,6 +663,14 @@ impl<T: Clone> Minds<T> {
         }
     }
 
+    /// While they sleep, tries they remember go through their head again. What they lived through or heard by day settles then.
+    pub fn sleep(&mut self, who: u32, times: usize) {
+        if let Some(i) = self.at(who) {
+            let Person { memory, brain, luck, .. } = &mut self.people[i];
+            memory.go_over(times, brain, luck);
+        }
+    }
+
     /// All that will ever come of something they once tried has come of it.
     pub fn came_of(&mut self, step: u64, who: u32, doing: usize, senses: &[f32], worth: f32) {
         if let Some(i) = self.at(who) {

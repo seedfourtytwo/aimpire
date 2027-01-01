@@ -56,6 +56,20 @@ pub extern "C" fn insight(which: u32, who: u32, doing: usize) -> usize {
     })
 }
 
+/// What a people holds to be so about a doing: how many were asked, then five numbers a rule as `Held` in `core/src/people/insight.rs` says: what it
+/// is about, how many think it helps, how many that it spoils things, and for how many of them it really helps or spoils.
+#[no_mangle]
+pub extern "C" fn science(which: u32, tribe: u8, doing: usize) -> usize {
+    with(|d| {
+        let all = d.world(which).map_or(vec![], |w| {
+            let (asked, held) = w.people.science(tribe, doing);
+            let held = held.iter().flat_map(|h| [h.about as u32, h.helps, h.spoils, h.is_helps, h.is_spoils]);
+            std::iter::once(asked).chain(held).map(|v| v as f32).collect()
+        });
+        d.fill(all)
+    })
+}
+
 /// What somebody is like: curious, playful, stubborn, daring and a follower, each from -1 to 1, then how practised they are at each doing, 0 to 1.
 #[no_mangle]
 pub extern "C" fn nature(which: u32, who: u32) -> usize {

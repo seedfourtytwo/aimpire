@@ -63,3 +63,19 @@ export class Mind {
       rules.length ? el('ul', 'rules', ...rules.map(r => { const o = rule(r); return el('li', '', el('span', '', o.text), el('small', o.right ? 'right' : 'wrong', o.truth)); })) : el('p', 'soft', i ? 'No rule they are sure of yet.' : doing === 10 ? 'Whether food keeps shows only days later, so their rules about it cannot be checked at once.' : 'They have nothing for this yet.'));
   }
 }
+
+/** What two peoples hold to be so about what they do most, side by side, and whether it is so. Most of those asked must agree. Asking takes the
+ * simulator a moment, so the answers come in one by one. */
+export function science(sim, which, peoples, doings) {
+  const box = el('div', 'science'), jobs = [];
+  for (const d of doings.filter(d => d !== 10).slice(0, 4)) {
+    const cells = peoples.map(() => el('div')), row = el('div', 'two', ...cells), part = el('section', '', el('h4', '', words.DOINGS[d].like.replace(/^./, c => c.toUpperCase())), row); part.hidden = true; box.append(part);
+    peoples.forEach((t, n) => jobs.push(() => {
+      const { asked, held } = sim.science(which, t, d), sure = asked > 1 ? held.map(h => ({ about: h.about, thinks: h.helps - h.spoils, is: h.isHelps - h.isSpoils, many: Math.max(h.helps, h.spoils) })).filter(h => h.many * 2 > asked).sort((a, b) => b.many - a.many).slice(0, 3) : [];
+      cells[n].append(...sure.length ? sure.map(h => { const r = rule(h); return el('p', '', r.text, el('small', r.right ? 'right' : h.is ? 'wrong' : 'soft', r.truth)); }) : [el('p', 'soft', asked ? 'They don’t agree on anything yet.' : 'They know nothing of it.')]);
+      if (sure.length) part.hidden = box.found = false;
+    }));
+  }
+  const next = () => { if (!box.isConnected) return; const job = jobs.shift(); if (!job) return box.found === false || box.append(el('p', 'soft', 'Nothing yet that most of them agree on.')); job(); setTimeout(next, 30); };
+  setTimeout(next, 200); return box;
+}
