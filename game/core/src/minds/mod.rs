@@ -361,7 +361,8 @@ impl<T: Clone> Minds<T> {
         last.known = made.clone();
         person.last = Some(last);
         person.keep(doing, made.clone());
-        if plan.treasured {
+        // What only shows its worth later is judged then, in `proved`.
+        if plan.treasured && !body.waits(doing) {
             person.went_on(doing, &made);
         }
         let senses: &[f32] = if body.waits(doing) { &[] } else { &plan.senses };
@@ -466,6 +467,10 @@ impl<T: Clone> Minds<T> {
             shown_by: (maker != who).then_some(maker),
         };
         let person = &mut self.people[i];
+        // Their own try at what the god praised has now shown what it is good for.
+        if maker == who && from.is_some() && person.treasure[doing].as_ref().map(|t| t.work) == from {
+            person.went_on(doing, &known);
+        }
         let like = &mut person.likes[doing];
         if like.much < TASTE {
             like.much += (TASTE - like.much) * 0.1 * lack * (gave.iter().sum::<f32>()).clamp(0.0, 1.0);
@@ -479,7 +484,7 @@ impl<T: Clone> Minds<T> {
         } else {
             person.keep(doing, known);
         }
-        let holds = person.known[doing].iter().any(|k| k.work == work);
+        let holds = person.known[doing].iter().chain(&person.treasure[doing]).any(|k| k.work == work);
         if holds && !self.works.contains_key(&work) {
             let from = from.filter(|w| self.works.contains_key(w));
             self.works.insert(

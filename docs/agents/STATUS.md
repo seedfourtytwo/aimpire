@@ -13,8 +13,9 @@ The project is now a god game, built in [`game/`](https://github.com/seedfourtyt
 - **Done, on the First land page:** steps 4 and 5 and a first go at 6. Two tribes of blank minds; a hand that holds, throws, heals, kills, rains, strikes, grows and carves; everybody reads each act in their own way; fires and nights; things that stay standing, clothes, their own words; a story of the land and a comparison of the peoples.
 - **Done since:** beliefs about the god, hunting, springs and herds, peoples that split (up to four), and a winter with a price: numbers in `game/core/tests/winter.txt`. The page warns 22 days ahead and says afterwards what winter did.
 - **Known limits:** teaching does not yet decide who lives through winter (Grow does). Peoples differ more in text than on screen. Big stones don't break. Never tried on a real phone.
-- **Next:** food that people can learn to store (minds and world threads), then another cold try.
-- **Last checks:** 2027-01-01: all tests, clippy, 60 untouched lands and 4 scripts equal in both versions, `page/try.mjs` (36 of 36). Two reviews, two cold tries by AI testers. First land runs RULES 17.
+- **Done since:** people put spare food by with things they made, and the page shows it. About two thirds find a good way alone; it is not shown to save lives (`game/core/tests/stores.txt`).
+- **Next:** a people that can visibly be saved or lost by what it was taught, shown on the island and not in a panel. That is what the seventh cold tester (AI) asked for; they would return tomorrow, not next week.
+- **Last checks:** 2027-01-01: all simulator tests, clippy, 60 untouched lands and 4 scripts equal in both versions, `page/try.mjs` (36 of 36). First land runs RULES 18.
 
 ## Current state
 - **Goal:** emergence. See what civilizations, political orders and beliefs arise when the models decide for themselves (ADR-0019).

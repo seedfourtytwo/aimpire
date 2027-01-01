@@ -22,8 +22,14 @@ pub extern "C" fn folk(which: u32) -> usize {
                     Goal::Do { then, .. } => (2.0, Some(then)),
                     Goal::Flee { .. } => (3.0, None),
                 };
-                let doing = then.map_or(-1.0, |t| t.doing() as f32 + if matches!(t, Busy::Urge(_)) { 20.0 } else { 0.0 });
-                let lost = matches!(&b.goal, Goal::Do { cell, then, .. } if w.people.ground.gives(&w.land, *cell, then.doing()) <= 0.0);
+                // Whoever is hungry goes to what was put by, if there is some. The page shows that as a doing of its own, 30.
+                let eats = matches!(&b.goal, Goal::Walk { cell, then: Busy::Urge(1), .. } | Goal::Do { cell, then: Busy::Urge(1), .. } if w.people.stores.at(*cell).is_some());
+                let doing = if eats {
+                    30.0
+                } else {
+                    then.map_or(-1.0, |t| t.doing() as f32 + if matches!(t, Busy::Urge(_)) { 20.0 } else { 0.0 })
+                };
+                let lost = !eats && matches!(&b.goal, Goal::Do { cell, then, .. } if w.people.ground.gives(&w.land, *cell, then.doing()) <= 0.0);
                 let carried = f32::from(u8::from(People::is_carried(b, w.step)));
                 [
                     b.id as f32,

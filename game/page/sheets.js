@@ -25,7 +25,7 @@ export function family(sim, which, work, today) {
     const i = all.indexOf(w); if (i > before + 1) rows.push(el('li', { cls: 'soft' }, `${i - before - 1} more step${i - before > 2 ? 's' : ''}`)); before = i;
     const you = [w.praised && ['You praised it', ''], w.carved && ['You carved it in stone', ''], w.scolded && ['You scolded it', ' bad']].filter(Boolean).map(([t, bad]) => el('span', { cls: `you${bad}` }, t)), ago = today - w.day;
     const other = i && all[i - 1].maker !== w.maker, made = sim.work(which, w.work);
-    rows.push(el('li', {}, pic(made, `Made of ${words.madeOf(made)}`), el('div', {}, el('b', {}, `${words.name(w.maker)} ${i === 0 ? 'made the first one' : other ? `changed what ${words.name(all[i - 1].maker)} had made` : 'changed it again'}`), el('p', { cls: 'soft' }, `Made of ${words.madeOf(made)}, ${words.DOINGS[w.doing].plain}. ${words.gave(w.gave)}. ${ago < 1 ? 'Today' : ago === 1 ? 'Yesterday' : `${ago} days ago`}.`), ...you)));
+    rows.push(el('li', {}, pic(made, `Made of ${words.madeOf(made)}`), el('div', {}, el('b', {}, `${words.name(w.maker)} ${i === 0 ? 'made the first one' : other ? `changed what ${words.name(all[i - 1].maker)} had made` : 'changed it again'}`), el('p', { cls: 'soft' }, `Made of ${words.madeOf(made)}, ${words.DOINGS[w.doing].plain}. ${words.gave(w.gave, w.doing)}. ${ago < 1 ? 'Today' : ago === 1 ? 'Yesterday' : `${ago} days ago`}.`), ...you)));
   }
   const makers = new Set(all.map(w => w.maker)).size, yours = all.some(w => w.praised || w.carved);
   open(`Where it came from`, [el('p', {}, all.length === 1 ? `Nobody showed ${words.name(first.maker)} this. It started from nothing.` : `${all.length} steps by ${makers === 1 ? 'one person' : `${makers} people`}, from ${words.madeOf(sim.work(which, first.work))} to this. ${yours ? 'You had a hand in it.' : 'You never touched any of these steps.'}`), el('ol', { cls: 'line' }, ...rows)]); return last;
@@ -55,16 +55,17 @@ export function peoples(sim, which, today, go, carve, pair) {
 
 /** First what came of what you did, then what happened, newest first. Better ways of one people on one day share a line. */
 export function story(sim, which, today, yours, go) {
-  const lit = new Set(), days = new Map(), at = (day, key, make) => { const d = days.get(day) ?? days.set(day, new Map()).get(day); d.set(key, make(d.get(key))); };
+  const lit = new Set(), moved = new Map(), days = new Map(), at = (day, key, make) => { const d = days.get(day) ?? days.set(day, new Map()).get(day); d.set(key, make(d.get(key))); };
   for (const t of sim.tales(which)) {
     const them = words.tribe(t.tribe), They = cap(them), n = o => (o?.n ?? 0) + 1;
     if (t.what === 0) at(t.day, `born${t.tribe}`, o => ({ n: n(o), rank: 1, text: o ? `${They} had ${n(o)} children.` : `${words.name(t.with)} of ${them} had a child, ${words.name(t.who)}.` }));
     else if (t.what === 1) at(t.day, `died${t.tribe}|${t.with}|${t.god}`, o => ({ n: n(o), rank: 5, you: t.god, text: o ? `${n(o)} of ${them} died ${words.cause([t])}${t.god ? ', by your hand' : ''}.` : `${words.name(t.who)} of ${them} died ${words.cause([t])}${t.god ? ', by your hand' : ''}.` }));
     else if (t.what === 2) at(t.day, `better${t.tribe}`, o => { const ways = new Set([...o?.ways ?? [], words.DOINGS[t.with].like]); return { ways, rank: 0, text: `${They} got better at ${words.list([...ways])}.` }; });
     else if (t.what === 3) at(t.day, 'met', () => ({ rank: 2, text: `${They} and ${words.tribe(t.with)} came near each other.` }));
+    else if (t.what === 4 && t.day - (moved.get(t.tribe) ?? -99) < 15) continue; // a people looking for food moves every few days
     else if (t.what === 9) at(t.day, `left${t.tribe}`, () => ({ rank: 6, text: `${words.tale(t)}.` }));
     else if (t.what === 7 || t.what === 6 && lit.has(t.tribe)) continue; // fires come and go all day, only the first is a story
-    else at(t.day, `${t.what}|${t.tribe}`, () => ({ rank: t.what === 4 ? 3 : (t.what === 6 && lit.add(t.tribe), 5), text: `${words.tale(t)}.` }));
+    else at(t.day, `${t.what}|${t.tribe}`, () => ({ rank: t.what === 4 ? (moved.set(t.tribe, t.day), 3) : (t.what === 6 && lit.add(t.tribe), 5), text: `${words.tale(t)}.` }));
   }
   const when = day => day >= today ? 'Today' : day === today - 1 ? 'Yesterday' : `${today - day} days ago`;
   const rows = [...days].sort((a, b) => b[0] - a[0]).map(([day, all]) => el('li', {}, el('span', { cls: 'when' }, when(day)), el('div', {}, ...[...all.values()].sort((a, b) => b.rank - a.rank).map(o => el('p', { cls: o.rank > 4 ? 'big' : o.rank < 2 ? 'soft' : '' }, o.text, o.you ? el('span', { cls: 'you bad' }, 'You') : '')))));

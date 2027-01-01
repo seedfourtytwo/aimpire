@@ -27,7 +27,7 @@ const poorly = (sim, which, t, w) => w.winter ? worn(sim, which, t) * 3 >= sim.f
 export function outlook(sim, which, t) {
   const w = when(sim, which), them = cap(words.tribe(t)), d = diet(sim, which, t), weak = worn(sim, which, t);
   if (w.winter) return weak ? `${weak} of ${words.tribe(t)} ${weak > 1 ? 'are' : 'is'} failing. Grow puts food on the ground, even in snow.` : `${them} are holding out.`;
-  return !d ? '' : d.lean ? `${them} live mostly off fruit and odd things, and those run out. Grow puts food by their home, even in snow.` : `${them} live mostly off ${words.DOINGS[d.doing].like}, which gets scarcer in winter but does not run out.`;
+  return !d ? '' : d.lean ? `${them} live mostly off fruit and odd things, and those run out. Grow makes food grow near their home, even in snow.` : `${them} live mostly off ${words.DOINGS[d.doing].like}, which gets scarcer in winter but does not run out.`;
 }
 
 /** The peoples still there, and those of them in danger while winter is near or here. */
@@ -39,14 +39,15 @@ export function outlooks(sim, which) {
   const w = when(sim, which), all = alive(sim, which), poor = all.filter(t => poorly(sim, which, t, w)), good = all.filter(t => !poor.includes(t)), names = ts => cap(words.list(ts.map(words.tribe)));
   if (all.length < 2) return all.map(t => outlook(sim, which, t)).join('');
   if (w.winter) return `${poor.map(t => outlook(sim, which, t)).join(' ')}${good.length ? ` ${names(good)} are holding out.` : ''}`.trim();
-  return `${poor.length ? `${names(poor)} live mostly off fruit and odd things. That runs out, but Grow puts food by their home, even in snow.` : ''}${good.length ? ` ${names(good)} ${poor.length ? 'eat what does not run out' : 'live mostly off food that gets scarcer in winter but does not run out'}.` : ''}`.trim();
+  return `${poor.length ? `${names(poor)} live mostly off fruit and odd things. That runs out, but Grow makes food grow near their home, even in snow.` : ''}${good.length ? ` ${names(good)} ${poor.length ? 'eat what does not run out' : 'live mostly off food that gets scarcer in winter but does not run out'}.` : ''}`.trim();
 }
 
 /** What a people lived on in the last days, and whether that goes back to you. */
 export function fed(sim, which, t, w) {
   const all = sim.tribe(which, t); if (!all) return ''; const eats = [2, 3, 4, 5, 6, 7].sort((a, b) => all.spent[b] - all.spent[a]), d = eats[0]; if (!(all.spent[d] > 0)) return '';
   const best = sim.best(which, t, d), root = best.thing && sim.line(which, best.number).findLast(o => o.praised || o.carved), home = sim.homes(which)[t], from = w.lived - (w.since ?? 0) - (ENDS - STARTS) - 5;
-  const grew = sim.signs(which).filter(s => s.act === 9 && s.step / 14400 >= from && Math.hypot(s.x - home[0], s.z - home[1]) < 16).length;
+  const nearest = s => alive(sim, which).map(o => [Math.hypot(s.x - sim.homes(which)[o][0], s.z - sim.homes(which)[o][1]), o]).sort((a, b) => a[0] - b[0])[0][1];
+  const grew = sim.signs(which).filter(s => s.act === 9 && s.step / 14400 >= from && Math.hypot(s.x - home[0], s.z - home[1]) < 16 && nearest(s) === t).length;
   const yours = [root ? `with a thing that goes back to what you ${root.carved ? 'carved' : 'praised'}` : all.yours[d] > 0.12 && 'which they like because of you', grew && `${root || all.yours[d] > 0.12 ? 'and ' : ''}you made food grow by their home ${grew === 1 ? 'once' : `${grew} times`}`].filter(Boolean);
   return { mine: yours.length > 0, text: `They lived mostly off ${words.DOINGS[d].like}${yours.length ? `, ${yours.join(', ')}` : ''}.` };
 }

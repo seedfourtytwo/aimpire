@@ -64,14 +64,27 @@ impl Stores {
         for s in &self.all {
             digest.number(u64::from(s.id) << 32 | u64::from(s.work));
             digest.number(looks(&s.thing));
+            digest.number(u64::from(s.maker) << 32 | u64::from(s.from.map_or(0, |f| f + 1)));
+            s.senses.iter().for_each(|v| digest.real(*v));
             s.at.iter().chain([&s.food, &s.eaten, &s.age, &s.good, &s.lasted]).for_each(|v| digest.real(*v));
         }
+        digest.number(u64::from(self.next));
+        self.tally.iter().for_each(|v| digest.real(*v));
     }
 
     /// Where the most is put by around a home, if it is a meal, and how much of it somebody eats at once.
     pub fn near(&self, home: [f32; 2]) -> Option<(usize, f32)> {
-        let most = self.all.iter().filter(|s| s.food > SCRAPS && far(s.at, home) < KNOWN);
-        most.max_by(|a, b| a.food.total_cmp(&b.food).then(b.id.cmp(&a.id))).map(|s| (cell(s.at), s.food.min(MEAL)))
+        self.fullest(|s| far(s.at, home) < KNOWN).map(|n| (cell(self.all[n].at), self.all[n].food.min(MEAL)))
+    }
+
+    /// The store in this spot that somebody would eat from. Several often stand in one.
+    pub fn at(&self, spot: usize) -> Option<usize> {
+        self.fullest(|s| cell(s.at) == spot)
+    }
+
+    fn fullest(&self, fits: impl Fn(&Store) -> bool) -> Option<usize> {
+        let meals = self.all.iter().enumerate().filter(|(_, s)| s.food > SCRAPS && fits(s));
+        meals.max_by(|(_, a), (_, b)| a.food.total_cmp(&b.food).then(b.id.cmp(&a.id))).map(|(n, _)| n)
     }
 }
 
@@ -138,7 +151,7 @@ impl People {
 
     /// A hungry one eats what is put by here. Returns false if there is nothing.
     pub(super) fn eat_kept(&mut self, i: usize, step: u64, spot: usize) -> bool {
-        let Some(n) = self.stores.all.iter().position(|s| cell(s.at) == spot && s.food > SCRAPS) else {
+        let Some(n) = self.stores.at(spot) else {
             return false;
         };
         let lack = self.bodies[i].wants[1];

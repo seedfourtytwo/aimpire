@@ -117,6 +117,7 @@ impl Tribe {
         digest.number(u64::from(self.seen));
         digest.number(self.place.around.iter().fold(0, |all, k| all | u64::from(k.from)));
         digest.number(self.met.map_or(0, |m| m + 1));
+        digest.number(u64::from(self.kept));
         self.rift.digest(digest);
     }
 }

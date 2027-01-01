@@ -12,9 +12,9 @@ export const DOINGS = [
   { now: 'eating #', go: 'eat #', did: 'Ate', plain: 'for eating', like: 'eating strange things', short: 'eat odd things' },
   { now: 'burning #, to sit beside it', go: 'burn # and sit beside it', did: 'Burned', plain: 'for burning', like: 'burning things for warmth', short: 'burn' },
   { now: 'hanging # around the shoulders', go: 'hang # around the shoulders', did: 'Wore', plain: 'for wearing', like: 'wearing things', short: 'wear' },
-  { now: 'leaving food with #', go: 'leave food with #', did: 'Left food with', plain: 'for putting food by', like: 'putting food by', short: 'put food by' },
+  { now: 'leaving food with #', go: 'leave food with #', did: 'Tried to put food by with', plain: 'for putting food by', like: 'putting food by', short: 'put food by' },
 ];
-const URGES = { 20: { now: 'drinking from the hand', go: 'drink from the hand' }, 25: { now: 'picking what can be eaten raw', go: 'pick what can be eaten raw' }, 21: { now: 'huddling up against the cold', go: 'huddle up against the cold' } };
+const URGES = { 30: { now: 'eating food that was put by', go: 'eat food that was put by' }, 20: { now: 'drinking from the hand', go: 'drink from the hand' }, 25: { now: 'picking what can be eaten raw', go: 'pick what can be eaten raw' }, 21: { now: 'huddling up against the cold', go: 'huddle up against the cold' } };
 const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age', 'from a blow', 'from a fall', 'from an animal'], TRIBES = ['Red', 'Blue', 'Gold', 'Violet'];
 /** A people's colour on every page. A land sees four peoples at most. */
 export const COLOURS = ['#d2553f', '#4a68c4', '#d79a2b', '#8a5bb5'];
@@ -53,7 +53,7 @@ export function last(w, thing) {
   const got = `It ${list([...(good.length ? [`gave ${list(good)}`] : []), ...cost]) || 'gave nothing'}`, how = w.changed ? w.better > 0.05 && good.length ? ', better than anything they had' : '' : '';
   const what = w.changed ? w.grewFrom ? w.treasured ? 'a new version of what you praised' : w.shownBy !== null ? `their own version of what ${name(w.shownBy)} showed them` : 'a new version of what they had' : 'something entirely new' : w.shownBy !== null ? `what ${name(w.shownBy)} showed them` : 'the same thing as before';
   // Food put by gives nothing on the day. What it is worth shows when somebody eats from it.
-  const out = [`${DOINGS[w.doing].did} ${what}, made of ${madeOf(thing)}. ${w.doing === 10 && !good.length ? 'Only time will tell if it keeps.' : `${got}${how}.`}`];
+  const out = [`${DOINGS[w.doing].did} ${what}, made of ${madeOf(thing)}. ${w.doing === 10 && !good.length ? 'Only time will tell if that works.' : `${got}${how}.`}`];
   const why = []; if (w.whim) why.push('just a whim');
   else {
     if (w.need > 0.12) why.push('their body needed it'); if (w.puzzled > 0.05) why.push('it puzzles them'); if (w.belief > 0.05) why.push('they believe it goes well just now');
@@ -105,8 +105,8 @@ export const gets = g => list(['water', 'food', 'warmth'].filter((_, i) => g[i] 
 /** The same acts, looking back. */
 export const past = s => { const w = s.on === null ? 'somebody' : name(s.on); return ['praised ' + w, 'scolded ' + w, 'picked up ' + w, 'healed ' + w, 'hurt ' + w, 'killed ' + w, 'carved a stone', 'sent rain', 'threw lightning', 'made plants grow'][s.act]; };
 
-/** What a thing gave, in a few words. */
-export function gave(g) { const all = ['water', 'food', 'warmth'].map((n, i) => [n, g[i]]).filter(x => x[1] > 0.15).map(([n, v]) => `${v > 1.2 ? 'a lot of' : v > 0.5 ? 'some' : 'a little'} ${n}`); return all.length ? `Gave ${list(all)}` : 'No good yet'; }
+/** What a thing gave, in a few words. Of what keeps food it is how long the food stayed good, four days for each point. */
+export function gave(g, doing) { if (doing === 10) { const n = Math.round(g[1] * 4); return n ? `Kept food good for about ${n} day${n > 1 ? 's' : ''}` : 'Nobody has eaten from it yet'; } const all = ['water', 'food', 'warmth'].map((n, i) => [n, g[i]]).filter(x => x[1] > 0.15).map(([n, v]) => `${v > 1.2 ? 'a lot of' : v > 0.5 ? 'some' : 'a little'} ${n}`); return all.length ? `Gave ${list(all)}` : 'No good yet'; }
 
 export const BEASTS = ['a hare', 'a deer', 'an ox', 'a wolf'];
 /** One tale in a line. */

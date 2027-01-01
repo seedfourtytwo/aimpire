@@ -43,3 +43,26 @@ fn it_is_never_what_the_hungry_do() {
     println!("{all} times, {hungry} of them by somebody starving who did not just play");
     assert!(all > 20 && hungry * 20 <= all);
 }
+
+#[test]
+fn what_they_build_on_praise_is_judged_when_it_is_eaten_from() {
+    let mut w = World::new(3);
+    days(&mut w, 12);
+    let store = w.people.stores.all[0].clone();
+    let person = w.people.minds.people.iter_mut().find(|p| p.treasure[PUTS].is_none()).expect("somebody nobody praised");
+    let praised = aimpire_core::minds::person::Known {
+        work: 9_999_999,
+        gave: [0.0; 3],
+        shown_by: None,
+    };
+    person.treasure[PUTS] = Some(praised);
+    let who = person.id;
+    let eaten = |w: &mut World, work: u32, good: f32| w.people.minds.proved(w.step, who, PUTS, (work, who, Some(9_999_999)), &store.thing, [0.0, good, 0.0], 1.0);
+    eaten(&mut w, 10_000_000, 2.0);
+    let now = w.people.minds.people.iter().find(|p| p.id == who).and_then(|p| p.treasure[PUTS].clone());
+    assert_eq!(now.expect("they still hold on to it").work, 10_000_000, "the better one should have taken its place");
+    assert!(
+        w.people.minds.works.contains_key(&10_000_000),
+        "what they hold on to must be on record, or they fail when they build on it"
+    );
+}
