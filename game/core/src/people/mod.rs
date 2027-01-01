@@ -14,6 +14,7 @@
 //! - `speech.rs`: calling others, understanding calls, helping each other, and words carved by the god.
 //! - `harm.rs`: stones, falls and the god's hand.
 //! - `hunt.rs`: blows that reach an animal.
+//! - `rites.rs`: gestures against a lack, and what people credit them with.
 //! - `signs.rs`: what people make of what the god does.
 //! - `life.rs`: birth, growing up, and death.
 //!
@@ -34,6 +35,7 @@ pub mod heaps;
 pub mod hunt;
 pub mod insight;
 mod life;
+pub mod rites;
 pub mod signs;
 pub mod speech;
 pub mod stores;
@@ -93,6 +95,8 @@ pub struct People {
     pub heaps: heaps::Heaps,
     /// Whether beliefs change what people choose. Tests turn it off to see what beliefs cost or bring.
     pub superstitious: bool,
+    /// Whether people make moves against a lack. Tests turn it off to see what it costs.
+    pub rites: bool,
     /// Tests turn it on to see whether it matters who did what: then likings change as much, but towards anybody.
     pub shuffled: bool,
     /// What likings come from, in the order of `bonds::Tie`. Tests turn one off to see what it does.
@@ -122,6 +126,7 @@ impl People {
             stores: stores::Stores::default(),
             heaps: heaps::Heaps::default(),
             superstitious: true,
+            rites: true,
             shuffled: false,
             ties: [true; 4],
             signs: vec![],
@@ -176,7 +181,8 @@ impl People {
             return;
         }
         match std::mem::replace(&mut self.bodies[i].goal, Goal::Think) {
-            Goal::Think if self.finds(i) || self.answers(i, step, land) => {}
+            Goal::Think if self.finds(i) || self.answers(i, step, land) || self.begs(i, step, land) => {}
+            rite @ Goal::Rite { .. } => self.perform(i, step, rite, land),
             Goal::Think => self.think(i, step, land),
             Goal::Flee { cell, until } => {
                 if step < until && self.bodies[i].run(ground::middle(cell), land, SECONDS) {
@@ -493,6 +499,7 @@ impl Part for People {
             self.move_on(step, land);
             self.drift_apart(step, land);
             self.tell_stories(step, land);
+            self.customs(step);
             self.look_around(land);
             self.spoil(step, land);
             self.heaps.rot(land);
@@ -507,6 +514,9 @@ impl Part for People {
         self.harm(step, land);
         land.beasts.frights = self.seen();
         self.mind_fires(step, land);
+        if step.is_multiple_of(STEPS_PER_SECOND) {
+            self.look_out(step, land);
+        }
         for i in 0..self.bodies.len() {
             self.live(i, step, land);
         }

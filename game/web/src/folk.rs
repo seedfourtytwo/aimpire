@@ -22,6 +22,7 @@ pub extern "C" fn folk(which: u32) -> usize {
                     Goal::Do { then, .. } => (2.0, Some(then)),
                     Goal::Flee { .. } => (3.0, None),
                     Goal::Look { .. } => (4.0, None),
+                    Goal::Rite { .. } => (5.0, None),
                 };
                 // Whoever is hungry goes to what was put by, if there is some. The page shows that as a doing of its own, 30.
                 let eats = matches!(&b.goal, Goal::Walk { cell, then: Busy::Urge(1), .. } | Goal::Do { cell, then: Busy::Urge(1), .. } if w.people.stores.at(*cell).is_some());
@@ -73,6 +74,7 @@ pub extern "C" fn holds(which: u32, who: u32) -> usize {
         let all = d.world(which).and_then(|w| w.people.body(who)).map_or(vec![], |b| match &b.goal {
             Goal::Walk { then: Busy::Try(plan), .. } | Goal::Do { then: Busy::Try(plan), .. } => picture(&plan.thing),
             Goal::Walk { .. } | Goal::Do { .. } => vec![],
+            Goal::Rite { .. } => vec![],
             Goal::Think | Goal::Flee { .. } | Goal::Look { .. } => b.last.as_ref().map_or(vec![], |l| picture(&l.1)),
         });
         d.fill(all)
@@ -182,10 +184,12 @@ pub extern "C" fn tales(which: u32) -> usize {
                 What::Caught { who, kind } => (8, who, u32::from(kind)),
                 What::Left { from, who, .. } => (9, who, u32::from(from)),
                 What::Kept { who, maker } => (10, who, maker),
+                What::Custom { who, lack, .. } => (11, who, u32::from(lack)),
             };
             let work = match t.what {
                 What::Better { work, .. } => work,
                 What::Left { many, .. } => u32::from(many),
+                What::Custom { moves, .. } => moves.iter().fold(0, |all, m| all * 7 + u32::from(*m)),
                 _ => 0,
             };
             let god = matches!(t.what, What::Died { god: true, .. });

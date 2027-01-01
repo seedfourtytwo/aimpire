@@ -100,6 +100,14 @@ pub enum Goal {
         cell: usize,
         plan: Box<Plan<Thing>>,
     },
+    /// Make some moves at a spot, in metres, until a step. `led` is the one who began.
+    Rite {
+        at: [f32; 2],
+        moves: super::rites::Moves,
+        lack: u8,
+        until: u64,
+        led: bool,
+    },
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -143,6 +151,8 @@ pub struct Body {
     pub with: Option<u32>,
     /// For each doing: how often calling others to it brought them help, 0 to 1.
     pub pays: Vec<f32>,
+    /// The moves they believe in, and what they hope for.
+    pub devout: super::rites::Devout,
 }
 
 pub fn far(a: [f32; 2], b: [f32; 2]) -> f32 {
@@ -174,6 +184,7 @@ impl Body {
             called: None,
             with: None,
             pays: vec![0.5; DOINGS],
+            devout: Default::default(),
         }
     }
 
@@ -319,6 +330,7 @@ impl Body {
             Goal::Do { cell, until, then } => (2, *cell, *until, Some(then)),
             Goal::Flee { cell, until } => (3, *cell, *until, None),
             Goal::Look { cell, plan } => (4, *cell, plan.doing as u64, None),
+            Goal::Rite { lack, until, .. } => (5, *lack as usize, *until, None),
         };
         [kind, cell as u64, until].iter().for_each(|n| digest.number(*n));
         if let Some(then) = then {
@@ -332,6 +344,7 @@ impl Body {
             digest.real(worn.warm);
         }
         self.tongue.digest(digest);
+        self.devout.digest(digest);
         self.beliefs.iter().for_each(|b| b.digest(digest));
         self.pays.iter().chain(&self.usual).for_each(|p| digest.real(*p));
         digest.real(self.spare);

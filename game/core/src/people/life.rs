@@ -80,6 +80,12 @@ pub enum What {
         who: u32,
         maker: u32,
     },
+    /// Half of this people makes the same moves against a lack, and believes in them. `who` began it.
+    Custom {
+        who: u32,
+        lack: u8,
+        moves: [u8; 3],
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
