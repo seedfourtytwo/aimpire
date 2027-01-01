@@ -250,7 +250,8 @@ impl<T: Clone> Minds<T> {
         let have = self.people.iter().flat_map(|p| p.known.iter().flatten().chain(p.treasure.iter().flatten())).map(|k| k.work);
         for work in have.chain(last).chain(self.carved.iter().copied()) {
             let mut next = Some(work);
-            while let Some(work) = next.filter(|w| keep.insert(*w)) {
+            // What a tool once grew from may be forgotten already when somebody takes that tool up as a thing of its own.
+            while let Some(work) = next.filter(|w| self.works.contains_key(w) && keep.insert(*w)) {
                 next = self.works[&work].from;
                 // What it was shaped with is kept too, but not where that came from.
                 tools.extend(self.works[&work].with);

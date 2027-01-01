@@ -184,6 +184,7 @@ fn main() {
         Some("keep") => keep::run(number(1), number(2)),
         Some("lively") => lively::run(number(1), number(2)),
         Some("heads") => heads::run(number(1), number(2), args.get(3).is_some()),
+        Some("science") if args.len() < 4 => science::grows(number(1)),
         Some("science") => science::run(number(1), number(2)),
         Some("dump") => heads::dump(number(1), number(2)),
         Some("paths") => paths::run(number(1), number(2), number(3)),

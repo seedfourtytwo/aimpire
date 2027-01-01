@@ -40,3 +40,25 @@ fn a_flake_can_hollow_a_log_that_then_holds_water_and_a_stick_cannot() {
     assert!(was < 0.3 && best > 0.8);
     assert!((0..200).all(|_| !tool::shape(&mut log.clone(), &stick, &mut luck)));
 }
+
+/// A tool is remembered for what was made with it, but not where it came from. Somebody may still take it up as a thing of its own, and then a
+/// death, when what nobody knows any more is forgotten, once stopped the whole world.
+#[test]
+fn a_tool_whose_origin_is_forgotten_can_be_taken_up_again() {
+    let mut w = aimpire_core::World::new(3);
+    let mut found = None;
+    for _ in 0..60 * aimpire_core::weather::DAY_STEPS {
+        w.pass();
+        let works = &w.people.minds.works;
+        found = works.iter().find(|(_, o)| o.from.is_some_and(|f| !works.contains_key(&f))).map(|(n, o)| (*n, o.doing, o.gave));
+        if found.is_some() {
+            break;
+        }
+    }
+    let (work, doing, gave) = found.expect("in two months some tool outlives the memory of its origin");
+    let minds = &mut w.people.minds;
+    minds.people[0].known[doing] = vec![aimpire_core::minds::Known { work, gave, shown_by: None }];
+    let last = minds.people.last().expect("somebody").id;
+    minds.death(last);
+    assert!(minds.works.contains_key(&work) && minds.line(work).len() == 1);
+}
