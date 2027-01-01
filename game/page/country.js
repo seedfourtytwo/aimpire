@@ -55,7 +55,7 @@ export class Country {
   /** What lies on the land and hangs over it from now on. */
   show(cover, sky, atOnce = false) {
     this.goal = cover; if (atOnce || !this.now) { this.now = Object.fromEntries(EASED.map(k => [k, cover[k].slice()])); this.smoke = []; this.air = { ...sky }; }
-    if (sky.bolt >= 0 && !atOnce) this.flash = 1; if (sky.shake > 0 && !atOnce) this.shook = 1;
+    if (sky.bolt >= 0 && !atOnce) this.flash = 1; if (sky.shake > 0 && !atOnce) this.look.upheaval.quake(sky.shake);
     this.sky = sky; this.idle = false;
   }
 
@@ -103,8 +103,9 @@ export class Country {
   }
 
   ease(dt) {
-    const k = 1 - Math.exp(-dt * 3.5); let far = 0;
-    for (const key of EASED) { const a = this.now[key], b = this.goal[key]; for (let i = 0; i < a.length; i++) { const d = b[i] - a[i]; if (d) { a[i] = Math.abs(d) < 0.002 ? b[i] : a[i] + d * k; far = Math.max(far, Math.abs(d)); } } }
+    let far = 0;
+    // Water rises and falls slowly enough to be seen doing it.
+    for (const key of EASED) { const k = 1 - Math.exp(-dt * (key === 'pool' ? 1 : 3.5)); const a = this.now[key], b = this.goal[key]; for (let i = 0; i < a.length; i++) { const d = b[i] - a[i]; if (d) { a[i] = Math.abs(d) < 0.002 ? b[i] : a[i] + d * k; far = Math.max(far, Math.abs(d)); } } }
     return far;
   }
 
@@ -116,7 +117,7 @@ export class Country {
   }
 
   weather(dt) {
-    const { air, look, at, clouds, time } = this, grey = clamp((air.cloud - 0.25) * 1.3, 0, 1); this.flash = Math.max(0, this.flash - dt * 2.2); this.shook = Math.max(0, (this.shook ?? 0) - dt);
+    const { air, look, at, clouds, time } = this, grey = clamp((air.cloud - 0.25) * 1.3, 0, 1); this.flash = Math.max(0, this.flash - dt * 2.2);
     // By night a moon: blue and dim, but light enough to see everybody.
     const day = look.day.light, dusk = 4 * day * (1 - day);
     look.sun.color.copy(MOON).lerp(this.c.set('#fff0d0'), day).lerp(this.c.set('#ff9a5c'), dusk * 0.5); look.sun.intensity = lerp(1.6 - grey * 0.6, 3 - grey * 1.7, day); look.glow.color.copy(NIGHT).lerp(this.c.set('#e8f5ff'), day); look.glow.intensity = lerp(1.35, 1.5 + grey * 0.25, day) + this.flash * 5;
@@ -130,7 +131,7 @@ export class Country {
     const count = Math.round(clamp(air.rain * 6, 0, 1) * DROPS), snow = air.heat < 1, p = this.rain.geometry.attributes.position, down = snow ? 4 : 30, long = snow ? 0.16 : 0.9;
     for (let i = 0; i < count; i++) { const d = this.drops[i]; d[1] -= down * dt; if (d[1] < 0) d[1] += 28; const sway = snow ? Math.sin(time * 2 + i) * 0.4 : 0, tx = air.windX * (snow ? 0.1 : 0.12), tz = air.windZ * (snow ? 0.1 : 0.12); p.setXYZ(i * 2, d[0] + sway, d[1], d[2]); p.setXYZ(i * 2 + 1, d[0] + sway - tx + (snow ? 0.1 : 0), d[1] + long, d[2] - tz); }
     this.rain.geometry.setDrawRange(0, count * 2); this.rain.visible = count > 0; this.rain.material.opacity = snow ? 0.85 : 0.42; p.needsUpdate = true;
-    this.sea.position.y = Math.sin(time * 0.7) * 0.05; look.scene.position.x = this.shook > 0 ? Math.sin(time * 70) * 0.25 * this.shook : 0;
+    this.sea.position.y = Math.sin(time * 0.7) * 0.05;
   }
 
   /** 0 for a cloud that would hang between your eye and what you look at, 1 far from there. */
