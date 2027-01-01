@@ -5,6 +5,7 @@ import { Look } from './look.js';
 import { Hand } from './hand.js';
 import { Moments } from './moments.js';
 import { Bubbles } from './bubbles.js';
+import { Needs } from './need.js';
 import { Card } from './card.js';
 import { Sound } from './sound.js';
 import { FAST, MENU, PAUSE, PLAY, POWERS } from './icons.js';
@@ -72,10 +73,10 @@ async function start() {
     const n = sim.news(which).findLast(n => seen - n.day < 2 && NEWS[n.what]); const near = winter.sign(sim, which); write('day')(`${Math.round(hour.heat)}°, ${n ? NEWS[n.what].toLowerCase() : near || `${wet}${wind > 1.35 ? ', strong wind' : ''}`}`);
   }
 
-  const today = () => Math.floor((sim.step(which) - 1) / DAY), sound = new Sound(), bubbles = new Bubbles($('over'), look), moments = new Moments(m => { sound.play('tap'); if (m.at) { card.leave(); return look.goTo(m.at[0], m.at[1], 34); } if (m.who === undefined) return home(m.tribe); const now = sim.why(which, m.who); if (m.work && now?.work !== m.work && sim.line(which, m.work).length) return sheets.family(sim, which, m.work, today()); card.meet(m.who); });
+  const today = () => Math.floor((sim.step(which) - 1) / DAY), sound = new Sound(), bubbles = new Bubbles($('over'), look), needs = new Needs($('over'), look), moments = new Moments(m => { sound.play('tap'); if (m.at) { card.leave(); return look.goTo(m.at[0], m.at[1], 34); } if (m.who === undefined) return home(m.tribe); const now = sim.why(which, m.who); if (m.work && now?.work !== m.work && sim.line(which, m.work).length) return sheets.family(sim, which, m.work, today()); card.meet(m.who); });
   const card = new Card({ look, sim: () => sim, which: () => which, say, learn, idle, changed: () => keeping.save(), today, bubbles, press, sound });
   // What the land does to them is worth a look, if there is still something to see.
-  moments.land = () => Object.entries({ flood: 'The water rises over the land.', wildfire: 'The dry land burns.', lava: 'Lava runs down the mountain.', slide: 'A hillside slid down.' }).flatMap(([what, text]) => { const n = sim.news(which).findLast(n => n.what === what && seen - n.day < 2), at = n && look.place(what); return at ? [{ key: `land${what}|${Math.floor(n.day / 5)}`, at, worth: 9, text: [text, ' Tap to see it.'] }] : []; });
+  moments.land = () => Object.entries({ flood: 'The water rises over the land.', wildfire: 'The dry land burns.', lava: 'Lava runs down the mountain.', slide: 'A hillside slid down.' }).flatMap(([what, text]) => { const n = sim.news(which).findLast(n => n.what === what && seen - n.day < 2), at = n && look.place(what); return at ? [{ key: `land${what}|${Math.floor(n.day / 5)}`, at, worth: 9, text: [text, ' Tap to see it.'] }] : []; }).concat(needs.news);
   moments.yours = () => yours(); look.heard = (what, force) => sound.play(what, 0.3 + force); moments.shown = () => sound.play('moment');
   let mine = [], mineAt = -1; /** What came of your deeds, worked out twice a day. */
   const yours = () => { const now = `${which}|${Math.floor(sim.step(which) / DAY * 2)}|${sim.deeds(which)}`; if (now !== mineAt) { mineAt = now; mine = because(sim, which, today(), DAY); } return mine; };
@@ -121,9 +122,9 @@ async function start() {
     look.move(sim.poses(which)); const air = sim.flung(which); look.folk.air(air); look.animals.air(air); people();
   };
   /** People move ten times a second, so more often would show nothing new. */
-  function people(now = performance.now()) { if (now < people.next) return; people.next = now + 90; look.folk.show(sim.folk(which), id => sim.holds(which, id)); }
+  function people(now = performance.now()) { if (now < people.next) return; people.next = now + 90; look.folk.show(sim.folk(which), id => sim.holds(which, id)); needs.show(look.folk.all); }
   people.next = 0;
-  const show = w => { which = w; alarm.fill(-99); counts.homes = null; moment = -1; people.next = 0; quiet(); bubbles.clear(); moments.clear(); seen = sim.day(w); form = sim.shaped(w); look.show(sim.land(w), sim.cover(w), sim.sky(w)); refresh(); almanac(); counts(); told = lastSign(); const alive = sim.folk(w)[0]?.tribe ?? 0, h = sim.homes(w)[alive]; if (h && w === LIVE) { look.goTo(h[0], h[1], 34); look.aim.copy(look.focus); } };
+  const show = w => { which = w; alarm.fill(-99); counts.homes = null; moment = -1; people.next = 0; quiet(); bubbles.clear(); needs.clear(); moments.clear(); seen = sim.day(w); form = sim.shaped(w); look.show(sim.land(w), sim.cover(w), sim.sky(w)); refresh(); almanac(); counts(); told = lastSign(); const alive = sim.folk(w)[0]?.tribe ?? 0, h = sim.homes(w)[alive]; if (h && w === LIVE) { look.goTo(h[0], h[1], 34); look.aim.copy(look.focus); } };
 
   /** Open the last land, or begin one. */
   async function wake() {
@@ -175,7 +176,7 @@ async function start() {
     // A people that moves takes your eyes along, if they were on its home.
     homes.forEach((h, t) => { const was = counts.homes?.[t]; if (was && which === LIVE && Math.hypot(h[0] - was[0], h[1] - was[1]) > 3 && Math.hypot(look.focus.x - was[0], look.focus.z - was[1]) < 9 && !hand.holding && look.folk.chosen === null && all.some(p => p.tribe === t)) look.goTo(h[0], h[1], look.away); }); counts.homes = homes;
     look.folk.keep(homes.map((h, t) => !many[t] ? [1e9, 1e9] : h), (t, d) => sim.best(which, t, d));
-    look.marks.carved(sim.carvings(which), w => sim.work(which, w)); look.marks.words(sim.carvedWords(which), words.spell); almanac(); danger(); const acts = sim.signs(which); spots = homes.flatMap((_, t) => many[t] ? sim.spots(which, t).map(s => ({ ...s, tribe: t, sign: behind(acts, all, t, s) })) : []); look.marks.spots(spots); look.middens.show(homes.map((h, t) => many[t] ? h : null), t => sim.tribe(which, t)?.spent);
+    look.marks.carved(sim.carvings(which), w => sim.work(which, w)); look.marks.words(sim.carvedWords(which), words.spell); almanac(); danger(); const acts = sim.signs(which); needs.watch(all, homes, acts, sim.tales(which), sim.step(which) / DAY); spots = homes.flatMap((_, t) => many[t] ? sim.spots(which, t).map(s => ({ ...s, tribe: t, sign: behind(acts, all, t, s) })) : []); look.marks.spots(spots); look.middens.show(homes.map((h, t) => many[t] ? h : null), t => sim.tribe(which, t)?.spent);
   }
   /** While days fly past, a people that is dying brings them to a halt, so nobody is lost before you can look. */
   const alarm = [-99, -99, -99, -99];
@@ -218,7 +219,8 @@ async function start() {
       console.error(e); hand.holding = null; quiet(); stopped = broken = true; keeping.ready = false; mood.remove('replay'); $('bar').hidden = true; mood.add('broken'); return say('The world stopped by mistake.', true);
     }
     if (!broken) mood.remove('broken');
-    look.draw(over && which === REPLAY ? 1 : owed, dt, which === LIVE ? hand.holding?.target.stone ?? null : null); bubbles.draw(dt); hand.draw(dt, { shows: !stopped && which === LIVE });
+    if (reading && !stopped) people(); // whoever is healed while time stands still gets up at once
+    look.draw(over && which === REPLAY ? 1 : owed, dt, which === LIVE ? hand.holding?.target.stone ?? null : null); bubbles.draw(dt); needs.draw(id => bubbles.all.some(b => b.who === id)); hand.draw(dt, { shows: !stopped && which === LIVE });
     if (now > hush && !stopped) { hush = Infinity; idle(); }
     if (resume && now > resume) { resume = 0; if (!paused && !stopped && which === LIVE && !hand.holding && look.folk.chosen === null && !sheets.isOpen()) fly(true); }
     if (now > age && !broken && !stopped) {

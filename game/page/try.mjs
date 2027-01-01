@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import http from 'node:http';
 import fs from 'node:fs';
 import { openSimulator, LIVE } from './world.js';
+import { Needs } from './need.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const html = fs.readFileSync(new URL('dist/index.html', import.meta.url));
 const server = http.createServer((_, r) => r.setHeader('content-type', 'text/html').end(html)).listen(0), URL_ = `http://localhost:${server.address().port}/`;
@@ -20,6 +21,14 @@ const fresh = () => browser.newContext({ viewport: { width: 390, height: 800 }, 
 const meet = async p => { for (let i = 0; i < 30 && !await p.isVisible('#card'); i++) { const at = await p.evaluate(() => land.people.map(land.where).find(q => q && q[0] > 30 && q[0] < innerWidth - 30 && q[1] > 150 && q[1] < 560)); if (at) await p.mouse.click(at[0], at[1] + 20); await wait(150); } };
 
 const tests = {
+  async 'news of who came through'() {
+    const body = (strength, n, lack = 1, tribe = 0) => Array.from({ length: n }, (_, id) => ({ id, tribe, strength, wants: [0, 1, 2].map(k => strength < 0.6 && k === lack ? 1 : 0.1) })), home = [[0, 0]], act = (act, x = 4) => [{ act, step: 2 * 14400, x, z: 0, on: null }], dead = n => Array(n).fill({ what: 1, tribe: 0, with: 1, god: false, day: 5 });
+    const after = ({ signs = [], tales = [], left = 8, homes = home, more = [] }) => { const n = new Needs(); n.watch(body(0.4, 8).concat(more), homes, [], [], 4); n.watch([...body(0.4, 2, 2), ...body(1, 5)], homes, [], [], 5); n.watch(body(1, left).concat(more), homes, signs, tales, 6); return n.news.map(x => x.text.join('')).join(); };
+    const t = (name, got, good) => ok(name, good.test(got), got);
+    t('help is told, also from before the trouble was seen', after({ signs: act(9) }), /feet again. 8 of them were failing from hunger. Lately you made food grow by their home.$/);
+    t('nothing is claimed that does not fit the need', after({ signs: act(7) }), /from hunger.$/); t('nor for the people next door', after({ signs: act(9, 8), homes: [[0, 0], [10, 0]], more: body(1, 2, 1, 1) }), /from hunger.$/);
+    t('who left is not called lost', after({ left: 3 }), /feet again. 8 of them were failing from hunger.$/); t('heavy losses are no good news', after({ tales: dead(7), left: 1 }), /^Hunger has let go of the \w+. 7 of them died, 1 is left.$/);
+  },
   async 'new land, by slip'() {
     const p = await open(await fresh()); await add(p, 4);
     await p.click('#more'); await p.locator('#menu button', { hasText: 'New land' }).dblclick(); await wait(700); ok('a double tap on New land counts once', await stones(p) === 16 && await untouched(p), await stones(p)); await reload(p); await wait(300);
