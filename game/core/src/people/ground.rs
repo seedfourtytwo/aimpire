@@ -45,6 +45,8 @@ pub(super) const WADES: f32 = 0.4;
 #[derive(Serialize, Deserialize)]
 pub struct Ground {
     pub day: u32,
+    /// Doings that give nothing anywhere now, [`RAW`] for what bare hands find. Only experiments set it, to see what a way to live is worth.
+    pub shut: Vec<usize>,
     /// How much of what a cell gives was taken, 0 to 1.
     pub taken: Vec<f32>,
     /// How much is ripe and how soft the ground is, 0 in deep winter to 1. It lags behind the weather, as plants do.
@@ -84,6 +86,7 @@ impl Ground {
     pub fn new(land: &Land) -> Self {
         Self {
             day: land.island.day,
+            shut: vec![],
             taken: vec![0.0; SIDE * SIDE],
             ripe: ripens(land.island.sky.heat),
             bloom: vec![0.0; SIDE * SIDE],
@@ -130,6 +133,9 @@ impl Ground {
         // What a god made grow bears more than its size.
         let plant = l.plant[i].max(self.bloom[i]);
         let green = (0.25 + plant).min(1.0);
+        if self.shut.contains(&doing) {
+            return 0.0;
+        }
         // Thick ice shuts the fish in, and deep snow lies over roots and burrows. What hangs in the trees hangs above it.
         let (iced, bare) = (open(l.ice[i], ICE), open(l.snow[i], SNOW).max(self.bloom[i]));
         match doing {

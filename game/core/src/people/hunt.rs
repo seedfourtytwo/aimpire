@@ -15,6 +15,8 @@ use crate::{
     maths::pow,
 };
 
+/// Stands for hunting animals in [`super::ground::Ground::shut`].
+pub const HERDS: usize = 101;
 /// How far a leap and an arm reach, in metres.
 const REACH: f32 = 3.0;
 /// How much of an animal's sight it takes to notice somebody who creeps up, against somebody who just walks by.
@@ -48,6 +50,9 @@ impl People {
     /// The nearest animal in reach may be hit. If it falls, everybody of the tribe near it eats. Returns whether one fell.
     pub(super) fn hit(&mut self, i: usize, step: u64, thing: &Thing, doing: usize, land: &mut Land) -> bool {
         let (at, tribe, who) = (self.bodies[i].at, self.bodies[i].tribe, self.bodies[i].id);
+        if self.ground.shut.contains(&HERDS) {
+            return false;
+        }
         let away = |x: f32, z: f32| far([x, z], at);
         let near = land.beasts.all.iter().filter(|b| away(b.x, b.z) < REACH && !land.beasts.held.contains(&b.id));
         let Some((id, kind, kg, spot)) = near.min_by(|a, b| away(a.x, a.z).total_cmp(&away(b.x, b.z))).map(|b| (b.id, b.kind, b.kg, [b.x, b.z])) else {
