@@ -16,7 +16,7 @@ function sign(act, good) {
 export class Marks {
   constructor(scene, look) {
     this.scene = scene; this.look = look; this.stones = new Map();
-    this.rings = Array.from({ length: RINGS }, () => { const m = new T.Mesh(new T.RingGeometry(1.5, 1.72, 40, 1, 0, Math.PI * 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false })); m.visible = false; m.sign = new T.Sprite(new T.SpriteMaterial({ transparent: true })); m.sign.visible = false; m.sign.scale.setScalar(1.3); scene.add(m, m.sign); return m; });
+    this.rings = Array.from({ length: RINGS }, () => { const m = new T.Mesh(new T.RingGeometry(1.5, 1.72, 40, 1, 0, Math.PI * 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false })); m.visible = false; m.sign = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthWrite: false })); m.sign.visible = false; m.sign.scale.setScalar(1.3); scene.add(m, m.sign); return m; });
   }
 
   /** `carvings` from the simulator; `thing` gives what one looks like. */
@@ -35,7 +35,7 @@ export class Marks {
     this.slabs = all.map(w => {
       const g = new T.Group(), slab = new T.Mesh(new T.BoxGeometry(1.7, 1.5, 0.4), new T.MeshStandardMaterial({ color: '#a7a399', roughness: 1 })); slab.position.y = 0.7; slab.castShadow = true;
       const face = document.createElement('canvas'); face.width = 320; face.height = 130; const c = face.getContext('2d'); c.fillStyle = '#5d5a54'; c.beginPath(); c.roundRect(0, 0, 320, 130, 26); c.fill(); c.fillStyle = '#fff6dc'; c.font = '700 84px Gabarito, "Trebuchet MS", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(spell(w.sound), 160, 68);
-      const text = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(face), transparent: true })); text.material.map.colorSpace = T.SRGBColorSpace; text.scale.set(1.7, 0.69, 1); text.position.y = 1.75; g.add(slab, text); g.position.set(w.x, Math.max(0, this.look.height(w.x, w.z)), w.z); this.scene.add(g); return g;
+      const text = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(face), transparent: true, depthWrite: false })); text.material.map.colorSpace = T.SRGBColorSpace; text.scale.set(1.7, 0.69, 1); text.position.y = 1.75; g.add(slab, text); g.position.set(w.x, Math.max(0, this.look.height(w.x, w.z)), w.z); this.scene.add(g); return g;
     });
   }
 
