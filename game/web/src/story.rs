@@ -99,7 +99,7 @@ pub extern "C" fn work(which: u32, work: u32) -> usize {
 }
 
 /// How a tribe lives: how many doings there are, how many people, their trust in the god, how often each doing was done lately, how much they
-/// like each on average, and how much of that liking came from the god.
+/// like each on average, and how much of that liking goes back to the god, also through others.
 #[no_mangle]
 pub extern "C" fn tribe(which: u32, tribe: usize) -> usize {
     with(|d| {
@@ -107,9 +107,8 @@ pub extern "C" fn tribe(which: u32, tribe: usize) -> usize {
             let own: Vec<_> = w.people.bodies.iter().filter(|b| b.tribe as usize == tribe && !People::is_carried(b, w.step)).collect();
             let many = own.len().max(1) as f32;
             let minds: Vec<_> = own.iter().filter_map(|b| w.people.minds.person(b.id)).collect();
-            let god = |l: &aimpire_core::minds::person::Liking| l.from == Some(aimpire_core::minds::person::Source::God);
             let likes = (0..t.spent.len()).map(|k| minds.iter().map(|p| p.likes[k].much).sum::<f32>() / many);
-            let yours = (0..t.spent.len()).map(|k| minds.iter().map(|p| p.likes[k]).filter(god).map(|l| l.much).sum::<f32>() / many);
+            let yours = (0..t.spent.len()).map(|k| minds.iter().map(|p| p.likes[k].due).sum::<f32>() / many);
             let first = [t.spent.len() as f32, own.len() as f32, own.iter().map(|b| b.trust).sum::<f32>() / many];
             first.into_iter().chain(t.spent.iter().copied()).chain(likes).chain(yours).collect()
         });

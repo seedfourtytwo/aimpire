@@ -406,7 +406,7 @@ impl<T: Clone> Minds<T> {
     #[allow(clippy::too_many_arguments)]
     fn show<B: Body<Thing = T>>(&mut self, who: u32, watchers: &[u32], doing: usize, known: &Known, thing: &T, senses: &[f32], body: &B) {
         let Some(i) = self.at(who) else { return };
-        let (born, taste) = (self.people[i].born, self.people[i].likes[doing].much);
+        let (born, taste) = (self.people[i].born, self.people[i].likes[doing]);
         for w in watchers.iter().filter(|w| **w != who) {
             let Some(j) = self.at(*w) else { continue };
             let watcher = &mut self.people[j];
@@ -414,7 +414,7 @@ impl<T: Clone> Minds<T> {
                 watcher.learn(senses, doing, known.worth(), 3);
             }
             if watcher.born > born {
-                watcher.likes[doing].drift(taste, 0.1, Source::Person(who));
+                watcher.likes[doing].take_on(taste, 0.1, who);
             }
             if body.within_reach(*w, thing) && watcher.luck.unit() < COPIES {
                 watcher.keep(doing, Known { shown_by: Some(who), ..known.clone() });
@@ -541,7 +541,7 @@ impl<T: Clone> Minds<T> {
         if let Some(i) = self.at(who) {
             // Nobody taught them this.
             let like = &mut self.people[i].likes[doing];
-            (like.much, like.from) = (like.much + (-TASTE - like.much) * 0.1, None);
+            (like.much, like.from, like.due) = (like.much + (-TASTE - like.much) * 0.1, None, like.due * 0.9);
         }
     }
 

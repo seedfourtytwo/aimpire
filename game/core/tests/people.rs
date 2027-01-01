@@ -130,6 +130,19 @@ fn a_taste_is_credited_to_whoever_gave_it_not_to_whoever_weakened_it() {
 }
 
 #[test]
+fn what_the_god_taught_is_followed_from_elder_to_child() {
+    let (mut heard, mut child, mut grandchild, mut own) = (Liking::default(), Liking::default(), Liking::default(), Liking::default());
+    (0..40).for_each(|_| heard.drift(0.8, 0.2, Source::God));
+    (0..40).for_each(|_| child.take_on(heard, 0.1, 1));
+    (0..40).for_each(|_| grandchild.take_on(child, 0.1, 2));
+    assert!(grandchild.from == Some(Source::Person(2)) && (grandchild.due - grandchild.much).abs() < 1e-4 && grandchild.due > 0.7);
+    // A taste that owes the god nothing stays so, and takes the god's share out of whoever follows it.
+    own.much = 0.8;
+    (0..40).for_each(|_| grandchild.take_on(own, 0.1, 3));
+    assert!(grandchild.much > 0.7 && grandchild.due < 0.02);
+}
+
+#[test]
 fn a_death_is_told_and_leaves_no_trace_of_a_body() {
     let people = alone(3, 12, |_, _| {});
     for t in &people.tales {

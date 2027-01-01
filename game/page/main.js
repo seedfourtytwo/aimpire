@@ -10,7 +10,7 @@ import { knownFor } from './standards.js';
 import { Card } from './card.js';
 import { Sound } from './sound.js';
 import { FAST, MENU, PAUSE, PLAY, POWERS } from './icons.js';
-import { because, behind } from './because.js';
+import { because, behind, tradition } from './because.js';
 import * as sheets from './sheets.js';
 import * as winter from './winter.js';
 import * as words from './words.js';
@@ -177,7 +177,7 @@ async function start() {
     // A people that moves takes your eyes along, if they were on its home.
     homes.forEach((h, t) => { const was = counts.homes?.[t]; if (was && which === LIVE && Math.hypot(h[0] - was[0], h[1] - was[1]) > 3 && Math.hypot(look.focus.x - was[0], look.focus.z - was[1]) < 9 && !hand.holding && look.folk.chosen === null && all.some(p => p.tribe === t)) look.goTo(h[0], h[1], look.away); }); counts.homes = homes;
     look.folk.keep(homes.map((h, t) => !many[t] ? [1e9, 1e9] : h), (t, d) => sim.best(which, t, d));
-    look.marks.carved(sim.carvings(which), w => sim.work(which, w)); look.marks.words(sim.carvedWords(which), words.spell); almanac(); danger(); const acts = sim.signs(which); needs.watch(all, homes, acts, sim.tales(which), sim.step(which) / DAY); spots = homes.flatMap((_, t) => many[t] ? sim.spots(which, t).map(s => ({ ...s, tribe: t, sign: behind(acts, all, t, s) })) : []); look.marks.spots(spots); look.standards.show(homes, homes.map((_, t) => many[t] ? sim.tribe(which, t) : null), sim.step(which) / DAY); look.middens.show(homes.map((h, t) => many[t] ? h : null), t => sim.tribe(which, t)?.spent);
+    look.marks.carved(sim.carvings(which), w => sim.work(which, w)); look.marks.words(sim.carvedWords(which), words.spell); almanac(); danger(); const acts = sim.signs(which); needs.watch(all, homes, acts, sim.tales(which), sim.step(which) / DAY); spots = homes.flatMap((_, t) => many[t] ? sim.spots(which, t).map(s => ({ ...s, tribe: t, sign: behind(acts, all, t, s) })) : []); look.marks.spots(spots); look.standards.show(homes, homes.map((_, t) => many[t] ? sim.tribe(which, t) : null), sim.step(which) / DAY, (t, d) => tradition(acts, all, t, d, sim.step(which) / DAY, DAY)); look.middens.show(homes.map((h, t) => many[t] ? h : null), t => sim.tribe(which, t)?.spent);
   }
   /** While days fly past, a people that is dying brings them to a halt, so nobody is lost before you can look. */
   const alarm = [-99, -99, -99, -99];

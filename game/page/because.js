@@ -11,6 +11,14 @@ export function behind(signs, folk, t, spot) {
   return signs.findLast(s => s.act > 1 && Math.hypot(s.x - spot.x, s.z - spot.z) < 2.5 && s.read.some(r => r.about === 2 && r.feels > 0 === spot.feels > 0 && from(r.who) === t)) ?? null;
 }
 
+/** How long what you praised has been with a people: { days } since the first praise for it, and `outlived` if nobody living was there for the last.
+ * Null if no praise for it is on record. */
+export function tradition(signs, folk, t, doing, now, DAY) {
+  const mine = signs.filter(s => s.on !== null && s.tribe === t && s.doing === doing && s.act === 0); if (!mine.length) return null;
+  const own = folk.filter(p => p.tribe === t), since = Math.floor(now - mine.at(-1).step / DAY);
+  return { days: now - mine[0].step / DAY, outlived: own.length > 0 && own.every(p => p.age < since) };
+}
+
 /** Lines about what followed from your acts, the most striking first: { key, text, worth, tribe, who, work, doing, good }. */
 export function because(sim, which, today, DAY) {
   const out = [], signs = sim.signs(which), folk = sim.folk(which), tales = sim.tales(which), all = sim.homes(which).map((_, t) => sim.tribe(which, t)), day = s => Math.floor(s.step / DAY);
@@ -21,6 +29,7 @@ export function because(sim, which, today, DAY) {
     for (let d = 0; d < share[t].length; d++) {
       const mine = signs.filter(s => s.on !== null && s.tribe === t && s.doing === d && s.act < 2 && s.act === (all[t].yours[d] > 0 ? 0 : 1)), s = mine[0]; if (!s || Math.abs(all[t].yours[d]) < 0.1 || today - day(s) < 1) continue;
       const here = share[t][d], there = next === undefined ? null : share[next][d], more = s.act === 0; if (more ? here < 0.1 || there !== null && here < there * 1.3 : there === null || here > there * 0.75) continue;
+      const old = more && tradition(signs, folk, t, d, sim.step(which) / DAY, DAY)?.outlived; if (old) { out.push({ key: `handed${t}|${d}`, tribe: t, doing: d, good: true, worth: 9.8, text: `You praised ${words.DOINGS[d].like} among ${them}, last ${ago(today - day(mine.at(-1)))}. Nobody who lived then is alive. Those who came after still spend ${part(here)} on it, because their elders handed it down.` }); continue; }
       out.push({ key: `habit${t}|${d}|${more}`, tribe: t, doing: d, good: more, worth: 6 + Math.abs(here - (there ?? 0)) * 8, text: `You ${more ? 'praised' : 'scolded'} ${words.name(s.on)} for ${words.DOINGS[d].like} ${ago(today - day(s))}. Now ${them} spend ${part(here)} on it${there === null ? '' : `, ${other} ${part(there).replace('their days', 'theirs')}`}.` });
     }
     const dead = signs.filter(s => s.act === 5 && s.tribe === t && s.on !== null), last = dead.at(-1);

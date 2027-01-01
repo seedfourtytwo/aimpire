@@ -4,6 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import { openSimulator, LIVE } from './world.js';
 import { Needs } from './need.js';
+import { tradition } from './because.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const html = fs.readFileSync(new URL('dist/index.html', import.meta.url));
 const server = http.createServer((_, r) => r.setHeader('content-type', 'text/html').end(html)).listen(0), URL_ = `http://localhost:${server.address().port}/`;
@@ -25,6 +26,8 @@ const tests = {
     const p = await open(await fresh()), got = await p.evaluate(() => land.knownFor([{ spent: [50, 20, 20, 5, 5], yours: [0, 0, 0.3, 0, 0] }, { spent: [50, 20, 5, 5, 20], yours: [0, 0, 0, 0, 0] }, null]).map(k => k && [k.doing, k.yours]));
     ok('each sign shows what sets a people apart, golden if it is yours', JSON.stringify(got) === '[[2,true],[4,false],null]', got);
     const none = await p.evaluate(() => land.knownFor([{ spent: [5, 5, 5, 5, 5], yours: [0, 0, 0, 0, 0] }, { spent: [5, 5, 5, 5, 5], yours: [0, 0, 0, 0, 0] }])); ok('peoples who live alike have no sign', none.every(k => k === null), none);
+    const signs = [{ on: 1, tribe: 0, doing: 3, act: 0, step: 10 * 14400 }, { on: 1, tribe: 0, doing: 3, act: 0, step: 20 * 14400 }], at = ages => tradition(signs, ages.map(age => ({ tribe: 0, age })), 0, 3, 60.5, 14400);
+    ok('a habit has outlived them only when nobody living was there', !at([39, 40]).outlived && at([39, 12]).outlived && at([5]).days === 50.5 && !at([]).outlived && tradition(signs, [], 1, 3, 60, 14400) === null, [at([39, 40]), at([39, 12])]);
   },
   async 'news of who came through'() {
     const body = (strength, n, lack = 1, tribe = 0) => Array.from({ length: n }, (_, id) => ({ id, tribe, strength, wants: [0, 1, 2].map(k => strength < 0.6 && k === lack ? 1 : 0.1) })), home = [[0, 0]], act = (act, x = 4) => [{ act, step: 2 * 14400, x, z: 0, on: null }], dead = n => Array(n).fill({ what: 1, tribe: 0, with: 1, god: false, day: 5 });

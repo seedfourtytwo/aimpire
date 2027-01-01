@@ -24,10 +24,13 @@ pub enum Source {
 pub struct Liking {
     pub much: f32,
     pub from: Option<Source>,
+    /// How much of it goes back to the god, through however many people it was handed down. It follows the taste and steers nothing.
+    pub due: f32,
 }
 
 impl Liking {
     pub fn drift(&mut self, to: f32, share: f32, from: Source) {
+        self.due += (if from == Source::God { to } else { 0.0 } - self.due) * share;
         if to != self.much {
             let was = self.much;
             self.much += (to - was) * share;
@@ -36,6 +39,12 @@ impl Liking {
                 self.from = Some(from);
             }
         }
+    }
+
+    /// Take on some of an elder's taste, and with it what of that taste goes back to the god.
+    pub fn take_on(&mut self, elder: Liking, share: f32, who: u32) {
+        self.drift(elder.much, share, Source::Person(who));
+        self.due += elder.due * share;
     }
 }
 
@@ -253,6 +262,7 @@ impl Person {
                 Some(Source::God) => 1,
                 Some(Source::Person(p)) => u64::from(p) + 2,
             });
+            digest.real(liking.due);
         }
         if let Some(last) = &self.last {
             digest.number(last.doing as u64);
