@@ -8,7 +8,7 @@ use aimpire_core::{
     people::{Busy, Goal, How, People, What},
 };
 
-/// Fourteen numbers a person: number, tribe, x and z in metres, age in days, 0 thinking 1 walking 2 doing 3 running away 4 going to look at a gift, 5 going to where others live, the doing (20 more if it is an
+/// Fourteen numbers a person: number, tribe, x and z in metres, age in days, 0 thinking 1 walking 2 doing 3 running away 4 going to look at a gift, 5 making moves, 6 going to where others live, the doing (20 more if it is an
 /// urge, -1 for none), strength, the lack of water, food and warmth, 1 if it is carried,
 /// 1 if they are doing it where the land gives nothing for it, such as fishing on dry ground, and their trust in the god from -1 to 1.
 #[no_mangle]
@@ -22,7 +22,8 @@ pub extern "C" fn folk(which: u32) -> usize {
                     Goal::Do { then, .. } => (2.0, Some(then)),
                     Goal::Flee { .. } => (3.0, None),
                     Goal::Look { .. } => (4.0, None),
-                    Goal::Visit { .. } => (5.0, None),
+                    Goal::Visit { .. } => (6.0, None),
+                    Goal::Rite { .. } => (5.0, None),
                 };
                 // Whoever is hungry goes to what was put by, if there is some. The page shows that as a doing of its own, 30.
                 let eats = matches!(&b.goal, Goal::Walk { cell, then: Busy::Urge(1), .. } | Goal::Do { cell, then: Busy::Urge(1), .. } if w.people.stores.at(*cell).is_some());
@@ -75,6 +76,7 @@ pub extern "C" fn holds(which: u32, who: u32) -> usize {
             Goal::Walk { then: Busy::Try(plan), .. } | Goal::Do { then: Busy::Try(plan), .. } => picture(&plan.thing),
             Goal::Walk { .. } | Goal::Do { .. } => vec![],
             Goal::Think | Goal::Flee { .. } | Goal::Look { .. } | Goal::Visit { .. } => b.last.as_ref().map_or(vec![], |l| picture(&l.1)),
+            Goal::Rite { .. } => vec![],
         });
         d.fill(all)
     })
@@ -154,7 +156,7 @@ pub extern "C" fn why(which: u32, who: u32) -> usize {
 }
 
 /// What was worth telling, oldest first, seven numbers each: the day since the first, the tribe, what (0 born, 1 died, 2 did better, 3 met,
-/// 4 moved, 5 gone, 6 lit a fire, 7 the last fire went out, 8 brought down an animal, 9 left another people, 10 ate what was put by for the first time), who, with what (the parent, the cause of death, the doing, 1 for rubbed, the people they left, or who had put it there), the work or how many left, and 1 if the god's hand was behind it.
+/// 4 moved, 5 gone, 6 lit a fire, 7 the last fire went out, 8 brought down an animal, 9 left another people, 10 ate what was put by for the first time, 11 took on a custom, 12 stands otherwise to another people than before, 13 did something to a stranger), who, with what (the parent, the cause of death, the doing, 1 for rubbed, the people they left, or who had put it there), the work or how many left, and 1 if the god's hand was behind it.
 #[no_mangle]
 pub extern "C" fn tales(which: u32) -> usize {
     with(|d| {
@@ -185,11 +187,13 @@ pub extern "C" fn tales(which: u32) -> usize {
                 What::Left { from, who, .. } => (9, who, u32::from(from)),
                 What::Kept { who, maker } => (10, who, maker),
                 What::Mood { other, now } => (12, 0, u32::from(other) * 8 + (now + 1) as u32),
-                What::Dealt { who, other, deed } => (11, who, u32::from(other) * 8 + u32::from(deed)),
+                What::Dealt { who, other, deed } => (13, who, u32::from(other) * 8 + u32::from(deed)),
+                What::Custom { who, lack, .. } => (11, who, u32::from(lack)),
             };
             let work = match t.what {
                 What::Better { work, .. } => work,
                 What::Left { many, .. } => u32::from(many),
+                What::Custom { moves, .. } => moves.iter().fold(0, |all, m| all * 7 + u32::from(*m)),
                 _ => 0,
             };
             let god = matches!(t.what, What::Died { god: true, .. });

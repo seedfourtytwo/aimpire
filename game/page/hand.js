@@ -3,7 +3,7 @@ import * as T from 'three';
 import { Glove } from './glove.js';
 
 const LIFT = 240; // milliseconds a finger rests on somebody before it takes them along. A quicker drag moves the view, so nobody is grabbed by mistake
-const MOULDS = ['raise', 'dig'], HOLD = 220, EACH = 150; // powers that go on while you hold; milliseconds until they begin, and from touch to touch
+const MOULDS = { raise: 150, dig: 150, rain: 300 }, HOLD = 220; // powers that go on while you hold; milliseconds from touch to touch, and until they begin
 const TAP = 9, HANG = 2.6; // pixels a finger may slip and still tap; metres that what you hold hangs above the ground
 
 export class Hand {
@@ -33,13 +33,13 @@ export class Hand {
   down(e) {
     const { fingers } = this; this.view.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); this.sense(e);
     if (fingers.size > 1) { this.twist = 0; this.press = null; return this.letGo(); }
-    const right = e.button === 2; this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, target: right ? null : this.under(e), right, moved: false, since: performance.now() };
+    const right = e.button === 2; this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, target: right ? null : this.under(e), right, moved: false, since: e.timeStamp };
   }
 
   /** Ground goes up or down for as long as you hold it. A quick drag still moves the view. */
   hold(now) {
-    const { press } = this; if (!press || press.right || press.moved && !press.moulds || !MOULDS.includes(this.power) || now - press.since < HOLD || !this.can()) return;
-    press.moulds = true; if (now < (press.next ?? 0)) return; press.next = now + EACH; const p = this.look.ground(press.x, press.y); if (p) this.on.power(this.power, null, p);
+    const { press } = this; if (!press || press.right || press.moved && !press.moulds || !MOULDS[this.power] || now - press.since < HOLD || !this.can()) return;
+    press.moulds = true; if (now < (press.next ?? 0)) return; press.next = now + MOULDS[this.power]; const p = this.look.ground(press.x, press.y); if (p) this.on.power(this.power, null, p, true);
   }
 
   move(e) {
@@ -54,7 +54,7 @@ export class Hand {
     if (!press || press.id !== e.pointerId) return;
     if (press.moulds) { press.x = at[0]; press.y = at[1]; return; }
     if (!press.moved && Math.hypot(at[0] - press.x, at[1] - press.y) < TAP) return;
-    if (!press.moved) { press.moved = true; if (this.grips(press, e.pointerType)) return this.take(press.target, e); }
+    if (!press.moved) { press.moved = true; if (this.grips(press, e.pointerType, e.timeStamp)) return this.take(press.target, e); }
     if (press.right) look.swing(at[0] - was[0], at[1] - was[1]); else look.pan(at[0] - was[0], at[1] - was[1]);
   }
 
@@ -65,7 +65,7 @@ export class Hand {
   }
 
   /** Would moving now take along what you point at? */
-  grips(press, kind) { return !!press.target && this.power === 'hand' && this.can() && (kind === 'mouse' || performance.now() - press.since >= LIFT); }
+  grips(press, kind, now = performance.now()) { return !!press.target && this.power === 'hand' && this.can() && (kind === 'mouse' || now - press.since >= LIFT); }
 
   take(target, e) {
     const sim = this.sim(); this.press = null; this.last = ''; this.holding = { id: e.pointerId, target, high: null };

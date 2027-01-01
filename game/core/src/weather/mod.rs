@@ -4,6 +4,7 @@
 //! water, wind and gravity did, and the land never reads them.
 //! - `island.rs`: what the land is made of, and how a fresh one is made.
 //! - `nature.rs`: what kind of land it is this time: climate, shape, rock and who lives there.
+//! - `fertile.rs`: what stays in the ground of old homes and hearths, and after a god's rain.
 //! - `mould.rs`: the god raises and lowers the ground.
 //! - `seldom.rs`: hard years, a veil of ash, a sickness of plants, a frozen sea.
 //! - `lies.rs`: what someone finds lying about at a spot.
@@ -13,6 +14,7 @@
 
 mod acts;
 pub mod days;
+pub mod fertile;
 pub mod hours;
 pub mod island;
 pub mod lies;

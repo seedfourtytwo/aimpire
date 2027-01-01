@@ -23,8 +23,11 @@ The project is now a god game, built in [`game/`](https://github.com/seedfourtyt
 - **Trails and heaps (world thread):** worn paths and scraps of meals that outlast a home.
 - **Away:** a day passes for every hour away, ten at most, never into winter or while a people is dying (`page/away.js`).
 - **Tree of ideas:** a people's inventions growing out of each other; things are named after their inventor (`page/ideas.js`, `tree.js`, `words.inventor`). Read only, nothing in the rules.
-- **Next:** minds thread merges this branch with its new brain, heads, tools and dreams (RULES 29), survival measured first. World thread: lands and events that lead peoples different ways, raising and lowering ground. Stack thread: the page for dreams, then a cold tester.
-- **Last checks:** 2027-01-01: `game/check.sh` passed on 8cf4f08 (only page and web exports changed since), `page/try.mjs` 76 of 76. First land runs RULES 28.
+- **Dreams, heads, tools, chronicle (RULES 30):** send somebody an idea; look inside a head and see what they expect and what comes; things shaped with things; the story told by season (`page/dreams.js`, `mind.js`, `annals.js`).
+- **Lands that differ, seldom events, Raise and Dig (world thread), `science()` in Compare (minds thread).**
+- **Rites (RULES 32):** whoever lacks something makes three moves drawn by chance and credits them with what follows; those near join and copy. The god can answer (`core/src/people/rites.rs`, `page/rites.js`, `lab rites 4 60 11 [god]`). On 4 lands 27 people alive with rites and 26 without.
+- **Next:** minds thread: what two peoples do to each other when they meet (RULES 34). World thread: gardens where old homes were, storms one can lead (33). Why: a cold tester found years 2 and 3 too much like year 1.
+- **Last checks:** see the newest commit.
 
 ## Current state
 - **Goal:** emergence. See what civilizations, political orders and beliefs arise when the models decide for themselves (ADR-0019).

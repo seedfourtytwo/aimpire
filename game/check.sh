@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 cargo fmt --check
 cargo clippy -q --release --workspace -- -D warnings
-cargo test -q -p aimpire-core
+cargo test -q --no-fail-fast -p aimpire-core
 cargo build -q --release -p aimpire-lab & cargo build -q --release -p aimpire-web --target wasm32-unknown-unknown --target-dir target & wait
 # The last one lives through three days, so people try, learn and take from each other.
 for run in "1 3000" "2 3000" "3 45000"; do

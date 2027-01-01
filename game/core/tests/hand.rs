@@ -89,20 +89,32 @@ fn a_fall_is_read_differently(seed: u64) -> bool {
 
 #[test]
 fn a_dropped_stone_kills_by_accident() {
-    let mut w = busy(8);
-    let b = w
-        .people
-        .bodies
-        .iter()
-        .find(|b| matches!(b.goal, aimpire_core::people::Goal::Do { until, .. } if until > w.step + 90))
-        .expect("somebody stands still");
+    // Somebody may be called away while it falls, or it bounces off a slope first, so a few worlds are asked.
+    let dead = (5..11).filter(|seed| a_stone_kills(*seed)).count();
+    assert!(dead >= 3, "a tonne of rock from five metres killed in {dead} of 6 worlds");
+}
+
+/// A stone is dropped on somebody who stands still. Returns whether it killed them.
+fn a_stone_kills(seed: u64) -> bool {
+    let mut w = busy(seed);
+    let still = |b: &&Body| matches!(b.goal, aimpire_core::people::Goal::Do { until, .. } if until > w.step + 90);
+    let Some(b) = w.people.bodies.iter().find(still) else {
+        return false;
+    };
     let (who, at) = (b.id, b.at);
     w.act(Deed::Stone {
         at: mm([at[0], w.land.height(at[0], at[1]) + 5.0, at[1]]),
     });
-    pass(&mut w, 120);
-    assert!(w.people.body(who).is_none(), "a tonne of rock from five metres");
-    assert!(w.people.tales.iter().any(|t| matches!(t.what, What::Died { who: d, how: How::Struck, god: true } if d == who)));
+    // Five metres take a second.
+    pass(&mut w, 58);
+    let away = w.people.body(who).map_or(0.0, |b| (b.at[0] - at[0]).hypot(b.at[1] - at[1]));
+    pass(&mut w, 62);
+    let struck = w.people.tales.iter().any(|t| matches!(t.what, What::Died { who: d, how: How::Struck, god: true } if d == who));
+    let left = w.people.body(who).map_or(0.0, |b| b.strength);
+    println!("seed {seed}: {away:.2} m away when it lands, strength left {left:.2}");
+    assert!(struck == w.people.body(who).is_none());
+    assert!(left < 0.5 || away > 0.3, "it fell right on them and did them little harm");
+    struck
 }
 
 #[test]

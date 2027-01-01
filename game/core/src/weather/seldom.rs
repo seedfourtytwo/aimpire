@@ -26,6 +26,7 @@ pub(super) fn years(l: &mut Island) {
     let s = &mut l.sky;
     s.sea = s.sea * KEEPS + swing * STIRS * temper;
     s.veil *= CLEARS;
+    s.charge *= 0.5;
     if l.below.open > 0 {
         s.veil += VEILS;
     }

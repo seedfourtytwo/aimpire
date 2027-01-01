@@ -111,6 +111,19 @@ pub enum Goal {
         cell: usize,
         until: u64,
     },
+    /// Make some moves at a spot, in metres, until a step. `led` is the one who began.
+    Rite {
+        at: [f32; 2],
+        moves: super::rites::Moves,
+        lack: u8,
+        began: u64,
+        until: u64,
+        /// How much the one who began believes in it.
+        faith: f32,
+        led: bool,
+        /// What they were at, to go on with afterwards.
+        back: Box<Goal>,
+    },
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -157,6 +170,8 @@ pub struct Body {
     pub dealt: Option<Dealt>,
     /// For each doing: how often calling others to it brought them help, 0 to 1.
     pub pays: Vec<f32>,
+    /// The moves they believe in, and what they hope for.
+    pub devout: super::rites::Devout,
 }
 
 pub fn far(a: [f32; 2], b: [f32; 2]) -> f32 {
@@ -190,6 +205,7 @@ impl Body {
             toward: Default::default(),
             dealt: None,
             pays: vec![0.5; DOINGS],
+            devout: Default::default(),
         }
     }
 
@@ -335,7 +351,23 @@ impl Body {
             Goal::Do { cell, until, then } => (2, *cell, *until, Some(then)),
             Goal::Flee { cell, until } => (3, *cell, *until, None),
             Goal::Look { cell, plan } => (4, *cell, plan.doing as u64, None),
-            Goal::Visit { cell, until } => (5, *cell, *until, None),
+            Goal::Visit { cell, until } => (6, *cell, *until, None),
+            Goal::Rite {
+                at,
+                moves,
+                lack,
+                began,
+                until,
+                faith,
+                led,
+                back,
+            } => {
+                at.iter().chain([faith]).for_each(|x| digest.real(*x));
+                digest.number(super::rites::number(*moves, *lack) * 2 + u64::from(*led));
+                digest.number(*began);
+                digest.number(matches!(**back, Goal::Think).into());
+                (5, *lack as usize, *until, None)
+            }
         };
         [kind, cell as u64, until].iter().for_each(|n| digest.number(*n));
         if let Some(then) = then {
@@ -349,6 +381,7 @@ impl Body {
             digest.real(worn.warm);
         }
         self.tongue.digest(digest);
+        self.devout.digest(digest);
         self.beliefs.iter().for_each(|b| b.digest(digest));
         self.pays.iter().chain(&self.usual).for_each(|p| digest.real(*p));
         digest.real(self.spare);

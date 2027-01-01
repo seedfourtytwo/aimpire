@@ -2,18 +2,20 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Things, tint, parts } from './things.js';
+import { now as pose } from './rites.js';
 import { Clothes } from './clothes.js';
 
 // People and what they make are drawn 1.7 times as large as they are, or a phone could not show them.
 const LARGE = 1.7, CELL = 0.1 * LARGE, MOST = 40, LIES = 14, PARTS = 900, TRIBES = ['#d9583f', '#3f68c9', '#dba02c', '#8a55bd'], SKINS = ['#8d5a3c', '#a9714b', '#6f4630', '#c08a5e'];
 const BUILDS = [[1.1, 0.93, 1.1], [0.93, 1.1, 0.93], [1.02, 1.02, 1.02], [1, 0.97, 1]], HAIR = ['#3a2a20', '#5a3b24', '#241c18', '#7a5a38'];
-const at = new T.Object3D(), c = new T.Color(), v = new T.Vector3(), q = new T.Quaternion();
+const NONE = new T.Matrix4().makeScale(0, 0, 0), at = new T.Object3D(), c = new T.Color(), v = new T.Vector3(), q = new T.Quaternion();
 
 export class Folk {
   constructor(scene, look) {
     this.look = look; this.all = []; this.places = new Map(); this.things = new Map(); this.kept = ''; this.chosen = null; this.flung = new Map(); this.time = 0; this.glows = []; this.fallen = [];
     const many = (g, most, shadow = true) => { const m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), most); m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.setColorAt(0, c.set('#fff')); scene.add(m); return m; };
     this.skins = many(mergeGeometries([new T.SphereGeometry(0.17, 8, 6).translate(0, 1.5, 0), new T.CapsuleGeometry(0.055, 0.5, 2, 5).rotateZ(0.25).translate(-0.27, 0.98, 0), new T.CapsuleGeometry(0.055, 0.5, 2, 5).rotateZ(-0.25).translate(0.27, 0.98, 0), new T.CapsuleGeometry(0.075, 0.5, 2, 5).translate(-0.1, 0.3, 0), new T.CapsuleGeometry(0.075, 0.5, 2, 5).translate(0.1, 0.3, 0)]), MOST);
+    this.raised = many(mergeGeometries([new T.SphereGeometry(0.17, 8, 6).translate(0, 1.5, 0), new T.CapsuleGeometry(0.055, 0.55, 2, 5).rotateZ(0.35).translate(-0.33, 1.6, 0), new T.CapsuleGeometry(0.055, 0.55, 2, 5).rotateZ(-0.35).translate(0.33, 1.6, 0), new T.CapsuleGeometry(0.075, 0.5, 2, 5).translate(-0.1, 0.3, 0), new T.CapsuleGeometry(0.075, 0.5, 2, 5).translate(0.1, 0.3, 0)]), MOST); this.rites = new Map();
     this.furs = many(new T.CylinderGeometry(0.15, 0.25, 0.75, 7).translate(0, 0.95, 0), MOST);
     this.clothes = new Clothes(scene); this.held = new Things(scene, PARTS, CELL); this.homes = new Things(scene, PARTS, CELL);
     // The two peoples are built and wear their hair differently, so nobody needs the colours. The band shows what each uses most.
@@ -28,7 +30,7 @@ export class Folk {
   }
 
   /** Forget everybody: another world is shown from here on. */
-  clear() { this.all = []; this.fallen = []; this.flung.clear(); this.places.clear(); this.things.clear(); this.kept = ''; this.chosen = null; }
+  clear() { this.all = []; this.fallen = []; this.flung.clear(); this.rites.clear(); this.places.clear(); this.things.clear(); this.kept = ''; this.chosen = null; }
 
   /** Who is off their feet: hanging from the hand, flying or tumbling. */
   air(flung) {
@@ -57,7 +59,7 @@ export class Folk {
 
   /** Eases everybody to where they are. */
   draw(dt) {
-    this.time += dt; this.clothes.begin(); const k = 1 - Math.exp(-dt * 9), { look } = this; let n = 0; const heads = [0, 0, 0, 0]; this.held.start(); this.ring.visible = this.ghost.visible = false; for (const g of this.glows) g.age += dt; this.glows = this.glows.filter(g => g.age < 1.6);
+    this.time += dt; let up = 0; this.clothes.begin(); const k = 1 - Math.exp(-dt * 9), { look } = this; let n = 0; const heads = [0, 0, 0, 0]; this.held.start(); this.ring.visible = this.ghost.visible = false; for (const g of this.glows) g.age += dt; this.glows = this.glows.filter(g => g.age < 1.6);
     for (const p of this.all) {
       if (n >= MOST) break; const s = this.places.get(p.id), dx = p.x - s.x, dz = p.z - s.z, far = Math.hypot(dx, dz);
       s.x += dx * k; s.z += dz * k; if (far > 0.03) s.turn += Math.atan2(Math.sin(Math.atan2(dx, dz) - s.turn), Math.cos(Math.atan2(dx, dz) - s.turn)) * k;
@@ -67,10 +69,11 @@ export class Folk {
       // Hunger and cold show on the body: thin and bent, and shaking.
       const thin = p.carried ? 0 : Math.max(0, 0.85 - p.strength) / 0.85; if (thin) { at.scale.x *= 1 - 0.4 * thin; at.scale.z *= 1 - 0.4 * thin; if (!lies) at.rotation.x += 0.5 * thin; } s.lean = lies ? 0 : Math.sin(0.5 * thin) * LARGE * 1.5; if (!p.carried && p.wants[2] > 0.85) at.position.x += Math.sin(this.time * 45 + p.id) * 0.035;
       at.updateMatrix(); const f = this.flung.get(p.id); if (f) this.hang(s, f, size);
+      const rite = !f && this.rites.get(p.id), does = rite && pose(rite); if (does) { this.dance(s, does.move, size); at.updateMatrix(); }
       // Who trusts you hops towards your hand, who fears you ducks.
-      const near = this.god && !p.carried && !lies && !f ? Math.max(0, 1 - Math.hypot(this.god.x - s.x, this.god.z - s.z) / 9) : 0; if (near > 0 && Math.abs(p.trust) > 0.15) { if (p.trust > 0) at.position.y += Math.abs(Math.sin(this.time * 7 + p.id)) * 0.5 * near; else { at.scale.y *= 1 - 0.35 * Math.min(1, near * 2); at.rotation.x = 0.45 * near; at.position.x += Math.sin(this.time * 40 + p.id) * 0.03; } at.updateMatrix(); }
+      const near = this.god && !does && !p.carried && !lies && !f ? Math.max(0, 1 - Math.hypot(this.god.x - s.x, this.god.z - s.z) / 9) : 0; if (near > 0 && Math.abs(p.trust) > 0.15) { if (p.trust > 0) at.position.y += Math.abs(Math.sin(this.time * 7 + p.id)) * 0.5 * near; else { at.scale.y *= 1 - 0.35 * Math.min(1, near * 2); at.rotation.x = 0.45 * near; at.position.x += Math.sin(this.time * 40 + p.id) * 0.03; } at.updateMatrix(); }
       if (!f) s.fly = s.spin = null; const weak = 1 - p.strength, lit = this.glows.find(g => g.id === p.id), glow = lit ? Math.sin(lit.age / 1.6 * Math.PI) : 0;
-      this.clothes.put(p.id, at.matrix); this.top(p.tribe, heads, at.matrix, HAIR[(p.id * 3) % 4]); this.bands.setMatrixAt(n, at.matrix); this.bands.setColorAt(n, c.set(this.uses[p.tribe])); this.skins.setMatrixAt(n, at.matrix); this.furs.setMatrixAt(n, at.matrix); this.veil.setMatrixAt(n, at.matrix); this.veil.setColorAt(n, c.set(TRIBES[p.tribe])); this.skins.setColorAt(n, c.set(SKINS[p.id % 4]).lerp(v2('#b9b2a4'), weak * 0.7)); this.furs.setColorAt(n++, c.set(TRIBES[p.tribe]).lerp(v2('#8d877c'), weak * 0.6).lerp(v2(lit?.good ? '#fff0a8' : '#14203a'), glow * 0.85));
+      this.clothes.put(p.id, at.matrix); this.top(p.tribe, heads, at.matrix, HAIR[(p.id * 3) % 4]); this.bands.setMatrixAt(n, at.matrix); this.bands.setColorAt(n, c.set(this.uses[p.tribe])); this.skins.setMatrixAt(n, does?.move === 0 ? NONE : at.matrix); if (does?.move === 0) { this.raised.setMatrixAt(up, at.matrix); this.raised.setColorAt(up++, c.set(SKINS[p.id % 4])); } this.furs.setMatrixAt(n, at.matrix); this.veil.setMatrixAt(n, at.matrix); this.veil.setColorAt(n, c.set(TRIBES[p.tribe])); this.skins.setColorAt(n, c.set(SKINS[p.id % 4]).lerp(v2('#b9b2a4'), weak * 0.7)); this.furs.setColorAt(n++, c.set(TRIBES[p.tribe]).lerp(v2('#8d877c'), weak * 0.6).lerp(v2(lit?.good ? '#fff0a8' : '#14203a'), glow * 0.85));
       if (p.id === this.chosen) { this.ring.visible = this.ghost.visible = true; this.ghost.matrix.copy(at.matrix); this.ghost.matrixWorldNeedsUpdate = true; this.ring.position.set(s.x, look.footing(s.x, s.z) + 0.1, s.z); }
       const thing = this.things.get(p.id); if (thing && !p.carried && !f) { const out = lies || d === 5 || d === 2 ? 0 : 0.75, low = lies || d === 5 || d === 2 ? 0 : busy ? 0.7 : 0.55; this.held.add(thing, s.x + Math.sin(s.turn) * out, y + low, s.z + Math.cos(s.turn) * out, s.turn - Math.PI / 2, busy && d === 3 ? beat * 0.8 : 0); }
     }
@@ -78,12 +81,18 @@ export class Folk {
     // The dead lie where they died for a while, and then the ground takes them.
     this.fallen = this.fallen.filter(f => (f.age += dt) < LIES);
     for (const f of this.fallen) { if (n >= MOST) break; at.position.set(f.x, Math.max(0, look.footing(f.x, f.z)) + 0.25 - Math.max(0, f.age - LIES + 2) * 0.4, f.z); at.rotation.set(-Math.PI / 2, f.turn, 0, 'YXZ'); at.scale.setScalar(f.size); at.updateMatrix(); this.top(f.tribe, heads, at.matrix, HAIR[(f.id * 3) % 4]); for (const m of [this.skins, this.furs, this.bands]) m.setMatrixAt(n, at.matrix); this.bands.setColorAt(n, c.set(this.uses[f.tribe])); this.skins.setColorAt(n, c.set('#b9b2a4')); this.furs.setColorAt(n, c.set(TRIBES[f.tribe]).lerp(v2('#8d877c'), 0.55)); at.scale.setScalar(0); at.updateMatrix(); this.veil.setMatrixAt(n++, at.matrix); }
-    this.skins.count = this.furs.count = this.bands.count = this.veil.count = n; this.hair.forEach((m, t) => m.count = heads[t]); for (const m of [this.skins, this.furs, this.bands, this.veil, ...this.hair]) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; this.held.finish();
+    this.raised.count = up; this.raised.instanceMatrix.needsUpdate = this.raised.instanceColor.needsUpdate = true; this.skins.count = this.furs.count = this.bands.count = this.veil.count = n; this.hair.forEach((m, t) => m.count = heads[t]); for (const m of [this.skins, this.furs, this.bands, this.veil, ...this.hair]) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; this.held.finish();
   }
   top(tribe, heads, matrix, colour) { const m = this.hair[tribe]; m.setMatrixAt(heads[tribe], matrix); m.setColorAt(heads[tribe]++, c.set(colour)); }
 
   /** Puts somebody where the simulator says their body is, eased, with their feet on the ground they fall to. */
   hang(s, f, size) { s.fly ??= new T.Vector3(...f.at); s.fly.lerp(v.set(...f.at), 0.5); s.x = s.fly.x; s.z = s.fly.z; q.set(...f.turn); (s.spin ??= q.clone()).slerp(q, 0.4); at.quaternion.copy(s.spin); at.position.set(0, -0.85 * size, 0).applyQuaternion(s.spin).add(s.fly); at.updateMatrix(); }
+
+  /** The moves of a rite, in the order of `rites.js`. Everybody in it keeps the same time. */
+  dance(s, move, size) {
+    const t = this.time * 5, beat = Math.abs(Math.sin(t)), y = at.position.y; at.rotation.set(0, s.turn, 0);
+    if (move === 0) at.position.y = y + beat * 0.12 * size; else if (move === 1) at.rotation.x = 0.55 + 0.55 * Math.sin(t * 0.6); else if (move === 2) at.position.y = y + beat * 0.3 * size; else if (move === 3) at.rotation.y = s.turn + t; else if (move === 4) at.rotation.z = Math.sin(t * 0.7) * 0.32; else if (move === 5) at.scale.y *= 0.62 + 0.08 * Math.sin(t * 0.5); else { at.rotation.x = 0.95 + 0.25 * Math.sin(t); at.scale.y *= 0.85; }
+  }
 
   /** The person nearest to a point on the screen, or null. */
   pick(x, y, near) {

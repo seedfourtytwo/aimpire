@@ -14,6 +14,7 @@
 //! - `speech.rs`: calling others, understanding calls, helping each other, and words carved by the god.
 //! - `harm.rs`: stones, falls and the god's hand.
 //! - `hunt.rs`: blows that reach an animal.
+//! - `rites.rs`: gestures against a lack, and what people credit them with.
 //! - `signs.rs`: what people make of what the god does.
 //! - `life.rs`: birth, growing up, and death.
 //!
@@ -34,6 +35,7 @@ pub mod heaps;
 pub mod hunt;
 pub mod insight;
 mod life;
+pub mod rites;
 pub mod signs;
 pub mod speech;
 pub mod stores;
@@ -97,6 +99,8 @@ pub struct People {
     pub superstitious: bool,
     /// Whether people of different peoples deal with each other. Tests turn it off to see what that costs or brings.
     pub mingles: bool,
+    /// Whether people make moves against a lack. Tests turn it off to see what it costs.
+    pub rites: bool,
     /// Tests turn it on to see whether it matters who did what: then likings change as much, but towards anybody.
     pub shuffled: bool,
     /// What likings come from, in the order of `bonds::Tie`. Tests turn one off to see what it does.
@@ -128,6 +132,7 @@ impl People {
             between: strangers::Between::default(),
             superstitious: true,
             mingles: true,
+            rites: true,
             shuffled: false,
             ties: [true; 4],
             signs: vec![],
@@ -182,7 +187,8 @@ impl People {
             return;
         }
         match std::mem::replace(&mut self.bodies[i].goal, Goal::Think) {
-            Goal::Think if self.meets(i, step, land) || self.finds(i) || self.visits(i, step) || self.answers(i, step, land) => {}
+            Goal::Think if self.meets(i, step, land) || self.finds(i) || self.visits(i, step) || self.answers(i, step, land) || self.begs(i, step, land) => {}
+            rite @ Goal::Rite { .. } => self.perform(i, step, rite, land),
             Goal::Think => self.think(i, step, land),
             Goal::Flee { cell, until } => {
                 if step < until && self.bodies[i].run(ground::middle(cell), land, SECONDS) {
@@ -490,11 +496,12 @@ impl Part for People {
                 self.ground.bless(metres(at));
                 self.sign(step, Act::Grown, metres(at), None)
             }
-            Deed::Mould { at, .. } => {
+            Deed::Mould { at, .. } | Deed::Lead { at } => {
+                let act = if matches!(deed, Deed::Lead { .. }) { Act::Rained } else { Act::Moulded };
                 // One long pull is one act to whoever watches.
-                let still = |s: &signs::Sign| s.act == Act::Moulded && step < s.step + 15 * STEPS_PER_SECOND;
+                let still = |s: &signs::Sign| s.act == act && step < s.step + 15 * STEPS_PER_SECOND;
                 if !self.signs.iter().any(still) {
-                    self.sign(step, Act::Moulded, metres(at), None);
+                    self.sign(step, act, metres(at), None);
                 }
             }
             Deed::Give { at, cells } => self.give(step, metres(at), cells, shared.land),
@@ -512,6 +519,7 @@ impl Part for People {
             self.drift_apart(step, land);
             self.tell_stories(step, land);
             self.tell_of_strangers(step);
+            self.customs(step);
             self.look_around(land);
             self.spoil(step, land);
             self.heaps.rot(land);
@@ -526,6 +534,9 @@ impl Part for People {
         self.harm(step, land);
         land.beasts.frights = self.seen();
         self.mind_fires(step, land);
+        if step.is_multiple_of(STEPS_PER_SECOND) {
+            self.look_out(step, land);
+        }
         for i in 0..self.bodies.len() {
             self.live(i, step, land);
         }

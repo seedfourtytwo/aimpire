@@ -40,9 +40,9 @@ fn a_heavy_hard_end_brings_down_more_and_big_animals_need_it_most() {
 
 #[test]
 fn people_who_know_nothing_bring_down_animals_and_eat_their_meat() {
-    let (mut hunted, mut eaten) = (0, 0.0);
-    for seed in 1..=3 {
-        let mut land = Land::new(seed, Dials::default());
+    // Few people are bold enough on any one land, so many are asked.
+    let live = |seed: u64| {
+        let (mut land, mut eaten) = (Land::new(seed, Dials::default()), 0.0);
         let mut people = People::new(seed, &land);
         for step in (0..DAY_STEPS * 3).step_by(people.every() as usize) {
             // A herd stands around the first home.
@@ -55,9 +55,14 @@ fn people_who_know_nothing_bring_down_animals_and_eat_their_meat() {
             people.turn(&mut Shared { step, land: &mut land });
             eaten += land.beasts.remains[before..].iter().map(|r| 60.0 * 0.3 - r.kg(0)).fold(0.0, f32::max);
         }
-        hunted += land.beasts.tally.hunted;
-    }
-    println!("{hunted} fell in nine days, and {eaten:.1} kilograms were eaten on the spot");
+        (land.beasts.tally.hunted, eaten)
+    };
+    let all: Vec<_> = std::thread::scope(|s| {
+        let all: Vec<_> = (1..=24).map(|seed| s.spawn(move || live(seed))).collect();
+        all.into_iter().map(|h| h.join().expect("a land")).collect()
+    });
+    let (hunted, eaten) = all.iter().fold((0, 0.0), |s, l| (s.0 + l.0, s.1 + l.1));
+    println!("{hunted} fell in three days on 24 lands, and {eaten:.1} kilograms were eaten on the spot");
     assert!(hunted > 0);
 }
 

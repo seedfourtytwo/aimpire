@@ -1,7 +1,7 @@
 // Draws what a god's hand sends down: a shower, a stroke of lightning, a grove that springs up. The simulator decides what comes of it.
 import * as T from 'three';
 
-const DROPS = 320, SPARKS = 90, WET = 4.5;
+const DROPS = 320, SPARKS = 90, WET = 4.5, DARK = new T.Color('#3d4656');
 
 export class Heaven {
   constructor(scene, look) {
@@ -13,10 +13,13 @@ export class Heaven {
     this.cloud = many(new T.IcosahedronGeometry(1, 2), new T.MeshStandardMaterial({ color: '#b4c0cf', transparent: true, opacity: 0.85, roughness: 1, depthWrite: false }), 14);
     this.seeds = many(new T.OctahedronGeometry(0.24, 0), new T.MeshBasicMaterial({ color: '#d8ff9a', transparent: true, opacity: 0.9, toneMapped: false }), SPARKS);
     this.stroke = many(new T.CylinderGeometry(0.15, 0.15, 1, 4).translate(0, 0.5, 0), new T.MeshBasicMaterial({ color: '#f4f0ff', toneMapped: false, fog: false }), 40);
+    this.rain.renderOrder = 2; this.cloud.renderOrder = 3; // after the sea, which would else be painted over them
   }
 
   clear() { this.showers = []; this.bolts = []; this.sparks = []; }
   shower(x, z) { this.showers = [...this.showers, { x, z, age: 0 }].slice(-2); }
+  /** A storm that follows your hand, darker the longer you hold it. It drifts away once you let go. */
+  lead(x, z) { const s = this.showers.at(-1); if (s?.led) { s.to = [x, z]; s.age = Math.min(s.age, 1.2); s.dark = Math.min(1, s.dark + 0.07); } else this.showers = [{ x, z, age: 0, led: true, to: [x, z], dark: 0 }]; }
   grove(x, z) { for (let i = 0; i < 45 && this.sparks.length < SPARKS; i++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 5.5; this.sparks.push({ x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, age: -Math.random() * 0.5, up: 1 + Math.random() * 1.6 }); } }
   /** Zigzag down to the spot, with a branch or two. */
   bolt(x, z) {
@@ -27,7 +30,8 @@ export class Heaven {
   draw(dt) {
     const { at, look } = this, up = new T.Vector3(0, 1, 0), way = new T.Vector3(); let n = 0, k = 0;
     this.showers = this.showers.filter(s => (s.age += dt) < WET); this.bolts = this.bolts.filter(b => (b.age += dt) < 0.38);
-    const p = this.rain.geometry.attributes.position, here = this.showers.at(-1);
+    for (const s of this.showers) if (s.led) { const k = 1 - Math.exp(-dt * 6); s.x += (s.to[0] - s.x) * k; s.z += (s.to[1] - s.z) * k; }
+    const p = this.rain.geometry.attributes.position, here = this.showers.at(-1); this.cloud.material.color.set('#b4c0cf').lerp(DARK, here?.dark ?? 0);
     for (const s of this.showers) { const full = Math.min(1, s.age * 2.5, (WET - s.age) * 1.5), y = look.height(s.x, s.z) + 13; for (let i = 0; i < 7; i++) { const a = i * 0.9; at.position.set(s.x + Math.cos(a) * (i ? 3.4 : 0), y + (i % 2) * 0.9, s.z + Math.sin(a) * (i ? 3.4 : 0)); at.rotation.set(0, i, 0); at.scale.set(3.4 * full, 1.7 * full, 3 * full); at.updateMatrix(); this.cloud.setMatrixAt(k++, at.matrix); } }
     if (here && here.age > 0.35 && here.age < WET - 0.4) for (; n < DROPS; n++) { const [a, b, c] = this.drops[n], x = here.x + a * 7, z = here.z + c * 7, y0 = look.height(x, z), y = y0 + 13 * (1 - ((b + here.age * 1.9) % 1)); p.setXYZ(n * 2, x, y, z); p.setXYZ(n * 2 + 1, x, y + 0.75, z); }
     this.rain.geometry.setDrawRange(0, n * 2); p.needsUpdate = n > 0; this.cloud.count = k; this.cloud.instanceMatrix.needsUpdate = true;

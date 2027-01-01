@@ -43,7 +43,7 @@ export function madeOf(thing, most = 3) {
 
 export function doing(p, thing, called) {
   if (p.carried) return 'Too small to walk. Watching from an arm.';
-  if (p.state === 3) return 'Running away!'; if (p.state === 4) return 'Going to look at what you gave them.'; if (p.state === 5) return 'Going to see those who live over there.'; if (p.state === 0 || p.doing < 0) return 'Thinking.';
+  if (p.state === 3) return 'Running away!'; if (p.state === 4) return 'Going to look at what you gave them.'; if (p.state === 5) return 'Making moves that should bring what they lack.'; if (p.state === 6) return 'Going to see those who live over there.'; if (p.state === 0 || p.doing < 0) return 'Thinking.';
   const it = called ?? `a thing of ${madeOf(thing, 2)}`, { now, go } = Object.fromEntries(Object.entries(URGES[p.doing] ?? DOINGS[p.doing % 20]).map(([k, v]) => [k, v.replace('#', it)]));
   if (p.lost) return `Trying to ${go}, but this is no place for it.`;
   return p.state === 1 ? `Off to ${go}.` : `${now[0].toUpperCase()}${now.slice(1)}.`;
@@ -121,13 +121,18 @@ export const past = s => { const w = s.on === null ? 'somebody' : name(s.on); re
 /** What a thing gave, in a few words. Of what keeps food it is how long the food stayed good, four days for each point. */
 export function gave(g, doing) { if (doing === 10) { const n = Math.round(g[1] * 4); return n ? `Kept food good for about ${n} day${n > 1 ? 's' : ''}` : 'Nobody has eaten from it yet'; } const all = ['water', 'food', 'warmth'].map((n, i) => [n, g[i]]).filter(x => x[1] > 0.15).map(([n, v]) => `${v > 1.2 ? 'a lot of' : v > 0.5 ? 'some' : 'a little'} ${n}`); return all.length ? `Gave ${list(all)}` : 'No good yet'; }
 
+const MOVES = ['raise their arms', 'bow', 'stamp', 'turn round', 'sway', 'crouch', 'beat the ground'];
+const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`;
+/** The moves in words: "bow, turn round and stamp". The same move again is said as such. */
+export const moves = m => { const out = []; for (const k of m) { const last = out.at(-1); if (last?.k === k) last.n++; else out.push({ k, n: 1 }); } return list(out.map(({ k, n }) => `${MOVES[k]}${n > 1 ? ` ${times(n)}` : ''}`)); };
+
 export const BEASTS = ['a hare', 'a deer', 'an ox', 'a wolf'];
 /** One tale in a line. */
 /** What one did to people of another tribe, by its place in `core/src/people/strangers.rs`, and what two peoples became: enemies, neither, friends. */
 export const DEALT = ['walked past', 'showed something to', 'gave food to', 'took food from', 'drove off somebody of'], MOODS = ['have become enemies', 'have made their peace with each other', 'have become friends'];
 export function tale(t) {
   const who = name(t.who), them = tribe(t.tribe), They = them[0].toUpperCase() + them.slice(1);
-  return [() => `${name(t.with)} has a child, ${who}`, () => `${who} died ${DEATHS[t.with]}${t.god ? ', by your hand' : ''}`, () => `${who} found something better ${DOINGS[t.with].plain}`, () => `${They} saw ${tribe(t.with)} nearby`, () => `${They} ran out of ${t.with ? 'food' : 'water'} and moved their home`, () => `The last of ${them} is gone`, () => t.with ? `${who} rubbed wood until it caught fire` : `${who} brought fire home`, () => `The last fire of ${them} went out`, () => `${who} brought down ${BEASTS[t.with]}`, () => `${who} and ${t.work - 1 || 'nobody'} other${t.work === 2 ? '' : 's'} left ${tribe(t.with)} and are a people of their own now, ${them}`, () => `${who} ate from food that ${t.with === t.who ? 'they had put by themselves' : `${name(t.with)} had put by`}, the first of ${them} to do so`, () => `${who} of ${them} ${DEALT[t.with & 7]} ${tribe(t.with >> 3)}`, () => `${They} and ${tribe(t.with >> 3)} ${MOODS[t.with & 7]}`][t.what]();
+  return [() => `${name(t.with)} has a child, ${who}`, () => `${who} died ${DEATHS[t.with]}${t.god ? ', by your hand' : ''}`, () => `${who} found something better ${DOINGS[t.with].plain}`, () => `${They} saw ${tribe(t.with)} nearby`, () => `${They} ran out of ${t.with ? 'food' : 'water'} and moved their home`, () => `The last of ${them} is gone`, () => t.with ? `${who} rubbed wood until it caught fire` : `${who} brought fire home`, () => `The last fire of ${them} went out`, () => `${who} brought down ${BEASTS[t.with]}`, () => `${who} and ${t.work - 1 || 'nobody'} other${t.work === 2 ? '' : 's'} left ${tribe(t.with)} and are a people of their own now, ${them}`, () => `${who} ate from food that ${t.with === t.who ? 'they had put by themselves' : `${name(t.with)} had put by`}, the first of ${them} to do so`, () => `It became the custom of ${them} to ${moves([Math.floor(t.work / 49), Math.floor(t.work / 7) % 7, t.work % 7])}, hoping for ${['rain', 'food', 'warmth', 'your mercy'][t.with]}. ${who} began it`, () => `${They} and ${tribe(t.with >> 3)} ${MOODS[t.with & 7]}`, () => `${who} of ${them} ${DEALT[t.with & 7]} ${tribe(t.with >> 3)}`][t.what]();
 }
 
 const BLOCKS = [[190, 186, 178], [186, 160, 128], [236, 232, 220], [240, 238, 236], [200, 112, 72], [214, 216, 220], [128, 130, 136], [34, 32, 32], [214, 176, 92], [176, 96, 84]], RUST = { 4: [40, 130, 110], 5: [70, 62, 58], 6: [156, 62, 34] };

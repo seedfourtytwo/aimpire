@@ -76,6 +76,10 @@ pub enum Deed {
         at: Spot,
         up: bool,
     },
+    /// Lead a storm over the land: a little rain with each step of the hand, and lightning once the cloud has gathered enough.
+    Lead {
+        at: Spot,
+    },
 }
 
 /// A deed and the step at which it happened.

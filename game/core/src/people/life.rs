@@ -10,6 +10,8 @@ pub const GROWN: i64 = 10;
 pub const OLD: i64 = 50;
 /// The most people a land can have, whatever people they belong to. Every mind costs time, and a phone has to keep up.
 const MOST: usize = 28;
+/// Where so many times as many live as in the other peoples on average, nobody has children.
+const CROWDED: f32 = 1.6;
 /// How many degrees colder it feels to stand in deep water.
 const CHILLS: f32 = 10.0;
 /// A strong grown-up has a child about once in this many days, if nothing is lacking.
@@ -93,6 +95,12 @@ pub enum What {
         who: u32,
         maker: u32,
     },
+    /// Half of this people makes the same moves against a lack, and believes in them. `who` began it.
+    Custom {
+        who: u32,
+        lack: u8,
+        moves: [u8; 3],
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -128,6 +136,18 @@ impl People {
         true
     }
 
+    /// How easily a people has children, 0 to 1. A home where many live is crowded, measured by the other peoples of the land. Without
+    /// this the land fills up with whoever was a little luckier, and the others can never grow again.
+    fn room(&self, tribe: u8) -> f32 {
+        let size = |t: u8| self.bodies.iter().filter(|b| b.tribe == t).count();
+        let peoples = (0..self.tribes.len()).filter(|t| size(*t as u8) > 0).count();
+        if peoples < 2 {
+            return 1.0;
+        }
+        let usual = self.bodies.len() as f32 / peoples as f32;
+        ((CROWDED * usual - size(tribe) as f32) / usual).clamp(0.0, 1.0)
+    }
+
     /// Bodies wear, the weak and the old die, and the strong have children.
     pub(super) fn age(&mut self, step: u64, land: &Land) {
         let heat = land.heat();
@@ -155,7 +175,8 @@ impl People {
         }
         for i in parents {
             let (parent, tribe, at) = (self.bodies[i].id, self.bodies[i].tribe, self.bodies[i].at);
-            if self.bodies.len() >= MOST {
+            let room = self.room(tribe);
+            if self.bodies.len() >= MOST || room < 1.0 && self.luck.unit() > room {
                 continue;
             }
             let hands = Hands {

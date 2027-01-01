@@ -56,6 +56,8 @@ pub struct Tribe {
     pub kept: bool,
     /// For each doing, the steps of the first and the last praise that made them like it. It begins anew once nothing of that is left.
     pub taught: Vec<Option<[u64; 2]>>,
+    /// Rites done here, for the player.
+    pub customs: Vec<super::rites::Custom>,
 }
 
 /// All stuffs that can lie on the ground, worked out once.
@@ -108,6 +110,7 @@ impl Tribe {
             rift: Rift::default(),
             kept: false,
             taught: vec![None; DOINGS],
+            customs: vec![],
         }
     }
     /// A people that left another. It remembers what it saw and did there, and has its own story from here on.
@@ -116,6 +119,7 @@ impl Tribe {
             seen: old.seen,
             kept: old.kept,
             taught: old.taught.clone(),
+            customs: old.customs.clone(),
             best: old.best.clone(),
             spent: old.spent.clone(),
             spots: old.spots.clone(),
@@ -131,6 +135,7 @@ impl Tribe {
         digest.number(u64::from(self.kept));
         self.taught.iter().flatten().flatten().for_each(|t| digest.number(*t));
         self.rift.digest(digest);
+        self.customs.iter().for_each(|c| c.digest(digest));
     }
 }
 

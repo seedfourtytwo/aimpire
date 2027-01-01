@@ -75,6 +75,9 @@ fn dig(l: &mut Island, i: usize, by: f32) {
             &mut l.lava,
             &mut l.flow,
             &mut l.ill,
+            &mut l.rich,
+            &mut l.baked,
+            &mut l.fresh,
         ] {
             list[i] = 0.0;
         }

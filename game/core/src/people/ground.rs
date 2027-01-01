@@ -70,10 +70,11 @@ fn ripens(heat: f32) -> f32 {
 }
 
 /// How well a spot suits fruit, roots and small animals, 1 as usual. Fruit wants good heavy soil, roots and whoever digs them want it loose,
-/// and small animals live where grass and bushes take turns, not in thick woods.
+/// and small animals live where grass and bushes take turns, not in thick woods. Fruit and roots do better where scraps rotted.
 fn suits(l: &Island, i: usize) -> (f32, f32, f32) {
     let (sandy, plant) = (l.sandy[i], l.plant[i]);
-    ((1.4 - 0.9 * sandy).max(0.3), 0.55 + 0.9 * sandy, 1.3 - 1.1 * (plant - 0.35).abs())
+    let rich = 0.7 * l.rich[i] + 0.5 * l.fresh[i];
+    ((1.4 - 0.9 * sandy).max(0.3) + rich, 0.55 + 0.9 * sandy + rich, 1.3 - 1.1 * (plant - 0.35).abs())
 }
 
 /// How much of what lies below can still be got at, from 1 to 0.
@@ -108,7 +109,7 @@ impl Ground {
         // The sea and deep pools do not care how the land fares, so new fish come all year.
         let l = &land.island;
         for (i, t) in self.taken.iter_mut().enumerate() {
-            *t = (*t - if l.is_shore(i) || l.pool[i] > WADES { GROWS * l.nature.fish } else { grows }).max(0.0);
+            *t = (*t - if l.is_shore(i) || l.pool[i] > WADES { GROWS * l.nature.fish } else { grows * l.vigour(i) }).max(0.0);
         }
         self.bloom.iter_mut().for_each(|b| *b = (*b - FADES).max(0.0));
     }

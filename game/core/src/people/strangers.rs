@@ -333,6 +333,7 @@ impl People {
                 let store = &mut self.stores.all[n];
                 let much = store.food.min(MEAL);
                 store.food -= much;
+                self.stores.tally[1] += much;
                 much
             }
             _ => 0.0,
