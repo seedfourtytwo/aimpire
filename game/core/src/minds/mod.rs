@@ -104,6 +104,9 @@ impl Default for Habits {
 
 /// On ground worse than this, a poor result says nothing about the thing in their hands.
 const FAIR: f32 = 0.7;
+/// How likely one look is enough to do as somebody else does. At 1 a whole people knows whatever one of them found within days, and nobody
+/// needs a teacher.
+const COPIES: f32 = 0.02;
 
 #[derive(Serialize, Deserialize)]
 #[serde(bound(serialize = "T: Serialize", deserialize = "T: serde::de::DeserializeOwned"))]
@@ -413,7 +416,7 @@ impl<T: Clone> Minds<T> {
             if watcher.born > born {
                 watcher.likes[doing].drift(taste, 0.1, Source::Person(who));
             }
-            if body.within_reach(*w, thing) {
+            if body.within_reach(*w, thing) && watcher.luck.unit() < COPIES {
                 watcher.keep(doing, Known { shown_by: Some(who), ..known.clone() });
             }
         }
