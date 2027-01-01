@@ -65,6 +65,7 @@ fn land_at(l: &mut Island, cell: usize) {
     }
     let left = PIECES[0] + l.chance.below(PIECES[1] - PIECES[0] + 1);
     let (x, y) = ((cell % SIDE) as f32, (cell / SIDE) as f32);
+    let (mut thrown, mut rim) = (0.0, vec![]);
     for i in 0..SIDE * SIDE {
         let (a, b) = ((i % SIDE) as f32 - x, (i / SIDE) as f32 - y);
         let out = crate::maths::sqrt(a * a + b * b) * GAP / WIDE;
@@ -74,14 +75,21 @@ fn land_at(l: &mut Island, cell: usize) {
         if out < 0.7 {
             // Not below the sea's edge, or the star would be lost after all.
             let deep = (PIT / TALL * (1.0 - out)).min(l.ground(i) - 0.2).max(0.0);
+            thrown += l.soil[i];
             mould::dig(l, i, deep);
+            thrown -= l.soil[i];
             l.ash[i] = l.ash[i].max(0.8 * (1.0 - out));
         } else {
             mould::raise(l, i, RIM / TALL * (1.0 - (out - 1.0).abs() / 0.6).max(0.0));
+            rim.push(i);
         }
         if l.tinder(i) > 0.5 && l.plant[i] > 0.12 {
             l.fire[i] = 1.0;
         }
+    }
+    // The earth that was in the pit lies on its rim now.
+    for i in &rim {
+        l.soil[*i] += thrown / rim.len() as f32;
     }
     l.fell = Some(l.day);
     l.stars.push(Star {

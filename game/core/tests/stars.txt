@@ -1,0 +1,18 @@
+Stars with a few pieces of iron. 1 January 2027, RULES 35. `lab stars 16 240`, and `lab stars 16 240 none`, where every star is gone at once.
+Same 16 lands. They started at different days of the year, without a god.
+
+                                     with        none
+  people left                    14.8 +- 3.3  15.2 +- 3.1
+  peoples left                    1.9 +- 0.4   1.8 +- 0.4
+  killed by strangers             0.6 +- 0.3   0.6 +- 0.3
+  pairs: fond / hostile / all     6 / 26 / 36  7 / 18 / 29
+  told of a piece given          14.7 +- 5.6       -
+  told of a piece taken          34.4 +- 10.5      -
+
+It costs no lives that can be seen. Whether it makes more enemies can't be told from so few pairs (72% against 62% hostile).
+What it adds is something to want: pieces go back and forth for months, more often taken than given, and a heap draws visitors.
+
+PIECES LEFT LYING  Only whoever lacked almost nothing used to go, and that is hardly ever anybody: a star 7 m from a home lay there for two weeks.
+Now they may lack more, the nearer it is (`EAGER`).
+
+A POLE WITH AN IRON TIP brings 3.8 food where the best of stone brings 2.3, in `tests/stars.rs`, without people.
