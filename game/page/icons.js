@@ -31,11 +31,15 @@ export const DOING = [
   svg('<path d="M4 10h16l-2 10H6z"/><path d="M8 10a4 4 0 0 1 8 0M9 14v3M12 14v3M15 14v3"/>'),
 ];
 export const SPOT = svg('<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>');
-/** What one did to a stranger, in the order of `core/src/people/strangers.rs`: let be, show, hand over food, take food, drive off. */
+/** What one did to a stranger, in the order of `core/src/people/strangers.rs`: let be, show, hand over food, take food, drive off; then those two in vain, and a piece of a star handed over or taken. */
 export const DEALS = [
   '',
   svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>'),
   svg('<path d="M3 15h5l3 2h6a2 2 0 0 0 0-4h-4"/><path d="M8 9.5a4 4 0 0 1 8 0z"/><path d="M12 5.5V3"/>'),
   svg('<path d="M7 4v6M11 3v7M15 4v6"/><path d="M5 11c0 6 3 9 7 9s6-3 6-7l2-3"/><path d="M19 3v4M17 5h4"/>'),
-  svg('<path d="M5 5l14 14M19 5 5 19"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2"/>'),
+  svg('<path d="M6 12V8a2 2 0 0 1 4 0V7a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v5a5 5 0 0 1-5 5h-3a4 4 0 0 1-4-4z"/><path d="M10 8v3M14 8v3M6 12h6M9 18v3M15 17.5V21"/>'),
+  svg('<path d="M7 4v6M11 3v7M15 4v6"/><path d="M5 11c0 6 3 9 7 9s6-3 6-7l2-3"/><path d="M3 21 21 3"/>'),
+  svg('<path d="M9 5 4 10l5 5"/><path d="M4 10h10a5 5 0 0 1 0 10h-3"/>'),
+  svg('<path d="M12 2l1.6 3.4 3.7.4-2.8 2.4.8 3.6L12 10l-3.3 1.8.8-3.6-2.8-2.4 3.7-.4z"/><path d="M3 17h5l3 2h6a2 2 0 0 0 0-4h-4"/>'),
+  svg('<path d="M12 2l1.6 3.4 3.7.4-2.8 2.4.8 3.6L12 10l-3.3 1.8.8-3.6-2.8-2.4 3.7-.4z"/><path d="M6 12c0 6 3 9 6.500 9S18 18 18 14l2-3"/>'),
 ];

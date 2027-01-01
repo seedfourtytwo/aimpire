@@ -9,7 +9,7 @@ use aimpire_core::{
         body::far,
         gifts,
         stars::STAR,
-        strangers::{GRABS, GRABS_STAR, HANDS, HANDS_STAR},
+        strangers::{GRABS, HANDS},
         What,
     },
     weather::{star::waits, Dials, Island, DAY_STEPS, YEAR},
@@ -160,7 +160,7 @@ fn a_piece_can_be_taken_or_given() {
             w.pass();
         }
         assert_eq!(count(&w), began, "none lost, none made up");
-        let told = |t: &aimpire_core::people::Tale| matches!(t.what, What::Dealt { deed: d, .. } if d == if gives { HANDS_STAR } else { GRABS_STAR });
+        let told = |t: &aimpire_core::people::Tale| matches!(t.what, What::Dealt { deed: d, star: true, won: true, .. } if d as usize == deed);
         w.people.tales.iter().any(told)
     };
     for deed in [HANDS, GRABS] {

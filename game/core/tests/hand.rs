@@ -125,17 +125,22 @@ fn healing_makes_well_and_wins_trust() {
 
 #[test]
 fn those_who_fear_the_hand_run_from_it() {
-    let mut w = busy(5);
-    let who = w.people.bodies[0].id;
-    let near = |w: &World| {
-        let at = w.people.body(who).expect("alive").at;
-        let far = |b: &aimpire_core::people::Body| aimpire_core::people::body::far(b.at, at);
-        w.people.bodies.iter().filter(|b| b.id != who && b.tribe == 0 && far(b) < 6.0).count()
-    };
-    w.people.bodies.iter_mut().for_each(|b| b.trust = -0.9);
-    let before = near(&w);
-    lift(&mut w, who, 2.0);
-    assert!(near(&w) < before.max(1), "{before} before, {} after", near(&w));
+    // Several lands, because whoever is called by thirst may come by all the same.
+    let (mut before, mut after) = (0, 0);
+    for seed in 5..11 {
+        let mut w = busy(seed);
+        let who = w.people.bodies[0].id;
+        let near = |w: &World| {
+            let at = w.people.body(who).expect("alive").at;
+            let far = |b: &aimpire_core::people::Body| aimpire_core::people::body::far(b.at, at);
+            w.people.bodies.iter().filter(|b| b.id != who && b.tribe == 0 && far(b) < 6.0).count()
+        };
+        w.people.bodies.iter_mut().for_each(|b| b.trust = -0.9);
+        before += near(&w);
+        lift(&mut w, who, 2.0);
+        after += near(&w);
+    }
+    assert!(before > 3 && after * 2 < before, "{before} before, {after} after");
 }
 
 #[test]

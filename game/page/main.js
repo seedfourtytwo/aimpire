@@ -283,7 +283,7 @@ async function start() {
     }
   }
   // For checks from outside: what is on the screen, without looking at it.
-  window.land = { knownFor, get stores() { return look.pantry.all.map(s => look.onScreen(s.x, Math.max(0, look.height(s.x, s.z)), s.z)); }, get stones() { return sim.things(which); }, get deeds() { return sim.deeds(LIVE); }, get untouched() { return !!untouched(); }, where: id => { const h = look.folk.head(id); return h && look.onScreen(...h); }, carve: (x, y) => { hand.word = 7; wield('word'); hand.on.power('word', null, look.ground(x, y)); }, get carved() { return sim.carvedWords(LIVE).length; }, get people() { return look.folk.all.map(p => p.id); }, get step() { return sim.step(which); } };
+  window.land = { knownFor, meet: id => { look.goTo(look.folk.all.find(p => p.id === id).x, look.folk.all.find(p => p.id === id).z, 26); card.meet(id); }, deals: () => sim.deals(which), get stores() { return look.pantry.all.map(s => look.onScreen(s.x, Math.max(0, look.height(s.x, s.z)), s.z)); }, get stones() { return sim.things(which); }, get deeds() { return sim.deeds(LIVE); }, get untouched() { return !!untouched(); }, where: id => { const h = look.folk.head(id); return h && look.onScreen(...h); }, carve: (x, y) => { hand.word = 7; wield('word'); hand.on.power('word', null, look.ground(x, y)); }, get carved() { return sim.carvedWords(LIVE).length; }, get people() { return look.folk.all.map(p => p.id); }, get step() { return sim.step(which); } };
   await wake(); requestAnimationFrame(frame);
 }
 

@@ -1,11 +1,7 @@
 //! What becomes of stars that fall: when, who fetched how many pieces, and what they made of them.
 
 use aimpire_core::{
-    people::{
-        stars::STAR,
-        strangers::{GRABS_STAR, HANDS_STAR},
-        How, What,
-    },
+    people::{stars::STAR, How, What},
     weather::{Event, DAY_STEPS},
     world::World,
 };
@@ -44,8 +40,8 @@ fn live(seed: u64, days: u64, none: bool) -> (String, End) {
         .tales
         .iter()
         .filter_map(|t| match t.what {
-            What::Dealt { deed: HANDS_STAR, other, .. } => Some(format!("{}:{} gave to {other}", t.step / DAY_STEPS, t.tribe)),
-            What::Dealt { deed: GRABS_STAR, other, .. } => Some(format!("{}:{} took from {other}", t.step / DAY_STEPS, t.tribe)),
+            What::Dealt { deed: 2, star: true, other, .. } => Some(format!("{}:{} gave to {other}", t.step / DAY_STEPS, t.tribe)),
+            What::Dealt { deed: 3, star: true, other, .. } => Some(format!("{}:{} took from {other}", t.step / DAY_STEPS, t.tribe)),
             _ => None,
         })
         .collect();
@@ -75,8 +71,8 @@ fn live(seed: u64, days: u64, none: bool) -> (String, End) {
     let end = (
         w.people.bodies.len() as f32,
         living.len() as f32,
-        count(|t| matches!(t, What::Dealt { deed: HANDS_STAR, .. })),
-        count(|t| matches!(t, What::Dealt { deed: GRABS_STAR, .. })),
+        count(|t| matches!(t, What::Dealt { deed: 2, star: true, .. })),
+        count(|t| matches!(t, What::Dealt { deed: 3, star: true, .. })),
         count(|t| matches!(t, What::Died { how: How::Fought, .. })),
         pairs.map(|(a, b)| feel(a, b)).collect(),
     );

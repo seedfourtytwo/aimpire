@@ -1,6 +1,20 @@
 //! Who likes whom, and which people are growing apart, for the page.
 
 use crate::with;
+use aimpire_core::people::strangers::DEEDS;
+
+/// A deed's number for the page: as in `people/strangers.rs`, 5 and 6 for trying in vain to take something or to drive somebody off, and 7 and 8
+/// for a piece of a star given or taken.
+pub fn told(deed: u8, won: bool, star: bool) -> u32 {
+    u32::from(deed)
+        + if star {
+            DEEDS as u32
+        } else if won {
+            0
+        } else {
+            DEEDS as u32 - 3
+        }
+}
 
 /// The rift inside a people: how deep it is, from 0 to 1 when a group leaves, and then the smaller group, by number, eldest first. Everybody
 /// else is the other group. Nothing if they have no two groups. Below 0.4 it often heals; above, it is worth showing.
@@ -43,23 +57,26 @@ pub extern "C" fn between(which: u32, a: u8, b: u8) -> usize {
     })
 }
 
-/// What somebody last did to a stranger, if praise or scolding now would be about that: the other people and the deed. Nothing otherwise.
+/// What somebody last did to a stranger, if praise or scolding now would be about that: the other people, the deed as in `told`, and how
+/// many of their own would hear it. Nothing otherwise.
 #[no_mangle]
 pub extern "C" fn dealt(which: u32, who: u32) -> usize {
     with(|d| {
         let all = d.world(which).and_then(|w| w.people.dealt_just_now(w.step, who));
-        d.fill(all.map_or(vec![], |o| vec![f32::from(o.other), f32::from(o.deed)]))
+        d.fill(all.map_or(vec![], |o| {
+            vec![f32::from(o.other), told(o.deed, o.won, o.star) as f32, d.world(which).map_or(0, |w| w.people.hearers(who)) as f32]
+        }))
     })
 }
 
-/// What people just did to strangers, in the last two seconds, four numbers each: who, the other people, the deed in the order of
-/// `people/strangers.rs`, and the step.
+/// What people just did to strangers, in the last two seconds, four numbers each: who, the other people, the deed as in `told`,
+/// and the step.
 #[no_mangle]
 pub extern "C" fn deals(which: u32) -> usize {
     with(|d| {
         let all = d.world(which).map_or(vec![], |w| {
             let now = w.people.bodies.iter().filter_map(|b| b.dealt.map(|o| (b.id, o))).filter(|(_, o)| w.step < o.step + 120);
-            now.flat_map(|(who, o)| [who as f32, f32::from(o.other), f32::from(o.deed), o.step as f32]).collect()
+            now.flat_map(|(who, o)| [who as f32, f32::from(o.other), told(o.deed, o.won, o.star) as f32, o.step as f32]).collect()
         });
         d.fill(all)
     })
