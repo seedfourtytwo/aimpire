@@ -25,8 +25,9 @@ pub enum God {
     Nothing,
     /// Four times a day in each people: whoever just did it best.
     Praises,
-    /// Once a day on the whole land: whoever just did it well in the people where fewest can, until four in five can.
-    PraisesOnce,
+    /// At most once in `every` days on the whole land, from day `from` on: whoever just did it well in the people where fewest can, until
+    /// four in five can.
+    PraisesOnce { from: u64, every: u64 },
     /// Every ten days in each people: what its best just made, on a stone by its own home.
     Carves,
     /// Every five days, for each people where less than half can: what the best on the land just made, on a stone by that people's home.
@@ -36,7 +37,7 @@ pub enum God {
 pub const GODS: [(God, &str); 5] = [
     (God::Nothing, "no god"),
     (God::Praises, "praise, four times a day each"),
-    (God::PraisesOnce, "praise, once a day"),
+    (God::PraisesOnce { from: 0, every: 1 }, "praise, once a day"),
     (God::Carves, "carved at home"),
     (God::Brings, "brought from others"),
 ];
@@ -75,8 +76,8 @@ pub fn act(w: &mut World, god: God, skill: &[usize]) {
                 }
             }
         }
-        God::PraisesOnce => {
-            if w.deeds.last().is_some_and(|d| d.step / DAY_STEPS == day) {
+        God::PraisesOnce { from, every } => {
+            if day < from || w.deeds.last().is_some_and(|d| d.step / DAY_STEPS + every > day) {
                 return;
             }
             let just = w.people.bodies.iter().filter(|b| gave(b, skill) >= GOOD);
