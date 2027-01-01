@@ -48,6 +48,15 @@ pub struct Ground {
     pub bloom: Vec<f32>,
 }
 
+/// How far from home people go for a doing, in metres. What can be done anywhere they do at home.
+fn goes(doing: usize) -> f32 {
+    match doing {
+        0 => TO_WATER,
+        1 | 7 | 8 | 9 => 4.0,
+        _ => RANGE,
+    }
+}
+
 fn ripens(heat: f32) -> f32 {
     ((heat - HARD) / (GROWING - HARD)).clamp(0.0, 1.0)
 }
@@ -123,12 +132,13 @@ impl Ground {
 
     /// How much a doing gives in the better spots around a home now, 0 to 1.
     pub fn around(&self, land: &Land, home: [f32; 2], doing: usize) -> f32 {
-        let (reach, middle_cell) = ((RANGE / GAP) as usize, cell(home));
+        let (reach, middle_cell) = ((goes(doing) / GAP) as usize, cell(home));
         let near = |at: usize| at.saturating_sub(reach)..=(at + reach).min(SIDE - 1);
         let (x, z) = (middle_cell % SIDE, middle_cell / SIDE);
         let mut spots: Vec<f32> = near(z).flat_map(|z| near(x).map(move |x| z * SIDE + x)).map(|i| self.gives(land, i, doing)).collect();
         spots.sort_by(|a, b| b.total_cmp(a));
-        spots.iter().take(SPOTS).sum::<f32>() / SPOTS as f32
+        spots.truncate(SPOTS);
+        spots.iter().sum::<f32>() / spots.len() as f32
     }
 
     /// What living somewhere does to the plants: feet wear a clearing around a home.
@@ -178,12 +188,7 @@ impl Ground {
 
     /// The same around any spot.
     pub fn pick_around(&self, land: &Land, around: [f32; 2], spots: &[Spot], at: [f32; 2], doing: usize, luck: &mut Chance) -> Option<usize> {
-        let range = match doing {
-            0 => TO_WATER,
-            1 | 7 | 8 | 9 => 4.0,
-            _ => RANGE,
-        };
-        let reach = (range / GAP) as i32;
+        let reach = (goes(doing) / GAP) as i32;
         let middle_cell = cell(around);
         let (hx, hz) = ((middle_cell % SIDE) as i32, (middle_cell / SIDE) as i32);
         let mut best: Option<(usize, f32)> = None;

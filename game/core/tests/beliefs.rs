@@ -32,8 +32,9 @@ fn live(seed: u64, days: u64, mut each: impl FnMut(u64, &mut People, &mut Land))
 
 #[test]
 fn people_believe_true_and_false_things_and_two_peoples_differ() {
+    // On one land in four they share half of it or more, so a few lands are not enough. On average it is about a third.
     let lands: Vec<People> = std::thread::scope(|s| {
-        let hands: Vec<_> = (1..=4).map(|seed| s.spawn(move || live(seed, 20, |_, _, _| {}))).collect();
+        let hands: Vec<_> = (1..=12).map(|seed| s.spawn(move || live(seed, 20, |_, _, _| {}))).collect();
         hands.into_iter().map(|h| h.join().expect("a land crashed")).collect()
     });
     let (mut right, mut not, mut told, mut all, mut shared, mut either) = (0, 0, 0, 0, 0, 0);
