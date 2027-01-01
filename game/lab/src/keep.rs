@@ -27,17 +27,30 @@ struct Year {
     after: f32,
     dead: f32,
     praised: f32,
+    carved: f32,
+    /// For each ten days: people, put by, eaten, gone bad, and what is there at the end.
+    tens: [[f32; 5]; 12],
     /// Peoples alive on the first day of winter, how many live by it (a meal and a half for each put by), and dead of want in those and the others.
     peoples: [f32; 2],
     want: [f32; 2],
     people: [f32; 2],
 }
 
-fn live(seed: u64, praise: bool) -> Year {
+/// What the god does.
+#[derive(Clone, Copy, PartialEq)]
+enum God {
+    Nothing,
+    Praises,
+    /// Carves the way that kept food longest into a stone by the home, every ten days.
+    Carves,
+    Both,
+}
+
+fn live(seed: u64, god: God) -> Year {
     let mut land = Land::new(seed, Dials::default());
     let mut people = People::new(seed, &land);
     let mut year = Year::default();
-    let mut keeps = [false; 4];
+    let (mut keeps, mut carved) = ([false; 4], [None; 4]);
     for step in (0..WINTER.end * DAY_STEPS).step_by(people.every() as usize) {
         let day = step / DAY_STEPS;
         let span = usize::from(day >= PRAISE.start) + usize::from(day >= WINTER.start);
@@ -66,12 +79,16 @@ fn live(seed: u64, praise: bool) -> Year {
         let had = people.stores.tally;
         people.turn(&mut Shared { step, land: &mut land });
         (0..2).for_each(|k| year.food[span][k] += people.stores.tally[k] - had[k]);
+        let ten = &mut year.tens[day as usize / 10];
+        ten[0] += people.bodies.len() as f32 * people.every() as f32 / DAY_STEPS as f32;
+        (0..3).for_each(|k| ten[k + 1] += people.stores.tally[k] - had[k]);
+        ten[4] = people.stores.all.iter().map(|s| s.food).sum();
         for l in people.bodies.iter().filter_map(|b| b.last.as_ref()).filter(|l| l.0.step == step) {
             year.share[span][0] += 1.0;
             year.share[span][1] += f32::from(u8::from(l.0.doing == PUTS));
         }
         // Like somebody who looks in now and then: of those who just put food by, the one whose way kept food longest so far.
-        if praise && PRAISE.contains(&day) && step % (DAY_STEPS / 4) == DAY_STEPS / 24 * 3 {
+        if god != God::Nothing && PRAISE.contains(&day) && step % (DAY_STEPS / 4) == DAY_STEPS / 24 * 3 {
             for t in 0..people.tribes.len() {
                 let just = people
                     .bodies
@@ -80,7 +97,16 @@ fn live(seed: u64, praise: bool) -> Year {
                     .filter_map(|b| Some((b.id, b.last.as_ref().filter(|l| l.0.doing == PUTS)?.0.work)));
                 let kept = |work: u32| people.stores.all.iter().filter(|s| s.work == work).map(|s| s.lasted.max(s.age)).fold(0.0, f32::max);
                 let best = just.map(|(who, work)| (who, kept(work))).filter(|b| b.1 > 3.0).max_by(|a, b| a.1.total_cmp(&b.1));
-                if let Some((who, _)) = best {
+                let Some((who, _)) = best else { continue };
+                if god != God::Praises && carved[t].is_none_or(|d| day >= d + 10) {
+                    people.deed(&Deed::Carve { stone: t as u32, who }, &mut Shared { step, land: &mut land });
+                    // There are no stones here, so it stands by the home.
+                    let at = people.tribes[t].home;
+                    land.meet.carved.iter_mut().filter(|c| c.stone == t as u32).for_each(|c| c.at = at);
+                    carved[t] = Some(day);
+                    year.carved += 1.0;
+                }
+                if god != God::Carves {
                     people.deed(&Deed::Praise { who, much: 800 }, &mut Shared { step, land: &mut land });
                     year.praised += 1.0;
                 }
@@ -104,11 +130,11 @@ fn live(seed: u64, praise: bool) -> Year {
 }
 
 pub fn run(worlds: u64, from: u64) {
-    for praise in [false, true] {
+    for (god, name) in [(God::Nothing, "no god"), (God::Praises, "praise"), (God::Carves, "carving"), (God::Both, "praise and carving")] {
         let next = std::sync::atomic::AtomicU64::new(1);
         let work = || {
             let seeds = std::iter::from_fn(|| Some(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)).filter(|s| *s <= worlds));
-            seeds.map(|s| (s, live(s + from, praise))).collect::<Vec<_>>()
+            seeds.map(|s| (s, live(s + from, god))).collect::<Vec<_>>()
         };
         let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
         let mut all: Vec<(u64, Year)> = std::thread::scope(|s| {
@@ -117,13 +143,14 @@ pub fn run(worlds: u64, from: u64) {
         });
         all.sort_by_key(|a| a.0);
         let sum = |f: &dyn Fn(&Year) -> f32| all.iter().map(|y| f(&y.1)).sum::<f32>();
-        println!("{}", if praise { "praise for putting food by" } else { "no god" });
+        println!("{name}");
         println!(
-            "    people {} before winter, {} after, {} dead of want; praised {} times",
+            "    people {} before winter, {} after, {} dead of want; praised {} times, carved {}",
             sum(&|y| y.before),
             sum(&|y| y.after),
             sum(&|y| y.dead),
-            sum(&|y| y.praised)
+            sum(&|y| y.praised),
+            sum(&|y| y.carved)
         );
         for (n, span) in ["until day 50", "until winter", "in winter"].iter().enumerate() {
             let share = 100.0 * sum(&|y| y.share[n][1]) / sum(&|y| y.share[n][0]);
@@ -137,6 +164,19 @@ pub fn run(worlds: u64, from: u64) {
         );
         for (k, name) in ["peoples without a store", "peoples with one"].iter().enumerate() {
             println!("    {name}: {}, {} of their {} people dead of want", sum(&|y| y.peoples[k]), sum(&|y| y.want[k]), sum(&|y| y.people[k]));
+        }
+        println!("    for one person a day, from day 0 in tens: put by, eaten, gone bad; and what is there for each at the end");
+        for t in 0..12 {
+            let days = sum(&|y| y.tens[t][0]).max(0.01);
+            let flow = [1, 2, 3].map(|k| sum(&|y| y.tens[t][k]) / days);
+            println!(
+                "      {:3}: {:.2} {:.2} {:.2}; {:.2}",
+                t * 10,
+                flow[0],
+                flow[1],
+                flow[2],
+                sum(&|y| y.tens[t][4]) * if t == 11 { 8.0 } else { 10.0 } / days
+            );
         }
         println!("    after winter, land by land: {}", all.iter().map(|y| y.1.after.to_string()).collect::<Vec<_>>().join(" "));
     }

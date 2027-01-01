@@ -36,6 +36,8 @@ const BLESSED: f32 = 7.0;
 const FADES: f32 = 0.08;
 /// How many spots around a home a people lives off.
 const SPOTS: usize = 40;
+/// Water on the land deeper than this slows whoever wades through it, chills them and hides what lies below.
+pub(super) const WADES: f32 = 0.4;
 
 #[derive(Serialize, Deserialize)]
 pub struct Ground {
@@ -102,6 +104,10 @@ impl Ground {
             return super::flame::at(land, i);
         }
         if !l.is_land(i) || l.lava[i] > 0.1 || l.fire[i] > 0.1 {
+            return 0.0;
+        }
+        // Deep water leaves nothing to dig, pick or lie down on.
+        if l.pool[i] > WADES && !matches!(doing, 0 | 2 | 6) {
             return 0.0;
         }
         let left = 1.0 - self.taken[i];

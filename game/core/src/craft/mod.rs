@@ -4,7 +4,7 @@
 //! - `thing.rs`: an arrangement of cells, each of some stuff and part of some piece, and plain physical facts about it.
 //! - `change.rs`: the ways hands, fire and water can change a thing. Picked by chance; none of them is called an invention.
 //! - `doings.rs`: what a body can do with a thing and what it gets from that.
-//! - `keep.rs`: how long food stays good in, on or under a thing.
+//! - `keep.rs`: how long food lasts that is put in or on a thing.
 //! - `kindle.rs`: what of a thing burns, and how hot its pieces get when they are rubbed together.
 //! - `sense.rs`: what a person sees and feels of a change.
 

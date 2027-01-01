@@ -8,6 +8,7 @@ import { Marks } from './marks.js';
 import { Blaze } from './blaze.js';
 import { Heaven } from './heaven.js';
 import { Works } from './works.js';
+import { Upheaval } from './upheaval.js';
 import { Easy } from './easy.js';
 
 const SKY = '#bfe6ee', FAR = '#c9eaef', DUST = 220;
@@ -23,7 +24,7 @@ export class Look {
     this.cam = new T.PerspectiveCamera(38, 1, 0.5, 900);
     this.turn = 0.35; this.tilt = innerWidth < innerHeight ? 0.98 : 0.8; this.away = 40; this.focus = new T.Vector3(0, 2, 0);
     this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
-    this.light(); this.sky(); this.dusty(); this.country = new Country(this.scene, this); this.animals = new Animals(this.scene, this); this.folk = new Folk(this.scene, this); this.marks = new Marks(this.scene, this); this.blaze = new Blaze(this.scene, this); this.heaven = new Heaven(this.scene, this); this.works = new Works(this.scene, this); this.day = this.goal = { hour: 0.2, light: 1 }; this.aim = this.focus.clone();
+    this.light(); this.sky(); this.dusty(); this.country = new Country(this.scene, this); this.animals = new Animals(this.scene, this); this.folk = new Folk(this.scene, this); this.marks = new Marks(this.scene, this); this.blaze = new Blaze(this.scene, this); this.heaven = new Heaven(this.scene, this); this.works = new Works(this.scene, this); this.upheaval = new Upheaval(this.scene, this); this.day = this.goal = { hour: 0.2, light: 1 }; this.aim = this.focus.clone();
   }
 
   light() {
@@ -57,11 +58,11 @@ export class Look {
   show(land, cover, sky) {
     for (const s of this.stones) { this.scene.remove(s); s.geometry.dispose(); s.material.dispose(); }
     this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
-    this.folk.clear(); this.animals.clear(); this.marks.clear(); this.blaze.clear(); this.heaven.clear(); this.works.clear(); this.shape(land); this.country.show(cover, sky, true);
+    this.folk.clear(); this.animals.clear(); this.marks.clear(); this.blaze.clear(); this.heaven.clear(); this.works.clear(); this.upheaval.clear(); this.heights = null; this.shape(land); this.country.show(cover, sky, true);
   }
 
   /** The ground itself: first of all, and again when weather, lava or a slide moved it. */
-  shape({ side, gap, heights }) { Object.assign(this, { side, gap, heights, half: (side - 1) / 2 * gap }); this.country.shape(); this.formed = (this.formed ?? 0) + 1; }
+  shape({ side, gap, heights }) { const old = this.heights; Object.assign(this, { side, gap, heights, half: (side - 1) / 2 * gap }); this.country.shape(); if (old) this.upheaval.slide(old, this); this.formed = (this.formed ?? 0) + 1; }
 
   height(x, z) {
     const { side, gap, half, heights } = this, k = v => T.MathUtils.clamp((v + half) / gap, 0, side - 1.001), gx = k(x), gz = k(z), i = gx | 0, j = gz | 0, u = gx - i, v = gz - j, h = (a, b) => heights[b * side + a];
@@ -87,8 +88,9 @@ export class Look {
   thud(x, z, force) { if (this.height(x, z) < 0) this.heard?.('splash', force); else this.heard?.('thud', force); this.shake = Math.max(this.shake ?? 0, force * Math.min(1, 14 / Math.hypot(this.cam.position.x - x, this.cam.position.z - z))); }
 
   puff(x, z, force, wide) {
-    this.thud(x, z, force);
-    const n = Math.round(6 + force * 14);
+    this.thud(x, z, force); this.dusts(x, z, force, wide, Math.round(6 + force * 14));
+  }
+  dusts(x, z, force, wide, n) {
     for (let i = 0; i < n && this.puffs.length < DUST; i++) { const a = i / n * 6.283 + Math.random(), v = (1 + Math.random() * 2) * (0.5 + force); this.puffs.push({ x: x + Math.cos(a) * wide * 0.7, y: this.height(x, z) + 0.15, z: z + Math.sin(a) * wide * 0.7, vx: Math.cos(a) * v, vy: 0.6 + Math.random() * 1.6 * force, vz: Math.sin(a) * v, age: 0, size: 0.1 + Math.random() * 0.2 * (0.6 + force) }); }
   }
 
@@ -132,7 +134,7 @@ export class Look {
     this.puffs = this.puffs.filter(p => (p.age += dt) < 1.1);
     this.puffs.forEach((p, i) => { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const slow = 1 - 2.4 * dt; p.vx *= slow; p.vy *= slow; p.vz *= slow; this.at.position.set(p.x, p.y, p.z); this.at.scale.setScalar(p.size * (1 + p.age * 1.5) * (1 - p.age / 1.1)); this.at.updateMatrix(); this.dust.setMatrixAt(i, this.at.matrix); });
     this.dust.count = this.puffs.length; this.dust.instanceMatrix.needsUpdate = true;
-    this.pass(dt); this.country.draw(dt); this.heaven.draw(dt); this.blaze.draw(dt, this.day.light, [this.country.air?.windX ?? 0, this.country.air?.windZ ?? 0]); this.animals.draw(dt); this.folk.draw(dt); this.marks.draw();
+    this.pass(dt); this.country.draw(dt); this.heaven.draw(dt); this.blaze.draw(dt, this.day.light, [this.country.air?.windX ?? 0, this.country.air?.windZ ?? 0]); this.animals.draw(dt); this.folk.draw(dt); this.marks.draw(); this.upheaval.draw(dt);
     // Look at the one you chose, or at the whole land.
     const one = this.folk.places.get(this.folk.chosen), ease = 1 - Math.exp(-dt * 4); this.aim.lerp(one ? this.focus.set(one.x, this.height(one.x, one.z) + 1, one.z) : this.focus, ease);
     if (this.over) { this.tilt += (this.over - this.tilt) * ease; if (Math.abs(this.over - this.tilt) < 0.01) this.over = null; }
@@ -147,6 +149,12 @@ export class Look {
     this.easy.pass(dt); this.r.render(this.scene, this.cam);
   }
 
+  /** Where something the news tells of is to be seen now: [x, z], or null if it is everywhere or over. */
+  place(what) {
+    const { country, side, gap, half } = this, list = { flood: 'pool', wildfire: 'fire', lava: 'lava' }[what]; if (what === 'slide') return this.upheaval.slid; if (!list || !country.goal) return null;
+    let best = -1, most = 0.05; country.goal[list].forEach((v, i) => { if (this.heights[i] > 0 && v > most) { most = v; best = i; } });
+    return best < 0 ? null : [best % side * gap - half, Math.floor(best / side) * gap - half];
+  }
   /** Fly to a spot. */
   goTo(x, z, away = Math.min(this.away, 34)) { this.focus.set(x, Math.max(0, this.height(x, z)) + 1, z); this.closer = away; }
   /** Drag the land along with one finger or the mouse, in pixels. */

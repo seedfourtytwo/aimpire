@@ -28,7 +28,7 @@ pub(super) const SCRAPS: f32 = 0.3;
 /// How far from home they know what is put by, in metres.
 const KNOWN: f32 = 8.0;
 /// The most places with food on a land. The emptiest makes room.
-const MOST: usize = 24;
+const MOST: usize = 120;
 
 /// Food somewhere, and the thing that is to keep it.
 #[derive(Clone, Serialize, Deserialize)]
@@ -53,8 +53,8 @@ pub struct Store {
 pub struct Stores {
     pub all: Vec<Store>,
     next: u32,
-    /// Put by, eaten and gone bad so far.
-    pub tally: [f32; 3],
+    /// Put by, eaten, gone bad, and given up for want of room, so far.
+    pub tally: [f32; 4],
 }
 
 impl Stores {
@@ -95,13 +95,14 @@ impl People {
         if spare <= 0.0 {
             return;
         }
-        let holds = keep::holds(thing);
+        let holds = keep::holds(thing) * MEAL;
         let had = self.stores.all.iter().position(|s| s.work == tried.work && far(s.at, at) < KNOWN);
         let at = match had {
             Some(n) => n,
             None => {
                 if self.stores.all.len() >= MOST {
                     let least = (0..MOST).min_by(|a, b| self.stores.all[*a].food.total_cmp(&self.stores.all[*b].food)).unwrap_or(0);
+                    self.tally_lost(least);
                     self.give_up(least);
                 }
                 self.stores.next += 1;
@@ -162,6 +163,11 @@ impl People {
             );
         }
         true
+    }
+
+    fn tally_lost(&mut self, n: usize) {
+        let food = std::mem::take(&mut self.stores.all[n].food);
+        self.stores.tally[3] += food;
     }
 
     /// Nothing more comes of it. Whoever made it learns from what it was worth.

@@ -12,12 +12,12 @@ fn days(w: &mut World, n: u64) {
 fn food_is_put_by_spoils_and_is_eaten_and_survives_a_save() {
     let mut w = World::new(3);
     days(&mut w, 12);
-    let [put, eaten, bad] = w.people.stores.tally;
+    let [put, eaten, bad, lost] = w.people.stores.tally;
     let left: f32 = w.people.stores.all.iter().map(|s| s.food).sum();
     println!("put by {put:.0}, eaten {eaten:.0}, gone bad {bad:.0}, left {left:.0}");
     assert!(put > 20.0 && eaten > 1.0 && bad > 1.0);
     // Nothing comes from nowhere.
-    assert!((put - eaten - bad - left).abs() < 0.01 * put);
+    assert!((put - eaten - bad - lost - left).abs() < 0.01 * put);
     let mut again = save::open(&save::save(&w)).expect("its own save opens");
     days(&mut w, 1);
     days(&mut again, 1);
