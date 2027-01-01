@@ -131,6 +131,7 @@ export async function openSimulator(bytes) {
     imagined: (which, who, n) => thing(reals(sim.imagined(which, who, n))),
     /** What they have understood about a doing: `thinks` is how much more they expect of such a change, `is` how much more it gives. */
     insight(which, who, doing) { const a = reals(sim.insight(which, who, doing)); return a.length ? { judges: a[0] < 0 ? null : a[0], rules: Array.from({ length: (a.length - 1) / 3 }, (_, i) => ({ about: a[1 + i * 3], thinks: a[2 + i * 3], is: a[3 + i * 3] })) } : null; },
+    science(which, tribe, doing) { const a = reals(sim.science(which, tribe, doing)); return { asked: a[0] ?? 0, held: Array.from({ length: Math.max(0, (a.length - 1) / 5) }, (_, i) => ({ about: a[1 + i * 5], helps: a[2 + i * 5], spoils: a[3 + i * 5], isHelps: a[4 + i * 5], isSpoils: a[5 + i * 5] })) }; },
     nature(which, who) { const a = reals(sim.nature(which, who)); return a.length ? { curious: a[0], playful: a[1], stubborn: a[2], daring: a[3], follows: a[4], skill: a.slice(5) } : null; },
     poses: which => reals(sim.poses(which)),
   };

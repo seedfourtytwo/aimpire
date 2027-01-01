@@ -74,7 +74,41 @@ fn more(high: &[f32], low: &[f32]) -> f32 {
     }
 }
 
+/// A rule that is going round among a people.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Held {
+    pub about: usize,
+    /// How many of those asked expect more of such a change, and how many less.
+    pub helps: u32,
+    pub spoils: u32,
+    /// The same for what it really gives to those who hold it.
+    pub is_helps: u32,
+    pub is_spoils: u32,
+}
+
+/// So many of a people are asked, the eldest first. Asking takes time.
+const WISE: usize = 4;
+
 impl People {
+    /// What a people holds to be so about one doing, and how many were asked who know anything about it.
+    pub fn science(&self, tribe: u8, doing: usize) -> (u32, Vec<Held>) {
+        let mut all: Vec<_> = self.bodies.iter().filter(|b| b.tribe == tribe).map(|b| (b.born, b.id)).collect();
+        all.sort_unstable();
+        let known: Vec<Insight> = all.iter().filter_map(|b| self.insight(b.1, doing)).take(WISE).collect();
+        let held = (0..ABOUT).map(|about| {
+            let of = || known.iter().filter_map(move |i| i.rules.iter().find(|r| r.about == about));
+            let many = |is: fn(&Rule) -> bool| of().filter(|r| is(r)).count() as u32;
+            Held {
+                about,
+                helps: many(|r| r.thinks > 0.0),
+                spoils: many(|r| r.thinks < 0.0),
+                is_helps: many(|r| r.is > 0.0),
+                is_spoils: many(|r| r.is < 0.0),
+            }
+        });
+        (known.len() as u32, held.filter(|h| h.helps + h.spoils > 0).collect())
+    }
+
     /// What they know about one doing. Nothing if they never had anything for it, or if it only shows its worth later.
     pub fn insight(&self, who: u32, doing: usize) -> Option<Insight> {
         let (body, mind) = (self.body(who)?, self.minds.person(who)?);

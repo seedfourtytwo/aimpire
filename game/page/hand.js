@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { Glove } from './glove.js';
 
+const LIFT = 240; // milliseconds a finger rests on somebody before it takes them along. A quicker drag moves the view, so nobody is grabbed by mistake
 const MOULDS = { raise: 150, dig: 150, rain: 300 }, HOLD = 220; // powers that go on while you hold; milliseconds from touch to touch, and until they begin
 const TAP = 9, HANG = 2.6; // pixels a finger may slip and still tap; metres that what you hold hangs above the ground
 
@@ -24,7 +25,7 @@ export class Hand {
   /** What is under a point: { person }, { beast }, { stone } or null. People come first. */
   under(e) {
     const mouse = e.pointerType === 'mouse', { look } = this, x = e.clientX, y = e.clientY;
-    const person = look.folk.pick(x, y, mouse ? 32 : 40); if (person !== null) return { person };
+    const person = look.folk.pick(x, y, mouse ? 32 : 48); if (person !== null) return { person };
     const beast = look.animals.pick(x, y, mouse ? 22 : 28); if (beast !== null) return { beast };
     const stone = look.pick(x, y, mouse ? 8 : 20); return stone === null ? null : { stone };
   }
@@ -53,7 +54,7 @@ export class Hand {
     if (!press || press.id !== e.pointerId) return;
     if (press.moulds) { press.x = at[0]; press.y = at[1]; return; }
     if (!press.moved && Math.hypot(at[0] - press.x, at[1] - press.y) < TAP) return;
-    if (!press.moved) { press.moved = true; if (press.target && this.power === 'hand' && this.can()) return this.take(press.target, e); }
+    if (!press.moved) { press.moved = true; if (this.grips(press, e.pointerType)) return this.take(press.target, e); }
     if (press.right) look.swing(at[0] - was[0], at[1] - was[1]); else look.pan(at[0] - was[0], at[1] - was[1]);
   }
 
@@ -62,6 +63,9 @@ export class Hand {
     if (press?.id !== e.pointerId) return; this.press = null; if (!really || press.moved || press.right || press.moulds) return;
     const p = this.look.ground(e.clientX, e.clientY); if (this.power === 'hand' || !this.can()) this.on.tap(press.target, p, e.clientX, e.clientY); else this.on.power(this.power, this.power === 'heal' ? { person: this.look.folk.pick(e.clientX, e.clientY, 75) ?? undefined } : press.target, p);
   }
+
+  /** Would moving now take along what you point at? */
+  grips(press, kind) { return !!press.target && this.power === 'hand' && this.can() && (kind === 'mouse' || performance.now() - press.since >= LIFT); }
 
   take(target, e) {
     const sim = this.sim(); this.press = null; this.last = ''; this.holding = { id: e.pointerId, target, high: null };
@@ -85,7 +89,8 @@ export class Hand {
   draw(dt, away) {
     this.hold(performance.now()); const { glove, look, mouse } = this; if (!this.holding && !this.fingers.size) this.shown -= dt;
     // Whoever you would pick up has a light ring under their feet.
-    const over = mouse && !mouse.touch && !this.holding && !this.fingers.size && away.shows && (this.power === 'hand' || this.power === 'heal') ? look.folk.pick(mouse.x, mouse.y, 32) : null, feet = over !== null && look.folk.places.get(over);
+    const ripe = mouse?.touch && this.press && !this.press.moved && this.press.target?.person !== undefined && this.grips(this.press); if (ripe && !this.press.ripe) { this.press.ripe = true; navigator.vibrate?.(12); }
+    const over = ripe ? this.press.target.person : mouse && !mouse.touch && !this.holding && !this.fingers.size && away.shows && (this.power === 'hand' || this.power === 'heal') ? look.folk.pick(mouse.x, mouse.y, 32) : null, feet = over !== null && look.folk.places.get(over);
     this.hover.visible = !!feet; if (feet) this.hover.position.set(feet.x, Math.max(0, look.height(feet.x, feet.z)) + 0.1, feet.z);
     const visible = !!mouse && this.shown > 0 && away.shows; glove.g.visible = visible; look.folk.god = visible ? this.at : null; if (!visible) { this.was = false; return; }
     if (!this.holding) { const p = look.ground(mouse.x, mouse.y); if (!p) { glove.g.visible = false; return; } this.at.copy(p).setY(Math.max(0, p.y) + 0.3); }
