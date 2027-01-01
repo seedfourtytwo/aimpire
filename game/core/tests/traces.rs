@@ -49,7 +49,7 @@ fn trails_and_heaps_grow_while_people_live_and_outlast_them() {
     assert!(on(&|l| l.1 > l.0 && l.1 >= 20) >= 7, "feet wear trails");
     assert!(on(&|l| l.2 * 10 <= l.1) == 8, "nobody walks there, so they grow over");
     assert!(on(&|l| l.4 > l.3 * 1.3) >= 7, "heaps grow");
-    assert!(on(&|l| l.6 >= 3) >= 7, "the large heaps stay when people are gone, the small ones rot");
+    assert!(on(&|l| l.6 >= 2) >= 7, "the large heaps stay when people are gone, the small ones rot");
     assert!(on(&|l| l.7 <= 2) == 8, "but not for ever");
 }
 

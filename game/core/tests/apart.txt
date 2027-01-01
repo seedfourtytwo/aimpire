@@ -4,13 +4,18 @@ How differently lands turn out (RULES 31, 1 January 2027)
 where anybody lived.
 
                               before    now
-  ways of living               0.11     0.18     how they spend their time
-  stuffs they use              0.30     0.35
+  ways of living               0.11     0.16     how they spend their time
+  stuffs they use              0.30     0.30
   what stands                  0.21     0.21
-  how many they are            0.12     0.16
+  how many they are            0.12     0.17
   lands with somebody left       24       22     of 24
-  two peoples or more            20       16
-  people a land                17.3     20.9
+  two peoples or more            20       14
+  people a land                17.3     21.2
+
+Earlier versions of the same change gave 0.18 and 0.19 for the ways of living, so the second digit is chance. That fewer lands keep two
+peoples is the price so far. Measured before the newer brains were merged.
+
+A strait splits 18 of 100 lands (`lab lands 100`).
 
 The two empty lands died out in a winter. The first tries left 20 and 21 lands inhabited: people on the coldest ones starved in the first
 winter, so cold lands with strong seasons are a little milder now (`own.warmth` in weather/nature.rs).

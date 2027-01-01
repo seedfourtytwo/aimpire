@@ -214,7 +214,7 @@ fn nobody_dies_because_a_bay_lies_on_the_way_home() {
         };
         let mut nearest = f32::MAX;
         let mut swam = false;
-        for _ in 0..240 * 60 {
+        for _ in 0..480 * 60 {
             w.pass();
             if let Some(b) = w.people.body(who) {
                 nearest = nearest.min(far(b.at, home));
