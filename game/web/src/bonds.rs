@@ -29,3 +29,38 @@ pub extern "C" fn likings(which: u32, who: u32) -> usize {
         d.fill(all)
     })
 }
+
+/// How people `a` stands to people `b`: -2 if nobody has met them, else from -1, they hate them, to 1; then how often lately they let them be, showed
+/// them something, gave food, grabbed food and drove them off.
+#[no_mangle]
+pub extern "C" fn between(which: u32, a: u8, b: u8) -> usize {
+    with(|d| {
+        let all = d.world(which).map_or(vec![], |w| {
+            let feels = w.people.stands(a, b).unwrap_or(-2.0);
+            std::iter::once(feels).chain(w.people.between.of(a, b).0).collect()
+        });
+        d.fill(all)
+    })
+}
+
+/// What somebody last did to a stranger, if praise or scolding now would be about that: the other people and the deed. Nothing otherwise.
+#[no_mangle]
+pub extern "C" fn dealt(which: u32, who: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).and_then(|w| w.people.dealt_just_now(w.step, who));
+        d.fill(all.map_or(vec![], |o| vec![f32::from(o.other), f32::from(o.deed)]))
+    })
+}
+
+/// What people just did to strangers, in the last two seconds, four numbers each: who, the other people, the deed in the order of
+/// `people/strangers.rs`, and the step.
+#[no_mangle]
+pub extern "C" fn deals(which: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).map_or(vec![], |w| {
+            let now = w.people.bodies.iter().filter_map(|b| b.dealt.map(|o| (b.id, o))).filter(|(_, o)| w.step < o.step + 120);
+            now.flat_map(|(who, o)| [who as f32, f32::from(o.other), f32::from(o.deed), o.step as f32]).collect()
+        });
+        d.fill(all)
+    })
+}

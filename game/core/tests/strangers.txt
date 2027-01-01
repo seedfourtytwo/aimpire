@@ -1,0 +1,25 @@
+What two peoples become to each other. 1 January 2027, RULES 34. `lab meet LANDS DAYS`, lands from seed 500 on; a last word `apart` keeps
+them from dealing with each other. Fond is a mean feeling over 0.25, hostile under -0.25, both ways together.
+
+Nothing says whether they become friends. What decides it is who met whom first, hunger, whims, and how bare the land is: whoever finds a spot
+picked over with strangers about holds it against them.
+
+HOW PAIRS STAND              fond  hostile  neither
+  12 lands, day 60            14     13        3
+  12 lands, day 120            3     18       11     places where somebody was driven off are avoided (as it is now)
+  12 lands, day 120            3     20        5     without that
+  20 lands, day 240            1     17        2     without that
+  Winter turns many friends into enemies. Peoples who were friends in spring often drive each other off when food is short.
+
+TRIED AND DROPPED
+  Harm counts much more than kindness, scuffles cost nothing: all 19 pairs hostile on day 60.
+  Every gift and every showing counts much: 20 of 27 fond, none hostile.
+  Grudges over bare ground twice as strong: 26 of 34 hostile.
+
+LIVES, 20 lands, day 240, before places were avoided
+  meeting   19.2 +- 2.5 people, 1.5 +- 0.2 peoples, 0.8 +- 0.3 killed by strangers
+  apart     16.3 +- 2.4 people, 2.0 +- 0.2 peoples
+
+THE GOD, tests/strangers.rs, 6 lands, 30 days: praise for gifts and scolding for fights leaves them at +0.5 on average, the opposite at -0.75.
+
+A CARVED WORD, `lab carved 48 22`: 2.2 +- 0.9 points more of what it says, before strangers met 3.5 +- 0.7.

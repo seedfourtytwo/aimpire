@@ -90,6 +90,7 @@ fn a_fall_is_read_differently(seed: u64) -> bool {
 #[test]
 fn a_dropped_stone_kills_by_accident() {
     let mut w = busy(8);
+    w.people.rites = false; // nobody calls them away while the stone falls
     let b = w
         .people
         .bodies

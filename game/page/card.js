@@ -41,6 +41,8 @@ export class Card {
 
   touch(much) {
     const { id } = this, sim = this.sim(), w = this.why(), clear = sim.clear(this.which(), id); if (!w || performance.now() - this.fresh < 600) return; this.waits = false; // a tap meant for the try before this one is no praise for this one
+    const met = sim.dealt(this.which(), id);
+    if (met) { sim.praise(id, much); this.sound.play(much > 0 ? 'praise' : 'scold'); this.look.folk.touch(id, much > 0); this.learn('touch'); this.changed(); this.fresh = performance.now(); return this.say(`${words.name(id)} just ${words.DEALT[met.deed]} ${words.tribe(met.other)}, and will do that ${much > 0 ? 'more' : 'less'} readily now. Those near learned it too.`); }
     sim.praise(id, much); this.sound.play(much > 0 ? 'praise' : 'scold'); this.look.folk.touch(id, much > 0); this.bubbles.add(id, DOING[w.doing], much > 0); this.learn('touch'); this.changed(); const now = this.why(), who = words.name(id), them = w.watched ? ` ${w.watched} who watched took it in too.` : '';
     this.say(`${who} now ${feels(now.likes)} ${words.DOINGS[w.doing].like}${much > 0 && w.changed ? ' and will build on this one' : ''}.${them}${much > 0 && clear < 0.2 && sim.signs(0).filter(s => s.act === 0).length > 5 ? ' But you praise so much that it says little by now.' : ''}`);
   }
