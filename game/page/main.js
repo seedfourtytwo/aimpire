@@ -13,6 +13,7 @@ import { FAST, MENU, PAUSE, PLAY, POWERS } from './icons.js';
 import { because, behind, tradition } from './because.js';
 import * as sheets from './sheets.js';
 import * as away from './away.js';
+import { ideas } from './ideas.js';
 import { bench } from './shape.js';
 import * as winter from './winter.js';
 import * as words from './words.js';
@@ -134,7 +135,7 @@ async function start() {
   const tell = () => { card.leave(); sheets.story(sim, which, today(), yours(), o => { if (o.who !== undefined) card.meet(o.who); else if (o.spot) look.goTo(o.spot.x, o.spot.z, 26); else home(o.tribe); }); }; press('state', tell, false); press('tale', tell, false);
   const pause = on => { paused = on; $('pause').innerHTML = on ? PLAY : PAUSE; $('pause').setAttribute('aria-pressed', on); $('pause').setAttribute('aria-label', on ? 'Let time go on' : 'Stop time'); }; pause(false);
   press('pause', () => { hand.letGo(); fly(false); pause(!paused); resume = 0; say(paused ? 'Time stands still. You can still look, praise, heal and carve.' : ''); if (!paused) idle(); }, false); addEventListener('keydown', e => { if (e.key === ' ' && !sheets.isOpen() && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); $('pause').click(); } });
-  press('compare', () => { learn('compare'); card.leave(); sheets.peoples(sim, which, Math.floor((sim.step(which) - 1) / DAY), home, carveWord); idle(); }, false);
+  press('compare', () => { learn('compare'); card.leave(); sheets.peoples(sim, which, Math.floor((sim.step(which) - 1) / DAY), home, carveWord, t => ideas(sim, which, t, today())); idle(); }, false);
 
   let moment = -1, told = '';
   const refresh = () => {

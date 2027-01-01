@@ -68,6 +68,8 @@ export async function openSimulator(bytes) {
     folk(which) { const a = reals(sim.folk(which)), out = []; for (let i = 0; i < a.length; i += 14) out.push({ id: a[i], tribe: a[i + 1], x: a[i + 2], z: a[i + 3], age: a[i + 4], state: a[i + 5], doing: a[i + 6], strength: a[i + 7], wants: a.slice(i + 8, i + 11), carried: a[i + 11] === 1, lost: a[i + 12] === 1, trust: a[i + 13] }); return out; },
     /** What somebody tried last, also when it failed: praise and scolding land on this. */
     made: (which, who) => thing(reals(sim.made(which, who))),
+    /** Which work they use just now, and whether they are changing it. */
+    uses(which, who) { const a = reals(sim.uses(which, who)); return a.length ? { work: a[0], changed: a[1] === 1 } : null; },
     holds: (which, who) => thing(reals(sim.holds(which, who))),
     /** The best thing a tribe has for a doing, and its number. */
     best(which, tribe, doing) { const a = reals(sim.best(which, tribe, doing)); return a.length ? { number: a[0], thing: thing(a.subarray(1)) } : {}; },

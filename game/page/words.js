@@ -14,6 +14,10 @@ export const DOINGS = [
   { now: 'hanging # around the shoulders', go: 'hang # around the shoulders', did: 'Wore', plain: 'for wearing', like: 'wearing things', short: 'wear' },
   { now: 'leaving food with #', go: 'leave food with #', did: 'Tried to put food by with', plain: 'for putting food by', like: 'putting food by', short: 'put food by' },
 ];
+/** What you call a thing by what they use it for. Only you do: they have words of their own. */
+const CALLED = ['vessel', 'roof', 'raft', 'hunting thing', 'digger', 'ladder', 'fish drag', 'strange dish', 'fuel', 'coat', 'larder'];
+/** "Nana's roof", after whoever `inventor` found. */
+export const owned = (o, doing, self) => `${o.maker > 4e9 ? 'your' : o.maker === self ? 'their own' : `${name(o.maker)}’s`} ${CALLED[doing]}`;
 const URGES = { 30: { now: 'eating food that was put by', go: 'eat food that was put by' }, 20: { now: 'drinking from the hand', go: 'drink from the hand' }, 25: { now: 'picking what can be eaten raw', go: 'pick what can be eaten raw' }, 21: { now: 'huddling up against the cold', go: 'huddle up against the cold' } };
 const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age', 'from a blow', 'from a fall', 'from an animal'], TRIBES = ['Red', 'Blue', 'Gold', 'Violet'];
 /** A people's colour on every page. A land sees four peoples at most. */
@@ -37,10 +41,10 @@ export function madeOf(thing, most = 3) {
   return list(Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, most).map(([n]) => STUFFS[n])) || 'nothing';
 }
 
-export function doing(p, thing) {
+export function doing(p, thing, called) {
   if (p.carried) return 'Too small to walk. Watching from an arm.';
   if (p.state === 3) return 'Running away!'; if (p.state === 4) return 'Going to look at what you gave them.'; if (p.state === 0 || p.doing < 0) return 'Thinking.';
-  const it = `a thing of ${madeOf(thing, 2)}`, { now, go } = Object.fromEntries(Object.entries(URGES[p.doing] ?? DOINGS[p.doing % 20]).map(([k, v]) => [k, v.replace('#', it)]));
+  const it = called ?? `a thing of ${madeOf(thing, 2)}`, { now, go } = Object.fromEntries(Object.entries(URGES[p.doing] ?? DOINGS[p.doing % 20]).map(([k, v]) => [k, v.replace('#', it)]));
   if (p.lost) return `Trying to ${go}, but this is no place for it.`;
   return p.state === 1 ? `Off to ${go}.` : `${now[0].toUpperCase()}${now.slice(1)}.`;
 }
@@ -125,4 +129,12 @@ export function colour({ of, cooked, foul }) {
   add(of[10] > 0.3 * organic ? cooked > 0.5 ? [140, 88, 56] : [168, 126, 78] : BLOCKS[7], of[7] * (of[10] > 0.3 * organic ? 1.6 : 5));
   add(BLOCKS[8], of[8] * 1.4); add(cooked > 0.5 ? [126, 78, 48] : BLOCKS[9], of[9] * 1.3); if (n < 1e-6) return [90, 140, 170];
   return c.map((v, i) => Math.round(v / n * (i === 1 ? 1 : 1 - 0.35 * foul)));
+}
+
+const given = o => o.gave[0] + o.gave[1] + o.gave[2], LEAP = 0.3; // more than anything before it, by this much, is a leap
+/** Whose thing it is, and since when: whoever made the biggest leap in what it is used for, or the first step there. `line` has the oldest first. */
+export function inventor(line, doing) {
+  const own = line.filter(o => o.doing === doing); if (!own.length) return line.at(-1); let best = own[0], most = LEAP, top = given(own[0]);
+  for (const o of own.slice(1)) { const up = given(o) - top; if (up > most) { most = up; best = o; } top = Math.max(top, given(o)); }
+  return best;
 }

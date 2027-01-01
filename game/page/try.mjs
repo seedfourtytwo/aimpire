@@ -10,7 +10,8 @@ import { calls } from './calls.js';
 import { Works } from './works.js';
 import { between, cellsOf, knowing, usable, whole } from './cells.js';
 import { Gifts, use } from './gifts.js';
-import { last } from './words.js';
+import { inventor, last, owned } from './words.js';
+import { grow } from './tree.js';
 import { tradition } from './because.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const html = fs.readFileSync(new URL('dist/index.html', import.meta.url));
@@ -29,6 +30,13 @@ const fresh = () => browser.newContext({ viewport: { width: 390, height: 800 }, 
 const meet = async p => { for (let i = 0; i < 30 && !await p.isVisible('#card'); i++) { const at = await p.evaluate(() => land.people.map(land.where).find(q => q && q[0] > 30 && q[0] < innerWidth - 30 && q[1] > 150 && q[1] < 560)); if (at) await p.mouse.click(at[0], at[1] + 20); await wait(150); } };
 
 const tests = {
+  async 'a tree of ideas'() {
+    const o = (work, maker, doing, food, day, more = {}) => ({ work, maker, doing, gave: [0, food, 0], day, ...more }), a = [o(1, 1, 0, 0.3, 0), o(2, 2, 2, 0.4, 3), o(3, 3, 2, 1.4, 9), o(4, 4, 2, 1.5, 20)], b = [...a.slice(0, 2), o(5, 5, 6, 0.5, 8, { praised: true }), o(6, 6, 6, 0.6, 9)];
+    ok('a thing is named after its biggest leap, in what it is used for', inventor(a, 2).maker === 3 && inventor(b, 6).maker === 5 && inventor(a, 7).maker === 4 && /raft$/.test(owned(a[2], 2)) && /^your roof$/.test(owned({ maker: 4294967295 }, 1)));
+    const t = grow([{ line: a }, { line: [o(9, 9, 1, 1, 1)] }, { line: b }]), at = w => t.nodes.find(n => n.o.work === w);
+    ok('what grew from one idea stays together', t.order.join() === '0,2,1' && at(2).kids.length === 2 && at(2).y === 0.5 && t.roots.length === 2, t.order); ok('gold begins where you had a hand in it', !at(2).gold && !at(4).gold && at(5).gold && at(6).gold);
+    const long = grow([{ line: Array.from({ length: 20000 }, (_, i) => o(i + 1, 1, 0, 1, i)) }]); ok('a very long line is no trouble', long.nodes.length === 20000);
+  },
   async 'while you were away'() {
     const H = 3600e3; ok('a day for every hour, ten at most', due(9 * H, 5.5 * H) === 3 && due(99 * H, H) === 10 && due(H, 2 * H) === 0 && due(H, 0) === 0 && due(H, NaN) === 0);
     const at = (day, folk) => ({ folk: () => folk, homes: () => [[0, 0], [9, 9]], sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400 + 2 }), p = (tribe, strength) => ({ tribe, strength, carried: false }), well = [p(0, 1), p(0, 1), p(1, 1)];
