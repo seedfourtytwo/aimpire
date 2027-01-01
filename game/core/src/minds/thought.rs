@@ -5,8 +5,8 @@ use super::choose::Ideas;
 
 /// How many of the changes they imagined are kept.
 const KEPT: usize = 5;
-/// Brains guess in fifths of what a thing gives.
-pub const UNIT: f32 = 5.0;
+/// Brains guess in halves of what a thing gives.
+pub const UNIT: f32 = 2.0;
 
 /// One change they imagined.
 #[derive(Clone)]
@@ -108,7 +108,7 @@ impl<T: Clone> Thought<T> {
             Glimpse {
                 thing: idea.thing.clone(),
                 senses: idea.senses.clone(),
-                hope: idea.hope / UNIT,
+                hope: idea.hope,
             }
         };
         Self {

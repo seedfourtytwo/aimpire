@@ -4,6 +4,7 @@ use super::{
     body::{Body, NEEDS},
     nature::got,
     person::{Known, Person},
+    thought::UNIT,
     Work,
 };
 use crate::maths;
@@ -14,6 +15,9 @@ use std::collections::BTreeMap;
 pub const IDEAS: usize = 24;
 /// How often somebody goes on from what the god praised, if there is such a thing.
 const GO_ON: f32 = 0.8;
+
+/// How far doubt sways a choice among changes.
+const DOUBTS: f32 = 0.3;
 
 /// Why somebody chose this doing. The shares let the game show the reason.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -38,6 +42,9 @@ pub struct Idea<T> {
     pub(super) good: bool,
     /// What the brain hoped for, without minding whether they tried it before.
     pub(super) hope: f32,
+    /// What the thing they would change gives.
+    pub(super) had: f32,
+    new_to_it: bool,
 }
 
 /// And whether the last choice was made without weighing them.
@@ -111,20 +118,21 @@ pub fn doing(person: &mut Person, wants: &[f32; NEEDS]) -> (usize, Why) {
 /// Imagine changes and pick one. Returns its place in `ideas`, or nothing if none was possible.
 /// `blind` skips the brain: the first possible change is taken. Tests use it to prove that brains are worth having.
 pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTreeMap<u32, Work<B::Thing>>, ideas: &mut Ideas<B::Thing>, blind: bool) -> Option<usize> {
-    let doings = person.known.len();
     let blind = blind || person.luck.unit() < 0.1;
     if ideas.0.is_empty() {
         ideas.0.extend((0..IDEAS).map(|_| Idea {
             thing: body.nothing(),
             from: None,
-            senses: vec![0.0; doings + body.senses()],
+            senses: vec![0.0; body.senses() + 1],
             looks: 0,
             good: false,
             hope: 0.0,
+            had: 0.0,
+            new_to_it: false,
         }));
     }
     ideas.1 = blind;
-    let nothing = body.nothing();
+    let (nothing, best) = (body.nothing(), person.best(doing));
     let mut pick: Option<(usize, f32)> = None;
     for (i, idea) in ideas.0.iter_mut().enumerate() {
         // What the god praised comes first, whether it does any good yet or not.
@@ -142,6 +150,10 @@ pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTre
         };
         let from = idea.from.as_ref().map_or(&nothing, |k| &works[&k.work].thing);
         idea.thing.clone_from(from);
+        // What was made for something else has never been tried for this.
+        let own = idea.from.as_ref().filter(|k| works[&k.work].doing == doing);
+        idea.had = own.map_or(0.0, Known::worth);
+        idea.new_to_it = own.is_none() && idea.from.is_some();
         let changes = match idea.from {
             Some(_) => 1 + usize::from(person.luck.unit() < 0.3) + usize::from(person.luck.unit() < 0.1),
             None => 1 + person.luck.below(4),
@@ -166,9 +178,10 @@ pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTre
             }
             continue;
         }
-        idea.feel(from, doing, doings, body);
-        idea.hope = person.brain.guess(&idea.senses);
-        let hope = idea.hope - f32::from(u8::from(again));
+        idea.feel(from, body);
+        idea.hope = idea.had + person.brain.guess(doing, &idea.senses) / UNIT - best;
+        // The less they trust their own judgement of this doing, the more they leave to chance.
+        let hope = idea.hope + person.luck.between(-1.0, 1.0) * DOUBTS * person.puzzled[doing] - if again { 0.3 } else { 0.0 };
         if pick.is_none_or(|(_, most)| hope > most) {
             pick = Some((i, hope));
         }
@@ -177,17 +190,17 @@ pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTre
     let idea = &mut ideas.0[at];
     if blind {
         let from = idea.from.as_ref().map_or(&nothing, |k| &works[&k.work].thing);
-        idea.feel(from, doing, doings, body);
-        idea.hope = person.brain.guess(&idea.senses);
+        idea.feel(from, body);
+        idea.hope = idea.had + person.brain.guess(doing, &idea.senses) / UNIT - best;
     }
     person.tried.insert((doing as u8, idea.looks));
     Some(at)
 }
 
 impl<T> Idea<T> {
-    fn feel<B: Body<Thing = T>>(&mut self, from: &T, doing: usize, doings: usize, body: &B) {
-        self.senses[..doings].fill(0.0);
-        self.senses[doing] = 1.5;
-        body.sense(from, &self.thing, &mut self.senses[doings..]);
+    fn feel<B: Body<Thing = T>>(&mut self, from: &T, body: &B) {
+        let last = self.senses.len() - 1;
+        body.sense(from, &self.thing, &mut self.senses[..last]);
+        self.senses[last] = f32::from(u8::from(self.new_to_it));
     }
 }

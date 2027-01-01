@@ -1,15 +1,35 @@
-//! One small network: a row of senses in, 32 cells in the middle, one guess out.
-//! It starts with random weights and knows nothing.
+//! For each doing one small network: a row of senses in, eight cells in the middle, one guess out.
+//! They start with random weights and know nothing. One large network for all doings learned more slowly: what is true of rafts is not true
+//! of cloaks, and every lesson about one unsettled the other.
 
 use crate::{chance::Chance, digest::Digest, maths};
 use serde::{Deserialize, Serialize};
 
-pub const CELLS: usize = 32;
+pub const CELLS: usize = 8;
 /// How far one lesson moves the weights.
 const PACE: f32 = 0.02;
 
 #[derive(Clone, Serialize, Deserialize)]
-pub struct Brain {
+pub struct Brain(Vec<Part>);
+
+impl Brain {
+    pub fn new(doings: usize, senses: usize, luck: &mut Chance) -> Self {
+        Self((0..doings).map(|_| Part::new(senses, luck)).collect())
+    }
+    pub fn guess(&self, doing: usize, senses: &[f32]) -> f32 {
+        self.0[doing].think(senses).1
+    }
+    /// Learn that these senses should have led to `truth`. Returns how surprising that was.
+    pub fn learn(&mut self, doing: usize, senses: &[f32], truth: f32) -> f32 {
+        self.0[doing].learn(senses, truth)
+    }
+    pub fn digest(&self, digest: &mut Digest) {
+        self.0.iter().for_each(|p| p.digest(digest));
+    }
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+struct Part {
     /// The weights of one sense lie next to each other, so the processor handles many cells at once.
     from_senses: Vec<[f32; CELLS]>,
     rest: [f32; CELLS],
@@ -17,8 +37,8 @@ pub struct Brain {
     base: f32,
 }
 
-impl Brain {
-    pub fn new(senses: usize, luck: &mut Chance) -> Self {
+impl Part {
+    fn new(senses: usize, luck: &mut Chance) -> Self {
         let size = 1.0 / maths::sqrt(senses as f32);
         Self {
             from_senses: (0..senses).map(|_| std::array::from_fn(|_| luck.between(-size, size))).collect(),
@@ -26,10 +46,6 @@ impl Brain {
             to_guess: [0.0; CELLS],
             base: 0.0,
         }
-    }
-
-    pub fn guess(&self, senses: &[f32]) -> f32 {
-        self.think(senses).1
     }
 
     fn think(&self, senses: &[f32]) -> ([f32; CELLS], f32) {
@@ -49,8 +65,7 @@ impl Brain {
         (cells, guess)
     }
 
-    /// Learn that these senses should have led to `truth`. Returns how surprising that was.
-    pub fn learn(&mut self, senses: &[f32], truth: f32) -> f32 {
+    fn learn(&mut self, senses: &[f32], truth: f32) -> f32 {
         let (cells, guess) = self.think(senses);
         let wrong = truth - guess;
         let mut push = [0.0; CELLS];
@@ -70,7 +85,7 @@ impl Brain {
         wrong.abs()
     }
 
-    pub fn digest(&self, digest: &mut Digest) {
+    fn digest(&self, digest: &mut Digest) {
         for x in self.from_senses.iter().flatten().chain(&self.rest).chain(&self.to_guess).chain([&self.base]) {
             digest.real(*x);
         }

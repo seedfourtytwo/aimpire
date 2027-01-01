@@ -5,6 +5,7 @@ use super::{
     brain::Brain,
     memory::Memory,
     nature::{self, Nature},
+    thought::UNIT,
 };
 use crate::{chance::Chance, digest::Digest};
 use serde::{Deserialize, Serialize};
@@ -16,6 +17,9 @@ const AT_HAND: usize = 2;
 const PATIENCE: u8 = 30;
 /// Anything that does less good than this is not worth remembering.
 const WORTH_KEEPING: f32 = 0.2;
+
+/// How much being wrong by one unit puzzles them.
+const PUZZLES: f32 = 1.5;
 
 /// Where a liking or an idea came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -149,7 +153,7 @@ impl Person {
             born,
             nature: Nature::default(),
             skill: vec![0.0; doings],
-            brain: Brain::new(doings + senses, &mut luck),
+            brain: Brain::new(doings, senses + 1, &mut luck),
             memory: Memory::new(remembers),
             puzzled: vec![0.6; doings],
             likes: vec![Liking::default(); doings],
@@ -180,16 +184,15 @@ impl Person {
         self.known.iter().flatten().nth(i).map(|k| k.work)
     }
 
-    /// Learn from one try, their own or one they watched. What they learn is how much it beat the best they had.
-    /// A failure counts as nothing gained, not as a punishment: brains that fear failure stop inventing.
-    /// A big leap counts for much more than a small gain, because leaps are what is rare.
+    /// Learn from one try, their own or one they watched: how much more, or less, the thing gave than what it was changed from.
+    /// That stays true for a whole life. What they learned before, how much it beat the best they had, turned false whenever they got better,
+    /// and after a life of that they judged changes hardly better than a newborn.
     /// Returns what they took it for.
-    pub fn learn(&mut self, senses: &[f32], doing: usize, worth: f32, go_over: usize) -> f32 {
-        let better = worth - self.best(doing);
-        let truth = (better * 5.0).clamp(0.0, 10.0);
-        let surprise = self.brain.learn(senses, truth);
-        self.puzzled[doing] += (surprise - self.puzzled[doing]) * 0.1;
-        self.memory.add(senses, truth);
+    pub fn learn(&mut self, senses: &[f32], doing: usize, gained: f32, go_over: usize) -> f32 {
+        let truth = (gained * UNIT).clamp(-2.0 * UNIT, 2.0 * UNIT);
+        let surprise = self.brain.learn(doing, senses, truth);
+        self.puzzled[doing] += (surprise * PUZZLES - self.puzzled[doing]) * 0.1;
+        self.memory.add(doing, senses, truth);
         self.memory.go_over(go_over, &mut self.brain, &mut self.luck);
         truth
     }

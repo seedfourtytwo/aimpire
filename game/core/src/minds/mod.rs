@@ -80,6 +80,8 @@ pub struct Plan<T> {
     pub from: Option<Known>,
     /// The god had praised that thing before they planned this.
     pub treasured: bool,
+    /// What the thing they changed gave before.
+    pub had: f32,
     /// How the change felt. Empty if they use something as it is.
     pub senses: Vec<f32>,
 }
@@ -101,12 +103,14 @@ pub struct Habits {
 
 impl Default for Habits {
     fn default() -> Self {
-        Self { blind: false, remembers: 1500 }
+        Self { blind: false, remembers: 1000 }
     }
 }
 
 /// On ground worse than this, a poor result says nothing about the thing in their hands.
 const FAIR: f32 = 0.7;
+/// On ground worse than this nobody can tell anything.
+const POOR: f32 = 0.3;
 /// How likely one look is enough to do as somebody else does. At 1 a whole people knows whatever one of them found within days, and nobody
 /// needs a teacher.
 const COPIES: f32 = 0.02;
@@ -273,6 +277,7 @@ impl<T: Clone> Minds<T> {
             treasured: person.treasures(doing, Some(&used)),
             from: Some(used),
             senses: vec![],
+            had: 0.0,
         }
     }
 
@@ -315,6 +320,7 @@ impl<T: Clone> Minds<T> {
             treasured: person.treasures(doing, idea.from.as_ref()),
             from: idea.from.clone(),
             senses: idea.senses.clone(),
+            had: idea.had,
         })
     }
 
@@ -384,7 +390,7 @@ impl<T: Clone> Minds<T> {
             self.last_had.insert(who, had);
             // Somebody may have died since they planned it, and the last memory of it with them.
             if self.works.contains_key(&used.work) {
-                self.show(who, watchers, doing, &used, &plan.thing, &[], body);
+                self.show(who, watchers, doing, &used, &plan.thing, None, body);
             }
             return Some(note);
         }
@@ -397,6 +403,8 @@ impl<T: Clone> Minds<T> {
             shown_by: None,
         };
         note.better = made.worth() - person.best(doing);
+        // They allow for the ground: what gives little on bare ground may be a good thing. Where there is nearly nothing they learn nothing.
+        let gained = (body.place() > POOR).then(|| made.worth() / body.place() - plan.had);
         if !body.waits(doing) {
             self.heads.entry(who).or_default().learns(doing, &plan.senses, note.better);
         }
@@ -404,7 +412,7 @@ impl<T: Clone> Minds<T> {
             person.likes[doing].delight(TASTE, DELIGHTS * note.better.min(1.0));
         }
         if !body.waits(doing) {
-            last.truth = person.learn(&plan.senses, doing, made.worth(), 10);
+            last.truth = gained.map_or(0.0, |g| person.learn(&plan.senses, doing, g, 10));
         }
         last.senses.clone_from(&plan.senses);
         last.known = made.clone();
@@ -414,8 +422,8 @@ impl<T: Clone> Minds<T> {
         if plan.treasured && !body.waits(doing) {
             person.went_on(doing, &made);
         }
-        let senses: &[f32] = if body.waits(doing) { &[] } else { &plan.senses };
-        self.show(who, watchers, doing, &made, &plan.thing, senses, body);
+        let lesson = gained.filter(|_| !body.waits(doing)).map(|g| (&plan.senses[..], g));
+        self.show(who, watchers, doing, &made, &plan.thing, lesson, body);
         let made_now = work(&plan.thing, note.from);
         if self.people.iter().any(|p| p.known[doing].iter().chain(&p.treasure[doing]).any(|k| k.work == note.work)) {
             self.works.insert(note.work, made_now.clone());
@@ -426,14 +434,14 @@ impl<T: Clone> Minds<T> {
 
     /// Others watch: they learn from it, may take it over, and the younger ones pick up the elder's taste.
     #[allow(clippy::too_many_arguments)]
-    fn show<B: Body<Thing = T>>(&mut self, who: u32, watchers: &[u32], doing: usize, known: &Known, thing: &T, senses: &[f32], body: &B) {
+    fn show<B: Body<Thing = T>>(&mut self, who: u32, watchers: &[u32], doing: usize, known: &Known, thing: &T, lesson: Option<(&[f32], f32)>, body: &B) {
         let Some(i) = self.at(who) else { return };
         let (born, taste) = (self.people[i].born, self.people[i].likes[doing]);
         for w in watchers.iter().filter(|w| **w != who) {
             let Some(j) = self.at(*w) else { continue };
             let watcher = &mut self.people[j];
-            if !senses.is_empty() {
-                watcher.learn(senses, doing, known.worth(), 3);
+            if let Some((senses, gained)) = lesson {
+                watcher.learn(senses, doing, gained, 3);
             }
             if watcher.born > born {
                 watcher.likes[doing].take_on(taste, watcher.nature.takes_after(), who);
@@ -458,8 +466,8 @@ impl<T: Clone> Minds<T> {
         let clear = person.heed(last.doing, much);
         person.likes[last.doing].drift(much * TASTE * clear, 0.2, Source::God);
         if !last.senses.is_empty() {
-            person.brain.learn(&last.senses, last.truth + much * clear);
-            person.memory.add(&last.senses, last.truth + much * clear);
+            person.brain.learn(last.doing, &last.senses, last.truth + much * clear);
+            person.memory.add(last.doing, &last.senses, last.truth + much * clear);
         }
         person.treasure(last.doing, &last.known, much, clear);
         for w in last.watched_by.iter().filter(|w| **w != who) {
@@ -556,7 +564,7 @@ impl<T: Clone> Minds<T> {
         if let Some(i) = self.at(who) {
             let better = worth - self.people[i].best(doing);
             self.heads.entry(who).or_default().learns(doing, senses, better);
-            self.people[i].learn(senses, doing, worth, 10);
+            self.people[i].learn(senses, doing, better, 10);
         }
     }
 

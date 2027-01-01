@@ -72,7 +72,8 @@ pub fn dump(lands: u64, days: u64) {
                         let mut senses = [0.0; sense::SENSES];
                         sense::sense(from, &to, &mut senses);
                         let gives = |t| outcome(t, d, 1.0).iter().sum::<f32>();
-                        let text: Vec<String> = senses.iter().map(|v| format!("{v:.3}")).collect();
+                        let (a, b2) = (sense::facts(from), sense::facts(&to));
+                        let text: Vec<String> = senses.iter().chain(&a).chain(&b2).map(|v| format!("{v:.3}")).collect();
                         println!("{seed}{:03} {d} {:.4} {:.4} {:.4} {}", b.id, gives(from), gives(&to), p.best(d), text.join(" "));
                     }
                 }

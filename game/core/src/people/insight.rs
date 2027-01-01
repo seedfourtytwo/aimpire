@@ -7,7 +7,7 @@
 use super::People;
 use crate::{
     chance::Chance,
-    craft::{change, doings::DOINGS, outcome, sense, Thing},
+    craft::{change, outcome, sense, Thing},
     minds::{thought::UNIT, Known},
 };
 
@@ -88,7 +88,6 @@ impl People {
         if own.is_empty() {
             return None;
         }
-        let best = mind.best(doing);
         let mut asked: Vec<Asked> = vec![];
         for n in 0..ASKED {
             let from = own[n % own.len()];
@@ -97,14 +96,13 @@ impl People {
             if to.cells() == 0 || crate::craft::looks(&to) == crate::craft::looks(from) {
                 continue;
             }
-            let mut senses = vec![0.0; DOINGS + sense::SENSES];
-            senses[doing] = 1.5;
-            sense::sense(from, &to, &mut senses[DOINGS..]);
-            let gives: f32 = outcome(&to, doing, 1.0).iter().sum();
+            let mut senses = vec![0.0; sense::SENSES + 1];
+            sense::sense(from, &to, &mut senses[..sense::SENSES]);
+            let gives: f32 = outcome(&to, doing, 1.0).iter().sum::<f32>() - outcome(from, doing, 1.0).iter().sum::<f32>();
             asked.push(Asked {
-                thinks: mind.brain.guess(&senses) / UNIT,
-                is: (gives - best).clamp(0.0, 2.0),
-                senses: senses.split_off(DOINGS),
+                thinks: mind.brain.guess(doing, &senses) / UNIT,
+                is: gives.clamp(-2.0, 2.0),
+                senses,
             });
         }
         let mut rules: Vec<Rule> = (0..ABOUT).filter_map(|rule| Self::rule(&asked, rule)).collect();

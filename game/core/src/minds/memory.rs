@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Memory {
     keep: usize,
+    doings: Vec<u8>,
     senses: Vec<f32>,
     truths: Vec<f32>,
     next: usize,
@@ -19,20 +20,23 @@ impl Memory {
     pub fn new(keep: usize) -> Self {
         Self {
             keep,
+            doings: vec![],
             senses: vec![],
             truths: vec![],
             next: 0,
         }
     }
 
-    pub fn add(&mut self, senses: &[f32], truth: f32) {
+    pub fn add(&mut self, doing: usize, senses: &[f32], truth: f32) {
         if self.truths.len() < self.keep {
             self.senses.extend_from_slice(senses);
             self.truths.push(truth);
+            self.doings.push(doing as u8);
         } else {
             let at = self.next * senses.len();
             self.senses[at..at + senses.len()].copy_from_slice(senses);
             self.truths[self.next] = truth;
+            self.doings[self.next] = doing as u8;
         }
         self.next = (self.next + 1) % self.keep;
     }
@@ -45,7 +49,7 @@ impl Memory {
         let wide = self.senses.len() / self.truths.len();
         for _ in 0..times {
             let i = luck.below(self.truths.len());
-            brain.learn(&self.senses[i * wide..(i + 1) * wide], self.truths[i]);
+            brain.learn(self.doings[i] as usize, &self.senses[i * wide..(i + 1) * wide], self.truths[i]);
         }
     }
 
