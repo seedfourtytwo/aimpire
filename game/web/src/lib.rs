@@ -100,7 +100,7 @@ pub extern "C" fn pass(steps: u32) {
     });
 }
 /// `kind`: 0 lift (x is the thing), 1 carry, 2 drop, 3 stone, 4 hold a person (x), 5 hold an animal (x), 6 heal (x), 7 carve into a stone (x) what somebody
-/// (y) made, 20 a shower, 21 lightning, 22 a grove, 23 raise and 24 lower the ground. Places are in millimetres.
+/// (y) made, 20 a shower, 21 lightning, 22 a grove, 23 raise and 24 lower the ground, 25 lead a storm. Places are in millimetres.
 #[no_mangle]
 pub extern "C" fn act(kind: u32, x: i32, y: i32, z: i32) {
     let deed = match kind {
@@ -116,6 +116,7 @@ pub extern "C" fn act(kind: u32, x: i32, y: i32, z: i32) {
         21 => Deed::Bolt { at: [x, y, z] },
         22 => Deed::Grow { at: [x, y, z] },
         23 | 24 => Deed::Mould { at: [x, y, z], up: kind == 23 },
+        25 => Deed::Lead { at: [x, y, z] },
         _ => return,
     };
     with(|d| {
@@ -242,6 +243,17 @@ pub extern "C" fn heaps(which: u32) -> usize {
     })
 }
 /// How thick the ice is in metres, one number a cell: on pools, and on the sea along the shore. Above 0.1 nobody fishes there.
+/// What stays in the ground, cell by cell, one list after the other: goodness, clay baked hard, a god's rain at work.
+#[no_mangle]
+pub extern "C" fn land_ground(which: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).map_or(vec![], |w| {
+            let l = &w.land.island;
+            [&l.rich, &l.baked, &l.fresh].into_iter().flatten().copied().collect()
+        });
+        d.fill(all)
+    })
+}
 #[no_mangle]
 pub extern "C" fn land_ice(which: u32) -> usize {
     with(|d| {

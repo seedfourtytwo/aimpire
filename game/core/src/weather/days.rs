@@ -1,13 +1,14 @@
 //! The laws of one day, in order.
 
 use super::{
+    fertile,
     island::{around, Island, SIDE, YEAR},
     seldom,
 };
 use crate::maths::{cos, pow, sin, sqrt};
 
 type Law = fn(&mut Island);
-pub const DAY: [(&str, Law); 13] = [
+pub const DAY: [(&str, Law); 14] = [
     ("sky", sky),
     ("years", seldom::years),
     ("rain", rain),
@@ -21,9 +22,10 @@ pub const DAY: [(&str, Law); 13] = [
     ("ice", ice),
     ("sea ice", seldom::sea_ice),
     ("sickness", seldom::sickness),
+    ("ground", fertile::fades),
 ];
 
-fn unit(v: f32) -> f32 {
+pub(super) fn unit(v: f32) -> f32 {
     v.clamp(0.0, 1.0)
 }
 
@@ -117,7 +119,7 @@ fn water(l: &mut Island) {
     l.flow.fill(0.0);
     for i in l.order.iter().map(|i| *i as usize) {
         let room = (l.soil[i] - l.damp[i]).max(0.0);
-        let drink = l.pool[i].min(room).min(0.05 + 0.3 * l.plant[i] * l.soil[i]);
+        let drink = l.pool[i].min(room).min(0.05 + 0.3 * l.plant[i] * l.soil[i]) * (1.0 - l.baked[i]);
         l.damp[i] += drink;
         l.pool[i] -= drink;
         // Rock slowly turns to soil under roots.
@@ -163,12 +165,12 @@ fn growth(l: &mut Island) {
     for &i in &l.order {
         let i = i as usize;
         let (heat, wet, p) = (l.sky.heat - l.rock[i] * 0.7, l.damp[i] / l.soil[i].max(0.05), l.plant[i]);
-        let food = (l.soil[i] * 1.2).min(1.0) * (1.0 - 0.85 * unit(l.sandy[i] * 1.6 - 0.6)) * (1.0 + l.ash[i]);
+        let food = (l.soil[i] * 1.2).min(1.0) * (1.0 - 0.85 * unit(l.sandy[i] * 1.6 - 0.6)) * (1.0 + l.ash[i] + 0.6 * l.rich[i] + 0.6 * l.fresh[i]) * (1.0 - 0.9 * l.baked[i]);
         let mut now = p;
         if l.pool[i] > 0.5 {
             now -= 0.03 * p;
         } else if wet > 0.12 && heat > 4.0 {
-            now += 0.03 * (p + 0.015) * (1.0 - p / food.clamp(0.05, 1.2)) * unit(wet * 2.2) * unit((heat - 4.0) / 12.0) * l.sky.sun;
+            now += 0.03 * l.vigour(i) * (p + 0.015) * (1.0 - p / food.clamp(0.05, 1.2)) * unit(wet * 2.2) * unit((heat - 4.0) / 12.0) * l.sky.sun;
         } else if wet < 0.05 && heat > 8.0 {
             now -= 0.018 * p;
             l.dead[i] += 0.018 * p;

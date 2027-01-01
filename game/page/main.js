@@ -37,7 +37,7 @@ const FIRST = [
 const TOOLS = [
   ['hand', 'Hand', 'Drag people, animals and stones. Let go while moving to throw.'],
   ['heal', 'Heal', 'Tap somebody to make them well.'],
-  ['rain', 'Rain', 'Tap where it should rain. It feeds the ground and puts out fires.'],
+  ['rain', 'Rain', 'Tap for a shower, or hold and lead a storm. Where it rains, things grow faster and fires go out.'],
   ['grow', 'Grow', 'Tap where plants should spring up.'],
   ['raise', 'Raise', 'Hold the land or the sea to pull the ground up. Tap Raise again to dig instead.'],
   ['bolt', 'Bolt', 'Tap where lightning should strike. It burns, and it can kill.'],
@@ -104,11 +104,12 @@ async function start() {
       tap: (t, p, x, y) => { if (stopped) return; if (t?.person !== undefined) return card.meet(t.person); const c = t?.stone !== undefined && sim.carvings(which).find(q => q.stone === t.stone); card.leave(); if (c) { sheets.family(sim, which, c.work, Math.floor((sim.step(which) - 1) / DAY)); } else { const known = look.standards.at(x, y) ?? (p && look.gifts.at(p)); if (known) return say(known); const s = p && look.pantry.near(p), n = s && Math.round(s.age); if (s) say(`Food put by, ${s.many > 1 ? 'the most of it ' : ''}by ${words.name(s.maker)}: enough for ${Math.max(1, Math.round(s.food / 1.5))} meal${s.food < 2.25 ? '' : 's'}, ${n < 1 ? 'fresh from today' : `${s.many > 1 ? 'up to' : 'about'} ${n} day${n > 1 ? 's' : ''} old`}.`); else tellSpot(p, x, y); } },
       take: t => { thrown = t; pause(false); sound.play('take'); card.leave(); fly(false); learn('take'); say(t.person !== undefined ? `${words.name(t.person)} is in your hand. Set them down gently, or let go while moving to throw.` : 'Let go while moving to throw.', true); },
       drop: () => { sound.play('throw'); keeping.save(); say(later ?? ''); if (!later) idle(); later = null; },
-      power: (name, t, p) => {
+      power: (name, t, p, held) => {
         if (name === 'give') { if (!give(p)) return; }
         else if (name === 'heal') { if (t?.person === undefined) return say(paused ? 'Nobody there. Tap right on somebody.' : 'Nobody there. Tap closer to somebody, or stop time first.'); sim.heal(t.person); look.folk.touch(t.person, true); sound.play('heal'); }
         else if (name === 'word') { if (!p || p.y <= 0.05 || Math.max(Math.abs(p.x), Math.abs(p.z)) > look.half) return say('Tap a place on dry land.', true); sim.carveWord([p.x, p.z], hand.word); sound.play('carve'); say(`“${words.spell(hand.word)}” is carved here. Whoever knows the word may take it as a hint.`); wield('hand'); }
         else if (p && name === 'stone') { if (sim.things(LIVE) >= 300) return say('The land is full: 300 stones is the most it holds.'); const r = look.half - 1.5; if (Math.abs(p.x) > r || Math.abs(p.z) > r) return; sim.stone([p.x, Math.max(0, p.y) + 14, p.z]); say('A stone falls from the sky.'); fell = { stone: sim.things(LIVE) - 1, at: performance.now() + 3200 }; }
+        else if (p && name === 'rain' && held) { const r = look.half - 1.5, at = [p.x, p.z].map(v => Math.max(-r, Math.min(r, v))), was = sim.sky(LIVE).bolt; sim.lead(at); const sky = sim.sky(LIVE), side = look.side; look.heaven.lead(...at); if (sky.bolt >= 0 && sky.bolt !== was) { look.heaven.bolt(sky.bolt % side * look.gap - look.half, Math.floor(sky.bolt / side) * look.gap - look.half); sound.play('bolt'); } else if (!look.heaven.heard || performance.now() - look.heaven.heard > 1400) { look.heaven.heard = performance.now(); sound.play('shower'); } look.country.show(sim.cover(LIVE), { ...sky, bolt: -1 }); if (flying) fly(false); return keeping.save(); }
         else if (p && (name === 'raise' || name === 'dig')) { if (Math.max(Math.abs(p.x), Math.abs(p.z)) > look.half - 1) return say('That is too far out.'); sim[name]([p.x, p.z]); form = sim.shaped(LIVE); look.shape(sim.land(LIVE), true); look.country.show(sim.cover(LIVE), sim.sky(LIVE)); look.rumble(p.x, p.z); if (flying) fly(false); return keeping.save(); }
         else if (!p && name !== 'heal') return say('Tap the land itself.');
         else if (name === 'grow' && p.y <= 0.02) return say('Nothing grows in the sea. Tap dry land.');

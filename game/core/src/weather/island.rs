@@ -64,6 +64,8 @@ pub struct Sky {
     /// How warm the far sea is this year or two, and how much ash hides the sun, 0 to 1.
     pub sea: f32,
     pub veil: f32,
+    /// What a storm in the god's hand has gathered. At 1 it strikes.
+    pub charge: f32,
     /// Where lightning struck.
     pub bolt: Option<u32>,
 }
@@ -117,6 +119,10 @@ pub struct Island {
     /// 0 bare, about 1 forest.
     pub plant: Vec<f32>,
     pub dead: Vec<f32>,
+    /// Goodness left by what rotted here, clay baked hard by fires, and a god's rain still at work. In `fertile.rs`.
+    pub rich: Vec<f32>,
+    pub baked: Vec<f32>,
+    pub fresh: Vec<f32>,
     /// Sick plants above 0, and below 0 those that are safe from it for now.
     pub ill: Vec<f32>,
     pub ash: Vec<f32>,
@@ -222,6 +228,9 @@ impl Island {
             flow: none(),
             plant: none(),
             dead: none(),
+            rich: none(),
+            baked: none(),
+            fresh: none(),
             ill: none(),
             ash: none(),
             fire: none(),
@@ -319,7 +328,7 @@ impl Island {
         digest.number(u64::from(self.day));
         digest.number(self.chance.clone().draw());
         let (s, b) = (&self.sky, &self.below);
-        [s.way, s.drift, s.mood, s.cloud, s.sea, s.veil, b.strain, b.magma].iter().for_each(|v| digest.real(*v));
+        [s.way, s.drift, s.mood, s.cloud, s.sea, s.veil, s.charge, b.strain, b.magma].iter().for_each(|v| digest.real(*v));
         digest.number(u64::from(b.open));
         self.bed.iter().for_each(|b| digest.number(*b as u64));
         for list in [
@@ -333,6 +342,9 @@ impl Island {
             &self.ice,
             &self.plant,
             &self.dead,
+            &self.rich,
+            &self.baked,
+            &self.fresh,
             &self.ill,
             &self.ash,
             &self.fire,

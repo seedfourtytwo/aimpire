@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { Glove } from './glove.js';
 
-const MOULDS = ['raise', 'dig'], HOLD = 220, EACH = 150; // powers that go on while you hold; milliseconds until they begin, and from touch to touch
+const MOULDS = { raise: 150, dig: 150, rain: 300 }, HOLD = 220; // powers that go on while you hold; milliseconds from touch to touch, and until they begin
 const TAP = 9, HANG = 2.6; // pixels a finger may slip and still tap; metres that what you hold hangs above the ground
 
 export class Hand {
@@ -37,8 +37,8 @@ export class Hand {
 
   /** Ground goes up or down for as long as you hold it. A quick drag still moves the view. */
   hold(now) {
-    const { press } = this; if (!press || press.right || press.moved && !press.moulds || !MOULDS.includes(this.power) || now - press.since < HOLD || !this.can()) return;
-    press.moulds = true; if (now < (press.next ?? 0)) return; press.next = now + EACH; const p = this.look.ground(press.x, press.y); if (p) this.on.power(this.power, null, p);
+    const { press } = this; if (!press || press.right || press.moved && !press.moulds || !MOULDS[this.power] || now - press.since < HOLD || !this.can()) return;
+    press.moulds = true; if (now < (press.next ?? 0)) return; press.next = now + MOULDS[this.power]; const p = this.look.ground(press.x, press.y); if (p) this.on.power(this.power, null, p, true);
   }
 
   move(e) {

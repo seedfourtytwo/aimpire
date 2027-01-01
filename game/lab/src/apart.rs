@@ -258,3 +258,48 @@ pub fn events(lands: u64, years: u32) {
     println!("lands that saw it in {years} years: {on:?} of {lands}; times in all: {all:?}");
     println!("mean degrees of each winter: {}", winters.join(" | "));
 }
+
+/// Old homes and other ground, after some days: how much goodness is in it, how green it is and how much food it gives.
+pub fn gardens(lands: u64, days: u64) {
+    use aimpire_core::people::ground::middle;
+    println!("    seed  day   cells rich  baked | green, fruit, roots on rich ground | and on all other land");
+    std::thread::scope(|s| {
+        for k in 0..lands {
+            s.spawn(move || {
+                let mut w = World::new((k + 200) * 7919 + 1);
+                for d in 1..=days {
+                    (0..DAY_STEPS).for_each(|_| w.pass());
+                    if d % 60 == 0 {
+                        let l = &w.land.island;
+                        let (good, rest): (Vec<usize>, Vec<usize>) = l.order.iter().map(|i| *i as usize).partition(|i| l.rich[*i] > 0.3);
+                        let mean = |list: &[usize], f: &dyn Fn(usize) -> f32| list.iter().map(|i| f(*i)).sum::<f32>() / list.len().max(1) as f32;
+                        let three = |list: &[usize]| {
+                            [
+                                mean(list, &|i| l.plant[i]),
+                                mean(list, &|i| w.people.ground.gives(&w.land, i, 5)),
+                                mean(list, &|i| w.people.ground.gives(&w.land, i, 4)),
+                            ]
+                        };
+                        let lived = |i: &&usize| {
+                            w.people
+                                .tribes
+                                .iter()
+                                .enumerate()
+                                .any(|(t, tribe)| w.people.bodies.iter().any(|b| b.tribe as usize == t) && (middle(**i)[0] - tribe.home[0]).hypot(middle(**i)[1] - tribe.home[1]) < 9.0)
+                        };
+                        let baked = l.baked.iter().filter(|b| **b > 0.3).count();
+                        println!(
+                            "{:8} {d:4}  {:4} ({} by a home), {baked:3} | {:.2?} | {:.2?} | people {}",
+                            w.seed,
+                            good.len(),
+                            good.iter().filter(lived).count(),
+                            three(&good),
+                            three(&rest),
+                            w.people.bodies.len()
+                        );
+                    }
+                }
+            });
+        }
+    });
+}

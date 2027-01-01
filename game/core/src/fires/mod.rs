@@ -135,6 +135,9 @@ impl Fires {
             let i = cell(f.x, f.z);
             let drowned = !l.is_land(i) || l.pool[i] > 0.12;
             f.burn(&l.sky, gust, &self.ways);
+            if f.held.is_none() {
+                l.bake(i, f.heat as f32, MOMENT as f32 / DAY_STEPS as f32);
+            }
             if drowned || f.heat < burn::OUT {
                 // Ash and a dark spot stay. They feed what grows there later.
                 let f = self.all.remove(k);
