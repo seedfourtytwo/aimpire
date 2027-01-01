@@ -185,7 +185,7 @@ impl People {
             }
             return false;
         };
-        let gives = b.spare > SCRAPS || self.star_to_give(i, people);
+        let gives = b.spare > SCRAPS || self.star_to_give(i, j);
         let can = [!pressed, !pressed && self.has_to_show(i), !pressed && gives, food.is_some() || star, !pressed];
         let deed = self.chooses(i, people, can);
         let before = self.bodies[i].toward[people as usize].warm;
@@ -195,7 +195,7 @@ impl People {
         let back = self.bodies[i].tribe;
         if free(&self.bodies[j]) && !matches!(self.bodies[j].goal, Goal::Flee { .. }) && deed != LETS {
             let food = self.within_grasp(j, Some(i), back).is_some() || self.star_near(j, Some(i), back);
-            let gives = self.bodies[j].spare > SCRAPS || self.star_to_give(j, back);
+            let gives = self.bodies[j].spare > SCRAPS || self.star_to_give(j, i);
             let can = [true, self.has_to_show(j), gives, food, true];
             let empty = !self.bodies[i].carries;
             let answer = self.chooses(j, back, can);
@@ -266,12 +266,13 @@ impl People {
         !b.carries && (other.is_some_and(|j| self.bodies[j].carries) || t.have[STAR] > 0 && far(t.home, b.at) < YARD)
     }
 
-    /// Whether somebody has a piece they could hand over: in their arms, or at home, where there has to be more than one. To those who have
-    /// as much nobody gives any.
-    fn star_to_give(&self, i: usize, people: u8) -> bool {
+    /// Whether somebody has a piece they could hand over: in their arms, or at home, where there has to be more than one. Nobody gives
+    /// any to those who have as much, or whose arms are full.
+    fn star_to_give(&self, i: usize, to: usize) -> bool {
+        let o = &self.bodies[to];
         let (b, t) = (&self.bodies[i], &self.tribes[self.bodies[i].tribe as usize]);
-        let more = t.have[STAR] > self.tribes[people as usize].have[STAR];
-        more && (b.carries || t.have[STAR] > 1 && far(t.home, b.at) < YARD)
+        let more = t.have[STAR] > self.tribes[o.tribe as usize].have[STAR];
+        !o.carries && more && (b.carries || t.have[STAR] > 1 && far(t.home, b.at) < YARD)
     }
 
     /// A piece goes from somebody's arms, or from that people's heap, into the arms of `to`.

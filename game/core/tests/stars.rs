@@ -5,7 +5,13 @@ use aimpire_core::{
     craft::{change::change, outcome, thing::spot, Kind, Place, Thing},
     deed::Deed,
     matter::{nature, Ways},
-    people::{body::far, gifts, stars::STAR},
+    people::{
+        body::far,
+        gifts,
+        stars::STAR,
+        strangers::{GRABS, GRABS_STAR, HANDS, HANDS_STAR},
+        What,
+    },
     weather::{star::waits, Dials, Island, DAY_STEPS, YEAR},
     world::World,
 };
@@ -129,4 +135,37 @@ fn people_fetch_the_pieces_and_none_is_made_up() {
         fetched += w.people.tribes.iter().map(|t| u32::from(t.have[STAR])).sum::<u32>();
     }
     assert!(fetched >= 4, "{fetched}");
+}
+
+/// Whoever expects much of taking, or of giving, does it with a piece of iron too. It is in one place only, and the loser can do less.
+#[test]
+fn a_piece_can_be_taken_or_given() {
+    let tried = |deed: usize, seed: u64| {
+        let mut w = World::new(seed);
+        // Who takes stands where the others live. Who gives carries one there.
+        let gives = deed == HANDS;
+        let home = w.people.tribes[1].home;
+        w.people.tribes[usize::from(!gives)].have[STAR] = 3;
+        let b = w.people.bodies.iter_mut().find(|b| b.tribe == 0 && b.days(w.step) >= 14).expect("somebody grown");
+        b.at = [home[0] + 1.0, home[1]];
+        (b.carries, b.spare, b.wants) = (gives, 0.0, [0.1; 3]);
+        b.toward[1].worth[deed] = 1.5;
+        // At homes, in arms, and let fall on the way.
+        let count = |w: &World| {
+            let homes = w.people.tribes.iter().map(|t| t.have[STAR]).chain(w.land.island.stars.iter().map(|s| s.left));
+            homes.map(u32::from).sum::<u32>() + w.people.bodies.iter().filter(|b| b.carries).count() as u32
+        };
+        let began = count(&w);
+        for _ in 0..DAY_STEPS / 8 {
+            w.pass();
+        }
+        assert_eq!(count(&w), began, "none lost, none made up");
+        let told = |t: &aimpire_core::people::Tale| matches!(t.what, What::Dealt { deed: d, .. } if d == if gives { HANDS_STAR } else { GRABS_STAR });
+        w.people.tales.iter().any(told)
+    };
+    for deed in [HANDS, GRABS] {
+        let times = (1..=8).filter(|seed| tried(deed, *seed)).count();
+        println!("deed {deed}: {times} of 8");
+        assert!(times >= 2, "deed {deed}: only {times} of 8");
+    }
 }
