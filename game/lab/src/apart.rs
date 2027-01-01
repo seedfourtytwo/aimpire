@@ -154,6 +154,27 @@ pub fn run(lands: u64, days: u64) {
 }
 
 /// The land alone, quickly: what came out of its nature before anybody lived there.
+/// How many cells each island has, the largest first. Smaller ones than ten are rocks in the sea.
+fn pieces(l: &aimpire_core::weather::Island) -> Vec<usize> {
+    let (mut seen, mut all) = (vec![false; l.rock.len()], vec![]);
+    for start in 0..seen.len() {
+        let (mut next, mut many) = (vec![start], 0);
+        while let Some(i) = next.pop() {
+            if seen[i] || !l.is_land(i) {
+                continue;
+            }
+            seen[i] = true;
+            many += 1;
+            next.extend(aimpire_core::weather::island::around(i).map(|n| n.0));
+        }
+        if many >= 10 {
+            all.push(many);
+        }
+    }
+    all.sort_by(|a, b| b.cmp(a));
+    all
+}
+
 pub fn lands(lands: u64) {
     for k in 0..lands {
         let seed = (k + 200) * 7919 + 1;
@@ -161,8 +182,9 @@ pub fn lands(lands: u64) {
         let of = |f: &dyn Fn(usize) -> bool| l.order.iter().filter(|i| f(**i as usize)).count() as f32 / l.order.len() as f32;
         let d = l.dials;
         println!(
-            "{seed}: {} cells, year {}, warmth {:.1} rain {:.1} seasons {:.1}, humps {}, top {:.0}; green {:.2}, wood {:.2}, pools {:.2}, sand {:.2}, chalk {:.2}, metal {:.2}, animals {:?}",
+            "{seed}: {} cells in pieces of {:?}, year {}, warmth {:.1} rain {:.1} seasons {:.1}, humps {}, top {:.0}; green {:.2}, wood {:.2}, pools {:.2}, sand {:.2}, chalk {:.2}, metal {:.2}, animals {:?}",
             l.order.len(),
+            pieces(&l),
             l.day / 120,
             d.warmth,
             d.rain,

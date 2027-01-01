@@ -18,6 +18,8 @@ pub struct Nature {
     pub dials: Dials,
     /// Where the land rises: x and y from -1 to 1, and how wide. Two far apart are two islands.
     pub humps: Vec<[f32; 3]>,
+    /// How deep the sea cuts between two humps, 0 to 1. At 0 they are one land.
+    pub strait: f32,
     /// How high the ridge is, 1 as usual, and how high the highest peak is in metres of rock.
     pub ridge: f32,
     pub tall: f32,
@@ -39,6 +41,7 @@ impl Nature {
         Self {
             dials,
             humps: vec![[0.0, 0.0, 1.0]],
+            strait: 0.0,
             ridge: 1.0,
             tall: 16.0,
             sandy: 0.0,
@@ -86,9 +89,12 @@ impl Nature {
             };
             (0..count).map(hump).collect()
         };
+        // A shallow sea between them, on about one land in four.
+        let strait = if count > 1 && c.unit() < 0.4 * wild { c.between(0.7, 1.0) } else { 0.0 };
         Self {
             dials: own,
             humps,
+            strait,
             ridge,
             tall,
             sandy,

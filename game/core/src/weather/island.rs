@@ -191,12 +191,14 @@ impl Island {
             let (along, across) = (dx * cos(turn) + dy * sin(turn), dy * cos(turn) - dx * sin(turn));
             let ridge = (1.0 - (across - bend * along * along).abs() / 0.3).max(0.0);
             // How far down it is from the nearest hump, 0 on top of it. At 1 a hump has gone below the sea.
-            let out = nature
-                .humps
-                .iter()
-                .map(|[a, b, wide]| ((dx - a) * (dx - a) + (dy - b) * (dy - b)) / (wide * wide))
-                .fold(f32::MAX, f32::min);
-            *high = (1.0 - out * 1.35) * 5.5 + ridge * ridge * 7.0 * nature.ridge * (1.0 - out).max(0.0) + waves.at(x, y) * 2.3 * (1.0 - out * 0.5) - 1.2;
+            let (mut out, mut next) = (f32::MAX, f32::MAX);
+            for [a, b, wide] in &nature.humps {
+                let far = ((dx - a) * (dx - a) + (dy - b) * (dy - b)) / (wide * wide);
+                (out, next) = if far < out { (far, out) } else { (out, next.min(far)) };
+            }
+            // Halfway between two humps the sea may run through.
+            let between = (1.0 - (next - out) / 0.55).max(0.0) * nature.strait;
+            *high = (1.0 - out * 1.35) * 5.5 + ridge * ridge * 7.0 * nature.ridge * (1.0 - out).max(0.0) + waves.at(x, y) * 2.3 * (1.0 - out * 0.5) - 1.2 - between * 8.0;
             if *high > top {
                 (top, vent) = (*high, i as u32);
             }
