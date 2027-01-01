@@ -44,8 +44,10 @@ pub struct Store {
     pub food: f32,
     /// How much was eaten from it so far.
     pub eaten: f32,
-    /// How many days ago it was put there, on average, and the longest that food from here was still good to eat.
+    /// How many days ago it was put there, on average, and how much of it is still good, 0 to 1.
     pub age: f32,
+    pub good: f32,
+    /// The best anybody saw of it: days it lay there, each counted as far as the food was still good.
     pub lasted: f32,
 }
 
@@ -62,14 +64,14 @@ impl Stores {
         for s in &self.all {
             digest.number(u64::from(s.id) << 32 | u64::from(s.work));
             digest.number(looks(&s.thing));
-            s.at.iter().chain([&s.food, &s.eaten, &s.age, &s.lasted]).for_each(|v| digest.real(*v));
+            s.at.iter().chain([&s.food, &s.eaten, &s.age, &s.good, &s.lasted]).for_each(|v| digest.real(*v));
         }
     }
 
-    /// Where the most is put by around a home, if it is a meal.
-    pub fn near(&self, home: [f32; 2]) -> Option<usize> {
+    /// Where the most is put by around a home, if it is a meal, and how much of it somebody eats at once.
+    pub fn near(&self, home: [f32; 2]) -> Option<(usize, f32)> {
         let most = self.all.iter().filter(|s| s.food > SCRAPS && far(s.at, home) < KNOWN);
-        most.max_by(|a, b| a.food.total_cmp(&b.food).then(b.id.cmp(&a.id))).map(|s| cell(s.at))
+        most.max_by(|a, b| a.food.total_cmp(&b.food).then(b.id.cmp(&a.id))).map(|s| (cell(s.at), s.food.min(MEAL)))
     }
 }
 
@@ -78,10 +80,9 @@ pub(super) fn rest(food: f32, wants: f32) -> f32 {
     (food - wants / STILLS).max(0.0)
 }
 
-/// What they see in it: not that food was there, which it is in summer anywhere, but that it was still good after so many days. At most as
-/// much as the best meal, once it lasted a month.
+/// What they see in it: not that food was there, which it is in summer anywhere, but that it was still good after so many days.
 fn worth(store: &Store) -> f32 {
-    (store.lasted / 10.0).min(3.0)
+    (store.lasted / 4.0).min(3.0)
 }
 
 impl People {
@@ -89,14 +90,16 @@ impl People {
         self.bodies[i].spare = (self.bodies[i].spare + rest).min(ARMS);
     }
 
-    /// Somebody leaves what they have in hand here, with this thing. The same thing in the same place is filled up.
+    /// Somebody leaves what they have in hand here, with this thing. One like it that has room is filled up first.
     pub(super) fn put_by(&mut self, i: usize, at: [f32; 2], tried: &Tried, thing: &Thing, senses: Vec<f32>) {
         let (maker, spare) = (self.bodies[i].id, self.bodies[i].spare);
         if spare <= 0.0 {
             return;
         }
         let holds = keep::holds(thing) * MEAL;
-        let had = self.stores.all.iter().position(|s| s.work == tried.work && far(s.at, at) < KNOWN);
+        // If the one they have is full, they put up another like it.
+        let room = |s: &Store| s.work == tried.work && far(s.at, at) < KNOWN && s.food + SCRAPS < holds;
+        let had = self.stores.all.iter().position(room);
         let at = match had {
             Some(n) => n,
             None => {
@@ -117,6 +120,7 @@ impl People {
                     food: 0.0,
                     eaten: 0.0,
                     age: 0.0,
+                    good: 1.0,
                     lasted: 0.0,
                 });
                 self.stores.all.len() - 1
@@ -124,7 +128,9 @@ impl People {
         };
         let store = &mut self.stores.all[at];
         let put = spare.min(holds - store.food).max(0.0);
-        store.age *= store.food / (store.food + put).max(0.001);
+        let old = store.food / (store.food + put).max(0.001);
+        store.age *= old;
+        store.good = 1.0 + (store.good - 1.0) * old;
         store.food += put;
         self.bodies[i].spare -= put;
         self.stores.tally[0] += put;
@@ -140,7 +146,7 @@ impl People {
         let food = MEAL.min(store.food).min(lack / STILLS);
         store.food -= food;
         store.eaten += food;
-        store.lasted = store.lasted.max(store.age);
+        store.lasted = store.lasted.max(store.age * store.good);
         self.stores.tally[1] += food;
         let store = store.clone();
         self.bodies[i].feel([0.0, food, 0.0]);
@@ -189,7 +195,9 @@ impl People {
             // Snow keeps food dry.
             let rain = if sky.heat < 0.0 { 0.0 } else { (sky.rain * 6.0).min(1.0) };
             let ground = if l.pool[i] > 0.1 { 1.0 } else { (l.damp[i] / l.soil[i].max(0.05)).clamp(0.0, 1.0) };
-            let lost = s.food * keep::spoils(&s.thing, sky.heat, rain, ground).clamp(0.0, 1.0);
+            let share = keep::spoils(&s.thing, sky.heat, rain, ground).clamp(0.0, 1.0);
+            let lost = s.food * share;
+            s.good *= 1.0 - share;
             s.food -= lost;
             s.age += 1.0;
             self.stores.tally[2] += lost;

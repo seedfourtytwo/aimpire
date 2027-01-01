@@ -266,7 +266,7 @@ impl<T: Clone> Minds<T> {
         let liking_from = person.likes[doing].from.filter(|_| why.liking != 0.0);
         // Often what they have is good enough, and they just use it.
         // What they only get back later they gamble with less, the better what they have has proved.
-        let sure = if person.later[doing] { 0.2 + 0.25 * person.best(doing).min(3.0) } else { 0.2 };
+        let sure = if person.later[doing] { 0.2 + 0.7 * (person.best(doing) / 2.0).min(1.0) } else { 0.2 };
         if !person.known[doing].is_empty() && person.luck.unit() < sure {
             return self.proven(i, doing, why);
         }

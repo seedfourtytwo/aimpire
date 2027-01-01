@@ -29,7 +29,7 @@ struct Year {
     praised: f32,
     carved: f32,
     /// For each ten days: people, put by, eaten, gone bad, and what is there at the end.
-    tens: [[f32; 5]; 12],
+    tens: [[f32; 6]; 12],
     /// Peoples alive on the first day of winter, how many live by it (a meal and a half for each put by), and dead of want in those and the others.
     peoples: [f32; 2],
     want: [f32; 2],
@@ -61,7 +61,7 @@ fn live(seed: u64, god: God) -> Year {
             year.before = people.bodies.len() as f32;
             let stock: f32 = people.stores.all.iter().map(|s| s.food).sum();
             year.stock = stock / year.before.max(1.0);
-            let knows = |b: &&aimpire_core::people::Body| people.minds.person(b.id).is_some_and(|p| p.known[PUTS].first().is_some_and(|k| k.worth() > 1.0));
+            let knows = |b: &&aimpire_core::people::Body| people.minds.person(b.id).is_some_and(|p| p.known[PUTS].first().is_some_and(|k| k.worth() > 1.5));
             year.know = people.bodies.iter().filter(knows).count() as f32 / year.before.max(1.0);
             for (t, tribe) in people.tribes.iter().enumerate() {
                 let own = people.bodies.iter().filter(|b| b.tribe as usize == t).count() as f32;
@@ -82,6 +82,7 @@ fn live(seed: u64, god: God) -> Year {
         let ten = &mut year.tens[day as usize / 10];
         ten[0] += people.bodies.len() as f32 * people.every() as f32 / DAY_STEPS as f32;
         (0..3).for_each(|k| ten[k + 1] += people.stores.tally[k] - had[k]);
+        ten[5] += people.stores.tally[3] - had[3];
         ten[4] = people.stores.all.iter().map(|s| s.food).sum();
         for l in people.bodies.iter().filter_map(|b| b.last.as_ref()).filter(|l| l.0.step == step) {
             year.share[span][0] += 1.0;
@@ -95,8 +96,8 @@ fn live(seed: u64, god: God) -> Year {
                     .iter()
                     .filter(|b| b.tribe as usize == t)
                     .filter_map(|b| Some((b.id, b.last.as_ref().filter(|l| l.0.doing == PUTS)?.0.work)));
-                let kept = |work: u32| people.stores.all.iter().filter(|s| s.work == work).map(|s| s.lasted.max(s.age)).fold(0.0, f32::max);
-                let best = just.map(|(who, work)| (who, kept(work))).filter(|b| b.1 > 3.0).max_by(|a, b| a.1.total_cmp(&b.1));
+                let kept = |work: u32| people.stores.all.iter().filter(|s| s.work == work).map(|s| s.lasted.max(s.age * s.good)).fold(0.0, f32::max);
+                let best = just.map(|(who, work)| (who, kept(work))).filter(|b| b.1 > 2.0).max_by(|a, b| a.1.total_cmp(&b.1));
                 let Some((who, _)) = best else { continue };
                 if god != God::Praises && carved[t].is_none_or(|d| day >= d + 10) {
                     people.deed(&Deed::Carve { stone: t as u32, who }, &mut Shared { step, land: &mut land });
@@ -130,7 +131,15 @@ fn live(seed: u64, god: God) -> Year {
 }
 
 pub fn run(worlds: u64, from: u64) {
-    for (god, name) in [(God::Nothing, "no god"), (God::Praises, "praise"), (God::Carves, "carving"), (God::Both, "praise and carving")] {
+    // One number from 0 to 3 as the last word runs only that god.
+    let only: Option<usize> = std::env::args().nth(4).and_then(|a| a.parse().ok());
+    for (n, (god, name)) in [(God::Nothing, "no god"), (God::Praises, "praise"), (God::Carves, "carving"), (God::Both, "praise and carving")]
+        .into_iter()
+        .enumerate()
+    {
+        if only.is_some_and(|o| o != n) {
+            continue;
+        }
         let next = std::sync::atomic::AtomicU64::new(1);
         let work = || {
             let seeds = std::iter::from_fn(|| Some(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)).filter(|s| *s <= worlds));
@@ -158,23 +167,24 @@ pub fn run(worlds: u64, from: u64) {
         }
         let n = worlds as f32;
         println!(
-            "    on the first day of winter {:.2} meals put by for each, {:.0}% have a thing that keeps food for ten days",
+            "    on the first day of winter {:.2} meals put by for each, {:.0}% have a thing that loses less than about 6% a day",
             sum(&|y| y.stock) / n / 1.5,
             100.0 * sum(&|y| y.know) / n
         );
         for (k, name) in ["peoples without a store", "peoples with one"].iter().enumerate() {
             println!("    {name}: {}, {} of their {} people dead of want", sum(&|y| y.peoples[k]), sum(&|y| y.want[k]), sum(&|y| y.people[k]));
         }
-        println!("    for one person a day, from day 0 in tens: put by, eaten, gone bad; and what is there for each at the end");
+        println!("    for one person a day, from day 0 in tens: put by, eaten, gone bad, given up for room; and what is there for each at the end");
         for t in 0..12 {
             let days = sum(&|y| y.tens[t][0]).max(0.01);
-            let flow = [1, 2, 3].map(|k| sum(&|y| y.tens[t][k]) / days);
+            let flow = [1, 2, 3, 5].map(|k| sum(&|y| y.tens[t][k]) / days);
             println!(
-                "      {:3}: {:.2} {:.2} {:.2}; {:.2}",
+                "      {:3}: {:.2} {:.2} {:.2} {:.2}; {:.2}",
                 t * 10,
                 flow[0],
                 flow[1],
                 flow[2],
+                flow[3],
                 sum(&|y| y.tens[t][4]) * if t == 11 { 8.0 } else { 10.0 } / days
             );
         }

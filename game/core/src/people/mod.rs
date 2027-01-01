@@ -212,17 +212,14 @@ impl People {
         self.weigh_beliefs(i, step, land);
         let known = self.minds.person(self.bodies[i].id).map(|p| &p.known);
         let urge = self.bodies[i].urge(known);
-        // Whoever starves goes where food is put by, if they live with any.
-        if let Some(cell) = urge.filter(|n| *n == 1).and_then(|_| self.stores.near(self.home(i))) {
-            self.quiet(i);
-            self.bodies[i].goal = Goal::Walk { cell, tries: 0, then: Busy::Urge(1) };
-            return;
-        }
+        let kept = urge.filter(|n| *n == 1).and_then(|_| self.stores.near(self.home(i)));
         let then = match urge {
             Some(need) => {
                 // Whoever starves reaches for what they know works here, and only without that for bare hands.
                 let (home, raw) = (self.home(i), Busy::Urge(need).seeks());
-                let bare = body::BARE[need as usize] * self.ground.around(land, home, raw);
+                let hands = body::BARE[need as usize] * self.ground.around(land, home, raw);
+                // What is put by is worth the walk if nothing fresh gives more.
+                let bare = hands.max(kept.map_or(0.0, |k| k.1));
                 let place = |doing| {
                     if doing == BURNS {
                         1.0
@@ -234,7 +231,18 @@ impl People {
                 };
                 match self.minds.rely(self.bodies[i].id, need as usize, bare, place) {
                     Some(plan) => Busy::Try(Box::new(plan)),
-                    None => Busy::Urge(need),
+                    None => {
+                        if let Some((cell, _)) = kept.filter(|k| k.1 > hands) {
+                            self.quiet(i);
+                            self.bodies[i].goal = Goal::Walk {
+                                cell,
+                                tries: 0,
+                                then: Busy::Urge(need),
+                            };
+                            return;
+                        }
+                        Busy::Urge(need)
+                    }
                 }
             }
             None => {
