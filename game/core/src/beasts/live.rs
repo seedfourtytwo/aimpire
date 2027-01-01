@@ -33,6 +33,8 @@ const FIT: f32 = 0.5;
 const FATTER: f32 = 0.5;
 /// Kilograms of fat that a kilogram of meat makes.
 const MEATY: f32 = 0.15;
+/// How likely a pair of a kind comes over on a day, while none of it lives here.
+const COMES: f32 = 0.016;
 /// Metres at which teeth reach.
 const REACH: f32 = 1.6;
 const STROLL: f32 = 0.35;
@@ -329,9 +331,9 @@ impl Beasts {
             }
         }
         self.breed(l);
-        // Now and then two swim over from another land.
+        // Now and then two swim over from another land. Where many of their kind live already, most of them swim on.
         for (k, kind) in KINDS.iter().enumerate() {
-            if self.chance.unit() < 0.004 {
+            if self.chance.unit() < COMES / (1.0 + self.count(k) as f32 / 4.0) {
                 let shore: Vec<usize> = (0..SIDE * SIDE).filter(|c| l.is_shore(*c) && walkable(l, *c)).collect();
                 if !shore.is_empty() {
                     let at = shore[self.chance.below(shore.len())];
