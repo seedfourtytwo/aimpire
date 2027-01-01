@@ -19,7 +19,7 @@ export const CALLED = ['vessel', 'roof', 'raft', 'hunting thing', 'digger', 'lad
 /** "Nana's roof", after whoever `inventor` found. */
 export const owned = (o, doing, self) => `${o.maker > 4e9 ? 'your' : o.maker === self ? 'their own' : `${name(o.maker)}’s`} ${CALLED[doing]}`;
 const URGES = { 30: { now: 'eating food that was put by', go: 'eat food that was put by' }, 20: { now: 'drinking from the hand', go: 'drink from the hand' }, 25: { now: 'picking what can be eaten raw', go: 'pick what can be eaten raw' }, 21: { now: 'huddling up against the cold', go: 'huddle up against the cold' } };
-const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age', 'from a blow', 'from a fall', 'from an animal'], TRIBES = ['Red', 'Blue', 'Gold', 'Violet'];
+const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age', 'from a blow', 'from a fall', 'from an animal', 'in a fight with strangers'], TRIBES = ['Red', 'Blue', 'Gold', 'Violet'];
 /** A people's colour on every page. A land sees four peoples at most. */
 export const COLOURS = ['#d2553f', '#4a68c4', '#d79a2b', '#8a5bb5'];
 const STARTS = 'bdghklmnrstw', VOWELS = 'aeiou', syllable = s => STARTS[Math.floor(s / 5) % 12] + VOWELS[s % 5];
@@ -43,7 +43,7 @@ export function madeOf(thing, most = 3) {
 
 export function doing(p, thing, called) {
   if (p.carried) return 'Too small to walk. Watching from an arm.';
-  if (p.state === 3) return 'Running away!'; if (p.state === 4) return 'Going to look at what you gave them.'; if (p.state === 0 || p.doing < 0) return 'Thinking.';
+  if (p.state === 3) return 'Running away!'; if (p.state === 4) return 'Going to look at what you gave them.'; if (p.state === 5) return 'Going to see those who live over there.'; if (p.state === 0 || p.doing < 0) return 'Thinking.';
   const it = called ?? `a thing of ${madeOf(thing, 2)}`, { now, go } = Object.fromEntries(Object.entries(URGES[p.doing] ?? DOINGS[p.doing % 20]).map(([k, v]) => [k, v.replace('#', it)]));
   if (p.lost) return `Trying to ${go}, but this is no place for it.`;
   return p.state === 1 ? `Off to ${go}.` : `${now[0].toUpperCase()}${now.slice(1)}.`;
@@ -123,9 +123,11 @@ export function gave(g, doing) { if (doing === 10) { const n = Math.round(g[1] *
 
 export const BEASTS = ['a hare', 'a deer', 'an ox', 'a wolf'];
 /** One tale in a line. */
+/** What one did to people of another tribe, by its place in `core/src/people/strangers.rs`, and what two peoples became: enemies, neither, friends. */
+export const DEALT = ['walked past', 'showed something to', 'gave food to', 'took food from', 'drove off somebody of'], MOODS = ['have become enemies', 'have made their peace with each other', 'have become friends'];
 export function tale(t) {
   const who = name(t.who), them = tribe(t.tribe), They = them[0].toUpperCase() + them.slice(1);
-  return [() => `${name(t.with)} has a child, ${who}`, () => `${who} died ${DEATHS[t.with]}${t.god ? ', by your hand' : ''}`, () => `${who} found something better ${DOINGS[t.with].plain}`, () => `${They} saw ${tribe(t.with)} nearby`, () => `${They} ran out of ${t.with ? 'food' : 'water'} and moved their home`, () => `The last of ${them} is gone`, () => t.with ? `${who} rubbed wood until it caught fire` : `${who} brought fire home`, () => `The last fire of ${them} went out`, () => `${who} brought down ${BEASTS[t.with]}`, () => `${who} and ${t.work - 1 || 'nobody'} other${t.work === 2 ? '' : 's'} left ${tribe(t.with)} and are a people of their own now, ${them}`, () => `${who} ate from food that ${t.with === t.who ? 'they had put by themselves' : `${name(t.with)} had put by`}, the first of ${them} to do so`][t.what]();
+  return [() => `${name(t.with)} has a child, ${who}`, () => `${who} died ${DEATHS[t.with]}${t.god ? ', by your hand' : ''}`, () => `${who} found something better ${DOINGS[t.with].plain}`, () => `${They} saw ${tribe(t.with)} nearby`, () => `${They} ran out of ${t.with ? 'food' : 'water'} and moved their home`, () => `The last of ${them} is gone`, () => t.with ? `${who} rubbed wood until it caught fire` : `${who} brought fire home`, () => `The last fire of ${them} went out`, () => `${who} brought down ${BEASTS[t.with]}`, () => `${who} and ${t.work - 1 || 'nobody'} other${t.work === 2 ? '' : 's'} left ${tribe(t.with)} and are a people of their own now, ${them}`, () => `${who} ate from food that ${t.with === t.who ? 'they had put by themselves' : `${name(t.with)} had put by`}, the first of ${them} to do so`, () => `${who} of ${them} ${DEALT[t.with & 7]} ${tribe(t.with >> 3)}`, () => `${They} and ${tribe(t.with >> 3)} ${MOODS[t.with & 7]}`][t.what]();
 }
 
 const BLOCKS = [[190, 186, 178], [186, 160, 128], [236, 232, 220], [240, 238, 236], [200, 112, 72], [214, 216, 220], [128, 130, 136], [34, 32, 32], [214, 176, 92], [176, 96, 84]], RUST = { 4: [40, 130, 110], 5: [70, 62, 58], 6: [156, 62, 34] };
@@ -144,4 +146,12 @@ export function inventor(line, doing) {
   const own = line.filter(o => o.doing === doing); if (!own.length) return line.at(-1); let best = own[0], most = LEAP, top = given(own[0]);
   for (const o of own.slice(1)) { const up = given(o) - top; if (up > most) { most = up; best = o; } top = Math.max(top, given(o)); }
   return best;
+}
+
+/** How two peoples stand to each other, and what they do to each other lately. */
+export function between(a, b, [s, t]) {
+  if (a.feels === null && b.feels === null) return 'They have never met.';
+  const x = a.feels ?? 0, y = b.feels ?? 0, both = (x + y) / 2, did = a.lately.map((n, d) => n + b.lately[d]), often = [[did[1], 'show each other things'], [did[2], 'give each other food'], [did[3], 'take each other’s food'], [did[4], 'drive each other off']].filter(d => d[0] >= 2).sort((p, q) => q[0] - p[0]).slice(0, 2).map(d => d[1]);
+  const [more, less] = x > y ? [s, t] : [t, s], how = Math.abs(x - y) > 0.5 ? `The ${tribe(more).slice(4)} like ${tribe(less)} more than they are liked` : both > 0.4 ? 'They are friends' : both < -0.4 ? 'They are enemies' : both > 0.1 ? 'They get along' : both < -0.1 ? 'They don’t trust each other' : 'They hardly care about each other';
+  return `${how}${often.length ? `: lately they ${list(often)}` : ''}.`;
 }

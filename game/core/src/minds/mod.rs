@@ -755,6 +755,16 @@ impl<T: Clone> Minds<T> {
         }
     }
 
+    /// A stranger holds out what they use and lets them see how. Returns how much better it is than what they had, or 0.
+    pub fn copies(&mut self, who: u32, doing: usize, known: Known) -> f32 {
+        let Some(i) = self.at(who).filter(|_| self.works.contains_key(&known.work)) else { return 0.0 };
+        let better = known.worth() - self.people[i].best(doing);
+        if better > 0.02 {
+            self.people[i].keep(doing, known);
+        }
+        better.clamp(0.0, 1.0)
+    }
+
     /// The god made this. It belongs to nobody until somebody finds out what it is good for.
     pub fn given(&mut self, step: u64, thing: T) -> u32 {
         let number = self.next_work;

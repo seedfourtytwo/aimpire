@@ -158,6 +158,7 @@ impl People {
 
     /// A child likes its parent, and those its parent likes.
     pub(super) fn raise(&mut self, parent: u32, child: usize) {
+        self.takes_after(parent, child);
         let Some(p) = self.bodies.iter().find(|b| b.id == parent).filter(|_| self.ties[Tie::Kin as usize]) else {
             return;
         };
@@ -229,6 +230,7 @@ impl People {
         }
         let tribe = Tribe::from(middle(home), &self.tribes[t]);
         self.tribes.push(tribe);
+        self.parted(t as u8, new);
         self.tell(step, new, What::Left { from: t as u8, who: group[0], many });
     }
 }

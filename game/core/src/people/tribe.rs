@@ -48,6 +48,8 @@ pub struct Tribe {
     pub spent: Vec<f32>,
     /// Where the god did something they will not forget soon.
     pub spots: Vec<super::Spot>,
+    /// Where strangers drove them off. They go elsewhere for a while, and so each people comes to have ground of its own.
+    pub shuns: Vec<super::Spot>,
     /// Two groups inside that keep apart.
     pub rift: Rift,
     /// Whether anybody here ever ate what was put by.
@@ -102,6 +104,7 @@ impl Tribe {
             met: None,
             spent: vec![0.0; DOINGS],
             spots: vec![],
+            shuns: vec![],
             rift: Rift::default(),
             kept: false,
             taught: vec![None; DOINGS],

@@ -1,6 +1,12 @@
 //! One body: where it is, what it lacks, how strong it is, and what it is busy with.
 
-use super::{beliefs::Belief, ground::WADES, speech::Heard};
+use super::{
+    beliefs::Belief,
+    bonds::PEOPLES,
+    ground::WADES,
+    speech::Heard,
+    strangers::{Dealt, Toward},
+};
 use crate::{
     craft::{doings::DOINGS, looks, Thing},
     digest::Digest,
@@ -100,6 +106,11 @@ pub enum Goal {
         cell: usize,
         plan: Box<Plan<Thing>>,
     },
+    /// Walk to where others live.
+    Visit {
+        cell: usize,
+        until: u64,
+    },
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -141,6 +152,9 @@ pub struct Body {
     pub called: Option<Sound>,
     /// Who does the same beside them right now.
     pub with: Option<u32>,
+    /// How they stand to each other people, and what they last did to one of them.
+    pub toward: [Toward; PEOPLES],
+    pub dealt: Option<Dealt>,
     /// For each doing: how often calling others to it brought them help, 0 to 1.
     pub pays: Vec<f32>,
 }
@@ -173,6 +187,8 @@ impl Body {
             heard: None,
             called: None,
             with: None,
+            toward: Default::default(),
+            dealt: None,
             pays: vec![0.5; DOINGS],
         }
     }
@@ -319,6 +335,7 @@ impl Body {
             Goal::Do { cell, until, then } => (2, *cell, *until, Some(then)),
             Goal::Flee { cell, until } => (3, *cell, *until, None),
             Goal::Look { cell, plan } => (4, *cell, plan.doing as u64, None),
+            Goal::Visit { cell, until } => (5, *cell, *until, None),
         };
         [kind, cell as u64, until].iter().for_each(|n| digest.number(*n));
         if let Some(then) = then {
