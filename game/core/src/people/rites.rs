@@ -67,6 +67,8 @@ pub struct Rite {
 pub struct Hope {
     pub moves: Moves,
     pub lack: u8,
+    /// The step it began, and the step it ended: an answer may come in the middle.
+    began: u64,
     pub since: u64,
     /// How warm it was, in degrees.
     heat: f32,
@@ -87,6 +89,8 @@ pub struct Custom {
     /// How often what they longed for followed, and how often because of the god.
     pub came: u32,
     pub god: u32,
+    /// How often the god praised or healed them instead. They take that for an answer too.
+    pub kind: u32,
     /// It was held by half of them once, and the chronicle has told so.
     pub told: bool,
 }
@@ -98,6 +102,27 @@ pub struct Devout {
     pub hope: Option<Hope>,
     /// The step of the last one.
     pub last: Option<u64>,
+}
+
+/// Moves and what they are for as one number.
+pub(super) fn number(moves: Moves, lack: u8) -> u64 {
+    moves.iter().fold(u64::from(lack), |all, m| all * 16 + u64::from(*m))
+}
+
+impl Hope {
+    pub fn led(&self) -> bool {
+        self.led
+    }
+}
+
+impl Custom {
+    pub(super) fn digest(&self, d: &mut Digest) {
+        let counts = [self.times, self.came, self.god, self.kind, self.by, u32::from(self.told)];
+        d.number(number(self.moves, self.lack));
+        counts.iter().for_each(|n| d.number(u64::from(*n)));
+        d.number(self.first);
+        d.number(self.last);
+    }
 }
 
 impl Devout {
@@ -121,10 +146,13 @@ impl Devout {
     }
     pub(super) fn digest(&self, d: &mut Digest) {
         for r in &self.rites {
-            d.number(r.moves.iter().fold(u64::from(r.lack), |all, m| all * 16 + u64::from(*m)));
+            d.number(number(r.moves, r.lack));
             d.real(r.faith);
         }
-        d.number(self.hope.as_ref().map_or(0, |h| h.since + 1));
+        if let Some(h) = &self.hope {
+            [number(h.moves, h.lack), h.began, h.since, u64::from(h.led)].iter().for_each(|n| d.number(*n));
+            d.real(h.heat);
+        }
         d.number(self.last.map_or(0, |l| l + 1));
     }
 }
@@ -140,6 +168,7 @@ impl People {
         let Some(lack) = self.lack(i, step, land) else { return false };
         let moves = self.choose_moves(i, lack);
         let b = &self.bodies[i];
+        let faith = b.devout.rites.iter().find(|r| r.moves == moves && r.lack == lack).map_or(0.0, |r| r.faith);
         let (at, tribe) = (b.at, &self.tribes[b.tribe as usize]);
         let loved = tribe.spots.iter().filter(|s| s.feels > 0.1 && far(s.at, at) < DRAWN && land.footing(s.at[0], s.at[1]) > 0.0);
         let middle = loved.max_by(|a, b| a.feels.total_cmp(&b.feels)).map_or(at, |s| s.at);
@@ -158,7 +187,9 @@ impl People {
                 at: stands,
                 moves,
                 lack,
+                began: step,
                 until,
+                faith,
                 led: n == 0,
             };
         }
@@ -217,7 +248,18 @@ impl People {
 
     /// A turn of somebody in a rite. At its end they begin to hope.
     pub(super) fn perform(&mut self, i: usize, step: u64, goal: Goal, land: &mut Land) {
-        let Goal::Rite { at, moves, lack, until, led } = goal else { return };
+        let Goal::Rite {
+            at,
+            moves,
+            lack,
+            began,
+            until,
+            faith,
+            led,
+        } = goal
+        else {
+            return;
+        };
         if step < until {
             let b = &mut self.bodies[i];
             if !b.there(at) {
@@ -226,14 +268,19 @@ impl People {
                 // Feet that stamp in the same place wear it bare.
                 land.marks.tread(&mut land.island, b.at);
             }
-            b.goal = Goal::Rite { at, moves, lack, until, led };
+            b.goal = goal;
             return;
         }
         let heat = land.heat();
-        self.bodies[i].devout.hope = Some(Hope { moves, lack, since: step, heat, led });
-        let leads = |b: &&Body| b.devout.hope.as_ref().is_some_and(|h| h.led && h.moves == moves && h.lack == lack) && far(b.at, at) < NEAR;
+        self.bodies[i].devout.hope = Some(Hope {
+            moves,
+            lack,
+            began,
+            since: step,
+            heat,
+            led,
+        });
         // Whoever joined takes over some of the faith of the one who began, and not always the right moves.
-        let faith = self.bodies.iter().find(leads).and_then(|b| b.devout.best(lack)).map_or(0.0, |r| r.faith);
         if !led && faith > 0.0 {
             let copied = if self.luck.unit() < WRONG { self.change(moves) } else { moves };
             self.bodies[i].devout.sway(copied, lack, faith * JOINS, 1.0);
@@ -247,7 +294,7 @@ impl People {
             let Some(hope) = self.bodies[i].devout.hope.clone() else { continue };
             let (id, tribe) = (self.bodies[i].id, self.bodies[i].tribe as usize);
             // What the god did since, and how this one felt about it. Praise names nobody who looked on, so for that the place counts.
-            let saw = |s: &&super::Sign| s.step > hope.since && far(s.at, self.bodies[i].at) < 16.0;
+            let saw = |s: &&super::Sign| s.step > hope.began && far(s.at, self.bodies[i].at) < 16.0;
             let acts: Vec<(Act, f32)> = self
                 .signs
                 .iter()
@@ -256,21 +303,17 @@ impl People {
                 .filter(saw)
                 .map(|s| (s.act, s.read.iter().find(|r| r.who == id).map_or(0.0, |r| r.feels)))
                 .collect();
-            let fits = |act: Act| match act {
-                Act::Praised => hope.since + DAY_STEPS / 8 > step,
-                Act::Healed => true,
-                Act::Rained => hope.lack == 0,
-                Act::Grown => hope.lack == 1,
-                _ => false,
-            };
-            let god = acts.iter().any(|a| fits(a.0));
-            let angry = acts.iter().any(|a| a.0 == Act::Scolded && hope.since + DAY_STEPS / 8 > step || a.1 < -0.3);
+            let gave = |act: Act| act == Act::Rained && hope.lack == 0 || act == Act::Grown && hope.lack == 1;
+            let fresh = hope.since + DAY_STEPS / 8 > step;
+            let god = acts.iter().any(|a| gave(a.0));
+            let kind = acts.iter().any(|a| a.0 == Act::Healed || a.0 == Act::Praised && fresh);
+            let angry = acts.iter().any(|a| a.0 == Act::Scolded && fresh || a.1 < -0.3);
             let caught = || {
                 self.tales
                     .iter()
                     .rev()
                     .take(40)
-                    .any(|t| t.step > hope.since && t.tribe as usize == tribe && matches!(t.what, What::Caught { .. }))
+                    .any(|t| t.step > hope.began && t.tribe as usize == tribe && matches!(t.what, What::Caught { .. }))
             };
             let over = step >= hope.since + WINDOW[hope.lack as usize];
             let came = god
@@ -280,21 +323,22 @@ impl People {
                     2 => heat > hope.heat + WARMER,
                     _ => over,
                 };
-            if !angry && !came && !over {
+            if !angry && !came && !kind && !over {
                 continue;
             }
             let b = &mut self.bodies[i];
             b.devout.hope = None;
-            if came && !angry {
+            if (came || kind) && !angry {
                 b.devout.sway(hope.moves, hope.lack, GAINS, 1.0);
-                if god {
+                if god || kind {
                     b.trust = (b.trust + 0.08).min(1.0);
                 }
                 if hope.led {
                     let c = self.tribes[tribe].custom(hope.moves, hope.lack, id, step);
-                    c.came += 1;
+                    c.came += u32::from(came);
                     c.times = c.times.max(c.came);
                     c.god += u32::from(god);
+                    c.kind += u32::from(kind && !came);
                 }
             } else {
                 b.devout.sway(hope.moves, hope.lack, 0.0, if angry { FAILS * FAILS } else { FAILS });
@@ -335,6 +379,7 @@ impl super::Tribe {
                 times: 0,
                 came: 0,
                 god: 0,
+                kind: 0,
                 told: false,
             };
             self.customs.push(new);

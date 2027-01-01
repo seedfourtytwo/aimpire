@@ -60,3 +60,43 @@ fn they_make_them_together_and_then_go_on() {
     assert!(most >= 3, "others join in: {most}");
     assert!(alone * 10 < 6 * DAY_STEPS as usize, "and life goes on");
 }
+
+#[test]
+fn rain_in_the_middle_counts_and_praise_is_no_rain() {
+    let (mut rained, mut praised) = (0, 0);
+    for seed in 1..=3 {
+        for kind in [false, true] {
+            let mut w = World::new(seed);
+            let begins = |w: &World| {
+                w.people
+                    .bodies
+                    .iter()
+                    .find(|b| matches!(b.goal, Goal::Rite { led: true, lack: 0, .. }))
+                    .map(|b| (b.id, b.at, b.tribe as usize))
+            };
+            let found = (0..8 * DAY_STEPS).find_map(|_| {
+                w.pass();
+                begins(&w)
+            });
+            let Some((who, at, t)) = found else { continue };
+            let at = [(at[0] * 1000.0) as i32, 0, (at[1] * 1000.0) as i32];
+            (0..240).for_each(|_| w.pass());
+            if !kind {
+                w.act(Deed::Rain { at });
+            }
+            (0..1500).for_each(|_| w.pass());
+            if kind {
+                w.act(Deed::Praise { who, much: 900 });
+            }
+            (0..120).for_each(|_| w.pass());
+            let sum = w.people.tribes[t].customs.iter().fold((0, 0), |s, c| (s.0 + c.god, s.1 + c.kind));
+            if kind {
+                assert_eq!(sum.0, 0, "praise is not told as rain");
+                praised += sum.1;
+            } else {
+                rained += sum.0;
+            }
+        }
+    }
+    assert!(rained >= 2 && praised >= 1, "rained {rained}, praised {praised}");
+}

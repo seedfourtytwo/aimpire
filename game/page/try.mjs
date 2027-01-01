@@ -36,13 +36,14 @@ const meet = async p => { for (let i = 0; i < 30 && !await p.isVisible('#card');
 
 const tests = {
   async 'moves against a lack'() {
-    const c = { lack: 0, moves: [1, 1, 3], by: 1, first: 2, last: 9, times: 9, came: 4, god: 2, holds: 5 }, r = { who: 1, lack: 0, led: true, moves: [1, 1, 3], left: 13 }, folk = [1, 2, 3].map(id => ({ id, tribe: 0, x: id, z: 0 }));
+    const c = { lack: 0, moves: [1, 1, 3], by: 1, first: 2, last: 9, times: 9, came: 4, god: 2, kind: 0, holds: 5 }, r = { who: 1, lack: 0, led: true, moves: [1, 1, 3], left: 13 }, folk = [1, 2, 3].map(id => ({ id, tribe: 0, x: id, z: 0 }));
     ok('the tally is counted, and says what came from you', tally(c) === 'Done 9 times. It rained after 4 of them, twice because of you.' && tally({ ...c, times: 1, came: 0 }) === 'Done once. Nothing came of it yet.', tally(c));
     ok('a people does one thing for each lack', held([c, { ...c, holds: 6, by: 2 }, { ...c, lack: 2, holds: 0 }]).map(o => o.by).join() === '2');
     ok('first they walk there, then each move has its time', now(r) === null && now({ ...r, left: 11.5 }).move === 1 && now({ ...r, left: 1 }).move === 3);
     let god = 2, on = [1, 2, 3].map(who => ({ ...r, who, led: who === 1 })); const sim = { rites: () => on, customs: () => [{ ...c, god }] }, w = new Rites(); w.watch(sim, 0, folk, 5);
-    ok('three who beg are worth a look', w.asks.length === 1 && /^3 of the Reds bow twice and turn round\./.test(w.asks[0].text.join('')) && /They want rain/.test(w.asks[0].text[1]) && !w.news.length, w.asks[0]?.text); on = []; w.watch(sim, 0, folk, 5.1); ok('also shortly after', w.asks.length === 1);
+    ok('three who beg are worth a look', w.asks.length === 1 && /^3 of the Reds bow twice and turn round\./.test(w.asks[0].text.join('')) && /They want rain/.test(w.asks[0].text[1]) && !w.news.length, w.asks[0]?.text); on = on.map(r => ({ ...r, left: -1 })); w.watch(sim, 0, folk, 5.1); ok('also shortly after', w.asks.length === 1);
     god = 3; w.watch(sim, 0, folk, 5.2); ok('your answer is told, and nobody asks for it any more', w.news.length === 1 && /You answered the Reds/.test(w.news[0].text[0]) && !w.asks.length, w.news[0]?.text);
+    w.news = []; w.watch(sim, 0, [...folk, { id: 9, tribe: 2, x: 0, z: 0 }], 5.3); ok('a people that splits off brings no old news', !w.news.length, w.news);
   },
   async 'a dream you send'() {
     const sim = all => ({ dreamt: () => all.map((a, i) => ({ number: i + 1, who: 3, doing: 1, end: 1, better: 0, ...a })) }), d = new Dreams(), text = () => d.news.map(n => n.text.join('')).join();

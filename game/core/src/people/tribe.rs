@@ -132,7 +132,7 @@ impl Tribe {
         digest.number(u64::from(self.kept));
         self.taught.iter().flatten().flatten().for_each(|t| digest.number(*t));
         self.rift.digest(digest);
-        self.customs.iter().for_each(|c| digest.number(u64::from(c.times) << 32 | u64::from(c.came)));
+        self.customs.iter().for_each(|c| c.digest(digest));
     }
 }
 

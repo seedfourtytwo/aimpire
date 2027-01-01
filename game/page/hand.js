@@ -33,7 +33,7 @@ export class Hand {
   down(e) {
     const { fingers } = this; this.view.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); this.sense(e);
     if (fingers.size > 1) { this.twist = 0; this.press = null; return this.letGo(); }
-    const right = e.button === 2; this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, target: right ? null : this.under(e), right, moved: false, since: performance.now() };
+    const right = e.button === 2; this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, target: right ? null : this.under(e), right, moved: false, since: e.timeStamp };
   }
 
   /** Ground goes up or down for as long as you hold it. A quick drag still moves the view. */
@@ -54,7 +54,7 @@ export class Hand {
     if (!press || press.id !== e.pointerId) return;
     if (press.moulds) { press.x = at[0]; press.y = at[1]; return; }
     if (!press.moved && Math.hypot(at[0] - press.x, at[1] - press.y) < TAP) return;
-    if (!press.moved) { press.moved = true; if (this.grips(press, e.pointerType)) return this.take(press.target, e); }
+    if (!press.moved) { press.moved = true; if (this.grips(press, e.pointerType, e.timeStamp)) return this.take(press.target, e); }
     if (press.right) look.swing(at[0] - was[0], at[1] - was[1]); else look.pan(at[0] - was[0], at[1] - was[1]);
   }
 
@@ -65,7 +65,7 @@ export class Hand {
   }
 
   /** Would moving now take along what you point at? */
-  grips(press, kind) { return !!press.target && this.power === 'hand' && this.can() && (kind === 'mouse' || performance.now() - press.since >= LIFT); }
+  grips(press, kind, now = performance.now()) { return !!press.target && this.power === 'hand' && this.can() && (kind === 'mouse' || now - press.since >= LIFT); }
 
   take(target, e) {
     const sim = this.sim(); this.press = null; this.last = ''; this.holding = { id: e.pointerId, target, high: null };

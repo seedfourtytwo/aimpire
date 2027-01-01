@@ -105,7 +105,10 @@ pub enum Goal {
         at: [f32; 2],
         moves: super::rites::Moves,
         lack: u8,
+        began: u64,
         until: u64,
+        /// How much the one who began believes in it.
+        faith: f32,
         led: bool,
     },
 }
@@ -330,7 +333,20 @@ impl Body {
             Goal::Do { cell, until, then } => (2, *cell, *until, Some(then)),
             Goal::Flee { cell, until } => (3, *cell, *until, None),
             Goal::Look { cell, plan } => (4, *cell, plan.doing as u64, None),
-            Goal::Rite { lack, until, .. } => (5, *lack as usize, *until, None),
+            Goal::Rite {
+                at,
+                moves,
+                lack,
+                began,
+                until,
+                faith,
+                led,
+            } => {
+                at.iter().chain([faith]).for_each(|x| digest.real(*x));
+                digest.number(super::rites::number(*moves, *lack) * 2 + u64::from(*led));
+                digest.number(*began);
+                (5, *lack as usize, *until, None)
+            }
         };
         [kind, cell as u64, until].iter().for_each(|n| digest.number(*n));
         if let Some(then) = then {
