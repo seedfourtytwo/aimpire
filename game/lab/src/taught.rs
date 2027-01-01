@@ -69,7 +69,7 @@ struct Came {
     after: f32,
     want: f32,
     can: f32,
-    /// In winter, day by day: the share that wears something, how warm it is, and how hungry and cold everybody is.
+    /// In winter, day by day: the share that wears something warm (half of what is best or more), how warm it is, and how hungry and cold everybody is.
     worn: [f32; 4],
     /// For each people on the first day of winter: how many, whether half of them can do it, and how many died of want.
     peoples: Vec<(f32, bool, f32)>,
@@ -101,7 +101,7 @@ fn winter(mut w: World, god: God, skill: &[usize], hard: std::ops::Range<u64>, o
             let all = (w.people.bodies.len() as u64 * 4 * (ENDS - STARTS)) as f32;
             for b in &w.people.bodies {
                 let warm = b.worn.as_ref().map_or(0.0, |w| w.warm);
-                [f32::from(u8::from(warm > 0.0)), warm, b.wants[1], b.wants[2]]
+                [f32::from(u8::from(warm >= 0.5)), warm, b.wants[1], b.wants[2]]
                     .iter()
                     .enumerate()
                     .for_each(|(n, v)| came.worn[n] += v / all);
@@ -129,7 +129,12 @@ fn winter(mut w: World, god: God, skill: &[usize], hard: std::ops::Range<u64>, o
 
 /// `hard` are the days on which only the doings in `open` give food.
 pub fn run(many: u64, from: u64, skill: &[usize], hard: std::ops::Range<u64>, open: &[usize]) {
-    let gods: Vec<_> = GODS.iter().filter(|g| matches!(g.0, God::Nothing | God::PraisesOnce)).collect();
+    let gods = [
+        (God::Nothing, "no god"),
+        (God::PraisesOnce { from: PART, every: 1 }, "praise, once a day"),
+        (God::PraisesOnce { from: STARTS - 22, every: 1 }, "praise, once a day, last 22 days"),
+        (God::PraisesOnce { from: PART, every: 3 }, "praise, every third day"),
+    ];
     let all = lands(many, from, |seed| {
         let mut w = World::new(seed);
         (0..PART * DAY_STEPS).for_each(|_| w.pass());
@@ -140,6 +145,10 @@ pub fn run(many: u64, from: u64, skill: &[usize], hard: std::ops::Range<u64>, op
         let mut other = copy();
         other.people.minds.people[0].luck.unit();
         came.push(winter(other, God::Nothing, skill, hard.clone(), open));
+        // Said at once, so that a long run that is cut off is not lost: land, god, people before and after, dead of want, % who can, warm.
+        for (n, c) in came.iter().enumerate() {
+            eprintln!("land {seed} {n} {} {} {} {:.0} {:.3} {}", c.before, c.after, c.want, c.can, c.worn[0], c.acts);
+        }
         came
     });
     println!("only {open:?} give food on days {hard:?}; taught: {}", skill.iter().map(|d| NAMES[*d]).collect::<Vec<_>>().join(" or "));
@@ -165,7 +174,7 @@ pub fn run(many: u64, from: u64, skill: &[usize], hard: std::ops::Range<u64>, op
         println!("      of 100 alive before winter, {:.1} +- {:.1} more die of want than without a god", fewer.0, fewer.1);
         let of = [0, 1, 2, 3].map(|k| sum(&|c| c.worn[k]) / many as f32);
         println!(
-            "      in winter {:.0}% wear something, {:.2} warm over everybody; hunger {:.2}, cold {:.2}",
+            "      in winter {:.0}% are warmly dressed, {:.2} warm over everybody; hunger {:.2}, cold {:.2}",
             100.0 * of[0],
             of[1],
             of[2],

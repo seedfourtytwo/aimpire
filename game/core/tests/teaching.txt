@@ -1,3 +1,18 @@
+The newest first. RULES 22 (ac6125a), 1 January 2027, 96 lands, `lab taught 96 6000 9 0 0 0` (85 minutes on four cores). Milder frost in spells, balanced
+herds, a cold body needs more food. Praise for warm clothes, at most once in the whole land on a day, from day 20 unless it says otherwise.
+"Warmly dressed" is 0.5 or more, as on the page. The last two columns are against the mean of the two without a god, land by land.
+
+                              can by winter  warmly dressed  alive before, after  dead of want   fewer dead of 100   more alive a land
+  no god                          66%            31%            2660  1984        676 (25.4%)
+  no god, other luck              65%            32%            2659  1941        733 (27.6%)
+  praise once a day               90%            61%            2655  2056        575 (21.7%)     4.8 +- 1.7        1.0 +- 0.5
+  praise every third day          89%            55%            2663  2141        560 (21.0%)     5.6 +- 1.9        1.9 +- 0.7
+  once a day, last 22 days        86%            49%            2669  2112        602 (22.6%)     4.0 +- 1.6        1.6 +- 0.6
+
+About one death in five is prevented. The three ways to praise can't be told apart: 7 to 8 praises do about as well as 13, and starting 22 days
+before winter is early enough. On one land alone luck is far larger than this, so a single player may well see the opposite.
+
+Older, RULES 20:
 Does teaching work, and does it save lives? 1 January 2027, RULES 20. Numbers were taken while GAP in `people/bonds.rs` was still 0.21.
 
 Why it did not work before. One look was enough to copy somebody, so a people could do whatever one of them found within days: 91% hunted well
@@ -31,3 +46,5 @@ Lands without a god (`lab lively 16 2000`), before / with slow copying and fishi
 Inventions go less deep at first and as deep after two years. Skills outlive people. Peoples do not differ more, as had been hoped.
 
 Ways to get food that close completely: six days kill most and two weeks nearly everybody, skilled or not, if people fish only near home.
+
+Beliefs heard from others, 96 other lands, 20 days: 465 of 7,828 (5.9%) on RULES 22, 571 of 8,632 (6.6%) on RULES 20. Hardly fewer; the test's bar is 5%.
