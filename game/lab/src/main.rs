@@ -159,6 +159,8 @@ fn main() {
         Some("speech") => speech::run(number(1), number(2)),
         Some("carved") => carved::run(number(1), number(2), args.get(3).and_then(|t| t.parse().ok())),
         Some("herds") => herds::run(number(1)),
+        Some("hunted") => herds::hunted(number(1), number(2)),
+        Some("grazing") => herds::alone(number(1), number(2) as u32),
         Some("causes") => causes::run(number(1)),
         Some("winter") => winter::run(number(1)),
         Some("keep") => keep::run(number(1), number(2)),

@@ -54,6 +54,7 @@ impl People {
             return false;
         };
         if self.luck.unit() > falls(doings::outcome(thing, doing)[1].max(0.0), kg) {
+            land.beasts.alarm(spot[0], spot[1], false);
             // It lives, and may turn on whoever struck it.
             let (often, hard) = KINDS[kind as usize].fights;
             if self.luck.unit() < often {

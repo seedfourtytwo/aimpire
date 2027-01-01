@@ -15,12 +15,33 @@ use crate::{
 
 const SECONDS: f32 = (MOMENT / STEPS_PER_SECOND) as f32;
 /// Kilograms of fat that all the leaves of a fully grown cell would make.
-const PASTURE: f32 = 9.0;
+const PASTURE: f32 = 14.0;
+/// Plants cropped as short as this cannot be bitten any more, and how much more big mouths need. It is what keeps herds from eating a
+/// land bare: they go hungry while there is still enough left to grow again.
+const SHORT: f32 = 0.15;
+const TALL: f32 = 0.2;
+/// Snow hides everything from a mouse at one metre divided by this. Hooves paw through more: twice as much at so many kilograms.
+const COVERS: f32 = 6.0;
+const PAWS: f32 = 30.0;
+/// How much fuller bites get with thicker grass. Where it is thin, a whole day of grazing hardly feeds.
+const THICK: f32 = 2.0;
+/// The share of its stores that whoever has young must carry, and how much more it takes to have them as often as possible.
+const FIT: f32 = 0.55;
+const FATTER: f32 = 0.35;
 /// Kilograms of fat that a kilogram of meat makes.
 const MEATY: f32 = 0.15;
 /// Metres at which teeth reach.
 const REACH: f32 = 1.6;
 const STROLL: f32 = 0.35;
+
+/// How far off it runs from people, as a share of its sight: if it fears nothing, and how much more in full fear.
+const NEAR: f32 = 0.2;
+const FAR: f32 = 0.45;
+/// Metres from people at which it is at peace, whatever it fears.
+const QUIET: f32 = 18.0;
+/// With less than this share of its stores it grows bold. And how much of its fear of people it loses in a day.
+const BOLD: f32 = 0.5;
+const FORGETS: f32 = 0.05;
 
 fn unit(v: f32) -> f32 {
     v.clamp(0.0, 1.0)
@@ -33,11 +54,11 @@ pub fn walkable(l: &Island, i: usize) -> bool {
     l.is_land(i) && l.pool[i] < 0.6 && l.fire[i] <= 0.0 && l.lava[i] < 0.3
 }
 
-/// How much there is to graze, 0 to about 0.4. Old woods are thick, but their leaves hang too high; snow covers the rest.
+/// How much there is to graze, 0 to about 0.4. Old woods are thick, but their leaves hang too high; snow covers the rest, for small ones sooner.
 /// Small mouths crop grass that is too short for big ones.
 fn grazing(l: &Island, i: usize, kg: f32) -> f32 {
-    let short = 0.09 + 0.1 * unit(kg / 60.0);
-    ((l.plant[i] - short) * (1.2 - l.plant[i])).max(0.0) * unit(1.0 - l.snow[i] * 6.0)
+    let short = SHORT + TALL * unit(kg / 60.0);
+    ((l.plant[i] - short) * (1.2 - l.plant[i])).max(0.0) * unit(1.0 - l.snow[i] * COVERS / (1.0 + kg / PAWS))
 }
 
 enum Wish {
@@ -98,7 +119,9 @@ impl Beasts {
                 near = Some(([x, z], d));
             }
         };
-        self.frights.iter().for_each(|f| see(f[0], f[1], sight * 0.7 * f[2]));
+        // Who is used to people lets them come close, and so does who is starving.
+        let fear = (NEAR + FAR * b.wary) * (0.5 + 0.5 * unit(b.fat / stores(b.kg) / BOLD));
+        self.frights.iter().for_each(|f| see(f[0], f[1], sight * fear * f[2]));
         self.fires.iter().for_each(|f| see(f[0], f[1], sight * 0.7));
         if !KINDS[b.kind as usize].meat {
             // Among trees a hunter comes closer before it is seen.
@@ -111,25 +134,32 @@ impl Beasts {
         near.map(|n| Wish::From(n.0))
     }
 
+    /// How much of its peace somebody finds at a spot, 1 far from people and less the closer they are and the more it fears them.
+    fn peace(&self, wary: f32, x: f32, z: f32) -> f32 {
+        let near = self.frights.iter().map(|f| apart(x, z, f[0], f[1])).fold(QUIET, f32::min);
+        1.0 - wary * (1.0 - near / QUIET)
+    }
+
     fn graze(&mut self, i: usize, l: &mut Island) -> Wish {
+        let calm = self.peace(self.all[i].wary, self.all[i].x, self.all[i].z);
         let b = &mut self.all[i];
         let (here, full) = (cell(b.x, b.z), stores(b.kg));
         let there = grazing(l, here, b.kg);
         let hungry = 1.0 - b.fat / full;
         if hungry > 0.02 && there > 0.01 {
             // Jaws manage four times what a quiet day burns, if the grass is thick.
-            let bite = (4.0 * burns(b.kg) / MOMENTS * unit(there * 6.0)).min(full - b.fat);
+            let bite = (4.0 * burns(b.kg) / MOMENTS * unit(there * THICK)).min(full - b.fat);
             b.fat += bite;
             l.plant[here] = (l.plant[here] - bite / PASTURE).max(0.0);
         }
-        if hungry > 0.1 && there < 0.12 {
-            // Look around for something greener.
-            let (x, z, kg) = (b.x, b.z, b.kg);
-            let mut best = (there * 1.3 + 0.01, None);
+        if hungry > 0.1 && there < 0.12 || calm < 0.5 {
+            // Look around for something greener, or for a quieter place.
+            let (x, z, kg, wary) = (b.x, b.z, b.kg, b.wary);
+            let mut best = (there * 1.3 * calm + 0.01, None);
             for _ in 0..5 {
                 let (way, far) = (self.chance.unit() * 6.3, self.chance.between(2.0, 10.0));
                 let to = cell(x + cos(way) * far, z + sin(way) * far);
-                let good = grazing(l, to, kg);
+                let good = grazing(l, to, kg) * self.peace(wary, spot(to).0, spot(to).1);
                 if good > best.0 && walkable(l, to) {
                     best = (good, Some(spot(to)));
                 }
@@ -277,6 +307,7 @@ impl Beasts {
             let b = &mut self.all[i];
             let kind = &KINDS[b.kind as usize];
             b.age += 1.0;
+            b.wary *= 1.0 - FORGETS;
             b.fat -= burns(b.kg) * cold;
             if b.kg < kind.kg && b.fat > stores(b.kg) * 0.25 {
                 let more = (kind.kg / kind.grown).min(kind.kg - b.kg);
@@ -324,8 +355,10 @@ impl Beasts {
             let kind = &KINDS[b.kind as usize];
             let small = kind.kg * 0.08;
             let cost = small * kind.young as f32 * 0.15;
-            let ready = b.kg >= kind.kg && b.age - b.bred > kind.grown * 0.7 && b.fat > stores(b.kg) * 0.55 + cost;
-            if !ready || self.chance.unit() > 5.0 / kind.grown {
+            let ready = b.kg >= kind.kg && b.age - b.bred > kind.grown * 0.7 && b.fat > stores(b.kg) * FIT + cost;
+            // The thinner, the fewer young.
+            let fit = unit((b.fat / stores(b.kg) - FIT) / FATTER);
+            if !ready || self.chance.unit() > 5.0 / kind.grown * fit {
                 continue;
             }
             let mate = |o: &&Beast| o.kind == b.kind && o.id != b.id && o.kg >= kind.kg && apart(b.x, b.z, o.x, o.z) < kind.room.1;

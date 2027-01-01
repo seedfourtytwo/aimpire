@@ -46,9 +46,18 @@ pub struct Beast {
     pub fat: f32,
     /// 1 rested, 0 out of breath.
     pub breath: f32,
+    /// How much it fears people, 0 to 1. It learns that from hunts nearby and forgets it slowly; young ones learn it from their parent.
+    pub wary: f32,
     /// Its age when it last had young.
     bred: f32,
 }
+
+/// How much an animal fears people it has never met.
+const STRANGE: f32 = 0.3;
+/// Metres within which others see or hear a hunt, and how much warier a blow and a death make them.
+const HEARS: f32 = 16.0;
+const STRUCK: f32 = 0.03;
+const KILLED: f32 = 0.25;
 
 /// How animals came to their end, counted for whoever wants to know. The animals never read it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -148,6 +157,7 @@ impl Beasts {
             kg,
             fat: kind::stores(kg) * 0.6,
             breath: 1.0,
+            wary: STRANGE,
             bred: age,
         });
     }
@@ -173,10 +183,19 @@ impl Beasts {
         }
     }
 
+    /// People struck at an animal here, and whoever was near knows it now.
+    pub fn alarm(&mut self, x: f32, z: f32, killed: bool) {
+        let near = |b: &&mut Beast| (b.x - x) * (b.x - x) + (b.z - z) * (b.z - z) < HEARS * HEARS;
+        let more = if killed { KILLED } else { STRUCK };
+        self.all.iter_mut().filter(near).for_each(|b| b.wary = (b.wary + more).min(1.0));
+    }
+
     /// People brought this one down.
     pub fn hunted(&mut self, id: u32) {
         if let Some(i) = self.all.iter().position(|b| b.id == id) {
+            let (x, z) = (self.all[i].x, self.all[i].z);
             self.die(i);
+            self.alarm(x, z, true);
             self.tally.hunted += 1;
         }
     }
@@ -191,7 +210,7 @@ impl Beasts {
         d.number(self.chance.clone().draw());
         for b in &self.all {
             d.number(u64::from(b.id) << 8 | u64::from(b.kind));
-            [b.x, b.z, b.way, b.age, b.kg, b.fat, b.breath, b.bred].iter().for_each(|v| d.real(*v));
+            [b.x, b.z, b.way, b.age, b.kg, b.fat, b.breath, b.bred, b.wary].iter().for_each(|v| d.real(*v));
         }
         for r in &self.remains {
             [r.x, r.z].iter().for_each(|v| d.real(*v));

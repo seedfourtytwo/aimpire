@@ -104,6 +104,34 @@ fn usual(dials: Dials, span: u32, change: impl Fn(&mut Land) + Sync) -> ([f32; 4
     )
 }
 
+/// They used to eat the land bare within three years, and then the deer were gone.
+#[test]
+fn grazing_leaves_enough_to_grow_again() {
+    let all: Vec<([f32; 2], [usize; 4])> = std::thread::scope(|s| {
+        let runs: Vec<_> = (0..16)
+            .map(|k| {
+                s.spawn(move || {
+                    let mut land = Land::new((k + 200) * 7919 + 1, Dials::default());
+                    let plants = |l: &Land| l.island.plant.iter().sum::<f32>();
+                    // The same day of spring, three years apart.
+                    live(&mut land, 20, |_| {});
+                    let before = plants(&land);
+                    live(&mut land, 3 * YEAR, |_| {});
+                    ([before, plants(&land)], std::array::from_fn(|k| land.beasts.count(k)))
+                })
+            })
+            .collect();
+        runs.into_iter().map(|r| r.join().unwrap()).collect()
+    });
+    let [before, after] = [0, 1].map(|n| all.iter().map(|a| a.0[n]).sum::<f32>());
+    println!("plants {before:.0}, three years later {after:.0}; animals {:?}", all.iter().map(|a| a.1).collect::<Vec<_>>());
+    assert!(after > before * 0.82, "plants went from {before} to {after}");
+    for (k, kind) in KINDS.iter().enumerate() {
+        let on = all.iter().filter(|a| a.1[k] > 0).count();
+        assert!(on >= 12, "{} live on {on} of 16 lands", kind.name);
+    }
+}
+
 #[test]
 fn numbers_answer_to_hunters_drought_and_empty_land() {
     let earth = Dials::default();
@@ -116,7 +144,10 @@ fn numbers_answer_to_hunters_drought_and_empty_land() {
         println!("{name}: {:.1?}, starved {}, caught {}, plants {:.2}", u.0, u.1.starved, u.1.caught, u.2);
     }
     let grazers = |u: &([f32; 4], Tally, f32)| u.0[..3].iter().zip(&KINDS).map(|(n, k)| n * k.kg).sum::<f32>();
-    assert!(grazers(&wolves) < grazers(&plain) && wolves.1.caught > plain.1.caught, "more hunters, fewer grazers");
+    assert!(grazers(&wolves) < grazers(&plain), "more hunters, fewer grazers");
+    // For each one alive: with many hunters there are soon few left to catch.
+    let risk = |u: &([f32; 4], Tally, f32)| u.1.caught as f32 / u.0[..3].iter().sum::<f32>();
+    assert!(risk(&wolves) > risk(&plain), "more hunters, more danger");
     assert!(grazers(&dry) < grazers(&plain), "less rain, fewer grazers");
     assert!(empty.2 > plain.2, "ungrazed land is greener");
     assert!(empty.0.iter().sum::<f32>() > 0.5, "an empty island is found again");
