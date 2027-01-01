@@ -27,7 +27,7 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 #state{padding:7px 16px;text-align:left;border-radius:14px}#state:hover:not(:disabled){background:#fff}#date{display:block;font-size:18px;line-height:1.2;font-weight:700}#day{display:block;font-weight:400;color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
 #time{margin-left:auto;order:1;padding:3px;display:flex}@media(max-width:700px){#peoples{order:2}}
 #time button{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px}#time svg{width:24px;height:24px}#goon,.broken #pause,.broken #fly{display:none!important}.broken #goon{display:inline!important}
-#peoples{padding:3px;gap:4px;display:flex;align-items:center}#peoples button{padding:0 10px}#tribes{display:flex}
+#peoples{padding:3px;gap:4px;display:flex;align-items:center}#peoples button{padding:0 10px}#tribes{display:flex;flex-wrap:wrap}@media(max-width:700px){#peoples #tribes button{padding:0 7px}}
 .dot{display:inline-block;width:.72em;height:.72em;border-radius:50%;margin-right:.4em}
 #warn{order:3;flex-basis:100%;width:fit-content;max-width:420px;padding:8px 14px;background:#fff3d6;border-radius:10px}#warn:empty{display:none}
 #low{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}

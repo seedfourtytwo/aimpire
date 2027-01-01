@@ -11,7 +11,13 @@ no god                                       446         400           61
 Grow beside each home once a week            446         425           13
 praise for food that lasts, day 60 to 85     446         408           38
 
-The three numbers above and these come from one run each, and one or two hard-hit lands make most of the difference.
+On 32 other lands (`lab winter 32 100`): no god 167 dead, 8 of them of thirst, Grow 56, praise 136. Both runs together, 48 lands, people alive
+after winter compared with the same land without a god: Grow 2.8 more (± 1.0), praise 1.1 more (± 0.8). So growing things saves people, and
+that praise does is not shown.
+
+Tried and not kept: food wears the ground by the visit and not by how much was taken, so that a better tool feeds more people. On the 32
+lands winter got much milder (59 dead instead of 167) and praise still saved nobody (77 dead). Most peoples live off food that lasts anyway,
+66 of 78 of them, so praising it teaches them little they don't do already.
 
 What follows is from before that.
 Two lands of 16 were hit hard without a god (28 to 4, 27 to 17), most hardly at all.

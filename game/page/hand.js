@@ -52,7 +52,7 @@ export class Hand {
   up(e, really) {
     this.fingers.delete(e.pointerId); const { press } = this; if (this.holding?.id === e.pointerId) return this.letGo();
     if (press?.id !== e.pointerId) return; this.press = null; if (!really || press.moved || press.right) return;
-    const p = this.look.ground(e.clientX, e.clientY); if (this.power === 'hand' || !this.can()) this.on.tap(press.target); else this.on.power(this.power, this.power === 'heal' ? { person: this.look.folk.pick(e.clientX, e.clientY, 75) ?? undefined } : press.target, p);
+    const p = this.look.ground(e.clientX, e.clientY); if (this.power === 'hand' || !this.can()) this.on.tap(press.target, p); else this.on.power(this.power, this.power === 'heal' ? { person: this.look.folk.pick(e.clientX, e.clientY, 75) ?? undefined } : press.target, p);
   }
 
   take(target, e) {

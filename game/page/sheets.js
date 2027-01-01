@@ -63,7 +63,8 @@ export function story(sim, which, today, yours, go) {
     else if (t.what === 2) at(t.day, `better${t.tribe}`, o => { const ways = new Set([...o?.ways ?? [], words.DOINGS[t.with].like]); return { ways, rank: 0, text: `${They} got better at ${words.list([...ways])}.` }; });
     else if (t.what === 3) at(t.day, 'met', () => ({ rank: 2, text: `${They} and ${words.tribe(t.with)} came near each other.` }));
     else if (t.what === 9) at(t.day, `left${t.tribe}`, () => ({ rank: 6, text: `${words.tale(t)}.` }));
-    else at(t.day, `${t.what}|${t.tribe}`, () => ({ rank: t.what === 4 ? 3 : t.what === 7 ? 1 : t.what === 6 && lit.has(t.tribe) ? 1 : (t.what === 6 && lit.add(t.tribe), 5), text: `${words.tale(t)}.` }));
+    else if (t.what === 7 || t.what === 6 && lit.has(t.tribe)) continue; // fires come and go all day, only the first is a story
+    else at(t.day, `${t.what}|${t.tribe}`, () => ({ rank: t.what === 4 ? 3 : (t.what === 6 && lit.add(t.tribe), 5), text: `${words.tale(t)}.` }));
   }
   const when = day => day >= today ? 'Today' : day === today - 1 ? 'Yesterday' : `${today - day} days ago`;
   const rows = [...days].sort((a, b) => b[0] - a[0]).map(([day, all]) => el('li', {}, el('span', { cls: 'when' }, when(day)), el('div', {}, ...[...all.values()].sort((a, b) => b.rank - a.rank).map(o => el('p', { cls: o.rank > 4 ? 'big' : o.rank < 2 ? 'soft' : '' }, o.text, o.you ? el('span', { cls: 'you bad' }, 'You') : '')))));

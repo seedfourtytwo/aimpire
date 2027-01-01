@@ -68,7 +68,7 @@ async function start() {
   const NEWS = { storm: 'A storm', flood: 'A flood', drought: 'A drought', wildfire: 'A wildfire', slide: 'Hillsides slid down', frost: 'Deep snow and hard frost', quake: 'The ground shook', lava: 'Lava runs from the mountain' };
   function almanac() {
     const s = sim.sky(which), hour = sim.hour(which), wet = look.heaven.showers.length ? 'your rain' : s.rain > 0.02 ? (s.heat < 1 ? 'snow' : s.rain > 0.12 ? 'heavy rain' : 'rain') : s.cloud > 0.6 ? 'clouds' : look.day.light < 0.35 ? 'clear night' : 'sun', wind = Math.hypot(s.windX, s.windZ), d = seen % s.year;
-    write('date')(`Year ${Math.floor((sim.step(which) - 1) / DAY / s.year) + 1}, ${SEASONS[Math.floor((d + s.year / 24) / s.year * 4) % 4]}`);
+    write('date')(`Year ${Math.floor(((sim.step(which) - 1) / DAY + s.year / 24) / s.year) + 1}, ${SEASONS[Math.floor((d + s.year / 24) / s.year * 4) % 4]}`);
     const n = sim.news(which).findLast(n => seen - n.day < 2 && NEWS[n.what]); const near = winter.sign(sim, which); write('day')(`${Math.round(hour.heat)}°, ${n ? NEWS[n.what].toLowerCase() : near || `${wet}${wind > 1.35 ? ', strong wind' : ''}`}`);
   }
 
@@ -84,7 +84,7 @@ async function start() {
   const hand = new Hand($('view'), look, {
     sim: () => sim, can: () => !stopped && which === LIVE,
     on: {
-      tap: t => { if (stopped) return; if (t?.person !== undefined) return card.meet(t.person); const c = t?.stone !== undefined && sim.carvings(which).find(q => q.stone === t.stone); card.leave(); if (c) { sheets.family(sim, which, c.work, Math.floor((sim.step(which) - 1) / DAY)); } },
+      tap: (t, p) => { if (stopped) return; if (t?.person !== undefined) return card.meet(t.person); const c = t?.stone !== undefined && sim.carvings(which).find(q => q.stone === t.stone); card.leave(); if (c) { sheets.family(sim, which, c.work, Math.floor((sim.step(which) - 1) / DAY)); } else tellSpot(p); },
       take: t => { thrown = t; pause(false); sound.play('take'); card.leave(); fly(false); learn('take'); say(t.person !== undefined ? `${words.name(t.person)} is in your hand. Set them down gently, or let go while moving to throw.` : 'Let go while moving to throw.', true); },
       drop: () => { sound.play('throw'); keeping.save(); say(later ?? ''); if (!later) idle(); later = null; },
       power: (name, t, p) => {
@@ -159,20 +159,24 @@ async function start() {
   press('now', () => { mood.remove('replay'); $('bar').hidden = true; show(LIVE); idle(); });
   const finish = () => { over = true; const same = sim.digest(REPLAY) === sim.digest(LIVE); say(same ? 'It ended exactly as your land is now. Every stone and every person, to the last digit.' : 'It ended differently. That should never happen, so please tell Claude.', true); };
 
+  let spots = []; /** Places a people loves or shuns, and what you did there. */
+  const tellSpot = p => { const near = p && spots.filter(s => s.sign && Math.hypot(s.x - p.x, s.z - p.z) < 2.2); if (!near?.length) return; const s = near[0], n = today() - Math.floor(s.sign.step / DAY), who = words.list([...new Set(near.filter(o => o.feels > 0 === s.feels > 0).map(o => words.tribe(o.tribe)))]); say(`${who[0].toUpperCase()}${who.slice(1)} ${s.feels > 0 ? 'like to be here' : 'shun this place'}. You ${words.past(s.sign)} here ${n < 1 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`}.`); };
   /** How many people there are. A tap goes to them. */
   function counts() {
     const all = look.folk.all, homes = sim.homes(which), many = homes.map((_, t) => all.filter(p => p.tribe === t).length), poor = winter.danger(sim, which), key = `${many}|${poor}`;
-    if (key !== counts.key) { counts.key = key; if (homes.length && !all.length && which === LIVE) idle(); $('tribes').replaceChildren(...many.map(String).map((n, t) => { const b = document.createElement('button'), dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = words.COLOURS[t]; b.append(dot, homes.length > 2 && innerWidth < 700 ? n : `${words.tribe(t).slice(4)} ${n === '0' ? 'gone' : n}`); b.hidden = homes.length > 2 && n === '0'; b.classList.toggle('danger', poor.includes(t)); b.setAttribute('aria-label', `Go to ${words.tribe(t)}, ${n} people${poor.includes(t) ? ', in danger this winter' : ''}`); b.onclick = () => home(t); return b; })); }
+    if (key !== counts.key) { counts.key = key; if (homes.length && !all.length && which === LIVE) idle(); $('tribes').replaceChildren(...many.map(String).map((n, t) => { const b = document.createElement('button'), dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = words.COLOURS[t]; b.append(dot, `${words.tribe(t).slice(4)} ${n === '0' ? 'gone' : n}`); b.hidden = homes.length > 2 && n === '0'; b.classList.toggle('danger', poor.includes(t)); b.setAttribute('aria-label', `Go to ${words.tribe(t)}, ${n} people${poor.includes(t) ? ', in danger this winter' : ''}`); b.onclick = () => home(t); return b; })); }
     // A people that moves takes your eyes along, if they were on its home.
     homes.forEach((h, t) => { const was = counts.homes?.[t]; if (was && which === LIVE && Math.hypot(h[0] - was[0], h[1] - was[1]) > 3 && Math.hypot(look.focus.x - was[0], look.focus.z - was[1]) < 9 && !hand.holding && look.folk.chosen === null && all.some(p => p.tribe === t)) look.goTo(h[0], h[1], look.away); }); counts.homes = homes;
     look.folk.keep(homes.map((h, t) => !many[t] ? [1e9, 1e9] : h), (t, d) => sim.best(which, t, d));
-    look.marks.carved(sim.carvings(which), w => sim.work(which, w)); look.marks.words(sim.carvedWords(which), words.spell); almanac(); danger(); look.marks.spots(homes.flatMap((_, t) => sim.spots(which, t)));
+    look.marks.carved(sim.carvings(which), w => sim.work(which, w)); look.marks.words(sim.carvedWords(which), words.spell); almanac(); danger(); spots = homes.flatMap((_, t) => sim.spots(which, t).map(s => ({ ...s, tribe: t, sign: sim.signs(which).findLast(q => q.act > 1 && Math.hypot(q.x - s.x, q.z - s.z) < 2.5) }))); look.marks.spots(spots); look.middens.show(homes.map((h, t) => many[t] ? h : null), t => sim.tribe(which, t)?.spent);
   }
   /** While days fly past, a people that is dying brings them to a halt, so nobody is lost before you can look. */
   const alarm = [-99, -99, -99, -99];
+  /** What of their way of eating goes back to you. It says what is so, not that it is why they starve. */
+  const yoursToo = t => { const all = sim.tribe(LIVE, t); if (!all) return ''; const off = [2, 3, 4, 5, 6].filter(d => all.yours[d] < -0.1).sort((a, b) => all.yours[a] - all.yours[b])[0], top = [2, 3, 4, 5, 6, 7].sort((a, b) => all.spent[b] - all.spent[a])[0]; return off !== undefined ? ` You once put them off ${words.DOINGS[off].like}.` : all.yours[top] > 0.12 ? ` They keep to ${words.DOINGS[top].like}, and they like it because of you.` : ''; };
   function danger() {
     if (!flying || which !== LIVE) return; const all = look.folk.all;
-    for (const t of sim.homes(LIVE).keys()) { const own = all.filter(p => p.tribe === t), weak = own.filter(p => p.strength < 0.6), lost = sim.tales(LIVE).filter(o => o.what === 1 && o.tribe === t && o.with < 3 && !o.god && o.day > today() - 2).length; if (!own.length || lost < 2 && (weak.length < 3 || weak.length * 2 < own.length) || seen - alarm[t] < 6) continue; alarm[t] = seen; const n = [0, 1, 2].map(k => (weak.length ? weak : own).reduce((s, p) => s + p.wants[k], 0)), worst = n.indexOf(Math.max(...n)); fly(false); home(t); say(`${words.tribe(t).replace('the', 'The')} are dying of ${['thirst', 'hunger', 'cold'][worst]}, so time slows down. You could heal them, make rain or let plants grow.`); return; }
+    for (const t of sim.homes(LIVE).keys()) { const own = all.filter(p => p.tribe === t), weak = own.filter(p => p.strength < 0.6), lost = sim.tales(LIVE).filter(o => o.what === 1 && o.tribe === t && o.with < 3 && !o.god && o.day > today() - 2).length; if (!own.length || lost < 2 && (weak.length < 3 || weak.length * 2 < own.length) || seen - alarm[t] < 6) continue; alarm[t] = seen; const n = [0, 1, 2].map(k => (weak.length ? weak : own).reduce((s, p) => s + p.wants[k], 0)), worst = n.indexOf(Math.max(...n)); fly(false); home(t); say(`${words.tribe(t).replace('the', 'The')} are dying of ${['thirst', 'hunger', 'cold'][worst]}, so time slows down. You could heal them, make rain or let plants grow.${worst === 1 ? yoursToo(t) : ''}`); return; }
   }
   /** Every throw and every stone gets an answer, also when nobody saw it. */
   function answer() {
