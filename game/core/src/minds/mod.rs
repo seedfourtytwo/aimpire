@@ -261,8 +261,23 @@ impl<T: Clone> Minds<T> {
         }
     }
 
+    /// What the god praised or carved, and they have never made themselves, they first make just as they saw it. Only then can they tell
+    /// whether it is any good here, and go on from it.
+    fn copied<B: Body<Thing = T>>(&mut self, i: usize, doing: usize, why: Why, body: &B) -> Option<Plan<T>> {
+        let person = &mut self.people[i];
+        let shown = person.treasure[doing].clone().filter(|t| person.known[doing].iter().all(|k| k.work != t.work))?;
+        let looks = body.looks(&self.works.get(&shown.work)?.thing);
+        if !person.tried.insert((doing as u8, looks)) {
+            return None;
+        }
+        Some(self.with(i, doing, why, shown))
+    }
+
     /// `i` is their place in `people`.
     fn plan_for<B: Body<Thing = T>>(&mut self, i: usize, doing: usize, why: Why, body: &B) -> Option<Plan<T>> {
+        if let Some(plan) = self.copied(i, doing, why, body) {
+            return Some(plan);
+        }
         let person = &mut self.people[i];
         let liking_from = person.likes[doing].from.filter(|_| why.liking != 0.0);
         // Often what they have is good enough, and they just use it.
@@ -336,6 +351,14 @@ impl<T: Clone> Minds<T> {
             };
             note.work = used.work;
             person.felt(doing, used.work, used.gave);
+            // They made what a carving showed for the first time.
+            if !body.waits(doing) {
+                person.keep(doing, used.clone());
+                // Whoever remembered it may have died since they planned it. Now somebody does again.
+                if person.known[doing].iter().any(|k| k.work == used.work) {
+                    self.works.entry(used.work).or_insert_with(|| work(&plan.thing, None));
+                }
+            }
             last.known = used.clone();
             person.last = Some(last);
             let had = self.works.get(&used.work).cloned().unwrap_or_else(|| work(&plan.thing, None));
@@ -537,11 +560,10 @@ impl<T: Clone> Minds<T> {
         Some((known, thing, doing))
     }
 
-    /// They see a thing the god carved in stone. If they could make it where they live, they will want to go on from it.
+    /// They see a thing the god carved in stone. If they could make it where they live, they will make it, and may go on from it.
+    /// It shows them how, and not that they should love doing it: peoples who did spent half their days on one thing and starved.
     pub fn shown(&mut self, who: u32, doing: usize, known: &Known, could_make: bool) {
-        let Some(i) = self.at(who) else { return };
-        self.people[i].likes[doing].drift(TASTE, 0.1, Source::God);
-        if could_make {
+        if let Some(i) = self.at(who).filter(|_| could_make) {
             self.people[i].treasure(doing, known, 1.0, 1.0);
         }
     }
