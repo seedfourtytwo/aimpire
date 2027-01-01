@@ -14,8 +14,10 @@ The project is now a god game, built in [`game/`](https://github.com/seedfourtyt
 - **Done since:** beliefs about the god, hunting, springs and herds, peoples that split (up to four), and a winter with a price: numbers in `game/core/tests/winter.txt`. The page warns 22 days ahead and says afterwards what winter did.
 - **Known limits:** teaching does not yet decide who lives through winter (Grow does). Peoples differ more in text than on screen. Big stones don't break. Never tried on a real phone.
 - **Done since:** people put spare food by with things they made, and the page shows it. About two thirds find a good way alone; it is not shown to save lives (`game/core/tests/stores.txt`).
-- **Next:** a people that can visibly be saved or lost by what it was taught, shown on the island and not in a panel. That is what the seventh cold tester (AI) asked for; they would return tomorrow, not next week.
-- **Last checks:** 2027-01-01: all simulator tests, clippy, 60 untouched lands and 4 scripts equal in both versions, `page/try.mjs` (36 of 36). First land runs RULES 18.
+- **Done since:** real frost that closes the shore and buries roots, ice, herds in balance beside people, skills that spread slowly, cold bodies that need more food, signs of hunger on people, a sign at each home for what its people is known for.
+- **Teaching and winter:** praising warm clothes once a day saved 6.5 +- 2.6 of 100 with RULES 20 (`game/core/tests/teaching.txt`). The frost is softer since; being measured again.
+- **Next:** more lasting, visible traces of what the player caused. Cold testers (AI) would return tomorrow, not next week.
+- **Last checks:** 2027-01-01: `game/check.sh` on 8a60090 (world thread), then page changes only: `page/try.mjs` 43 of 43, clippy, 20 lands equal in both versions. First land runs RULES 22.
 
 ## Current state
 - **Goal:** emergence. See what civilizations, political orders and beliefs arise when the models decide for themselves (ADR-0019).
