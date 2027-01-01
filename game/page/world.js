@@ -82,7 +82,7 @@ export async function openSimulator(bytes) {
     /** Things that stay where they were used: { id, x, z, doing, thing }. */
     stores(which) { const a = reals(sim.stores(which)), out = []; for (let i = 0; i < a.length; i += 7) out.push({ id: a[i], x: a[i + 1], z: a[i + 2], food: a[i + 3], age: a[i + 4], work: a[i + 5], maker: a[i + 6] }); return out; },
     keeps: (which, id) => thing(reals(sim.keeps(which, id))),
-    standing(which) { const a = reals(sim.standing(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ id: a[i], x: a[i + 1], z: a[i + 2], doing: a[i + 3] }); return out.map(s => ({ ...s, thing: thing(reals(sim.stands(which, s.id))) })); },
+    standing(which) { const a = reals(sim.standing(which)), out = []; for (let i = 0; i < a.length; i += 10) out.push({ id: a[i], x: a[i + 1], z: a[i + 2], doing: a[i + 3], long: a[i + 4], since: a[i + 5], step: [a[i + 6], a[i + 7]], tribe: a[i + 8], works: a[i + 9] }); return out.map(s => ({ ...s, thing: thing(reals(sim.stands(which, s.id))) })); },
     homes(which) { const a = reals(sim.homes(which)); return Array.from({ length: a.length / 2 }, (_, i) => [a[i * 2], a[i * 2 + 1]]); },
     /** From 1000, the warmest praise, to -1000. */
     praise: (who, much) => sim.praise(who, much),

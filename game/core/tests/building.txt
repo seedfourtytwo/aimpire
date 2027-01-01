@@ -1,0 +1,12 @@
+What people build, measured 1 January 2027 (RULES 24)
+A standing thing counts lengths: 1 as one person makes it. Whoever builds for the same use beside it makes it longer.
+
+Praise for lying under cover, about 110 times over days 10 to 40, both peoples; roofs on day 110 (page simulator, seeds n*7919+1):
+  land        1     2     3     4     5     6     7     8    mean
+  no god     24.8  24.6  28.2  19.9  23.0  20.2  30.2  36.0  25.9 lengths in all
+  praised    40.2  39.4  27.5  40.4  40.4  29.4  39.3  43.9  37.6
+  no god      3.8   3.5   5.5   4.1   4.6   3.4   3.4   5.6   4.2 the longest
+  praised     5.4   7.6   6.8   6.9   7.4   5.0   6.5   7.1   6.6
+The longest was longer on all eight.
+
+Before resting under a roof counted as mending it a little, the praised did not build clearly more (three lands: 77 against 94 lengths).

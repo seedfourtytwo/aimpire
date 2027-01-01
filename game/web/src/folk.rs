@@ -184,13 +184,21 @@ pub extern "C" fn tales(which: u32) -> usize {
     })
 }
 
-/// What stands on the land, four numbers each: its number, its place along x and z, and the doing it was left from.
+/// What stands on the land, ten numbers each: its number, its place along x and z, the doing it was left from, how long it has become,
+/// the days since
+/// somebody first built there, the metres along x and z from one length to the next, the people that did most of it, and how often
+/// somebody put something on.
 #[no_mangle]
 pub extern "C" fn standing(which: u32) -> usize {
     with(|d| {
-        let all: Vec<f32> = d
-            .world(which)
-            .map_or(vec![], |w| w.land.marks.standing.iter().flat_map(|s| [s.id as f32, s.at[0], s.at[1], f32::from(s.doing)]).collect());
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| {
+            let one = |s: &aimpire_core::marks::Standing| {
+                let most = (0..s.by.len()).rev().max_by_key(|t| s.by[*t]).unwrap_or(0);
+                let all = s.by.iter().sum::<u32>();
+                [s.id as f32, s.at[0], s.at[1], f32::from(s.doing), s.long, s.since as f32, s.step[0], s.step[1], most as f32, all as f32]
+            };
+            w.land.marks.standing.iter().flat_map(one).collect()
+        });
         d.fill(all)
     })
 }
