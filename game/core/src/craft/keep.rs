@@ -7,13 +7,16 @@
 use super::thing::{near, spot, Thing, N, S};
 use crate::matter::Block;
 
-/// Food that one cell holds, in meals, and how much fits at most. Bare ground holds what one can keep an eye on.
-const MEAL: f32 = 0.5;
-const MOST: f32 = 12.0;
-const HEAP: f32 = 1.0;
+/// Food that one cell holds and how much fits at most, as food is counted in `doings`: somebody eats about three a day. Bare ground holds
+/// what one can keep an eye on.
+const MEAL: f32 = 5.0;
+const MOST: f32 = 60.0;
+const HEAP: f32 = 1.5;
 /// The share that goes bad in a day when it is as warm and damp as rot likes it, and the share animals take from an open spot.
-const ROTS: f32 = 0.45;
-const STOLEN: f32 = 0.14;
+const ROTS: f32 = 0.4;
+const STOLEN: f32 = 0.5;
+/// What is left of that where nothing can get in from outside.
+const SHUT: f32 = 0.15;
 
 fn ramp(v: f32, low: f32, high: f32) -> f32 {
     ((v - low) / (high - low)).clamp(0.0, 1.0)
@@ -25,14 +28,15 @@ pub fn spoils(thing: &Thing, heat: f32, rain: f32, ground: f32) -> f32 {
     if spots.is_empty() {
         return spoil(&o, None, heat, rain, ground);
     }
-    let mut all: Vec<f32> = spots.iter().map(|i| spoil(&o, Some(*i), heat, rain, ground)).collect();
+    let outside = outside(&o);
+    let mut all: Vec<f32> = spots.iter().map(|i| spoil(&o, Some((*i, outside[*i])), heat, rain, ground)).collect();
     // Whoever puts food by takes the better half of the spots.
     all.sort_by(f32::total_cmp);
     let used = all.len().div_ceil(2);
     all[..used].iter().sum::<f32>() / used as f32
 }
 
-/// How many meals it can keep.
+/// How much food it can keep.
 pub fn holds(thing: &Thing) -> f32 {
     let (_, spots) = spots(thing);
     let room = spots.len().div_ceil(2) as f32 * MEAL;
@@ -64,11 +68,26 @@ fn spots(thing: &Thing) -> (Thing, Vec<usize>) {
     (o, (0..N).filter(|i| lies[*i]).collect())
 }
 
-/// The same for one spot, or for bare ground.
-fn spoil(o: &Thing, at: Option<usize>, heat: f32, rain: f32, ground: f32) -> f32 {
-    let warm = ramp(heat, 3.0, 25.0);
-    let (mut open, mut wet, mut below, mut salt, mut high) = (0.75, rain, ground, 0.0, 0);
-    if let Some(i) = at {
+/// The empty cells that animals can get to from outside: through any gap between the cells, but not through the ground.
+fn outside(o: &Thing) -> [bool; N] {
+    let mut out = [false; N];
+    let edge = |i: usize| i.is_multiple_of(S) || i % S == S - 1 || i / S == S - 1;
+    let mut next: Vec<usize> = (0..N).filter(|i| edge(*i) && !o.full(*i)).collect();
+    while let Some(i) = next.pop() {
+        if !std::mem::replace(&mut out[i], true) {
+            next.extend(near(i).filter(|j| !o.full(*j) && !out[*j]));
+        }
+    }
+    out
+}
+
+/// The same for one spot and whether it can be got at from outside, or for bare ground.
+fn spoil(o: &Thing, at: Option<(usize, bool)>, heat: f32, rain: f32, ground: f32) -> f32 {
+    // Twelve degrees less make it about six times slower.
+    let warm = ramp(heat, 3.0, 25.0).powi(2).max(0.0);
+    let (mut open, mut wet, mut below, mut salt, mut high, mut reach) = (0.75, rain, ground, 0.0, 0, 1.0);
+    if let Some((i, out)) = at {
+        reach = if out { 1.0 } else { SHUT };
         high = i / S;
         let sides = near(i).filter(|j| o.full(*j)).count() as f32;
         // The air also reaches it through what has gaps.
@@ -84,9 +103,10 @@ fn spoil(o: &Thing, at: Option<usize>, heat: f32, rain: f32, ground: f32) -> f32
         let share = |j: usize| o.at(j).map_or(0.0, |k| (k.lump[Block::Salt] / k.lump.dry().max(1e-6)) as f32);
         salt = near(i).map(share).sum::<f32>() / 4.0;
     }
-    let damp = (0.5 - 0.35 * open * (1.0 - wet) * (1.0 - below * 0.5) + 0.4 * wet + 0.35 * below).clamp(0.0, 1.0);
+    // Shut in air does not move, so it dries as little as it lets in.
+    let damp = (0.46 - 0.4 * open * reach * (1.0 - wet) * (1.0 - below * 0.5) + 0.4 * wet + 0.35 * below).clamp(0.0, 1.0);
     let rot = ROTS * warm * ramp(damp, 0.2, 0.7) * (1.0 - salt * 14.0).max(0.0);
-    // Mice and birds go for what is open and low. In the cold fewer are about.
-    let taken = STOLEN * open * (0.4 + 0.6 * warm) / (1.0 + 0.8 * high as f32);
-    (rot + taken + 0.004).min(1.0)
+    // Mice and birds go for what is open and low. In the cold fewer are about, but those are hungry.
+    let taken = STOLEN * open * reach * (0.6 + 0.4 * warm) / (1.0 + 0.8 * high as f32);
+    (rot + taken + 0.002).min(1.0)
 }

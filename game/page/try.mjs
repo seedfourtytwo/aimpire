@@ -2,6 +2,7 @@
 import { createRequire } from 'node:module';
 import http from 'node:http';
 import fs from 'node:fs';
+import { openSimulator, LIVE } from './world.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const html = fs.readFileSync(new URL('dist/index.html', import.meta.url));
 const server = http.createServer((_, r) => r.setHeader('content-type', 'text/html').end(html)).listen(0), URL_ = `http://localhost:${server.address().port}/`;
@@ -70,6 +71,12 @@ const tests = {
     const p = await open(await fresh()); await add(p, 2); await menu(p, 'New land'); await wait(700); await p.goto('about:blank'); const q = await p.context().newPage(); await q.route('**/*', r => r.fulfill({ body: 'x' })); await q.goto(URL_);
     await db(q, "s => { for (const k of ['first-land', 'first-land-before']) s.get(k).onsuccess = e => { const b = e.target.result; b[4] = 1; s.put(b, k); }; }"); await q.close(); await p.goto(URL_); await awake(p); await wait(600);
     const keys = await db(p, 's => s.getAllKeys()'); ok('both are kept aside', keys.filter(k => k.startsWith('unopened')).length === 2, keys); ok('and the menu does not offer one', !await untouched(p));
+  },
+  async 'a people that is gone'() {
+    const sim = await openSimulator(fs.readFileSync(new URL('../target/wasm32-unknown-unknown/release/aimpire_web.wasm', import.meta.url))), left = () => sim.folk(LIVE).filter(q => q.tribe === 1); sim.begin(7);
+    for (let i = 0; i < 400 && left().length; i++) { const q = left()[0]; sim.bolt([q.x, q.z]); sim.pass(120); } ok('nobody of the second people is left', !left().length, left().length);
+    const c = await fresh(), p = await open(c); await p.goto('about:blank'); const q = await c.newPage(); await q.route('**/*', r => r.fulfill({ body: 'x' })); await q.goto(URL_); await db(q, '(s, b) => s.put(Uint8Array.from(b), "first-land")', [...sim.save()]); await q.close();
+    await p.goto(URL_); await awake(p); const step = await p.evaluate(() => land.step); await wait(2500); ok('the land opens and time goes on', await p.evaluate(() => land.step) > step && !/didn’t wake/.test(await text(p, 'say')), await text(p, 'say'));
   },
   async 'storage that fails'() {
     const p = await open(await fresh(), () => { const put = IDBObjectStore.prototype.put; window.fail = false; IDBObjectStore.prototype.put = function (...a) { const r = put.apply(this, a); if (window.fail) this.transaction.abort(); return r; }; });

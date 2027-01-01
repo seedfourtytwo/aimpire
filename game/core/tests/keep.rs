@@ -50,11 +50,12 @@ fn what_keeps_food_depends_on_the_weather_and_the_thing() {
         rates.iter().all(|r| r[3] < r[2] && r[2] < r[1] && r[0] <= r[1] && r[3] > 0.0),
         "cold and dryness keep food, but nothing keeps it for ever"
     );
-    assert!(bare[1] > 0.3 && holds(&things[0].1) <= 1.0, "bare ground is bad at it");
+    assert!(bare[1] > 0.3 && holds(&things[0].1) <= 2.0, "bare ground is bad at it");
     assert!(lid[1] < pot[1] * 0.8 && roofed[1] < rack[1] * 0.8, "a roof helps in the rain");
     assert!(rack[0] < bare[0] * 0.8, "raised food dries and is harder to get at");
-    let best = |w: usize| (0..rates.len()).min_by(|a, b| rates[*a][w].total_cmp(&rates[*b][w]));
-    assert!(best(0) != best(1) && best(1) != best(3), "no thing is best in every weather");
+    assert!(lid[1] / roofed[1] < lid[0] / roofed[0] * 0.8, "being shut counts for more in the rain than when wind can dry");
     assert!(salted[0] < bare[0] * 0.5, "salt keeps food");
     assert!(things[2..5].iter().all(|(_, t)| holds(t) > holds(&things[0].1)));
+    // A slope, so that a little better shape already shows: heap, pot, rack, rack under a roof.
+    assert!(pot[2] < bare[2] * 0.6 && rack[2] < pot[2] * 0.7 && roofed[2] < rack[2] * 0.8 && lid[2] < 0.03);
 }
