@@ -1,0 +1,33 @@
+Does teaching work, and does it save lives? 1 January 2027, RULES 20. Numbers were taken while GAP in `people/bonds.rs` was still 0.21.
+
+Why it did not work before. One look was enough to copy somebody, so a people could do whatever one of them found within days: 91% hunted well
+by day 10, and none of 36 peoples lacked fishing by winter. And whoever read a carving only made changed versions of the thing.
+
+Who can do it, % of people, no god / praise four times a day in each people (`lab curve 8 1100 SKILL`, give or take 1 to 10):
+                     day 20       day 30       day 60       day 85
+  fish (2,6)        32 / 61      55 / 76      92 / 94      96 / 99
+  make fire (8)     35 / 59      62 / 95      85 / 99      87 / 99
+  warm clothes (9)   4 / 50       9 / 83      35 / 97      51 / 99
+
+Does it save lives? One act a day on the whole land, from day 20 to winter (`lab taught`), "dead" is of want in winter.
+  fishing, only the sea gives food on days 90 to 96, 48 lands, before the real frost: alive 1192 and 1192 without a god, 1087 with praise,
+    1085 with stones from other peoples. It COSTS lives: nearly everybody can fish by then, and the taught did little else.
+  clothes, real frost, a cold body needs more food:
+    24 lands (`24 4000 9 0 0 0`)     dead 311 and 326 of 650 and 665 without a god, 256 of 665 with praise
+    48 lands (`48 5000 9 0 0 0`)     dead 564 and 601 of 1329 and 1327 without a god, 498 of 1329 with praise
+      That is 6.5 +- 2.6 fewer of 100. 88% can make them instead of 58%, and people are 0.75 warm in winter and not 0.29.
+  A stone from another people teaches clothes as widely (93%), but they seldom wear them (0.41 warm on 8 lands) and it saved nobody
+    (324 dead on 24 lands). Praise makes a habit, a stone shows how.
+
+Lands without a god (`lab lively 16 2000`), before / with slow copying and fishing / and cold bodies need more food:
+                                      day 60                  day 118                 day 240
+  people alive                   27.4 / 27.0 / 27.2      17.5 / 22.3 / 17.0      14.8 / 21.4 / 16.9     (+- 2)
+  peoples                         3.1 /  2.2 /  2.4       2.8 /  2.9 /  2.9       1.8 /  2.6 /  2.2
+  steps behind the best things   15.9 / 11.2 / 12.0      20.4 / 15.6 / 15.9      23.2 / 27.1 / 26.4
+  % who can make clothes           76 /   16 /   12        90 /   24 /   25        74 /   52 /   59
+  % who make fire                  99 /   57 /   58        95 /   51 /   53        69 /   40 /   31
+  % who keep food                  87 /   43 /   49       100 /   71 /   69        79 /   64 /   69
+  % of days two peoples spend differently   24 / 17 / 15   32 / 27 / 24            18 / 18 / 16
+Inventions go less deep at first and as deep after two years. Skills outlive people. Peoples do not differ more, as had been hoped.
+
+Ways to get food that close completely: six days kill most and two weeks nearly everybody, skilled or not, if people fish only near home.

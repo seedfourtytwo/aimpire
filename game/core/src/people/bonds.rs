@@ -35,7 +35,7 @@ pub const SHUNS: f32 = -0.25;
 /// No group smaller than this lives on its own.
 const FEWEST: usize = 3;
 /// How far apart two groups have to be in their likings for the rift to end in leaving, if it stays so.
-const GAP: f32 = 0.21;
+const GAP: f32 = 0.17;
 /// How much of the way a rift moves each day to where the likings point.
 const WIDENS: f32 = 0.25;
 /// How far a group walks at most to a home of its own, in metres.
