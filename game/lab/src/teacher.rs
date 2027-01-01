@@ -27,7 +27,10 @@ pub enum God {
     Praises,
     /// At most once in `every` days on the whole land, from day `from` on: whoever just did it well in the people where fewest can, until
     /// four in five can.
-    PraisesOnce { from: u64, every: u64 },
+    PraisesOnce {
+        from: u64,
+        every: u64,
+    },
     /// Every ten days in each people: what its best just made, on a stone by its own home.
     Carves,
     /// Every five days, for each people where less than half can: what the best on the land just made, on a stone by that people's home.
