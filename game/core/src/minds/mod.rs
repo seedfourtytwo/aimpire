@@ -41,6 +41,9 @@ pub struct Work<T> {
 pub const PRAISED: u8 = 1;
 pub const SCOLDED: u8 = 2;
 pub const CARVED: u8 = 4;
+pub const GIVEN: u8 = 8;
+/// The maker of what the god shaped.
+pub const GOD: u32 = u32::MAX;
 
 /// A note of one try, for the log, the drawings and the "why" view.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -104,6 +107,8 @@ impl Default for Habits {
 
 /// On ground worse than this, a poor result says nothing about the thing in their hands.
 const FAIR: f32 = 0.7;
+/// How much chance there is in what somebody takes an unknown thing to be for.
+const WILD: f32 = 1.0;
 /// How likely one look is enough to do as somebody else does. At 1 a whole people knows whatever one of them found within days, and nobody
 /// needs a teacher.
 const COPIES: f32 = 0.02;
@@ -567,6 +572,64 @@ impl<T: Clone> Minds<T> {
         if let Some(i) = self.at(who).filter(|_| could_make) {
             self.people[i].treasure(doing, known, 1.0, 1.0);
         }
+    }
+
+    /// The god made this. It belongs to nobody until somebody finds out what it is good for.
+    pub fn given(&mut self, step: u64, thing: T) -> u32 {
+        let number = self.next_work;
+        self.next_work += 1;
+        self.works.insert(
+            number,
+            Work {
+                thing,
+                doing: 0,
+                maker: GOD,
+                from: None,
+                gave: [0.0; NEEDS],
+                step,
+                touched: GIVEN,
+            },
+        );
+        number
+    }
+
+    /// Somebody found what it does.
+    pub fn found_use(&mut self, number: u32, doing: usize, gave: [f32; NEEDS]) {
+        if let Some(w) = self.works.get_mut(&number) {
+            (w.doing, w.gave) = (doing, gave);
+        }
+    }
+
+    /// Somebody looks at a thing nobody explained, and asks their brain what it could be good for. Blank brains guess wildly.
+    /// What they need and like comes to mind more easily. Nothing if they have tried everything that `may` be tried.
+    pub fn wonder<B: Body<Thing = T>>(&mut self, who: u32, number: u32, may: impl Fn(usize) -> bool, body: &B) -> Option<Plan<T>> {
+        let i = self.at(who)?;
+        let thing = &self.works.get(&number)?.thing;
+        let (looks, wants, doings) = (body.looks(thing), body.wants(who), body.doings());
+        let person = &mut self.people[i];
+        let mut senses = vec![0.0; doings + body.senses()];
+        body.sense(&body.nothing(), thing, &mut senses[doings..]);
+        let mut best: Option<(f32, usize)> = None;
+        for doing in (0..doings).filter(|d| may(*d)) {
+            if person.tried.contains(&(doing as u8, looks)) {
+                continue;
+            }
+            senses[..doings].fill(0.0);
+            senses[doing] = choose::MINDED;
+            let hope = person.brain.guess(&senses) + choose::why(person, &wants, doing).pull() + person.luck.unit() * WILD;
+            if best.is_none_or(|b| hope > b.0) {
+                best = Some((hope, doing));
+            }
+        }
+        let (_, doing) = best?;
+        person.tried.insert((doing as u8, looks));
+        let known = Known {
+            work: number,
+            gave: [0.0; NEEDS],
+            shown_by: None,
+        };
+        let why = choose::why(person, &wants, doing);
+        Some(self.with(i, doing, why, known))
     }
 
     /// Everything that makes these minds what they are, for the world's fingerprint.

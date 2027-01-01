@@ -22,11 +22,11 @@ const STARTS = 'bdghklmnrstw', VOWELS = 'aeiou', syllable = s => STARTS[Math.flo
 /** How one of their sounds is written, the same as `spell` in `core/src/minds/tongue.rs`. */
 export const spell = sound => syllable(Math.floor(sound / 60)) + syllable(sound % 60);
 
-const STUFFS = ['granite', 'flint', 'sand', 'clay', 'chalk', 'shell', 'salt', 'green stone', 'black sand', 'red earth', 'wood', 'reed', 'resin', 'fat', 'meat', 'bone', 'berries', 'water', 'hide'];
+export const STUFFS = ['granite', 'flint', 'sand', 'clay', 'chalk', 'shell', 'salt', 'green stone', 'black sand', 'red earth', 'wood', 'reed', 'resin', 'fat', 'meat', 'bone', 'berries', 'water', 'hide'];
 const FIRST = ['O', 'Ti', 'Ma', 'Ke', 'Su', 'Lo', 'Na', 'Be', 'I', 'Ru', 'Ha', 'Do', 'Ye', 'Pa'], LAST = ['na', 'ru', 'mi', 'to', 'la', 'ki', 'sha', 'ben', 'vo', 'ra', 'lun'];
 
 /** People have no names for each other yet, so these are only for you. */
-export const name = id => FIRST[id % 14] + LAST[(id * 5 + Math.floor(id / 14)) % 11];
+export const name = id => id > 4e9 ? 'you' : FIRST[id % 14] + LAST[(id * 5 + Math.floor(id / 14)) % 11];
 export const tribe = t => `the ${TRIBES[t]}s`;
 export const list = all => all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`;
 
@@ -39,19 +39,19 @@ export function madeOf(thing, most = 3) {
 
 export function doing(p, thing) {
   if (p.carried) return 'Too small to walk. Watching from an arm.';
-  if (p.state === 3) return 'Running away!'; if (p.state === 0 || p.doing < 0) return 'Thinking.';
+  if (p.state === 3) return 'Running away!'; if (p.state === 4) return 'Going to look at what you gave them.'; if (p.state === 0 || p.doing < 0) return 'Thinking.';
   const it = `a thing of ${madeOf(thing, 2)}`, { now, go } = Object.fromEntries(Object.entries(URGES[p.doing] ?? DOINGS[p.doing % 20]).map(([k, v]) => [k, v.replace('#', it)]));
   if (p.lost) return `Trying to ${go}, but this is no place for it.`;
   return p.state === 1 ? `Off to ${go}.` : `${now[0].toUpperCase()}${now.slice(1)}.`;
 }
 
 /** What they tried last, what it gave, and why they did it. */
-export function last(w, thing) {
+export function last(w, thing, gifts = []) {
   if (!w) return ['Hasn’t tried anything yet. Give them a moment.'];
   const gave = ['water', 'food', 'warmth'].map((n, i) => [n, w.gave[i]]), good = gave.filter(g => g[1] > 0.15).map(g => `${g[1] > 1.2 ? 'a lot of' : g[1] > 0.5 ? 'some' : 'a little'} ${g[0]}`);
   const cost = gave.filter(g => g[1] < -0.15).map(([n]) => n === 'water' ? 'left them thirstier' : n === 'warmth' ? 'left them colder' : w.doing === 7 ? 'made them ill' : 'tired them more than it fed them');
   const got = `It ${list([...(good.length ? [`gave ${list(good)}`] : []), ...cost]) || 'gave nothing'}`, how = w.changed ? w.better > 0.05 && good.length ? ', better than anything they had' : '' : '';
-  const what = w.changed ? w.grewFrom ? w.treasured ? 'a new version of what you praised' : w.shownBy !== null ? `their own version of what ${name(w.shownBy)} showed them` : 'a new version of what they had' : 'something entirely new' : w.shownBy !== null ? `what ${name(w.shownBy)} showed them` : 'the same thing as before';
+  const what = w.changed ? w.grewFrom ? w.treasured ? `a new version of what you ${gifts.includes(w.grewFrom) ? 'gave them' : 'praised'}` : w.shownBy !== null ? `their own version of what ${name(w.shownBy)} showed them` : 'a new version of what they had' : 'something entirely new' : gifts.includes(w.work) ? 'what you gave them' : w.shownBy !== null ? `what ${name(w.shownBy)} showed them` : 'the same thing as before';
   // Food put by gives nothing on the day. What it is worth shows when somebody eats from it.
   const out = [`${DOINGS[w.doing].did} ${what}, made of ${madeOf(thing)}. ${w.doing === 10 && !good.length ? 'Only time will tell if that works.' : `${got}${how}.`}`];
   const why = []; if (w.whim) why.push('just a whim');

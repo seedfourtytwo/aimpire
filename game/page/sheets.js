@@ -20,15 +20,15 @@ addEventListener('keydown', e => { if (e.key === 'Escape') close(); if (e.key ==
 export function family(sim, which, work, today) {
   const all = sim.line(which, work).reverse(); if (!all.length) return false; const first = all[0], last = all.at(-1);
   // Long lines keep their beginning, their end, and every step you touched.
-  const keep = all.filter((w, i) => all.length < 9 || i < 2 || i >= all.length - 4 || w.praised || w.scolded || w.carved), rows = []; let before = -1;
+  const keep = all.filter((w, i) => all.length < 9 || i < 2 || i >= all.length - 4 || w.praised || w.scolded || w.carved || w.given), rows = []; let before = -1;
   for (const w of keep) {
     const i = all.indexOf(w); if (i > before + 1) rows.push(el('li', { cls: 'soft' }, `${i - before - 1} more step${i - before > 2 ? 's' : ''}`)); before = i;
-    const you = [w.praised && ['You praised it', ''], w.carved && ['You carved it in stone', ''], w.scolded && ['You scolded it', ' bad']].filter(Boolean).map(([t, bad]) => el('span', { cls: `you${bad}` }, t)), ago = today - w.day;
+    const you = [w.given && ['You shaped it', ''], w.praised && ['You praised it', ''], w.carved && ['You carved it in stone', ''], w.scolded && ['You scolded it', ' bad']].filter(Boolean).map(([t, bad]) => el('span', { cls: `you${bad}` }, t)), ago = today - w.day;
     const other = i && all[i - 1].maker !== w.maker, made = sim.work(which, w.work);
-    rows.push(el('li', {}, pic(made, `Made of ${words.madeOf(made)}`), el('div', {}, el('b', {}, `${words.name(w.maker)} ${i === 0 ? 'made the first one' : other ? `changed what ${words.name(all[i - 1].maker)} had made` : 'changed it again'}`), el('p', { cls: 'soft' }, `Made of ${words.madeOf(made)}, ${words.DOINGS[w.doing].plain}. ${words.gave(w.gave, w.doing)}. ${ago < 1 ? 'Today' : ago === 1 ? 'Yesterday' : `${ago} days ago`}.`), ...you)));
+    rows.push(el('li', {}, pic(made, `Made of ${words.madeOf(made)}`), el('div', {}, el('b', {}, `${cap(words.name(w.maker))} ${i === 0 ? 'made the first one' : other ? `changed what ${words.name(all[i - 1].maker)} had made` : 'changed it again'}`), el('p', { cls: 'soft' }, `Made of ${words.madeOf(made)}, ${words.DOINGS[w.doing].plain}. ${words.gave(w.gave, w.doing)}. ${ago < 1 ? 'Today' : ago === 1 ? 'Yesterday' : `${ago} days ago`}.`), ...you)));
   }
-  const makers = new Set(all.map(w => w.maker)).size, yours = all.some(w => w.praised || w.carved);
-  open(`Where it came from`, [el('p', {}, all.length === 1 ? `Nobody showed ${words.name(first.maker)} this. It started from nothing.` : `${all.length} steps by ${makers === 1 ? 'one person' : `${makers} people`}, from ${words.madeOf(sim.work(which, first.work))} to this. ${yours ? 'You had a hand in it.' : 'You never touched any of these steps.'}`), el('ol', { cls: 'line' }, ...rows)]); return last;
+  const makers = new Set(all.map(w => w.maker)).size, yours = all.some(w => w.praised || w.carved || w.given);
+  open(`Where it came from`, [el('p', {}, all.length === 1 ? first.given ? 'You shaped this, and nobody has changed it yet.' : `Nobody showed ${words.name(first.maker)} this. It started from nothing.` : `${all.length} steps by ${makers === 1 ? 'one person' : `${makers} people`}, from ${words.madeOf(sim.work(which, first.work))} to this. ${yours ? 'You had a hand in it.' : 'You never touched any of these steps.'}`), el('ol', { cls: 'line' }, ...rows)]); return last;
 }
 
 /** Side by side: who they are, how they spend their days, and the best thing each has for it. */

@@ -35,8 +35,8 @@ export class Moments {
     for (const t of this.later) {
       const key = this.id(t);
       if (t.what === 2 && folk.places.has(t.who)) {
-        const line = sim.line(which, t.work), yours = line.slice(1).find(w => w.praised || w.carved);
-        out.push({ key, who: t.who, work: t.work, thing: line.length ? sim.work(which, t.work) : null, worth: yours ? 6 : 4 + Math.min(2, line.length / 4), text: ((got, by) => yours ? [words.name(t.who), ` gets more ${got} than anybody before by ${by}, thanks to what you ${yours.carved ? 'carved' : 'praised'}.`] : [words.name(t.who), ` found a better way to get ${got}: ${by}.`])(line.length && words.gets(line[0].gave) || 'something', words.DOINGS[t.with].like) });
+        const line = sim.line(which, t.work), yours = line.slice(1).find(w => w.praised || w.carved || w.given);
+        out.push({ key, who: t.who, work: t.work, thing: line.length ? sim.work(which, t.work) : null, worth: yours ? 6 : 4 + Math.min(2, line.length / 4), text: ((got, by) => yours ? [words.name(t.who), ` gets more ${got} than anybody before by ${by}, thanks to what you ${yours.given ? 'gave them' : yours.carved ? 'carved' : 'praised'}.`] : [words.name(t.who), ` found a better way to get ${got}: ${by}.`])(line.length && words.gets(line[0].gave) || 'something', words.DOINGS[t.with].like) });
       }
       if (t.what === 1) {
         const same = this.later.filter(o => o.what === 1 && o.tribe === t.tribe && o.with === t.with && !o.god && t.day - o.day < 3), n = same.length;

@@ -6,6 +6,8 @@ import { openSimulator, LIVE } from './world.js';
 import { Needs } from './need.js';
 import { calls } from './calls.js';
 import { Works } from './works.js';
+import { between, cellsOf, knowing, usable, whole } from './cells.js';
+import { Gifts, use } from './gifts.js';
 import { tradition } from './because.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const html = fs.readFileSync(new URL('dist/index.html', import.meta.url));
@@ -24,6 +26,18 @@ const fresh = () => browser.newContext({ viewport: { width: 390, height: 800 }, 
 const meet = async p => { for (let i = 0; i < 30 && !await p.isVisible('#card'); i++) { const at = await p.evaluate(() => land.people.map(land.where).find(q => q && q[0] > 30 && q[0] < innerWidth - 30 && q[1] > 150 && q[1] < 560)); if (at) await p.mouse.click(at[0], at[1] + 20); await wait(150); } };
 
 const tests = {
+  async 'a thing you shape and give'() {
+    const many = cells => { const a = new Uint8Array(121); for (const [x, y, s] of cells) a[y * 11 + x] = s; return a; };
+    ok('a quick finger leaves no gaps', JSON.stringify(between([0, 0], [3, 1])) === '[[0,0],[1,0],[2,1],[3,1]]', between([0, 0], [3, 1]));
+    ok('only what hangs together can be given', whole(many([[0, 0, 1], [1, 0, 2]])) && !whole(many([[10, 0, 1], [0, 1, 1]])) && !whole(many([])));
+    ok('a changed stuff becomes what it was first, and water none', [...cellsOf({ cells: [0, 1, 2], kinds: [{ from: 1 << 3 }, { from: 1 << 17 }] })].join() === '0,4,0' && usable([1 << 17 | 1 << 2, 1 << 5], 19).join() === '2,5');
+    ok('only who has all of it can make sense of it', knowing([6, 2], [0, 1], [0, 2, 3]).join() === '0' && knowing([6, 2], [0, 1], [2]).length === 2);
+    const u = (doing, better, gave) => ({ who: 3, tribe: 0, doing, better, gave, day: 1 }); ok('what came of it is told as it was', /more than anything they had/.test(use(u(1, 0.4, [0, 0, 1]))) && /something better/.test(use(u(1, -0.4, [0, 0, 1]))) && /no good at all/.test(use(u(1, -1, [0, -1, 0]))) && /Nothing came/.test(use(u(1, 0, [0, 0, 0]))));
+    const g = Object.assign(Object.create(Gifts.prototype), { known: null, news: [] }); g.watch([{ work: 1, uses: [u(1, 0.4, [0, 0, 1])] }], 1); const before = g.news.length; g.watch([{ work: 1, uses: [u(1, 0.4, [0, 0, 1]), u(2, 0.4, [0, 1, 0])] }], 1); ok('only what is new is news', before === 0 && g.news.length === 1, g.news);
+    const p = await open(await fresh()); await p.click('[data-power=give]'); await p.click('#sheet .acts button:nth-child(2)'); ok('nothing drawn cannot be given', await p.isDisabled('#sheet .main')); const r = await p.locator('.board').boundingBox(), at = (x, y) => [r.x + (x + 0.5) * r.width / 11, r.y + r.height - (y + 0.5) * r.height / 11];
+    for (const [a, b] of [[[2, 0], [2, 4]], [[2, 4], [8, 4]], [[8, 3], [8, 0]]]) { await p.mouse.move(...at(...a)); await p.mouse.down(); await p.mouse.move(...at(...b)); await p.mouse.up(); if (a[1] === 4) { await p.mouse.move(...at(5, 8)); await p.mouse.down(); await p.mouse.up(); ok('a floating part is said', /hangs in the air/.test(await text(p, 'inside')) && await p.isDisabled('#sheet .main')); await p.click('#sheet .acts button:nth-child(1)'); } }
+    const was = await p.evaluate(() => land.deeds); await p.click('#sheet .main'); await p.mouse.click(195, 380); await wait(300); ok('a shaped thing is set down', await p.evaluate(() => land.deeds) === was + 1 && /It lies there/.test(await text(p, 'say')) && !await p.isVisible('#sheet'), await text(p, 'say'));
+  },
   async 'what a people is known for'() {
     const p = await open(await fresh()), got = await p.evaluate(() => land.knownFor([{ spent: [50, 20, 20, 5, 5], yours: [0, 0, 0.3, 0, 0] }, { spent: [50, 20, 5, 5, 20], yours: [0, 0, 0, 0, 0] }, null]).map(k => k && [k.doing, k.yours]));
     ok('each sign shows what sets a people apart, golden if it is yours', JSON.stringify(got) === '[[2,true],[4,false],null]', got);

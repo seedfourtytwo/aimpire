@@ -60,6 +60,11 @@ pub enum Deed {
         z: i32,
         sound: u16,
     },
+    /// Set down a thing the god shaped: 121 cells row by row from the ground up, 0 for nothing or one more than a stuff's place in `nature::ALL`.
+    Give {
+        at: Spot,
+        cells: Vec<u8>,
+    },
 }
 
 /// A deed and the step at which it happened.

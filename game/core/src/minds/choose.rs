@@ -11,6 +11,8 @@ use std::collections::BTreeMap;
 
 /// How many changes somebody imagines before trying one.
 pub const IDEAS: usize = 24;
+/// How strongly the doing they have in mind shows among what they sense.
+pub(super) const MINDED: f32 = 1.5;
 /// How often somebody goes on from what the god praised, if there is such a thing.
 const GO_ON: f32 = 0.8;
 
@@ -57,7 +59,7 @@ fn good_now(gave: &[f32; NEEDS], wants: &[f32; NEEDS]) -> f32 {
 }
 
 /// What draws them to one doing.
-fn why(person: &Person, wants: &[f32; NEEDS], d: usize) -> Why {
+pub(super) fn why(person: &Person, wants: &[f32; NEEDS], d: usize) -> Why {
     Why {
         whim: false,
         need: person.known[d].first().filter(|_| !person.later[d]).map_or(0.05, |k| good_now(&k.gave, wants)),
@@ -178,7 +180,7 @@ pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTre
 impl<T> Idea<T> {
     fn feel<B: Body<Thing = T>>(&mut self, from: &T, doing: usize, doings: usize, body: &B) {
         self.senses[..doings].fill(0.0);
-        self.senses[doing] = 1.5;
+        self.senses[doing] = MINDED;
         body.sense(from, &self.thing, &mut self.senses[doings..]);
     }
 }

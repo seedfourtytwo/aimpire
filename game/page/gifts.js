@@ -1,0 +1,41 @@
+// What you gave them, where it lies, and what they made of it. Every word is counted in the simulator.
+import * as T from 'three';
+import { Things } from './things.js';
+import * as words from './words.js';
+
+const CELL = 0.24, GOOD = 0.05;
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+/** One try in words: what somebody took the gift for, and what came of it. */
+export function use(u) {
+  const gave = ['water', 'food', 'warmth'].map((n, i) => [n, u.gave[i]]).filter(g => g[1] > 0.15).map(g => g[0]), bad = u.gave.some(v => v < -0.15);
+  return `${words.DOINGS[u.doing].like}. ${u.better > GOOD ? `It gave ${words.list(gave) || 'something'}, more than anything they had.` : bad ? 'It did them no good at all.' : gave.length ? 'They already have something better for that.' : 'Nothing came of it.'}`;
+}
+
+export class Gifts {
+  constructor(scene, look) {
+    this.look = look; this.all = []; this.key = ''; this.known = null; this.news = []; this.things = new Things(scene, 800, CELL);
+    this.rings = Array.from({ length: 6 }, () => { const m = new T.Mesh(new T.RingGeometry(1.5, 1.66, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffd76a', transparent: true, opacity: 0.85, depthWrite: false })); m.visible = false; scene.add(m); return m; });
+  }
+  clear() { this.key = ''; this.all = []; this.known = null; this.news = []; this.things.start(); this.things.finish(); for (const r of this.rings) r.visible = false; }
+
+  /** `all` as `gifts` in world.js tells them, `shape(work)` what one looks like, `day` the days since the land began. */
+  show(all, shape, day) {
+    this.all = all; const key = all.map(g => g.work).join() + this.look.formed;
+    if (key !== this.key) { this.key = key; this.things.start(); this.rings.forEach((r, i) => { const g = all[i]; r.visible = !!g; if (!g) return; const y = Math.max(0, this.look.height(g.x, g.z)), t = shape(g.work); r.position.set(g.x, y + 0.08, g.z); if (t) this.things.add(t, g.x, y, g.z, 0.5); }); this.things.finish(); }
+    this.watch(all, day);
+  }
+
+  /** News of every first use somebody thought of, the good ones above all. What was tried before the land was opened is none. */
+  watch(all, day) {
+    const tries = all.flatMap(g => g.uses.map(u => ({ ...u, work: g.work }))), id = u => `${u.work}|${u.who}|${u.doing}`, had = this.known; this.known = new Set(tries.map(id)); this.news = this.news.filter(n => day - n.day < 4); if (!had) return;
+    for (const u of tries) { if (had.has(id(u))) continue; const good = u.better > GOOD; this.news.push({ key: `gift${u.work}|${u.doing}|${good}`, day, who: u.who, tribe: u.tribe, worth: good ? 14 : 9, work: u.work, text: [`${words.name(u.who)} tried your gift for`, ` ${use(u)}${good ? ' They will build on it.' : ''}`] }); }
+  }
+
+  /** What is told of the one under a finger at `p`, or nothing. */
+  at(p) {
+    const far = g => Math.hypot(g.x - p.x, g.z - p.z), g = this.all.filter(g => far(g) < 1.9).sort((a, b) => far(a) - far(b))[0]; if (!g) return null; const n = g.uses.length; if (!n) return 'Your gift. Nobody has tried it yet. Whoever has time will come and look.';
+    const best = [...g.uses].sort((a, b) => b.better - a.better)[0], ways = [...new Set(g.uses.map(u => words.DOINGS[u.doing].like))];
+    return `Your gift. ${n > 1 ? `${new Set(g.uses.map(u => u.who)).size} of them tried it` : `${words.name(g.uses[0].who)} tried it`} for ${words.list(ways)}. ${best.better > GOOD ? `Best so far: ${words.name(best.who)}, ${use(best)}` : 'It has done nobody any good so far.'}`;
+  }
+}

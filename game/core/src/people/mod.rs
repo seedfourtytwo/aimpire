@@ -25,6 +25,7 @@ pub mod beliefs;
 pub mod body;
 pub mod bonds;
 mod flame;
+pub mod gifts;
 pub mod ground;
 mod hands;
 mod harm;
@@ -36,6 +37,7 @@ pub mod stores;
 mod tribe;
 
 pub use body::{Body, Busy, Goal};
+pub use gifts::Gift;
 pub use life::{How, Tale, What};
 pub use signs::{About, Act, Carving, Reading, Sign, Spot};
 pub use tribe::Tribe;
@@ -93,6 +95,7 @@ pub struct People {
     /// What the god did lately and what everybody made of it, oldest first.
     pub signs: Vec<Sign>,
     pub carvings: Vec<Carving>,
+    pub gifts: Vec<Gift>,
     luck: Chance,
 }
 
@@ -117,6 +120,7 @@ impl People {
             ties: [true; 4],
             signs: vec![],
             carvings: vec![],
+            gifts: vec![],
             luck: Chance::new(seed, "people", 0),
         };
         people.settle(land);
@@ -166,7 +170,7 @@ impl People {
             return;
         }
         match std::mem::replace(&mut self.bodies[i].goal, Goal::Think) {
-            Goal::Think if self.answers(i, step, land) => {}
+            Goal::Think if self.finds(i) || self.answers(i, step, land) => {}
             Goal::Think => self.think(i, step, land),
             Goal::Flee { cell, until } => {
                 if step < until && self.bodies[i].run(ground::middle(cell), land, SECONDS) {
@@ -199,6 +203,13 @@ impl People {
                 } else {
                     Goal::Walk { cell, tries, then }
                 };
+            }
+            Goal::Look { cell, plan } => {
+                if self.bodies[i].there(ground::middle(cell)) {
+                    self.set_out(i, step, Busy::Try(plan), land);
+                } else if self.bodies[i].walk(ground::middle(cell), land, SECONDS) {
+                    self.bodies[i].goal = Goal::Look { cell, plan };
+                }
             }
             Goal::Do { until, cell, then } if step < until => self.bodies[i].goal = Goal::Do { until, cell, then },
             Goal::Do { cell, then, .. } => self.finish(i, step, cell, then, land),
@@ -261,6 +272,11 @@ impl People {
                 }
             }
         };
+        self.set_out(i, step, then, land);
+    }
+
+    /// Find a place for what they want to do, and go there.
+    fn set_out(&mut self, i: usize, step: u64, then: Busy, land: &Land) {
         let (tribe, at) = (&self.tribes[self.bodies[i].tribe as usize], self.bodies[i].at);
         // Where nothing fits they try it where they stand, and learn that it does nothing there.
         let own = match then.doing() {
@@ -330,6 +346,7 @@ impl People {
                 let (id, onlookers) = (self.bodies[i].id, self.onlookers(i, land));
                 let (thing, senses) = (plan.thing.clone(), plan.senses.clone());
                 let expected = plan.from.clone().filter(|_| !plan.changed());
+                let best = self.minds.person(id).map_or(0.0, |p| p.best(doing));
                 let stands = land.marks.same(&thing, doing, ground::middle(cell), 1.0).is_some();
                 land.marks.tally.used += u32::from(stands);
                 let mut hands = Hands {
@@ -339,6 +356,9 @@ impl People {
                     stands,
                 };
                 let Some(tried) = self.minds.carry_out(step, id, *plan, &onlookers, &mut hands) else { return };
+                if !tried.changed {
+                    self.used_gift(i, step, doing, tried.work, tried.gave, best);
+                }
                 let food = tried.gave[1] + self.helped(i, tried.doing, tried.gave);
                 self.tribes[self.bodies[i].tribe as usize].spent[tried.doing] += 1.0;
                 if tried.doing == BURNS && gives > 0.5 {
@@ -434,6 +454,7 @@ impl Part for People {
                 self.ground.bless(metres(at));
                 self.sign(step, Act::Grown, metres(at), None)
             }
+            Deed::Give { at, cells } => self.give(step, metres(at), cells, shared.land),
             Deed::Word { x, z, sound } => self.carve_word([*x, *z].map(|v| v as f32 / 1000.0), *sound),
             _ => {}
         }
@@ -471,6 +492,7 @@ impl Part for People {
         self.speech.digest(digest);
         self.stores.digest(digest);
         self.digest_signs(digest);
+        self.digest_gifts(digest);
         digest.number(self.tales.len() as u64);
         digest.number(self.luck.clone().draw());
     }
