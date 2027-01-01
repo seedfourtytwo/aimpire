@@ -33,7 +33,12 @@ export class Mind {
   }
 
   thought(t, sim, which) {
-    const { who } = this; if (!t) { $('mnow').replaceChildren(el('p', 'soft', 'They have not thought of anything new since you opened this land. Wait a moment.')); return; }
+    const { who } = this; if (!t) {
+      // Thoughts are not kept with the land, so after coming back most heads show none yet. Somebody else may be at it.
+      const own = sim.folk(which), me = own.find(p => p.id === who), other = own.filter(p => p.id !== who && sim.head(which, p.id)).sort((a, b) => (b.tribe === me?.tribe) - (a.tribe === me?.tribe))[0];
+      const go = other && el('button', 'edge', `Look inside ${words.name(other.id)}’s head`); if (go) go.onclick = () => this.meet(other.id);
+      $('mnow').replaceChildren(...[el('p', 'soft', `${words.name(who)} is doing what they know. When they next imagine something new, you see it here.`), go].filter(Boolean)); return;
+    }
     const D = words.DOINGS[t.doing], most = Math.max(0.25, Math.abs(t.came ?? 0), ...t.ideas.flatMap(i => [Math.abs(i.hope), Math.abs(i.now)])), done = t.came !== null;
     const bar = (v, cls) => { const b = el('i', cls); b.style.left = `${50 + Math.min(0, v / most) * 50}%`; b.style.width = `${Math.max(2, Math.abs(v) / most * 50)}%`; return b; };
     const say = v => Math.abs(v) < 0.03 ? 'no better than what they have' : `${v > 0 ? 'better' : 'worse'} than what they have`;
@@ -60,4 +65,20 @@ export class Mind {
       el('p', '', `${good} `, i?.judges != null ? `Of two ideas they pick the better one ${Math.round(i.judges * 100)} times in 100. Guessing would be 50.` : ''),
       rules.length ? el('ul', 'rules', ...rules.map(r => { const o = rule(r); return el('li', '', el('span', '', o.text), el('small', o.right ? 'right' : 'wrong', o.truth)); })) : el('p', 'soft', i ? 'No rule they are sure of yet.' : doing === 10 ? 'Whether food keeps shows only days later, so their rules about it cannot be checked at once.' : 'They have nothing for this yet.'));
   }
+}
+
+/** What two peoples hold to be so about what they do most, side by side, and whether it is so. Most of those asked must agree. Asking takes the
+ * simulator a moment, so the answers come in one by one. */
+export function science(sim, which, peoples, doings) {
+  const box = el('div', 'science'), jobs = [];
+  for (const d of doings.filter(d => d !== 10).slice(0, 4)) {
+    const cells = peoples.map(() => el('div')), row = el('div', 'two', ...cells), part = el('section', '', el('h4', '', words.DOINGS[d].like.replace(/^./, c => c.toUpperCase())), row); part.hidden = true; box.append(part);
+    peoples.forEach((t, n) => jobs.push(() => {
+      const { asked, held } = sim.science(which, t, d), sure = asked > 1 ? held.map(h => ({ about: h.about, thinks: h.helps - h.spoils, is: h.isHelps - h.isSpoils, many: Math.max(h.helps, h.spoils) })).filter(h => h.many * 2 > asked).sort((a, b) => b.many - a.many).slice(0, 3) : [];
+      cells[n].append(...sure.length ? sure.map(h => { const r = rule(h); return el('p', '', r.text, el('small', r.right ? 'right' : h.is ? 'wrong' : 'soft', r.truth)); }) : [el('p', 'soft', asked ? 'They don’t agree on anything yet.' : 'They know nothing of it.')]);
+      if (sure.length) part.hidden = box.found = false;
+    }));
+  }
+  const next = () => { if (!box.isConnected) return; const job = jobs.shift(); if (!job) return box.found === false || box.append(el('p', 'soft', 'Nothing yet that most of them agree on.')); job(); setTimeout(next, 30); };
+  setTimeout(next, 200); return box;
 }

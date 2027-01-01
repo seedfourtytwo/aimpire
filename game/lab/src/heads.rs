@@ -3,7 +3,7 @@
 use aimpire_core::{craft::doings::DOINGS, weather::DAY_STEPS, World};
 
 pub fn run(lands: u64, days: u64, silent: bool) {
-    let (mut ages, mut right, mut wrong, mut none) = ([(0.0f32, 0.0f32); 7], 0, 0, 0);
+    let (mut ages, mut right, mut wrong, mut none) = ([[(0.0f32, 0.0f32); 7]; 3], 0, 0, 0);
     let (mut memories, mut others, mut dead, mut oldest) = (0, 0, 0, 0);
     for seed in 1..=lands {
         let mut w = World::new(seed * 7919 + 1);
@@ -14,11 +14,21 @@ pub fn run(lands: u64, days: u64, silent: bool) {
                 continue;
             }
             for b in &w.people.bodies {
-                let age = ((w.step - w.people.minds.person(b.id).map_or(0, |p| p.born)) / DAY_STEPS) as usize;
+                let born = w.people.minds.person(b.id).map_or(0, |p| p.born) / DAY_STEPS;
+                let (age, when) = (
+                    (w.step / DAY_STEPS - born) as usize,
+                    if born < 2 {
+                        0
+                    } else if born < 60 {
+                        1
+                    } else {
+                        2
+                    },
+                );
                 for d in 0..DOINGS {
                     let Some(i) = w.people.insight(b.id, d) else { continue };
                     if let Some(j) = i.judges {
-                        let slot = &mut ages[(age / 10).min(6)];
+                        let slot = &mut ages[when][(age / 10).min(6)];
                         *slot = (slot.0 + 1.0, slot.1 + j);
                     }
                     for r in i.rules.iter().take(3) {
@@ -53,10 +63,12 @@ pub fn run(lands: u64, days: u64, silent: bool) {
             oldest = oldest.max((w.step - lived.iter().map(|l| l.1).min().unwrap_or(w.step)) / DAY_STEPS);
         }
     }
-    println!(
-        "picks the better of two changes, by years of ten days: {}",
-        ages.map(|(n, s)| format!("{:.2} ({n})", s / n.max(1.0))).join("  ")
-    );
+    for (ages, when) in ages.iter().zip(["the first ones", "born before day 60", "born later"]) {
+        println!(
+            "{when} pick the better of two changes, by age in tens of days: {}",
+            ages.map(|(n, s)| format!("{:.2} ({n})", s / n.max(1.0))).join("  ")
+        );
+    }
     println!("of {memories} memories {others} were lived by others, {dead} by people who are dead; the oldest is {oldest} days old");
     println!("their three clearest rules: {right} right, {wrong} the wrong way round, {none} that make no difference");
 }

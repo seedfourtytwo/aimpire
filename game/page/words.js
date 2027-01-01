@@ -91,7 +91,7 @@ const CUES = ['', 'when it rains', 'when it is cold', 'when it is hot', 'in stro
 /** What a belief says: "you hate climbing for fruit". */
 export const belief = b => b.god ? `you ${b.how > 0 ? 'like' : 'hate'} ${DOINGS[b.doing].like}` : `${DOINGS[b.doing].like} goes ${b.how > 0 ? 'well' : 'badly'} ${CUES[b.cue]}`.trim();
 /** Whether they are right. Only you can see it. */
-export const right = b => ({ 1: 'True.', '-1': 'It is the other way round.', 0: 'It makes no difference.' })[b.so] ?? '';
+export const right = b => ({ 1: 'True.', '-1': 'Wrong, the opposite is so.', 0: 'It makes no difference.' })[b.so] ?? '';
 
 /** Why people were lost: "of hunger", from the most common cause. */
 /** The same where there may be several: " of hunger", ", most of hunger", or nothing if no cause stands out. */
