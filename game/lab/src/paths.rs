@@ -162,7 +162,13 @@ pub fn run(lands: u64, from: u64, days: u64) {
             made.sort_unstable();
             let kinds: BTreeSet<u32> = made.iter().copied().collect();
             let most = kinds.iter().map(|k| made.iter().filter(|m| *m == k).count()).max().unwrap_or(0);
-            println!("         {doing:20} {:3.0}% +-{:3.0}   {place:4.1}   {} stuffs, {most} of {} use the same", 100.0 * m, 100.0 * off, kinds.len(), made.len());
+            println!(
+                "         {doing:20} {:3.0}% +-{:3.0}   {place:4.1}   {} stuffs, {most} of {} use the same",
+                100.0 * m,
+                100.0 * off,
+                kinds.len(),
+                made.len()
+            );
         }
     }
 }

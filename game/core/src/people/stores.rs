@@ -119,7 +119,7 @@ impl People {
                 if self.stores.all.len() >= MOST {
                     let least = (0..MOST).min_by(|a, b| self.stores.all[*a].food.total_cmp(&self.stores.all[*b].food)).unwrap_or(0);
                     self.tally_lost(least);
-                    self.give_up(least);
+                    self.give_up(tried.step, least);
                 }
                 self.stores.next += 1;
                 self.stores.all.push(Store {
@@ -190,16 +190,16 @@ impl People {
     }
 
     /// Nothing more comes of it. Whoever made it learns from what it was worth.
-    fn give_up(&mut self, n: usize) {
+    fn give_up(&mut self, step: u64, n: usize) {
         let store = self.stores.all.remove(n);
         self.stores.tally[2] += store.food;
         if !store.senses.is_empty() {
-            self.minds.came_of(store.maker, PUTS, &store.senses, worth(&store));
+            self.minds.came_of(step, store.maker, PUTS, &store.senses, worth(&store));
         }
     }
 
     /// Each morning what is in hand is gone, and what is put by has gone a little bad.
-    pub(super) fn spoil(&mut self, land: &Land) {
+    pub(super) fn spoil(&mut self, step: u64, land: &Land) {
         self.bodies.iter_mut().for_each(|b| b.spare = 0.0);
         let sky = &land.island.sky;
         for s in &mut self.stores.all {
@@ -217,7 +217,7 @@ impl People {
         }
         for n in (0..self.stores.all.len()).rev() {
             if self.stores.all[n].food < SCRAPS {
-                self.give_up(n);
+                self.give_up(step, n);
             }
         }
     }

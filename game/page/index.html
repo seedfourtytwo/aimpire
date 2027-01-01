@@ -74,6 +74,15 @@ th{width:104px;text-align:center;font-size:15px;line-height:1.2;padding:5px 8px}
 .toll{margin:0 0 6px}.danger::after{content:'!';margin-left:4px;color:#b3261e;font-weight:800}.word{min-height:44px;padding:0 4px;font-size:15px;color:#1d5f6e;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}span.word{text-decoration:none;display:inline-block}td.b:nth-child(2){text-align:right}
 #heard,#belief{color:var(--soft)}
 .think svg{width:24px;height:24px}.think.good{background:#ffe08a}.think.bad{background:#4b3030;color:#ffd9cf}
+#look{width:100%;margin-top:7px}
+#mind{position:fixed;right:12px;top:76px;bottom:max(12px,env(safe-area-inset-bottom));width:392px;overflow:auto;padding:12px 16px 14px;background:#fff;overscroll-behavior:contain;outline:0}
+#mind header{display:flex;align-items:start;gap:8px;position:sticky;top:-12px;margin:-12px -16px 0;padding:14px 16px 4px;background:#fff;z-index:1}#mind h2{flex:1;font-size:20px;line-height:1.2}#mind h3{font-size:17px;line-height:1.2;margin:14px 0 4px}
+.ideas{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:9px 0 6px}.ideas li{display:grid;gap:6px;justify-items:center;align-content:start;font-size:13px;padding:5px;border-radius:12px}.ideas .tries{background:#ffe9b0}.ideas .pic{width:100%;height:auto;aspect-ratio:1}
+.scale{position:relative;width:100%;height:13px;background:linear-gradient(#15333b66,#15333b66) center/1.5px 100% no-repeat}.scale i{position:absolute;height:5px;border-radius:2px;top:0}i.hope{background:#7fa3ad}i.came{background:var(--ink)}.scale i.came{top:8px}
+.key{font-size:13px;color:var(--soft)}.key i{display:inline-block;width:14px;height:6px;border-radius:2px;vertical-align:middle}.key span{display:block}.so{margin-top:6px;font-weight:600}.so.soft{font-weight:400}
+.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:6px 0}.tabs button{padding:6px 4px 8px;min-width:0;position:relative;display:grid;place-items:center}.tabs svg{width:24px;height:24px}.tabs .on,.tabs .on:hover:not(:disabled){background:#e3edef;color:var(--ink)}.tabs i{position:absolute;left:0;bottom:3px;height:3px;border-radius:2px;background:var(--gold)}
+.rules li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);line-height:1.25}.rules small{flex:none;max-width:45%;text-align:right;font-size:14px;color:#8a3a2c}.rules .right{color:#2c6b45}
+@media(max-width:700px){#mind{left:8px;right:8px;width:auto;top:auto;bottom:max(8px,env(safe-area-inset-bottom));max-height:64vh}.inside #low{display:none}}.inside #look{display:none}
 [hidden],.waking .live,.waking #card,.replay .live,body:not(.replay) .past,.elsewhere .live,.elsewhere .past,body:not(.elsewhere) .away{display:none!important}
 .meet #tools,.meet #moment{display:none}
 @media(max-width:430px){#peoples{gap:2px}#peoples #tribes button{padding:0 4px;font-size:14px}#peoples>button{padding:0 7px;font-size:14px}#tools button{width:calc((100vw - 32px)/6);font-size:12px}#touch button{font-size:15px}.two{gap:4px 10px}th{width:84px;font-size:14px;padding:5px 4px}}
@@ -98,11 +107,13 @@ th{width:104px;text-align:center;font-size:15px;line-height:1.2;padding:5px 8px}
 <p id="doing"></p>
 <div id="past"><canvas id="hold" class="pic" width="165" height="165" role="img"></canvas><div><p id="tried"></p><p id="because"></p><p id="heard" hidden></p><p id="belief" hidden></p><button id="family">Where it came from</button></div></div>
 <div id="touch" class="live"><button id="praise" class="gold">Praise</button><button id="scold" class="edge">Scold</button><button id="heal" class="edge">Heal</button><button id="carve" class="edge">Carve</button></div>
+<button id="look" class="edge">Look inside their head</button>
 </section>
 <div id="bar" hidden><div id="fill"></div></div>
 <nav id="tools" class="panel live" aria-label="What your hand does"></nav>
 <button id="here" class="away panel gold">Play here instead</button>
 </div>
+<aside id="mind" class="panel" aria-labelledby="mname" tabindex="-1" hidden><header><h2 id="mname"></h2><button class="shut" aria-label="Close">✕</button></header><p id="mlike" class="soft"></p><div id="mnow"></div><div id="mknow"></div></aside>
 <div id="shade" hidden><section id="sheet" class="panel" role="dialog" aria-modal="true" aria-labelledby="stitle" tabindex="-1"><header><h2 id="stitle"></h2><button class="shut" id="shut" aria-label="Close">✕</button></header><div id="inside"></div></section></div>
 <script id="sim" type="text/plain">SIMULATOR</script>
 <script>PAGE</script>

@@ -15,6 +15,8 @@ pub struct Glimpse<T> {
     pub senses: Vec<f32>,
     /// How much better than their best they hoped it would be, before they tried.
     pub hope: f32,
+    /// What the thing it was changed from gave.
+    pub had: f32,
 }
 
 /// One try: what they hoped and what came.
@@ -55,18 +57,19 @@ impl<T> Head<T> {
         self.count += 1;
     }
 
-    /// A change they had weighed turned out this much better than their best. Nothing is noted if they have thought of something else since.
-    pub fn learns(&mut self, doing: usize, senses: &[f32], came: f32) {
-        let Some(t) = self.thought.as_mut().filter(|t| t.doing == doing && t.ideas[0].senses == senses) else { return };
+    /// A change they had weighed turned out this much better than the thing it was changed from, or they could not tell. Nothing is noted if they have thought of something else since.
+    pub fn learns(&mut self, doing: usize, senses: &[f32], gained: Option<f32>) {
+        let Some(t) = self.thought.as_mut().filter(|t| t.doing == doing && t.ideas[0].senses == senses) else {
+            return;
+        };
+        t.lost = gained.is_none();
+        let Some(gained) = gained else { return };
+        let came = t.ideas[0].had + gained - t.had;
         t.came = Some(came);
         if self.lessons.len() == LESSONS {
             self.lessons.remove(0);
         }
-        self.lessons.push(Lesson {
-            doing,
-            hope: t.ideas[0].hope,
-            came,
-        });
+        self.lessons.push(Lesson { doing, hope: t.ideas[0].hope, came });
     }
 }
 
@@ -85,6 +88,8 @@ pub struct Thought<T> {
     pub had: f32,
     /// How much better than that it turned out, once they know.
     pub came: Option<f32>,
+    /// They tried it where there was nothing to get, and could not tell.
+    pub lost: bool,
 }
 
 impl<T: Clone> Thought<T> {
@@ -96,9 +101,11 @@ impl<T: Clone> Thought<T> {
         others.retain(|i| *i != at && ideas.0[*i].looks != ideas.0[at].looks);
         others.sort_by(|a, b| ideas.0[*b].hope.total_cmp(&ideas.0[*a].hope));
         let mut seen = vec![];
-        others.retain(|i| !seen.contains(&ideas.0[*i].looks) && {
-            seen.push(ideas.0[*i].looks);
-            true
+        others.retain(|i| {
+            !seen.contains(&ideas.0[*i].looks) && {
+                seen.push(ideas.0[*i].looks);
+                true
+            }
         });
         if others.len() > KEPT - 1 {
             others.drain(KEPT - 2..others.len() - 1);
@@ -109,6 +116,7 @@ impl<T: Clone> Thought<T> {
                 thing: idea.thing.clone(),
                 senses: idea.senses.clone(),
                 hope: idea.hope,
+                had: idea.had,
             }
         };
         Self {
@@ -119,6 +127,7 @@ impl<T: Clone> Thought<T> {
             blind,
             had,
             came: None,
+            lost: false,
         }
     }
 }

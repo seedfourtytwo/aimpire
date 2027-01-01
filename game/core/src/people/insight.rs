@@ -126,7 +126,17 @@ impl People {
         let middle = fit.get(fit.len() / 2)?.0;
         // Yes or no where it is one; otherwise the upper half against the lower.
         let yes_no = rule >= 8 && rule != 11;
-        let side = |up: bool| fit.iter().filter(move |f| if yes_no { (f.0 > 0.5) == up } else if up { f.0 > middle } else { f.0 <= middle });
+        let side = |up: bool| {
+            fit.iter().filter(move |f| {
+                if yes_no {
+                    (f.0 > 0.5) == up
+                } else if up {
+                    f.0 > middle
+                } else {
+                    f.0 <= middle
+                }
+            })
+        };
         if side(true).count() < ENOUGH || side(false).count() < ENOUGH {
             return None;
         }

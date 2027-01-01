@@ -27,12 +27,12 @@ mod beliefs;
 mod carved;
 mod causes;
 mod grows;
+mod heads;
 mod herds;
 mod keep;
 mod lively;
-mod praise;
-mod heads;
 mod paths;
+mod praise;
 mod skills;
 mod speech;
 mod splits;
@@ -178,7 +178,7 @@ fn main() {
         Some("winter") => winter::run(number(1)),
         Some("keep") => keep::run(number(1), number(2)),
         Some("lively") => lively::run(number(1), number(2)),
-        Some("heads") => heads::run(number(1), number(2)),
+        Some("heads") => heads::run(number(1), number(2), args.get(3).is_some()),
         Some("dump") => heads::dump(number(1), number(2)),
         Some("paths") => paths::run(number(1), number(2), number(3)),
         Some("curve") => taught::curve(number(1), number(2), &list(args.get(3))),
@@ -202,5 +202,5 @@ fn fail(why: &str) -> ! {
     exit(1)
 }
 fn usage() -> ! {
-    fail("Use: lab replay FILE | lab script SEED STEPS | lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS | lab praise WORLDS DAYS | lab carved WORLDS DAYS | lab grows WORLDS DAYS | lab splits WORLDS DAYS | lab keep WORLDS FROM | lab skills LANDS FROM [few] | lab lively LANDS FROM | lab heads LANDS DAYS | lab paths LANDS FROM DAYS | lab curve LANDS FROM SKILLS | lab taught LANDS FROM SKILLS DAY DAY OPEN | lab warm WORLDS FROM | lab years WORLDS YEARS | lab herds LANDS FROM | lab grazing LANDS YEARS | lab hunted LANDS DAYS")
+    fail("Use: lab replay FILE | lab script SEED STEPS | lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS | lab praise WORLDS DAYS | lab carved WORLDS DAYS | lab grows WORLDS DAYS | lab splits WORLDS DAYS | lab keep WORLDS FROM | lab skills LANDS FROM [few] | lab lively LANDS FROM | lab heads LANDS DAYS [silent] | lab paths LANDS FROM DAYS | lab curve LANDS FROM SKILLS | lab taught LANDS FROM SKILLS DAY DAY OPEN | lab warm WORLDS FROM | lab years WORLDS YEARS | lab herds LANDS FROM | lab grazing LANDS YEARS | lab hunted LANDS DAYS")
 }

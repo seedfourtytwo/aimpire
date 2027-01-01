@@ -106,6 +106,12 @@ export async function openSimulator(bytes) {
     hears(which, who) { const a = reals(sim.hears(which, who)); return a.length ? { sound: a[0], from: a[1] ? a[1] - 1 : null, doing: a[2], sure: a[3] } : null; },
     carvedWords(which) { const a = reals(sim.carved_words(which)), out = []; for (let i = 0; i < a.length; i += 3) out.push({ x: a[i], z: a[i + 1], sound: a[i + 2] }); return out; },
     carveWord: ([x, z], sound) => sim.carve_word(x, z, sound),
+    /** What somebody imagines: `hope` and `now` are how much better than their best they expected each change to be, then and today. */
+    head(which, who) { const a = reals(sim.head(which, who)); return a.length ? { count: a[0], doing: a[1], many: a[2], blind: a[3] === 1, from: a[4] === 1, came: a[5] === 1 ? a[6] : null, lost: a[5] === 2, ideas: Array.from({ length: (a.length - 7) / 2 }, (_, i) => ({ hope: a[7 + i * 2], now: a[8 + i * 2] })) } : null; },
+    imagined: (which, who, n) => thing(reals(sim.imagined(which, who, n))),
+    /** What they have understood about a doing: `thinks` is how much more they expect of such a change, `is` how much more it gives. */
+    insight(which, who, doing) { const a = reals(sim.insight(which, who, doing)); return a.length ? { judges: a[0] < 0 ? null : a[0], rules: Array.from({ length: (a.length - 1) / 3 }, (_, i) => ({ about: a[1 + i * 3], thinks: a[2 + i * 3], is: a[3 + i * 3] })) } : null; },
+    nature(which, who) { const a = reals(sim.nature(which, who)); return a.length ? { curious: a[0], playful: a[1], stubborn: a[2], daring: a[3], follows: a[4], skill: a.slice(5) } : null; },
     poses: which => reals(sim.poses(which)),
   };
 }

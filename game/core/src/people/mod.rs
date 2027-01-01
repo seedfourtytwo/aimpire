@@ -34,6 +34,7 @@ mod life;
 pub mod signs;
 pub mod speech;
 pub mod stores;
+mod stories;
 mod tribe;
 
 pub use body::{Body, Busy, Goal};
@@ -423,7 +424,7 @@ impl Part for People {
                 if *much > 0 {
                     self.praised(step, *who);
                 }
-                self.minds.praise(*who, (*much).clamp(-1000, 1000) as f32 / 1000.0);
+                self.minds.praise(step, *who, (*much).clamp(-1000, 1000) as f32 / 1000.0);
                 if let Some(at) = self.body(*who).map(|b| b.at) {
                     self.sign(step, if *much > 0 { Act::Praised } else { Act::Scolded }, at, Some(*who));
                 }
@@ -449,8 +450,9 @@ impl Part for People {
             self.ground.new_day(land);
             self.move_on(step, land);
             self.drift_apart(step, land);
+            self.tell_stories(land);
             self.look_around(land);
-            self.spoil(land);
+            self.spoil(step, land);
             self.bodies.iter_mut().for_each(Body::fray);
             for (t, tribe) in self.tribes.iter_mut().enumerate() {
                 tribe.fade();

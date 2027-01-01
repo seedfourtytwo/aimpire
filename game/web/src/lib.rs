@@ -7,6 +7,7 @@
 mod beliefs;
 mod bonds;
 mod folk;
+mod mind;
 mod speech;
 mod stores;
 mod story;

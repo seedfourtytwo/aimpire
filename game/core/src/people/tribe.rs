@@ -226,10 +226,7 @@ impl People {
                     skill: 0.0,
                 };
                 let id = self.minds.birth(0, None, &hands);
-                let (nature, own): (_, [f32; DOINGS]) = (
-                    like.near(0.3, &mut self.luck),
-                    tastes.map(|v| v + self.luck.between(-TASTES, TASTES) / 2.0),
-                );
+                let (nature, own): (_, [f32; DOINGS]) = (like.near(0.3, &mut self.luck), tastes.map(|v| v + self.luck.between(-TASTES, TASTES) / 2.0));
                 for p in self.minds.people.iter_mut().filter(|p| p.id == id) {
                     p.nature = nature;
                     p.likes.iter_mut().zip(own).for_each(|(l, v)| l.much = v);

@@ -104,7 +104,15 @@ impl Part {
     }
 
     fn digest(&self, digest: &mut Digest) {
-        for x in self.from_senses.iter().flatten().chain(&self.rest).chain(&self.to_guess).chain(&self.to_doubt).chain([&self.base, &self.doubts]) {
+        for x in self
+            .from_senses
+            .iter()
+            .flatten()
+            .chain(&self.rest)
+            .chain(&self.to_guess)
+            .chain(&self.to_doubt)
+            .chain([&self.base, &self.doubts])
+        {
             digest.real(*x);
         }
     }

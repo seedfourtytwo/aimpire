@@ -2,10 +2,12 @@
 
 use aimpire_core::{craft::doings::DOINGS, weather::DAY_STEPS, World};
 
-pub fn run(lands: u64, days: u64) {
+pub fn run(lands: u64, days: u64, silent: bool) {
     let (mut ages, mut right, mut wrong, mut none) = ([(0.0f32, 0.0f32); 7], 0, 0, 0);
+    let (mut memories, mut others, mut dead, mut oldest) = (0, 0, 0, 0);
     for seed in 1..=lands {
         let mut w = World::new(seed * 7919 + 1);
+        w.people.minds.habits.tells = !silent;
         for day in 1..=days {
             (0..DAY_STEPS).for_each(|_| w.pass());
             if day % 5 != 0 {
@@ -36,11 +38,26 @@ pub fn run(lands: u64, days: u64) {
                 println!("land {seed} person {} {}: judges {:?}; {}", b.id, crate::teacher::NAMES[d], i.judges, rules.join(", "));
             }
             let head = &w.people.minds.heads[&b.id];
-            let t = head.thought.as_ref().map(|t| (t.doing, t.many, t.blind, t.had, t.ideas.iter().map(|i| (i.hope * 100.0).round() / 100.0).collect::<Vec<_>>(), t.came));
+            let t = head
+                .thought
+                .as_ref()
+                .map(|t| (t.doing, t.many, t.blind, t.had, t.ideas.iter().map(|i| (i.hope * 100.0).round() / 100.0).collect::<Vec<_>>(), t.came));
             println!("    last thought {t:?}, {} lessons", head.lessons.len());
         }
+        for b in &w.people.bodies {
+            let Some(p) = w.people.minds.person(b.id) else { continue };
+            let lived = p.memory.lived();
+            memories += lived.len();
+            others += lived.iter().filter(|l| l.0 != b.id).count();
+            dead += lived.iter().filter(|l| w.people.body(l.0).is_none()).count();
+            oldest = oldest.max((w.step - lived.iter().map(|l| l.1).min().unwrap_or(w.step)) / DAY_STEPS);
+        }
     }
-    println!("picks the better of two changes, by years of ten days: {}", ages.map(|(n, s)| format!("{:.2} ({n})", s / n.max(1.0))).join("  "));
+    println!(
+        "picks the better of two changes, by years of ten days: {}",
+        ages.map(|(n, s)| format!("{:.2} ({n})", s / n.max(1.0))).join("  ")
+    );
+    println!("of {memories} memories {others} were lived by others, {dead} by people who are dead; the oldest is {oldest} days old");
     println!("their three clearest rules: {right} right, {wrong} the wrong way round, {none} that make no difference");
 }
 
@@ -59,11 +76,15 @@ pub fn dump(lands: u64, days: u64) {
             }
             let mut luck = Chance::new(seed, "dump", day);
             for b in &w.people.bodies {
-                let (Some(p), place) = (w.people.minds.person(b.id), &w.people.tribes[b.tribe as usize].place) else { continue };
+                let (Some(p), place) = (w.people.minds.person(b.id), &w.people.tribes[b.tribe as usize].place) else {
+                    continue;
+                };
                 let all: Vec<_> = p.known.iter().flatten().filter_map(|k| Some(&w.people.minds.works.get(&k.work)?.thing)).collect();
                 for d in (0..DOINGS - 1).filter(|d| !p.known[*d].is_empty()) {
                     for n in 0..30 {
-                        let Some(from) = w.people.minds.works.get(&p.known[d][n % p.known[d].len()].work).map(|w| &w.thing) else { continue };
+                        let Some(from) = w.people.minds.works.get(&p.known[d][n % p.known[d].len()].work).map(|w| &w.thing) else {
+                            continue;
+                        };
                         let mut to = from.clone();
                         change::change(&mut to, Some(all[luck.below(all.len())]), place, &mut luck);
                         if to.cells() == 0 || aimpire_core::craft::looks(&to) == aimpire_core::craft::looks(from) {

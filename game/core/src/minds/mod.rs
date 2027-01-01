@@ -99,11 +99,17 @@ pub struct Habits {
     pub blind: bool,
     /// How many tries somebody remembers.
     pub remembers: usize,
+    /// Elders tell others what they lived through.
+    pub tells: bool,
 }
 
 impl Default for Habits {
     fn default() -> Self {
-        Self { blind: false, remembers: 1000 }
+        Self {
+            blind: false,
+            remembers: 1000,
+            tells: true,
+        }
     }
 }
 
@@ -390,7 +396,7 @@ impl<T: Clone> Minds<T> {
             self.last_had.insert(who, had);
             // Somebody may have died since they planned it, and the last memory of it with them.
             if self.works.contains_key(&used.work) {
-                self.show(who, watchers, doing, &used, &plan.thing, None, body);
+                self.show((who, step), watchers, doing, &used, &plan.thing, None, body);
             }
             return Some(note);
         }
@@ -406,13 +412,13 @@ impl<T: Clone> Minds<T> {
         // They allow for the ground: what gives little on bare ground may be a good thing. Where there is nearly nothing they learn nothing.
         let gained = (body.place() > POOR).then(|| made.worth() / body.place() - plan.had);
         if !body.waits(doing) {
-            self.heads.entry(who).or_default().learns(doing, &plan.senses, note.better);
+            self.heads.entry(who).or_default().learns(doing, &plan.senses, gained);
         }
         if note.better > 0.25 {
             person.likes[doing].delight(TASTE, DELIGHTS * note.better.min(1.0));
         }
         if !body.waits(doing) {
-            last.truth = gained.map_or(0.0, |g| person.learn(&plan.senses, doing, g, 10));
+            last.truth = gained.map_or(0.0, |g| person.learn(&plan.senses, doing, g, (who, step), 10));
         }
         last.senses.clone_from(&plan.senses);
         last.known = made.clone();
@@ -423,7 +429,7 @@ impl<T: Clone> Minds<T> {
             person.went_on(doing, &made);
         }
         let lesson = gained.filter(|_| !body.waits(doing)).map(|g| (&plan.senses[..], g));
-        self.show(who, watchers, doing, &made, &plan.thing, lesson, body);
+        self.show((who, step), watchers, doing, &made, &plan.thing, lesson, body);
         let made_now = work(&plan.thing, note.from);
         if self.people.iter().any(|p| p.known[doing].iter().chain(&p.treasure[doing]).any(|k| k.work == note.work)) {
             self.works.insert(note.work, made_now.clone());
@@ -434,14 +440,15 @@ impl<T: Clone> Minds<T> {
 
     /// Others watch: they learn from it, may take it over, and the younger ones pick up the elder's taste.
     #[allow(clippy::too_many_arguments)]
-    fn show<B: Body<Thing = T>>(&mut self, who: u32, watchers: &[u32], doing: usize, known: &Known, thing: &T, lesson: Option<(&[f32], f32)>, body: &B) {
+    fn show<B: Body<Thing = T>>(&mut self, lived: (u32, u64), watchers: &[u32], doing: usize, known: &Known, thing: &T, lesson: Option<(&[f32], f32)>, body: &B) {
+        let who = lived.0;
         let Some(i) = self.at(who) else { return };
         let (born, taste) = (self.people[i].born, self.people[i].likes[doing]);
         for w in watchers.iter().filter(|w| **w != who) {
             let Some(j) = self.at(*w) else { continue };
             let watcher = &mut self.people[j];
             if let Some((senses, gained)) = lesson {
-                watcher.learn(senses, doing, gained, 3);
+                watcher.learn(senses, doing, gained, lived, 3);
             }
             if watcher.born > born {
                 watcher.likes[doing].take_on(taste, watcher.nature.takes_after(), who);
@@ -459,7 +466,7 @@ impl<T: Clone> Minds<T> {
     ///
     /// Praise only says something if it singles something out (see [`Person::heed`]). Without that, whatever people do most is
     /// praised most, they do it even more, and they forget the rest.
-    pub fn praise(&mut self, who: u32, much: f32) {
+    pub fn praise(&mut self, step: u64, who: u32, much: f32) {
         let Some(i) = self.at(who) else { return };
         let person = &mut self.people[i];
         let Some(last) = person.last.clone() else { return };
@@ -467,7 +474,7 @@ impl<T: Clone> Minds<T> {
         person.likes[last.doing].drift(much * TASTE * clear, 0.2, Source::God);
         if !last.senses.is_empty() {
             person.brain.learn(last.doing, &last.senses, last.truth + much * clear);
-            person.memory.add(last.doing, &last.senses, last.truth + much * clear);
+            person.memory.add(last.doing, &last.senses, last.truth + much * clear, (who, step));
         }
         person.treasure(last.doing, &last.known, much, clear);
         for w in last.watched_by.iter().filter(|w| **w != who) {
@@ -559,12 +566,28 @@ impl<T: Clone> Minds<T> {
         }
     }
 
+    /// Somebody tells another of so many tries that stuck in their mind, their own or ones they were told of themselves. What is understood
+    /// can outlive whoever understood it.
+    pub fn tell(&mut self, teller: u32, listener: u32, many: usize) {
+        let (Some(t), Some(l)) = (self.at(teller), self.at(listener)) else { return };
+        if t == l || !self.habits.tells {
+            return;
+        }
+        for _ in 0..many {
+            let luck = &mut self.people[l].luck.clone();
+            let Some((doing, senses, truth, lived)) = self.people[t].memory.story(luck) else { return };
+            let senses = senses.to_vec();
+            self.people[l].luck = luck.clone();
+            self.people[l].hears(doing, &senses, truth, lived);
+        }
+    }
+
     /// All that will ever come of something they once tried has come of it.
-    pub fn came_of(&mut self, who: u32, doing: usize, senses: &[f32], worth: f32) {
+    pub fn came_of(&mut self, step: u64, who: u32, doing: usize, senses: &[f32], worth: f32) {
         if let Some(i) = self.at(who) {
             let better = worth - self.people[i].best(doing);
-            self.heads.entry(who).or_default().learns(doing, senses, better);
-            self.people[i].learn(senses, doing, better, 10);
+            self.heads.entry(who).or_default().learns(doing, senses, Some(better));
+            self.people[i].learn(senses, doing, better, (who, step), 10);
         }
     }
 

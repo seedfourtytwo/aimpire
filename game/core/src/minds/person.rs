@@ -3,7 +3,7 @@
 use super::{
     body::NEEDS,
     brain::Brain,
-    memory::Memory,
+    memory::{Lived, Memory},
     nature::{self, Nature},
     thought::UNIT,
 };
@@ -188,13 +188,20 @@ impl Person {
     /// That stays true for a whole life. What they learned before, how much it beat the best they had, turned false whenever they got better,
     /// and after a life of that they judged changes hardly better than a newborn.
     /// Returns what they took it for.
-    pub fn learn(&mut self, senses: &[f32], doing: usize, gained: f32, go_over: usize) -> f32 {
+    pub fn learn(&mut self, senses: &[f32], doing: usize, gained: f32, lived: Lived, go_over: usize) -> f32 {
         let truth = (gained * UNIT).clamp(-2.0 * UNIT, 2.0 * UNIT);
         let surprise = self.brain.learn(doing, senses, truth);
         self.puzzled[doing] += (surprise * PUZZLES - self.puzzled[doing]) * 0.1;
-        self.memory.add(doing, senses, truth);
+        self.memory.add(doing, senses, truth, lived);
         self.memory.go_over(go_over, &mut self.brain, &mut self.luck);
         truth
+    }
+
+    /// They hear how a try went that somebody else lived through, and take it in as if they had watched.
+    pub fn hears(&mut self, doing: usize, senses: &[f32], truth: f32, lived: Lived) {
+        self.brain.learn(doing, senses, truth);
+        self.memory.add(doing, senses, truth, lived);
+        self.memory.go_over(3, &mut self.brain, &mut self.luck);
     }
 
     /// Keep it at hand if it is among the best they know for this doing.
