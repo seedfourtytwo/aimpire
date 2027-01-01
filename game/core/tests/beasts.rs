@@ -225,3 +225,20 @@ fn a_herd_keeps_some_room() {
     }
     assert!(touching * 10 < all, "{touching} of {all} deer stand on top of each other");
 }
+
+/// Without people all may be well while deer starve wherever somebody lives: people scare them and wear the land short.
+#[test]
+fn deer_do_not_starve_beside_people() {
+    let live = |seed: u64| {
+        let mut w = aimpire_core::World::new(seed);
+        (0..80 * DAY_STEPS).for_each(|_| w.pass());
+        (w.land.beasts.count(1), w.land.beasts.tally.starved)
+    };
+    let lands: Vec<(usize, u32)> = std::thread::scope(|s| {
+        let hands: Vec<_> = (0..8).map(|k| s.spawn(move || live((k + 200) * 7919 + 1))).collect();
+        hands.into_iter().map(|h| h.join().expect("a land")).collect()
+    });
+    println!("deer left and animals starved, land by land: {lands:?}");
+    assert!(lands.iter().filter(|l| l.0 >= 8).count() >= 7);
+    assert!(lands.iter().map(|l| l.1).sum::<u32>() < 16);
+}
