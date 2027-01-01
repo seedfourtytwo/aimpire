@@ -29,6 +29,10 @@ const ALIKE: f32 = 7.5;
 /// How many times as long as one person makes it a thing can get, and what one more pair of hands adds to it, in such lengths.
 const LONGEST: f32 = 8.0;
 const ADDS: f32 = 0.018;
+/// How much of that whoever only uses it does, in passing.
+const MENDS: f32 = 0.5;
+/// Metres one length takes: of a thing to lie under, as long as a body, and of anything else.
+const LENGTH: [f32; 2] = [1.63, 0.38];
 /// How much of its length a better one takes over from what stood there, and how much more a thing gives for each length it has more.
 const TAKEN_OVER: f32 = 0.9;
 const ROOM: f32 = 0.05;
@@ -52,9 +56,27 @@ pub struct Standing {
     /// How long it has become, 1 as one person makes it. Whoever makes something for the same there puts theirs on at the end, so what
     /// a people holds on to grows, and what it gives up falls down.
     pub long: f32,
+    /// Metres from one length to the next along x and z: away from the home it was built for.
+    pub step: [f32; 2],
+    /// Days since somebody first built for this here, and how often each people put something on.
+    pub since: u32,
+    pub by: Vec<u32>,
 }
 
 impl Standing {
+    /// Metres from a spot to the nearest part of it.
+    pub fn far(&self, at: [f32; 2]) -> f32 {
+        let (dx, dz, [sx, sz]) = (at[0] - self.at[0], at[1] - self.at[1], self.step);
+        let along = ((dx * sx + dz * sz) / (sx * sx + sz * sz)).clamp(0.0, self.long - 1.0);
+        let (x, z) = (dx - sx * along, dz - sz * along);
+        (x * x + z * z).sqrt()
+    }
+
+    fn credit(&mut self, tribe: usize) {
+        self.by.resize(self.by.len().max(tribe + 1), 0);
+        self.by[tribe] += 1;
+    }
+
     /// What it gives with room for more at once: a longer roof, more water swept. Climbing gets no higher.
     pub fn gives(&self, need: usize) -> f32 {
         self.gives[need] * if self.doing == 5 { 1.0 } else { 1.0 + ROOM * (self.long - 1.0) }
@@ -93,8 +115,9 @@ impl Marks {
         }
     }
 
-    /// Leave a thing where it was used, if it is worth more there than what already stands in that spot.
-    pub fn leave(&mut self, at: [f32; 2], thing: &Thing, doing: usize) {
+    /// Somebody of a tribe leaves a thing they made where it was used, if it is worth more there than what already stands in that spot.
+    /// `used` is true for whoever came to use the very thing that stands there. They only mend it with what lies around.
+    pub fn leave(&mut self, at: [f32; 2], thing: &Thing, doing: usize, home: [f32; 2], tribe: usize, used: bool) {
         if !STAYS.contains(&doing) {
             return;
         }
@@ -106,17 +129,27 @@ impl Marks {
         if worth < RUBBISH * 2.0 {
             return;
         }
-        let near = |s: &Standing| (s.at[0] - at[0]).abs().max((s.at[1] - at[1]).abs()) < if s.doing as usize == doing { ALIKE } else { APART };
-        // Whoever makes something no better for the same puts it on at the end, as far as it is any good.
-        if let Some(s) = self.standing.iter_mut().filter(|s| near(s) && s.doing as usize == doing).find(|s| sum(&s.gives) + 0.1 >= worth) {
-            s.long += ADDS * (worth / sum(&s.gives)).min(1.0) * (1.0 - s.long / LONGEST);
+        let near = |s: &Standing| s.far(at) < if s.doing as usize == doing { ALIKE } else { APART };
+        // Whoever makes something no better for the same puts it on at the end, as far as it is any good and nothing is in the way.
+        if let Some(k) = (0..self.standing.len()).find(|k| {
+            let s = &self.standing[*k];
+            near(s) && s.doing as usize == doing && sum(&s.gives) + 0.1 >= worth
+        }) {
+            let s = &self.standing[k];
+            let end = [0, 1].map(|i| s.at[i] + s.step[i] * s.long);
+            if self.standing.iter().all(|o| o.id == s.id || o.far(end) > APART / 2.0) {
+                let s = &mut self.standing[k];
+                s.long += ADDS * if used { MENDS } else { 1.0 } * (worth / sum(&s.gives)).min(1.0) * (1.0 - s.long / LONGEST);
+                s.credit(tribe);
+            }
             return;
         }
         if self.standing.iter().any(|s| near(s) && sum(&s.gives) + 0.1 >= worth) {
             return;
         }
         // What stood there goes into the new one, as far as it was for the same.
-        let old = self.standing.iter().filter(|s| near(s) && s.doing as usize == doing).map(|s| s.long).fold(0.0, f32::max);
+        let alike = self.standing.iter().filter(|s| near(s) && s.doing as usize == doing);
+        let old = alike.max_by(|a, b| a.long.total_cmp(&b.long).then(b.id.cmp(&a.id))).cloned();
         self.standing.retain(|s| !near(s));
         if self.standing.len() >= MOST {
             let worths = self.standing.iter().map(|s| sum(&s.gives)).enumerate();
@@ -127,15 +160,23 @@ impl Marks {
         }
         self.next += 1;
         self.tally.built += 1;
-        self.standing.push(Standing {
+        // It keeps to the line of what it replaces, or leads away from home.
+        let (x, z) = (at[0] - home[0], at[1] - home[1]);
+        let (away, each) = ((x * x + z * z).sqrt(), if doing == 1 { LENGTH[0] } else { LENGTH[1] });
+        let mut new = Standing {
             id: self.next,
-            at,
+            at: old.as_ref().map_or(at, |o| o.at),
             thing,
             doing: doing as u8,
             gives,
             age: 0,
-            long: (old * TAKEN_OVER).max(1.0),
-        });
+            long: old.as_ref().map_or(1.0, |o| (o.long * TAKEN_OVER).max(1.0)),
+            step: old.as_ref().map_or(if away > 0.1 { [x / away * each, z / away * each] } else { [each, 0.0] }, |o| o.step),
+            since: old.as_ref().map_or(0, |o| o.since),
+            by: old.map_or(vec![], |o| o.by),
+        };
+        new.credit(tribe);
+        self.standing.push(new);
     }
 
     /// The standing thing within `range` metres of a spot that stills a need best.
@@ -194,6 +235,7 @@ impl Marks {
             let ways = &self.ways;
             let s = &mut self.standing[k];
             s.age += 1;
+            s.since += 1;
             // Rot, rust and drying, by the laws of matter. Every tenth day is close enough, and far cheaper.
             if s.age.is_multiple_of(10) {
                 for kind in &mut s.thing.kinds {
@@ -220,7 +262,7 @@ impl Marks {
             d.number(u64::from(s.id) << 8 | u64::from(s.doing));
             d.number(looks(&s.thing));
             d.real(s.long);
-            s.at.iter().chain(&s.gives).for_each(|v| d.real(*v));
+            s.at.iter().chain(&s.gives).chain(&s.step).for_each(|v| d.real(*v));
         }
         self.worn.iter().for_each(|v| d.real(*v));
     }
@@ -243,17 +285,23 @@ impl Part for Wear {
             marks.day(island);
         }
         for k in (0..marks.standing.len()).rev() {
-            let [x, z] = marks.standing[k].at;
-            // A stone or a bolt breaks it, the harder the more of it.
-            let hit = |b: &&crate::meet::Blow| (b.at[0] - x) * (b.at[0] - x) + (b.at[1] - z) * (b.at[1] - z) < b.wide * b.wide;
-            if let Some(force) = meet.blows.iter().filter(hit).map(|b| b.force).reduce(f32::max) {
-                marks.lose(k, 1.0, |_, _, luck| luck.unit() < force);
+            // A stone or a bolt breaks as much of it as it is wide, the harder the more of it.
+            let s = &marks.standing[k];
+            let all = s.long * (s.step[0] * s.step[0] + s.step[1] * s.step[1]).sqrt();
+            let hit = meet.blows.iter().filter(|b| s.far(b.at) < b.wide).map(|b| (b.force, (b.wide * 2.0 / all).min(1.0)));
+            if let Some((force, open)) = hit.reduce(|a, b| (a.0.max(b.0), a.1.max(b.1))) {
+                marks.lose(k, open, |_, _, luck| luck.unit() < force);
             }
-            // Sparks from a fire right beside it, or a wood burning around it.
+            // Sparks from a fire right beside it, or a wood burning around it, anywhere along it.
             if shared.step.is_multiple_of(crate::fires::MOMENT) {
-                let wood = island.fire[cell(x, z)] > 0.0;
-                let close = fires.nearest(x, z).is_some_and(|(f, away)| away < 1.3 && marks.chance.unit() < f.power * 0.01);
-                if wood || close {
+                let s = &marks.standing[k];
+                let spots = (0..s.long as usize).map(|n| [0, 1].map(|i| s.at[i] + s.step[i] * n as f32));
+                let wood = spots.clone().find(|[x, z]| island.fire[cell(*x, *z)] > 0.0);
+                let beside = spots
+                    .filter_map(|[x, z]| fires.nearest(x, z).map(|(f, away)| (away, f.power, [x, z])))
+                    .min_by(|a, b| a.0.total_cmp(&b.0));
+                let sparks = beside.filter(|(away, power, _)| *away < 1.3 && marks.chance.unit() < power * 0.01).map(|b| b.2);
+                if let Some([x, z]) = wood.or(sparks) {
                     let fuel = kindle::fuel(&marks.standing[k].thing);
                     if fuel.mass() > 0.5 {
                         fires.feed(x, z, fuel);

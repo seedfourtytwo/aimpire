@@ -353,7 +353,8 @@ impl People {
                 self.wonder(i, step, tried.doing, went, gives, land);
                 self.talk(i, tried.doing, &onlookers);
                 if gives > 0.3 {
-                    land.marks.leave(ground::middle(cell), &thing, doing);
+                    let tribe = self.bodies[i].tribe as usize;
+                    land.marks.leave(ground::middle(cell), &thing, doing, self.tribes[tribe].home, tribe, stands);
                 }
                 if tried.doing == WEARS {
                     self.bodies[i].dress(&thing, tried.gave[2]);

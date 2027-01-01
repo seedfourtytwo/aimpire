@@ -32,9 +32,10 @@ const tests = {
     ok('the first words are whole', /^Two peoples just woke up on this island\. They know nothing, and winter comes in \d+ days\. Tap/.test(await p.evaluate(() => document.getElementById('say').textContent)), await p.evaluate(() => document.getElementById('say').textContent));
   },
   async 'what they built'() {
-    const w = Object.assign(Object.create(Works.prototype), { great: null, news: [], all: [] }), s = (id, long) => ({ id, x: 0, z: 0, doing: 1, long, age: 9 }), watch = (all, t = 0) => w.watch(all, () => t, () => true, 5);
-    watch([s(1, 5)]); ok('what stood when the land was opened is no news', !w.news.length); watch([s(1, 5), s(2, 3)]); watch([s(1, 5), s(2, 4.2)]); watch([s(1, 5), s(2, 4.3)]); ok('what has grown large is told once', w.news.length === 1 && /^The \w+ keep building. What they made for lying under is 4 times as long as one person makes it. They like doing that because of you.$/.test(w.news[0].text.join('')), w.news);
+    const w = Object.assign(Object.create(Works.prototype), { great: null, news: [], all: [] }), s = (id, long) => ({ id, x: 0, z: 0, doing: 1, long, since: 9, step: [1.63, 0], tribe: 0, works: 5, thing: { cells: [1], kinds: [{ from: 1 }] } }), watch = (all, t = 0) => w.watch(all, () => t !== null, () => true, 5);
+    watch([s(1, 5)]); ok('what stood when the land was opened is no news', !w.news.length); watch([s(1, 5), s(2, 3)]); watch([s(1, 5), s(2, 4.2)]); watch([s(1, 5), s(2, 4.3)]); ok('what has grown large is told once', w.news.length === 1 && /^The \w+ keep building. Something for lying under, most of it their work, is 4 times as long as one person makes it. They like doing that because of you.$/.test(w.news[0].text.join('')), w.news);
     watch([s(3, 6)], null); ok('ruins are nobody\'s news', w.news.length === 1);
+    w.all = [s(1, 6)]; ok('a tap finds it along its whole length, and not before it', [0, 4, 8].every(x => /^Made for lying under, of .*6 times as long/.test(w.at({ x, z: 0.5 }))) && !w.at({ x: -2.5, z: 0 }) && !w.at({ x: 4, z: 2.5 }), w.at({ x: 8, z: 0.5 }));
   },
   async 'news of who came through'() {
     const body = (strength, n, lack = 1, tribe = 0) => Array.from({ length: n }, (_, id) => ({ id, tribe, strength, wants: [0, 1, 2].map(k => strength < 0.6 && k === lack ? 1 : 0.1) })), home = [[0, 0]], act = (act, x = 4) => [{ act, step: 2 * 14400, x, z: 0, on: null }], dead = n => Array(n).fill({ what: 1, tribe: 0, with: 1, god: false, day: 5 });
