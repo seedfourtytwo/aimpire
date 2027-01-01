@@ -34,15 +34,18 @@ pub struct Idea<T> {
     pub thing: T,
     pub from: Option<Known>,
     pub senses: Vec<f32>,
-    looks: u64,
-    good: bool,
+    pub(super) looks: u64,
+    pub(super) good: bool,
+    /// What the brain hoped for, without minding whether they tried it before.
+    pub(super) hope: f32,
 }
 
-pub struct Ideas<T>(pub Vec<Idea<T>>);
+/// And whether the last choice was made without weighing them.
+pub struct Ideas<T>(pub Vec<Idea<T>>, pub bool);
 
 impl<T> Default for Ideas<T> {
     fn default() -> Self {
-        Self(vec![])
+        Self(vec![], false)
     }
 }
 
@@ -117,8 +120,10 @@ pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTre
             senses: vec![0.0; doings + body.senses()],
             looks: 0,
             good: false,
+            hope: 0.0,
         }));
     }
+    ideas.1 = blind;
     let nothing = body.nothing();
     let mut pick: Option<(usize, f32)> = None;
     for (i, idea) in ideas.0.iter_mut().enumerate() {
@@ -162,7 +167,8 @@ pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTre
             continue;
         }
         idea.feel(from, doing, doings, body);
-        let hope = person.brain.guess(&idea.senses) - f32::from(u8::from(again));
+        idea.hope = person.brain.guess(&idea.senses);
+        let hope = idea.hope - f32::from(u8::from(again));
         if pick.is_none_or(|(_, most)| hope > most) {
             pick = Some((i, hope));
         }
@@ -172,6 +178,7 @@ pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTre
     if blind {
         let from = idea.from.as_ref().map_or(&nothing, |k| &works[&k.work].thing);
         idea.feel(from, doing, doings, body);
+        idea.hope = person.brain.guess(&idea.senses);
     }
     person.tried.insert((doing as u8, idea.looks));
     Some(at)

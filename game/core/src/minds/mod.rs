@@ -12,6 +12,7 @@ pub mod choose;
 pub mod memory;
 pub mod nature;
 pub mod person;
+pub mod thought;
 pub mod tongue;
 
 use crate::digest::Digest;
@@ -21,6 +22,7 @@ pub use person::Known;
 use person::{Last, Person, Source};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use thought::{Head, Thought};
 
 /// How far praise and scolding pull a liking, for praise of size one.
 const TASTE: f32 = 2.0;
@@ -128,6 +130,9 @@ pub struct Minds<T> {
     next_work: u32,
     #[serde(skip)]
     ideas: Ideas<T>,
+    /// What went through each head lately, for whoever looks in.
+    #[serde(skip)]
+    pub heads: BTreeMap<u32, Head<T>>,
 }
 
 impl<T: Clone> Minds<T> {
@@ -142,6 +147,7 @@ impl<T: Clone> Minds<T> {
             next_person: 0,
             next_work: 1,
             ideas: Ideas::default(),
+            heads: BTreeMap::new(),
         }
     }
 
@@ -190,6 +196,7 @@ impl<T: Clone> Minds<T> {
         if let Some(i) = self.at(id) {
             self.people.remove(i);
             self.last_had.remove(&id);
+            self.heads.remove(&id);
             self.forget();
         }
     }
@@ -297,6 +304,9 @@ impl<T: Clone> Minds<T> {
         }
         let at = choose::change(person, doing, body, &self.works, &mut self.ideas, self.habits.blind)?;
         let idea = &self.ideas.0[at];
+        let from = idea.from.as_ref().and_then(|k| Some(self.works.get(&k.work)?.thing.clone()));
+        let thought = Thought::new(doing, from, &self.ideas, at, person.best(doing));
+        self.heads.entry(person.id).or_default().thinks(thought);
         Some(Plan {
             doing,
             why,
@@ -387,6 +397,9 @@ impl<T: Clone> Minds<T> {
             shown_by: None,
         };
         note.better = made.worth() - person.best(doing);
+        if !body.waits(doing) {
+            self.heads.entry(who).or_default().learns(doing, &plan.senses, note.better);
+        }
         if note.better > 0.25 {
             person.likes[doing].delight(TASTE, DELIGHTS * note.better.min(1.0));
         }
@@ -541,6 +554,8 @@ impl<T: Clone> Minds<T> {
     /// All that will ever come of something they once tried has come of it.
     pub fn came_of(&mut self, who: u32, doing: usize, senses: &[f32], worth: f32) {
         if let Some(i) = self.at(who) {
+            let better = worth - self.people[i].best(doing);
+            self.heads.entry(who).or_default().learns(doing, senses, better);
             self.people[i].learn(senses, doing, worth, 10);
         }
     }

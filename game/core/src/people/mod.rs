@@ -29,6 +29,7 @@ pub mod ground;
 mod hands;
 mod harm;
 pub mod hunt;
+pub mod insight;
 mod life;
 pub mod signs;
 pub mod speech;
