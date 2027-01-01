@@ -3,7 +3,7 @@ import * as T from 'three';
 import { picture } from './things.js';
 import { POWERS } from './icons.js';
 
-const RINGS = 24, ACTS = { 2: 'hand', 3: 'heal', 4: 'hand', 5: 'hand', 6: 'stone', 7: 'rain', 8: 'bolt', 9: 'grow' }; // what you did, as `Act` counts it, and its picture
+const RINGS = 24, ACTS = { 2: 'hand', 3: 'heal', 4: 'hand', 5: 'hand', 6: 'stone', 7: 'rain', 8: 'bolt', 9: 'grow', 10: 'raise' }; // what you did, as `Act` counts it, and its picture
 /** A round sign with the picture of what you did: gold where they like to be, dark where they don't dare to go. */
 const signs = new Map();
 function sign(act, good) {

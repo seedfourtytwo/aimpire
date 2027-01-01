@@ -33,14 +33,14 @@ fn live(seed: u64, shuffled: bool, days: u64) -> People {
 fn peoples_split_over_who_did_what_and_live_apart() {
     let all = |shuffled: bool| -> Vec<People> {
         std::thread::scope(|s| {
-            let hands: Vec<_> = (1..=8).map(|seed| s.spawn(move || live(seed, shuffled, 60))).collect();
+            let hands: Vec<_> = (1..=16).map(|seed| s.spawn(move || live(seed, shuffled, 60))).collect();
             hands.into_iter().map(|h| h.join().expect("a land crashed")).collect()
         })
     };
     let split = |lands: &[People]| lands.iter().filter(|p| p.tribes.len() > 2).count();
     let (real, anybody) = (all(false), split(&all(true)));
-    println!("peoples split on {} of 8 lands, and on {anybody} when likings fall on anybody", split(&real));
-    assert!(split(&real) >= anybody + 3);
+    println!("peoples split on {} of 16 lands, and on {anybody} when likings fall on anybody", split(&real));
+    assert!(split(&real) >= anybody + 5);
     for people in &real {
         for t in &people.tales {
             let What::Left { from, many, .. } = t.what else { continue };

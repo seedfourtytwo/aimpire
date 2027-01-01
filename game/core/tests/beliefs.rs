@@ -104,16 +104,28 @@ fn an_act_of_the_god_is_read_through_what_they_believe() {
 
 #[test]
 fn praise_makes_a_belief_about_the_god_and_children_grow_up_with_it() {
-    let people = live(2, 24, |step, people, land| {
-        if step % 300 == 0 {
-            let climber = people.bodies.iter().find(|b| b.last.as_ref().is_some_and(|l| l.0.doing == 5 && step < l.0.step + 300)).map(|b| b.id);
-            if let Some(who) = climber {
-                people.deed(&Deed::Praise { who, much: 900 }, &mut Shared { step, land });
+    // One land can lose everybody to bad luck, so four are asked.
+    let one = |seed| {
+        live(seed, 24, |step, people, land| {
+            if step % 300 == 0 {
+                let climber = people.bodies.iter().find(|b| b.last.as_ref().is_some_and(|l| l.0.doing == 5 && step < l.0.step + 300)).map(|b| b.id);
+                if let Some(who) = climber {
+                    people.deed(&Deed::Praise { who, much: 900 }, &mut Shared { step, land });
+                }
             }
-        }
+        })
+    };
+    let all: Vec<_> = std::thread::scope(|s| {
+        (2..6)
+            .map(|seed| s.spawn(move || one(seed)))
+            .collect::<Vec<_>>()
+            .into_iter()
+            .flat_map(|h| h.join().expect("a land").bodies)
+            .collect()
     });
     let holds = |b: &&aimpire_core::people::Body| b.beliefs.iter().any(|b| b.god && b.doing == 5 && b.how > 0.1);
-    let (old, young): (Vec<_>, Vec<_>) = people.bodies.iter().partition(|b| b.parent.is_none());
+    let (old, young): (Vec<_>, Vec<_>) = all.iter().partition(|b| b.parent.is_none());
+    println!("left {}", all.len());
     println!(
         "{} of {} old and {} of {} young believe the god likes climbing",
         old.iter().filter(|b| holds(b)).count(),

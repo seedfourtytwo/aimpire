@@ -65,6 +65,11 @@ pub enum Deed {
         at: Spot,
         cells: Vec<u8>,
     },
+    /// Pull the ground up a little around a spot, or press it down. In `weather/mould.rs`.
+    Mould {
+        at: Spot,
+        up: bool,
+    },
 }
 
 /// A deed and the step at which it happened.

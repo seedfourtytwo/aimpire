@@ -16,6 +16,8 @@ export async function openSimulator(bytes) {
   const reals = length => new Float32Array(read(length).buffer);
   return {
     begin: seed => sim.begin(seed),
+    raise: ([x, z]) => sim.act(23, mm(x), 0, mm(z)),
+    dig: ([x, z]) => sim.act(24, mm(x), 0, mm(z)),
     pass: steps => sim.pass(steps),
     lift: thing => sim.act(0, thing, 0, 0),
     carry: ([x, y, z]) => sim.act(1, mm(x), mm(y), mm(z)),

@@ -86,19 +86,10 @@ fn rain(l: &mut Island) {
 const SWEEPS: usize = 6;
 const BITES: f32 = 0.004;
 
-/// Gravity pulls water down. Roots and soil drink first; what is left runs off, carries soil and floods the low ground.
-fn water(l: &mut Island) {
+/// Water runs downhill and takes soil along, so many times over.
+pub(super) fn runs(l: &mut Island, sweeps: usize) {
     let pull = sqrt(l.dials.gravity);
-    l.flow.fill(0.0);
-    for i in l.order.iter().map(|i| *i as usize) {
-        let room = (l.soil[i] - l.damp[i]).max(0.0);
-        let drink = l.pool[i].min(room).min(0.05 + 0.3 * l.plant[i] * l.soil[i]);
-        l.damp[i] += drink;
-        l.pool[i] -= drink;
-        // Rock slowly turns to soil under roots.
-        l.soil[i] += 0.000012 * l.plant[i];
-    }
-    for _ in 0..SWEEPS {
+    for _ in 0..sweeps {
         for k in 0..l.order.len() {
             let i = l.order[k] as usize;
             if l.pool[i] <= 0.0 {
@@ -119,6 +110,20 @@ fn water(l: &mut Island) {
             }
         }
     }
+}
+
+/// Gravity pulls water down. Roots and soil drink first; what is left runs off, carries soil and floods the low ground.
+fn water(l: &mut Island) {
+    l.flow.fill(0.0);
+    for i in l.order.iter().map(|i| *i as usize) {
+        let room = (l.soil[i] - l.damp[i]).max(0.0);
+        let drink = l.pool[i].min(room).min(0.05 + 0.3 * l.plant[i] * l.soil[i]);
+        l.damp[i] += drink;
+        l.pool[i] -= drink;
+        // Rock slowly turns to soil under roots.
+        l.soil[i] += 0.000012 * l.plant[i];
+    }
+    runs(l, SWEEPS);
     for &i in &l.order {
         let i = i as usize;
         let dries = 0.0135 * l.sky.sun * ((l.sky.heat - l.rock[i] * 0.5 + 3.0) / 18.0).clamp(0.0, 1.8) * (1.0 - l.sky.cloud * 0.6);

@@ -23,3 +23,5 @@ a people split on 2 with 0.3, 4 with 0.24 and 7 with 0.2, and never when likings
 
 1 January 2027: people who walk further for fish are fed better and argue less, and only 1 of 8 lands saw a split in 60 days. So GAP went from
 0.21 to 0.17: 6 of 8 lands, and none when likings fall on anybody (0.14: 8 and 0; 0.11: 8 and 2, too little).
+
+RULES 31, with years that run warm or cold: 7 of 16 lands, and none when likings fall on anybody.

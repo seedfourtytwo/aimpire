@@ -33,6 +33,7 @@ The build plan C reads is [Aimpire build plan](https://claude.ai/artifact/VitV9K
 - **Bonds**: `core/src/people/bonds.rs` is who likes whom, and how a people that grows apart becomes two. No split is planned anywhere. `lab splits 12 125 4` shows when peoples part; without the 4 it also leaves out family, help or beliefs one by one. `core/tests/bonds.rs` is the standing proof.
 - **Praise**: `Minds::praise`. It weighs most when it singles a doing out (`Person::heed`). `lab praise 60 30` compares gods; run it after every change to praise, because whatever people do most is easily praised most.
 - **What people make of the god**: `core/src/people/signs.rs`: every act is a sign, and `read` is the one place that decides what somebody takes it to be about. `harm.rs` is blows, falls and fear; `core/src/flight.rs` bodies in the air. `core/tests/hand.rs`.
+- **Raising and lowering the ground**: `core/src/weather/mould.rs`, one `Deed::Mould` for each touch while the finger is held (`hold` in `page/hand.js`). Water runs on at once, the sea comes in below 0, and each touch leaves strain that can end in an earthquake. `core/tests/mould.rs`.
 - **Something new a god can do**: one line at the end of `Deed`, and the part that understands it.
 - **Keeping saves elsewhere**, such as a database: a new object with `claim`, `keep` and `fetch` in `keeper.js`.
 

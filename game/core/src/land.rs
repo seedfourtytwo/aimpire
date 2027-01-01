@@ -41,6 +41,8 @@ pub struct Land {
 const ENOUGH: f32 = 0.4;
 const DAMP: f32 = 0.25;
 const WAITS: u32 = 12;
+/// How cold the far sea may be when they arrive.
+const COLD: f32 = -0.15;
 
 /// Whether somebody who arrives with nothing finds food and water.
 fn feeds(l: &Island) -> bool {
@@ -67,9 +69,10 @@ impl Land {
 
     fn on(seed: u64, mut island: Island) -> Self {
         (0..2 * YEAR).for_each(|_| island.pass_day());
+        // Nor do they set out in a run of cold years: the first ones know nothing yet, and one cold spring was the end of them all.
         // After a great fire or an eruption, or in a drought, nothing feeds anybody. People and animals come once it is over.
         for _ in 0..WAITS {
-            if feeds(&island) {
+            if feeds(&island) && island.sky.sea > COLD {
                 break;
             }
             (0..YEAR).for_each(|_| island.pass_day());
@@ -96,6 +99,12 @@ impl Land {
             self.heights = now;
             self.shaped += 1;
         }
+    }
+
+    /// The heights again, at once, after the god moved the ground.
+    pub fn reshape(&mut self) {
+        self.heights = tops(&self.island);
+        self.shaped += 1;
     }
 
     /// How light it is, from 0 in the night to 1.

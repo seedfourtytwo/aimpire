@@ -101,7 +101,7 @@ export const trust = t => t > 0.5 ? 'adores you' : t > 0.15 ? 'trusts you' : t >
 export const trusts = t => t > 0.4 ? 'They adore you' : t > 0.12 ? 'They trust you' : t > -0.12 ? 'They don’t know what to think of you' : t > -0.4 ? 'They are wary of you' : 'They fear you';
 
 // What you did, in the order of `Act` in `core/src/people/signs.rs`.
-const ACTS = [w => `praise ${w}`, w => `scold ${w}`, w => `pick up ${w}`, w => `heal ${w}`, w => `hurt ${w}`, w => `kill ${w}`, () => 'carve a stone', () => 'send rain', () => 'throw lightning', () => 'make plants grow'];
+const ACTS = [w => `praise ${w}`, w => `scold ${w}`, w => `pick up ${w}`, w => `heal ${w}`, w => `hurt ${w}`, w => `kill ${w}`, () => 'carve a stone', () => 'send rain', () => 'throw lightning', () => 'make plants grow', () => 'move the ground'];
 /** What everybody took your last act for: one short line, and the most common reading first. */
 export function sign(s) {
   const n = s.read.length, saw = `saw you ${ACTS[s.act](s.on === null ? 'somebody' : name(s.on))}`; if (!n) return '';
@@ -114,7 +114,7 @@ export function sign(s) {
 export const gets = g => list(['water', 'food', 'warmth'].filter((_, i) => g[i] > 0.15));
 
 /** The same acts, looking back. */
-export const past = s => { const w = s.on === null ? 'somebody' : name(s.on); return ['praised ' + w, 'scolded ' + w, 'picked up ' + w, 'healed ' + w, 'hurt ' + w, 'killed ' + w, 'carved a stone', 'sent rain', 'threw lightning', 'made plants grow'][s.act]; };
+export const past = s => { const w = s.on === null ? 'somebody' : name(s.on); return ['praised ' + w, 'scolded ' + w, 'picked up ' + w, 'healed ' + w, 'hurt ' + w, 'killed ' + w, 'carved a stone', 'sent rain', 'threw lightning', 'made plants grow', 'moved the ground'][s.act]; };
 
 /** What a thing gave, in a few words. Of what keeps food it is how long the food stayed good, four days for each point. */
 export function gave(g, doing) { if (doing === 10) { const n = Math.round(g[1] * 4); return n ? `Kept food good for about ${n} day${n > 1 ? 's' : ''}` : 'Nobody has eaten from it yet'; } const all = ['water', 'food', 'warmth'].map((n, i) => [n, g[i]]).filter(x => x[1] > 0.15).map(([n, v]) => `${v > 1.2 ? 'a lot of' : v > 0.5 ? 'some' : 'a little'} ${n}`); return all.length ? `Gave ${list(all)}` : 'No good yet'; }

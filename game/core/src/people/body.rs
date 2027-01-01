@@ -212,6 +212,9 @@ impl Body {
         }
         let here = land.footing(self.at[0], self.at[1]);
         // Where a trail leads into the water they go straight.
+        if here < -0.1 {
+            self.swims = true;
+        }
         let straight = [0, 1].map(|k| (to[k] - self.at[k]) / left);
         let mut way = self.steer(to, left, land);
         if way != straight && land.footing(self.at[0] + way[0], self.at[1] + way[1]) < 0.0 {

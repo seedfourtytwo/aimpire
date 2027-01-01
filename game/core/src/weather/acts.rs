@@ -117,6 +117,7 @@ impl Weather {
             Deed::Rain { at } => shower(shared.land, metres(at)),
             Deed::Bolt { at } => bolt(shared.land, metres(at)),
             Deed::Grow { at } => grove(shared.land, metres(at)),
+            Deed::Mould { at, up } => super::mould::mould(shared.land, metres(at), *up),
             _ => {}
         }
     }

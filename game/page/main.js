@@ -37,7 +37,8 @@ const TOOLS = [
   ['heal', 'Heal', 'Tap somebody to make them well.'],
   ['rain', 'Rain', 'Tap where it should rain. It feeds the ground and puts out fires.'],
   ['grow', 'Grow', 'Tap where plants should spring up.'],
-  ['bolt', 'Lightning', 'Tap where lightning should strike. It burns, and it can kill.'],
+  ['raise', 'Raise', 'Hold the land or the sea to pull the ground up. Tap Raise again to dig instead.'],
+  ['bolt', 'Bolt', 'Tap where lightning should strike. It burns, and it can kill.'],
   ['give', 'Give', 'Shape a thing and give it to them.'],
   ['stone', 'Stone', 'Tap where a stone should fall. Mind who stands there.'],
 ];
@@ -105,6 +106,7 @@ async function start() {
         else if (name === 'heal') { if (t?.person === undefined) return say(paused ? 'Nobody there. Tap right on somebody.' : 'Nobody there. Tap closer to somebody, or stop time first.'); sim.heal(t.person); look.folk.touch(t.person, true); sound.play('heal'); }
         else if (name === 'word') { if (!p || p.y <= 0.05 || Math.max(Math.abs(p.x), Math.abs(p.z)) > look.half) return say('Tap a place on dry land.', true); sim.carveWord([p.x, p.z], hand.word); sound.play('carve'); say(`“${words.spell(hand.word)}” is carved here. Whoever knows the word may take it as a hint.`); wield('hand'); }
         else if (p && name === 'stone') { if (sim.things(LIVE) >= 300) return say('The land is full: 300 stones is the most it holds.'); const r = look.half - 1.5; if (Math.abs(p.x) > r || Math.abs(p.z) > r) return; sim.stone([p.x, Math.max(0, p.y) + 14, p.z]); say('A stone falls from the sky.'); fell = { stone: sim.things(LIVE) - 1, at: performance.now() + 3200 }; }
+        else if (p && (name === 'raise' || name === 'dig')) { if (Math.max(Math.abs(p.x), Math.abs(p.z)) > look.half - 1) return say('That is too far out.'); sim[name]([p.x, p.z]); form = sim.shaped(LIVE); look.shape(sim.land(LIVE), true); look.country.show(sim.cover(LIVE), sim.sky(LIVE)); look.rumble(p.x, p.z); if (flying) fly(false); return keeping.save(); }
         else if (!p && name !== 'heal') return say('Tap the land itself.');
         else if (name === 'grow' && p.y <= 0.02) return say('Nothing grows in the sea. Tap dry land.');
         else if (p && WEATHER[name]) { const at = [p.x, p.z].map(v => Math.max(1.5 - look.half, Math.min(look.half - 1.5, v))); sim[name](at); look.heaven[WEATHER[name]](...at); sound.play(WEATHER[name] === 'grove' ? 'grow' : WEATHER[name]); look.country.show(sim.cover(LIVE), sim.sky(LIVE)); }
@@ -127,7 +129,9 @@ async function start() {
     hand.gift = null; wield('hand'); sound.play('heal'); const g = sim.gifts(LIVE).at(-1); look.gifts.show(sim.gifts(LIVE), w => sim.work(LIVE, w), sim.step(LIVE) / DAY); say(`It lies there. ${hopes(g)}`); return true;
   };
   const wield = name => { hand.power = name; for (const b of $('tools').children) b.setAttribute('aria-pressed', b.dataset.power === name); };
-  $('tools').replaceChildren(...TOOLS.map(([name, label, about]) => { const b = document.createElement('button'); b.innerHTML = POWERS[name]; b.append(label); b.dataset.power = name; b.onclick = () => { if (name === 'give' && which === LIVE && !stopped) return shape(); wield(name); say(about); }; return b; })); wield('hand');
+  $('tools').replaceChildren(...TOOLS.map(([name, label, about]) => { const b = document.createElement('button'); b.innerHTML = POWERS[name]; b.append(label); b.dataset.power = name; b.onclick = () => { if (name === 'give' && which === LIVE && !stopped) return shape(); if (name === 'raise') return mould(b); wield(name); say(about); }; return b; })); wield('hand');
+  /** One button for both ways: a second tap turns raising into digging and back. */
+  const mould = b => { const to = hand.power === 'raise' ? 'dig' : 'raise'; b.dataset.power = to; b.innerHTML = POWERS[to]; b.append(to === 'dig' ? 'Dig' : 'Raise'); wield(to); say(to === 'dig' ? 'Hold the ground to press it down. Where it gets lower than the sea, the sea comes in.' : TOOLS.find(t => t[0] === 'raise')[2]); };
   const carveWord = (sound, t, d) => { hand.word = sound; wield('word'); home(t); say(`Tap where to carve “${words.spell(sound)}”. To ${words.tribe(t)} it means ${words.DOINGS[d].like}.`, true); };
   const quiet = () => { hand.letGo(); card.leave(); sheets.close(); };
 
