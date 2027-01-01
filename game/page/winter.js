@@ -55,7 +55,7 @@ export function fed(sim, which, t, w) {
 export function account(sim, which) {
   const w = when(sim, which); if (w.since === null) return []; const from = w.lived - w.since - (ENDS - STARTS), tales = sim.tales(which);
   const gone = tales.filter(o => o.what === 5 && o.day >= from).map(o => { const k = toll(sim, which, o.tribe, w), why = words.cause(tales.filter(x => x.tribe === o.tribe && x.what === 1 && x.day >= from)); return { tribe: o.tribe, share: 0, text: `${cap(words.tribe(o.tribe))} went in with ${k.before} and are gone${why ? `, most of them ${why}` : ''}.` }; });
-  return gone.concat(alive(sim, which).map(t => { const k = toll(sim, which, t, w), f = w.since < 5 && fed(sim, which, t, w), more = [k.cold && `${k.cold} died of want`, k.old && `${k.old} of old age`, k.went && `${k.went} left`, k.born && `${k.born} ${k.born > 1 ? 'were' : 'was'} born`].filter(Boolean).join(', '); return { tribe: t, share: k.now / k.before, mine: f?.mine, fed: f?.text ?? '', text: k.young ? `${cap(words.tribe(t))} are new, ${k.now} of them.` : `${cap(words.tribe(t))} went in with ${k.before} and came out with ${k.now}${more ? ` (${more.replace(/^(\d+) of old/, '$1 died of old')})` : ''}.` }; })).sort((a, b) => a.share - b.share);
+  return gone.concat(alive(sim, which).map(t => { const k = toll(sim, which, t, w), f = w.since < 5 && fed(sim, which, t, w), more = [k.cold && `${k.cold} died of want`, k.old && `${k.old} of old age`, k.hurt && `${k.hurt} of wounds`, k.went && `${k.went} left`, k.born && `${k.born} ${k.born > 1 ? 'were' : 'was'} born`].filter(Boolean).join(', '); return { tribe: t, share: k.now / k.before, mine: f?.mine, fed: f?.text ?? '', text: k.young ? `${cap(words.tribe(t))} are new, ${k.now} of them.` : `${cap(words.tribe(t))} went in with ${k.before} and came out with ${k.now}${more ? ` (${more.replace(/^(\d+) of /, '$1 died of ')})` : ''}.` }; })).sort((a, b) => a.share - b.share);
 }
 
 /** What winter did: how many there were and are when it ended, from births and deaths. What happens in spring no longer changes it. */
@@ -63,7 +63,7 @@ export function toll(sim, which, t, w) {
   const end = w.lived - (w.since ?? 0), from = end - (ENDS - STARTS), now = sim.folk(which).filter(p => p.tribe === t).length, tales = sim.tales(which).filter(o => o.day >= from);
   const own = tales.filter(o => o.tribe === t), count = (all, what) => all.filter(o => o.what === what).length, left = all => all.filter(o => o.what === 9 && o.with === t).reduce((n, o) => n + o.work, 0), then = all => all.filter(o => o.day < end);
   const died = then(own).filter(o => o.what === 1), born = count(then(own), 0), went = left(then(tales)), before = now - count(own, 0) + count(own, 1) + left(tales);
-  return { now: before + born - died.length - went, young: own.some(o => o.what === 9), went, before, born, cold: died.filter(o => o.with < 3).length, old: died.filter(o => o.with === 3).length };
+  return { now: before + born - died.length - went, young: own.some(o => o.what === 9), went, before, born, cold: died.filter(o => o.with < 3).length, old: died.filter(o => o.with === 3).length, hurt: died.filter(o => o.with > 3).length };
 }
 
 /** News of the year: { key, tribe, worth, text }. */
