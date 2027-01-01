@@ -1,5 +1,6 @@
 // The page: time, saving, and passing on what your hand did. The world itself is in the simulator.
 import { openSimulator, LIVE, REPLAY, STEPS_PER_SECOND as RATE } from './world.js';
+import { Chronicle } from './chronicle.js';
 import { Keeping } from './keeping.js';
 import { Look } from './look.js';
 import { Hand } from './hand.js';
@@ -11,6 +12,7 @@ import { Card } from './card.js';
 import { Sound } from './sound.js';
 import { FAST, MENU, PAUSE, PLAY, POWERS } from './icons.js';
 import { because, behind, tradition } from './because.js';
+import { story } from './story.js';
 import * as sheets from './sheets.js';
 import * as away from './away.js';
 import { ideas } from './ideas.js';
@@ -132,7 +134,7 @@ async function start() {
   let resume = 0; /** Time slows down so you see how they take what you did, and then goes on as fast as before. */
   const fly = on => { flying = on; resume = 0; if (on) { pause(false); card.waits = false; } $('fly').setAttribute('aria-label', on ? 'Slower' : 'Faster'); $('fly').setAttribute('aria-pressed', on); };
   press('fly', () => { hand.letGo(); fly(!flying); if (flying) { left = today(); say('About a day a second.'); } else say(words.meanwhile(sim.tales(LIVE).filter(t => t.day >= left), today() - left)); }, false);
-  const tell = () => { card.leave(); sheets.story(sim, which, today(), yours(), o => { if (o.who !== undefined) card.meet(o.who); else if (o.spot) look.goTo(o.spot.x, o.spot.z, 26); else home(o.tribe); }); }; press('state', tell, false); press('tale', tell, false);
+  const tell = () => { card.leave(); story(sim, which, today(), yours(), o => { if (o.who !== undefined) card.meet(o.who); else if (o.spot) look.goTo(o.spot.x, o.spot.z, 26); else home(o.tribe); }); }; press('state', tell, false); press('tale', tell, false);
   const pause = on => { paused = on; $('pause').innerHTML = on ? PLAY : PAUSE; $('pause').setAttribute('aria-pressed', on); $('pause').setAttribute('aria-label', on ? 'Let time go on' : 'Stop time'); }; pause(false);
   press('pause', () => { hand.letGo(); fly(false); pause(!paused); resume = 0; say(paused ? 'Time stands still. You can still look, praise, heal and carve.' : ''); if (!paused) idle(); }, false); addEventListener('keydown', e => { if (e.key === ' ' && !sheets.isOpen() && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); $('pause').click(); } });
   press('compare', () => { learn('compare'); card.leave(); sheets.peoples(sim, which, Math.floor((sim.step(which) - 1) / DAY), home, carveWord, t => ideas(sim, which, t, today())); idle(); }, false);
@@ -183,7 +185,7 @@ async function start() {
   }
   // Watching it again: the simulator starts over and is handed the same deeds. Nothing was filmed.
   function again() {
-    quiet(); fly(false); sim.replayBegin(); speed = Math.max(1, sim.step(LIVE) / RATE / 24); over = false; mood.add('replay'); $('bar').hidden = false;
+    quiet(); fly(false); chronicle.clear(); sim.replayBegin(); speed = Math.max(1, sim.step(LIVE) / RATE / 24); over = false; mood.add('replay'); $('bar').hidden = false;
     show(REPLAY); say(`From the first moment. This is not a film: the world lives it all again${sim.step(LIVE) > DAY * 20 ? ', so a long history takes minutes' : ''}.`, true);
   }
   $('fly').innerHTML = FAST; $('more').insertAdjacentHTML('afterbegin', MENU);
@@ -221,7 +223,7 @@ async function start() {
     if (thrown?.person !== undefined && !hand.holding && !look.folk.flung.has(thrown.person)) { const p = look.folk.all.find(q => q.id === thrown.person); thrown = null; if (p) say(`${words.name(p.id)} is ${p.strength < 0.7 ? 'hurt' : look.height(p.x, p.z) < 0 ? 'in the water' : 'back on their feet'}, and ${words.trust(p.trust)}.`); }
   }
   /** While your land is lived again, its big events are told as they come. */
-  function caption() { const t = sim.tales(REPLAY).findLast(o => [1, 4, 5, 6, 9].includes(o.what)); if (t && words.tale(t) !== caption.last) { caption.last = words.tale(t); say(`Day ${t.day + 1}: ${caption.last}.`); } }
+  const chronicle = new Chronicle(); function caption() { const text = chronicle.next(sim.tales(REPLAY), work => sim.line(REPLAY, work), performance.now()); if (text) say(text, true); }
   /** Tell what everybody made of your last act, as soon as somebody saw it. */
   const signKey = s => `${s.step}|${s.act}|${s.on}`, lastSign = () => { const s = sim.signs(which).at(-1); return s ? signKey(s) : ''; };
   function signs() {

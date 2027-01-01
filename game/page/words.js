@@ -15,7 +15,7 @@ export const DOINGS = [
   { now: 'leaving food with #', go: 'leave food with #', did: 'Tried to put food by with', plain: 'for putting food by', like: 'putting food by', short: 'put food by' },
 ];
 /** What you call a thing by what they use it for. Only you do: they have words of their own. */
-const CALLED = ['vessel', 'roof', 'raft', 'hunting thing', 'digger', 'ladder', 'fish drag', 'strange dish', 'fuel', 'coat', 'larder'];
+export const CALLED = ['vessel', 'roof', 'raft', 'hunting thing', 'digger', 'ladder', 'fish drag', 'strange dish', 'fuel', 'coat', 'larder'];
 /** "Nana's roof", after whoever `inventor` found. */
 export const owned = (o, doing, self) => `${o.maker > 4e9 ? 'your' : o.maker === self ? 'their own' : `${name(o.maker)}’s`} ${CALLED[doing]}`;
 const URGES = { 30: { now: 'eating food that was put by', go: 'eat food that was put by' }, 20: { now: 'drinking from the hand', go: 'drink from the hand' }, 25: { now: 'picking what can be eaten raw', go: 'pick what can be eaten raw' }, 21: { now: 'huddling up against the cold', go: 'huddle up against the cold' } };

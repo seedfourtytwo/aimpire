@@ -6,6 +6,8 @@ import { openSimulator, LIVE } from './world.js';
 import { Needs } from './need.js';
 import { due, live, waits } from './away.js';
 import { when } from './winter.js';
+import { Chronicle, place, since } from './chronicle.js';
+import { annals, complete } from './annals.js';
 import { calls } from './calls.js';
 import { Works } from './works.js';
 import { between, cellsOf, knowing, usable, whole } from './cells.js';
@@ -30,6 +32,16 @@ const fresh = () => browser.newContext({ viewport: { width: 390, height: 800 }, 
 const meet = async p => { for (let i = 0; i < 30 && !await p.isVisible('#card'); i++) { const at = await p.evaluate(() => land.people.map(land.where).find(q => q && q[0] > 30 && q[0] < innerWidth - 30 && q[1] > 150 && q[1] < 560)); if (at) await p.mouse.click(at[0], at[1] + 20); await wait(150); } };
 
 const tests = {
+  async 'the history of a land'() {
+    const t = (what, day, who = 1, more = {}) => ({ what, day, who, tribe: 0, with: 0, work: 0, ...more }), c = new Chronicle(), all = [t(6, 1), t(0, 2), t(4, 3)], none = () => [];
+    ok('the gravest comes first, one at a time', /first fire/.test(c.next(all, none, 0)) && c.next([...all, t(5, 9)], none, 100) === '' && /Day 10: The last of the Reds/.test(c.next([...all, t(5, 9)], none, 9000)) && c.next([...all, t(5, 9)], none, 19000) === '');
+    const o = (work, maker, doing, food) => ({ work, maker, doing, gave: [0, food, 0], day: 0 }), said = c.next([t(2, 20, 7, { with: 2, work: 3 })], () => [o(3, 7, 2, 1), o(2, 5, 5, 0.5), o(1, 5, 5, 0.1)], 30000); ok('an idea is told with what it came from', /turned \w+’s ladder into a raft/.test(said), said);
+    const s = annals([t(0, 1), t(0, 2), t(6, 3), t(6, 4), t(2, 5, 7, { with: 2, work: 3 }), t(1, 40, 7, { with: 3 }), t(1, 41, 8, { with: 1, god: true })], () => [o(3, 7, 2, 1)], { began: 10, year: 120 }), lines = s.map(x => x.lines.map(l => l.text).join(' '));
+    ok('the chronicle goes season by season, newest first', s.map(x => x.title).join() === 'Year 1, summer,Year 1, spring' && /first fire. \w+ of the Reds thought of a raft.$/.test(lines[1]) && s[1].sum === '2 children were born.', s);
+    const c2 = complete([t(0, 1, 7)], [{ doing: 2, line: [o(3, 7, 2, 1)] }, { doing: 2, line: [o(4, 99, 2, 1)] }], []); ok('leaps that made the present are told, if it is known whose they were', c2.length === 2 && c2.some(x => x.what === 2 && x.who === 7), c2);
+    ok('whoever left something behind is remembered, and what you did is not hidden', /and left them the raft/.test(lines[0]) && /by your hand/.test(lines[0]), lines[0]);
+    ok('it finds its place again when old tales are forgotten', since([all[1], all[2], t(1, 5)], place(all)).length === 1 && since(all, '').length === 3 && since([t(9, 9)], place(all)).length === 1);
+  },
   async 'a tree of ideas'() {
     const o = (work, maker, doing, food, day, more = {}) => ({ work, maker, doing, gave: [0, food, 0], day, ...more }), a = [o(1, 1, 0, 0.3, 0), o(2, 2, 2, 0.4, 3), o(3, 3, 2, 1.4, 9), o(4, 4, 2, 1.5, 20)], b = [...a.slice(0, 2), o(5, 5, 6, 0.5, 8, { praised: true }), o(6, 6, 6, 0.6, 9)];
     ok('a thing is named after its biggest leap, in what it is used for', inventor(a, 2).maker === 3 && inventor(b, 6).maker === 5 && inventor(a, 7).maker === 4 && /raft$/.test(owned(a[2], 2)) && /^your roof$/.test(owned({ maker: 4294967295 }, 1)));

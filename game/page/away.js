@@ -1,5 +1,6 @@
 // What a land lives through while you are away: a day for every hour, never a winter, and never on while a people is dying. So there is
 // something to come back to, and nothing you would have wanted to prevent happened behind your back.
+import { place, since } from './chronicle.js';
 import * as winter from './winter.js';
 import * as words from './words.js';
 
@@ -19,10 +20,10 @@ export function waits(sim) {
 
 /** Lets up to `days` pass and says what happened, or nothing if nothing could. `rest` gives the screen a moment, `most` is how long it may take in milliseconds. */
 export async function live(sim, days, rest = () => new Promise(r => setTimeout(r)), most = 9000) {
-  const key = t => `${t.what}|${t.day}|${t.who}|${t.tribe}|${t.with}`, last = sim.tales(0).map(key).at(-1), from = sim.step(0), began = performance.now(); let why = null, part = began;
+  const last = place(sim.tales(0)), from = sim.step(0), began = performance.now(); let why = null, part = began;
   for (let left = days * DAY; left > 0 && performance.now() - began < most; left -= PART) {
     if (left % DAY === 0 && (why = waits(sim))) break; sim.pass(PART); if (performance.now() - part > 30) { await rest((sim.step(0) - from) / DAY); part = performance.now(); }
   }
-  const n = Math.round((sim.step(0) - from) / DAY); if (!n) return ''; const tales = sim.tales(0); // only what came after you left, not what you did on the same day
-  return `While you were away, they lived on. ${words.meanwhile(tales.slice(tales.findLastIndex(t => key(t) === last) + 1), n)}${{ winter: ' Winter comes now. They did not go into it without you.', danger: ' Then things went badly, so time waited for you.' }[why] ?? ''}`;
+  const n = Math.round((sim.step(0) - from) / DAY); if (!n) return ''; // Only what came after you left, not what you did on the same day
+  return `While you were away, they lived on. ${words.meanwhile(since(sim.tales(0), last), n)}${{ winter: ' Winter comes now. They did not go into it without you.', danger: ' Then things went badly, so time waited for you.' }[why] ?? ''}`;
 }
