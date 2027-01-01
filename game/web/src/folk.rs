@@ -186,8 +186,9 @@ pub extern "C" fn tales(which: u32) -> usize {
                 What::Caught { who, kind } => (8, who, u32::from(kind)),
                 What::Left { from, who, .. } => (9, who, u32::from(from)),
                 What::Kept { who, maker } => (10, who, maker),
-                What::Mood { other, now } => (12, 0, u32::from(other) * 8 + (now + 1) as u32),
-                What::Dealt { who, other, deed } => (11, who, u32::from(other) * 8 + u32::from(deed)),
+                // Friends who cool off are another story than enemies who do.
+                What::Mood { other, was, now } => (12, 0, u32::from(other) * 8 + if now == 0 && was > 0 { 3 } else { (now + 1) as u32 }),
+                What::Dealt { who, other, deed, won } => (11, who, u32::from(other) * 8 + crate::bonds::told(deed, won)),
                 What::Custom { who, lack, .. } => (13, who, u32::from(lack)),
             };
             let work = match t.what {

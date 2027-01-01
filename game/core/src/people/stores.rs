@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 /// The doing that leaves food somewhere, by its place in `craft/doings.rs`.
 pub const PUTS: usize = 10;
 /// How much somebody can have in hand, and how much they eat at once.
-const ARMS: f32 = 3.0;
+pub(super) const ARMS: f32 = 3.0;
 const MEAL: f32 = 1.5;
 /// Less than this is no meal and nobody walks to it.
 pub(super) const SCRAPS: f32 = 0.3;

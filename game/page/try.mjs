@@ -15,7 +15,7 @@ import { calls } from './calls.js';
 import { Works } from './works.js';
 import { between, cellsOf, knowing, usable, whole } from './cells.js';
 import { Gifts, use } from './gifts.js';
-import { causes, inventor, last, meanwhile, owned } from './words.js';
+import { between as stand, causes, inventor, last, meanwhile, owned } from './words.js';
 import { grow } from './tree.js';
 import { tradition } from './because.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -47,7 +47,10 @@ const tests = {
   },
   async 'two who meet'() {
     const folk = [{ id: 1, tribe: 0, x: 0, z: 0 }, { id: 2, tribe: 1, x: 9, z: 0 }, { id: 3, tribe: 1, x: 2, z: 0 }], seen = new Map(), all = [{ who: 1, other: 1, deed: 3, step: 60 }, { who: 2, other: 0, deed: 0, step: 60 }], once = meetings(all, folk, seen);
-    ok('what one does to another is shown, and letting be is not', once.length === 1 && once[0].to.id === 3, once); ok('only once', !meetings(all, folk, seen).length && meetings([{ ...all[0], step: 99 }], folk, seen).length === 1);
+    ok('what one does to another is shown, and letting be is not', once.length === 1 && once[0].to.id === 3, once); const two = (x, y, p, q) => stand({ feels: x, lately: p }, { feels: y, lately: q }, [0, 1]), none = [0, 0, 0, 0, 0];
+    ok('nobody is said to like whom they dislike', !/like/.test(two(-0.1, -0.7, none, none)) && /like/.test(two(0.5, -0.3, none, none)), two(-0.1, -0.7, none, none));
+    ok('each other only where both do it', /the Reds take their food/.test(two(0, 0, [0, 0, 0, 5, 0], none)) && /take each other/.test(two(0, 0, [0, 0, 0, 5, 0], [0, 0, 0, 2, 0])), two(0, 0, [0, 0, 0, 5, 0], none));
+    ok('only once', !meetings(all, folk, seen).length && meetings([{ ...all[0], step: 99 }], folk, seen).length === 1);
   },
   async 'a dream you send'() {
     const sim = all => ({ dreamt: () => all.map((a, i) => ({ number: i + 1, who: 3, doing: 1, end: 1, better: 0, ...a })) }), d = new Dreams(), text = () => d.news.map(n => n.text.join('')).join();

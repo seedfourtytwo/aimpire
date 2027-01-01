@@ -140,7 +140,7 @@ export async function openSimulator(bytes) {
     /** What people did to strangers in the last two seconds: { who, other, deed, step }. */
     deals(which) { const a = reals(sim.deals(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ who: a[i], other: a[i + 1], deed: a[i + 2], step: a[i + 3] }); return out; },
     /** What somebody just did to a stranger, if a praise or a scolding now is about that. */
-    dealt(which, who) { const v = reals(sim.dealt(which, who)); return v.length ? { other: v[0], deed: v[1] } : null; },
+    dealt(which, who) { const v = reals(sim.dealt(which, who)); return v.length ? { other: v[0], deed: v[1], near: v[2] } : null; },
     science(which, tribe, doing) { const a = reals(sim.science(which, tribe, doing)); return { asked: a[0] ?? 0, held: Array.from({ length: Math.max(0, (a.length - 1) / 5) }, (_, i) => ({ about: a[1 + i * 5], helps: a[2 + i * 5], spoils: a[3 + i * 5], isHelps: a[4 + i * 5], isSpoils: a[5 + i * 5] })) }; },
     nature(which, who) { const a = reals(sim.nature(which, who)); return a.length ? { curious: a[0], playful: a[1], stubborn: a[2], daring: a[3], follows: a[4], skill: a.slice(5) } : null; },
     poses: which => reals(sim.poses(which)),

@@ -25,7 +25,7 @@ export class Folk {
     // Whoever stands behind a tree or a hill shows through it as a faint shape, or nobody could be found in a wood.
     this.veil = new T.InstancedMesh(mergeGeometries([this.skins.geometry, this.furs.geometry].map(g => g.index ? g.toNonIndexed() : g)), new T.MeshBasicMaterial({ transparent: true, opacity: 0.38, depthWrite: false, depthFunc: T.GreaterDepth, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -9000 }), MOST); this.veil.count = 0; this.veil.frustumCulled = false; this.veil.renderOrder = 1; this.veil.setColorAt(0, c.set('#fff')); scene.add(this.veil);
     // The chosen one shines through whatever stands in front.
-    this.ghost = new T.Mesh(this.furs.geometry, new T.MeshBasicMaterial({ color: '#ffe6b0', transparent: true, opacity: 0.4, depthTest: false })); this.ghost.add(new T.Mesh(this.skins.geometry, this.ghost.material)); this.ghost.renderOrder = 1; this.ghost.matrixAutoUpdate = false; this.ghost.visible = false; scene.add(this.ghost);
+    this.ghost = new T.Mesh(this.furs.geometry, new T.MeshBasicMaterial({ color: '#ffe6b0', transparent: true, opacity: 0.5, depthWrite: false, depthFunc: T.GreaterDepth, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -9000 })); this.ghost.add(new T.Mesh(this.skins.geometry, this.ghost.material)); this.ghost.renderOrder = 1; this.ghost.matrixAutoUpdate = false; this.ghost.visible = false; scene.add(this.ghost);
     this.ring = new T.Mesh(new T.RingGeometry(0.75, 0.95, 36).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffd48a', transparent: true, opacity: 0.95, depthTest: false })); this.ring.renderOrder = 2; this.ring.visible = false; scene.add(this.ring);
   }
 

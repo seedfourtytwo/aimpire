@@ -128,7 +128,7 @@ export const moves = m => { const out = []; for (const k of m) { const last = ou
 
 export const BEASTS = ['a hare', 'a deer', 'an ox', 'a wolf'];
 /** What one did to people of another tribe, by its place in `core/src/people/strangers.rs`, and what two peoples became: enemies, neither, friends. */
-export const DEALT = ['walked past', 'showed something to', 'gave food to', 'took food from', 'drove off somebody of'], MOODS = ['have become enemies', 'have made their peace with each other', 'have become friends'];
+export const DEALT = ['walked past', 'showed something to', 'gave food to', 'took food from', 'drove off somebody of', 'tried in vain to take food from', 'tried to drive off somebody of'], MOODS = ['have become enemies', 'have made their peace with each other', 'have become friends', 'are no longer friends'];
 /** One tale in a line. */
 export function tale(t) {
   const who = name(t.who), them = tribe(t.tribe), They = them[0].toUpperCase() + them.slice(1);
@@ -156,7 +156,11 @@ export function inventor(line, doing) {
 /** How two peoples stand to each other, and what they do to each other lately. */
 export function between(a, b, [s, t]) {
   if (a.feels === null && b.feels === null) return 'They have never met.';
-  const x = a.feels ?? 0, y = b.feels ?? 0, both = (x + y) / 2, did = a.lately.map((n, d) => n + b.lately[d]), often = [[did[1], 'show each other things'], [did[2], 'give each other food'], [did[3], 'take each other’s food'], [did[4], 'drive each other off']].filter(d => d[0] >= 2).sort((p, q) => q[0] - p[0]).slice(0, 2).map(d => d[1]);
-  const [more, less] = x > y ? [s, t] : [t, s], how = Math.abs(x - y) > 0.5 ? `The ${tribe(more).slice(4)} like ${tribe(less)} more than they are liked` : both > 0.4 ? 'They are friends' : both < -0.4 ? 'They are enemies' : both > 0.1 ? 'They get along' : both < -0.1 ? 'They don’t trust each other' : 'They hardly care about each other';
-  return `${how}${often.length ? `: lately they ${list(often)}` : ''}.`;
+  const x = a.feels ?? 0, y = b.feels ?? 0, both = (x + y) / 2, side = n => `${tribe(n).slice(4)}`;
+  // "Each other" only where both do it; otherwise say who.
+  const WAYS = [['show each other things', 'show them things'], ['give each other food', 'give them food'], ['take each other’s food', 'take their food'], ['drive each other off', 'drive them off']];
+  const often = WAYS.map(([each, them], n) => { const p = a.lately[n + 1], q = b.lately[n + 1]; return { much: p + q, text: Math.min(p, q) >= 1 ? each : them, by: Math.min(p, q) >= 1 ? 'both' : p > q ? s : t }; }).filter(o => o.much >= 2).sort((p, q) => q.much - p.much).slice(0, 2);
+  const [more, less] = x > y ? [s, t] : [t, s], how = Math.abs(x - y) > 0.5 && Math.max(x, y) > 0.1 ? `The ${side(more)} like ${tribe(less)} more than they are liked` : both > 0.4 ? 'They are friends' : both < -0.4 ? 'They are enemies' : both > 0.1 ? 'They get along' : both < -0.1 ? 'They don’t trust each other' : 'They hardly care about each other';
+  const done = [s, t, 'both'].map(by => [by, often.filter(o => o.by === by).map(o => o.text)]).filter(o => o[1].length).map(([by, all]) => `${by === 'both' ? 'they' : `the ${side(by)}`} ${list(all)}`);
+  return `${how}${done.length ? `: lately ${done.join(', and ')}` : ''}.`;
 }
