@@ -1,3 +1,20 @@
+What would save people in winter: `lab causes 24 200` and `lab causes 24 300` (1 January 2027, RULES 18)
+
+The same lands from day 80, changed in one way and lived to the end of winter. Dead of want, 24 lands each. Chance alone moves a
+difference by about 15 to 33, so only a difference of twice that counts.
+
+                                       lands from 200    lands from 300
+untouched                                    106               84
+stores emptied                               142 (day 85)      88
+an endless larder at home                      -                3     (2 against 79 on the first 16 from 200)
+every home at the best place                 110              120
+everybody knows the best food ways           102               68
+
+Only food itself saves them. People eat about 4.5 food a day each and put by 6 to 10: even 40 for each on day 85 left 75 dead against 92 on
+eight hard lands. So neither storing, nor moving, nor any one thing a player can teach decides winter with these rules. Peoples that winter
+spares do have stores and richer land, but that is a sign and not the cause. Sixteen lands alone had suggested that knowledge helps (51
+against 79); eight more took it back.
+
 What winter costs, and what helps: `lab winter 16` (31 December 2026)
 
                                         people before   after   dead of thirst, hunger, cold
