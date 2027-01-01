@@ -8,6 +8,7 @@ import { calls } from './calls.js';
 import { Works } from './works.js';
 import { between, cellsOf, knowing, usable, whole } from './cells.js';
 import { Gifts, use } from './gifts.js';
+import { last } from './words.js';
 import { tradition } from './because.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const html = fs.readFileSync(new URL('dist/index.html', import.meta.url));
@@ -32,10 +33,13 @@ const tests = {
     ok('only what hangs together can be given', whole(many([[0, 0, 1], [1, 0, 2]])) && !whole(many([[10, 0, 1], [0, 1, 1]])) && !whole(many([])));
     ok('a changed stuff becomes what it was first, and water none', [...cellsOf({ cells: [0, 1, 2], kinds: [{ from: 1 << 3 }, { from: 1 << 17 }] })].join() === '0,4,0' && usable([1 << 17 | 1 << 2, 1 << 5], 19).join() === '2,5');
     ok('only who has all of it can make sense of it', knowing([6, 2], [0, 1], [0, 2, 3]).join() === '0' && knowing([6, 2], [0, 1], [2]).length === 2);
-    const u = (doing, better, gave) => ({ who: 3, tribe: 0, doing, better, gave, day: 1 }); ok('what came of it is told as it was', /more than anything they had/.test(use(u(1, 0.4, [0, 0, 1]))) && /something better/.test(use(u(1, -0.4, [0, 0, 1]))) && /no good at all/.test(use(u(1, -1, [0, -1, 0]))) && /Nothing came/.test(use(u(1, 0, [0, 0, 0]))));
+    const u = (doing, better, gave) => ({ who: 3, tribe: 0, doing, better, gave, day: 1 }); ok('what came of it is told as it was', /gave warmth, better than all they had for lying/.test(use(u(1, 0.4, [0, 0, 1]))) && /already have something better/.test(use(u(1, -0.4, [0, 0, 1]))) && /food but left them colder, no more/.test(use(u(2, 0, [0, 1, -0.2]))) && /gave nothing and tired/.test(use(u(1, -1, [0, -1, 0]))) && /Nothing came/.test(use(u(1, 0, [0, 0, 0]))));
+    const w = { doing: 1, changed: true, grewFrom: 5, treasured: true, gave: [0, 0, 1], better: 0.2, need: 0, puzzled: 0, liking: 0, belief: 0, shownBy: null }, roof = { cells: [1], kinds: [{ from: 1 << 10 }] }, says = line => last(w, roof, () => line)[0];
+    ok('praise is only told of where there was some', /what you gave them/.test(says([{}, { given: true }])) && /what you praised/.test(says([{ praised: true }, { given: true }])) && !/you/.test(says([{}, {}])), says([{}, {}]));
     const g = Object.assign(Object.create(Gifts.prototype), { known: null, news: [] }); g.watch([{ work: 1, uses: [u(1, 0.4, [0, 0, 1])] }], 1); const before = g.news.length; g.watch([{ work: 1, uses: [u(1, 0.4, [0, 0, 1]), u(2, 0.4, [0, 1, 0])] }], 1); ok('only what is new is news', before === 0 && g.news.length === 1, g.news);
     const p = await open(await fresh()); await p.click('[data-power=give]'); await p.click('#sheet .acts button:nth-child(2)'); ok('nothing drawn cannot be given', await p.isDisabled('#sheet .main')); const r = await p.locator('.board').boundingBox(), at = (x, y) => [r.x + (x + 0.5) * r.width / 11, r.y + r.height - (y + 0.5) * r.height / 11];
     for (const [a, b] of [[[2, 0], [2, 4]], [[2, 4], [8, 4]], [[8, 3], [8, 0]]]) { await p.mouse.move(...at(...a)); await p.mouse.down(); await p.mouse.move(...at(...b)); await p.mouse.up(); if (a[1] === 4) { await p.mouse.move(...at(5, 8)); await p.mouse.down(); await p.mouse.up(); ok('a floating part is said', /hangs in the air/.test(await text(p, 'inside')) && await p.isDisabled('#sheet .main')); await p.click('#sheet .acts button:nth-child(1)'); } }
+    await p.click('#sheet .main'); await menu(p, 'New land'); await wait(700); await p.mouse.click(195, 380); await wait(300); ok('a waiting gift never touches a new land', await untouched(p)); if (await p.isVisible('#card')) await p.click('#leave'); await p.click('#pause'); await p.click('[data-power=give]'); await p.click('#sheet .acts button:nth-child(2)'); await p.focus('.board'); await p.keyboard.press('ArrowUp'); await p.keyboard.press(' '); await p.keyboard.press('ArrowDown'); await p.keyboard.press(' '); ok('it can be drawn without a pointer', await p.isEnabled('#sheet .main'));
     const was = await p.evaluate(() => land.deeds); await p.click('#sheet .main'); await p.mouse.click(195, 380); await wait(300); ok('a shaped thing is set down', await p.evaluate(() => land.deeds) === was + 1 && /It lies there/.test(await text(p, 'say')) && !await p.isVisible('#sheet'), await text(p, 'say'));
   },
   async 'what a people is known for'() {

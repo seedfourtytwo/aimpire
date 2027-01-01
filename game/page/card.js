@@ -23,7 +23,7 @@ export class Card {
   show() {
     const { id, look } = this; if (id === null) return; const sim = this.sim(), p = look.folk.all.find(q => q.id === id);
     if (!p) { const t = sim.tales(this.which()).find(q => q.what === 1 && q.who === id); this.leave(); return this.say(t ? `${words.tale(t)}.` : ''); }
-    const w = this.why(), [tried, because = '', still = ''] = words.last(w, w && sim.made(this.which(), id), sim.gifts(this.which()).map(g => g.work)), lack = ['thirsty', 'hungry', 'cold'].filter((_, i) => p.wants[i] > 0.7).join(' and '), year = p.age === 1 ? 'day' : 'days';
+    const w = this.why(), [tried, because = '', still = ''] = words.last(w, w && sim.made(this.which(), id), work => sim.line(this.which(), work)), lack = ['thirsty', 'hungry', 'cold'].filter((_, i) => p.wants[i] > 0.7).join(' and '), year = p.age === 1 ? 'day' : 'days';
     const season = when(sim, this.which()), chilly = season.winter || season.to <= 22;
     const title = `${words.name(id)} of ${words.tribe(p.tribe)}`, about = `${p.age} ${year} old, ${words.trust(p.trust)}`; if (this.title !== title + about) { this.title = title + about; $('who').replaceChildren(title, Object.assign(document.createElement('small'), { textContent: about })); }
     write('doing', `${this.waits ? 'Time waits for you. ' : ''}${look.folk.flung.has(id) ? 'In the air!' : words.doing(p, look.folk.things.get(id))}${lack ? ` Very ${lack}.` : ''}${chilly && !p.carried ? (warm => warm >= WARM ? ' Warmly dressed.' : ' Nothing warm on.')(sim.dressed(this.which()).find(d => d.who === id)?.warm ?? 0) : ''}${p.strength < 0.5 ? ' Close to death.' : p.strength < 0.9 ? ' Hurt or weak.' : ''}`);

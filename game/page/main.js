@@ -82,7 +82,7 @@ async function start() {
   const today = () => Math.floor((sim.step(which) - 1) / DAY), sound = new Sound(), bubbles = new Bubbles($('over'), look), needs = new Needs($('over'), look), moments = new Moments(m => { sound.play('tap'); if (m.at) { card.leave(); return look.goTo(m.at[0], m.at[1], 34); } if (m.who === undefined) return home(m.tribe); const now = sim.why(which, m.who); if (m.work && now?.work !== m.work && sim.line(which, m.work).length) return sheets.family(sim, which, m.work, today()); if (!look.folk.places.has(m.who)) { home(m.tribe ?? 0); return say(`${words.name(m.who)} is gone.`); } card.meet(m.who); });
   const card = new Card({ look, sim: () => sim, which: () => which, say, learn, idle, changed: () => keeping.save(), today, bubbles, press, sound });
   // What the land does to them is worth a look, if there is still something to see.
-  moments.land = () => Object.entries({ flood: 'The water rises over the land.', wildfire: 'The dry land burns.', lava: 'Lava runs down the mountain.', slide: 'A hillside slid down.' }).flatMap(([what, text]) => { const n = sim.news(which).findLast(n => n.what === what && seen - n.day < 2), at = n && look.place(what); return at ? [{ key: `land${what}|${Math.floor(n.day / 5)}`, at, worth: 9, text: [text, ' Tap to see it.'] }] : []; }).concat(needs.news, look.standards.news, look.works.news, look.gifts.news.map(n => ({ ...n, thing: sim.work(which, n.work) })));
+  moments.land = () => Object.entries({ flood: 'The water rises over the land.', wildfire: 'The dry land burns.', lava: 'Lava runs down the mountain.', slide: 'A hillside slid down.' }).flatMap(([what, text]) => { const n = sim.news(which).findLast(n => n.what === what && seen - n.day < 2), at = n && look.place(what); return at ? [{ key: `land${what}|${Math.floor(n.day / 5)}`, at, worth: 9, text: [text, ' Tap to see it.'] }] : []; }).concat(needs.news, look.standards.news, look.works.news, look.gifts.news.map(n => ({ ...n, thing: sim.work(which, n.gift) })));
   moments.yours = () => yours(); look.heard = (what, force) => sound.play(what, 0.3 + force); moments.shown = () => sound.play('moment');
   let mine = [], mineAt = -1; /** What came of your deeds, worked out twice a day. */
   const yours = () => { const now = `${which}|${Math.floor(sim.step(which) / DAY * 2)}|${sim.deeds(which)}`; if (now !== mineAt) { mineAt = now; mine = because(sim, which, today(), DAY); } return mine; };
@@ -110,13 +110,17 @@ async function start() {
   });
   // A thing you shaped, waiting for the place where you set it down.
   const shape = () => { if (!sim.folk(LIVE).length) return idle(); const best = sim.homes(LIVE).flatMap((_, t) => look.folk.all.some(p => p.tribe === t) ? [...words.DOINGS.keys()].sort((a, b) => sim.tribe(LIVE, t).spent[b] - sim.tribe(LIVE, t).spent[a]).map(d => ({ d, b: sim.best(LIVE, t, d) })).filter(o => o.b.thing).slice(0, 2).map(o => ({ thing: o.b.thing, label: `Start from what ${words.tribe(t)} use ${words.DOINGS[o.d].plain}` })) : []); bench(sim, LIVE, sim.homes(LIVE).map((_, t) => t).filter(t => look.folk.all.some(p => p.tribe === t)), best, cells => { hand.gift = cells; wield('give'); say('Now tap where to set it down, close to a home.', true); }); };
+  /** Who may come for a gift, if anybody. Only a people whose land has all of it can make anything of it. */
+  const hopes = g => {
+    const near = sim.homes(which).map((h, t) => ({ t, far: Math.hypot(h[0] - g.x, h[1] - g.z) })).filter(o => look.folk.all.some(q => q.tribe === o.t)).sort((a, b) => a.far - b.far)[0]; if (!near) return 'Nobody is left to find it.';
+    const from = sim.work(which, g.work)?.kinds.reduce((n, k) => n | k.from, 0) ?? 0, not = words.STUFFS.filter((_, n) => from >> n & 1 && !(sim.lands(which)[near.t] >> n & 1)), who = words.tribe(near.t);
+    return near.far > 20 ? 'Nobody lives close, so it may be a while before somebody finds it.' : not.length ? `But ${who} have no ${words.list(not)} on their land, so it means nothing to them.` : `${who.replace('the', 'The')} will come and look when they have time.`;
+  }; look.gifts.hopes = g => hopes(g);
   const give = p => {
     if (!hand.gift) { shape(); return false; } if (!p || p.y <= 0.05) { say('Tap a place on dry land.', true); return false; }
-    const far = h => Math.hypot(h[0] - p.x, h[1] - p.z), near = sim.homes(LIVE).map((h, t) => ({ t, far: far(h) })).filter(o => look.folk.all.some(q => q.tribe === o.t)).sort((a, b) => a.far - b.far)[0]; if (!near) return false;
-    const had = sim.gifts(LIVE).at(-1)?.work, lacks = sim.lands(LIVE)[near.t], not = [...new Set(hand.gift)].filter(s => s && !(lacks >> s - 1 & 1)).map(s => words.STUFFS[s - 1]), who = words.tribe(near.t), Who = who.replace('the', 'The');
+    const had = sim.gifts(LIVE).at(-1)?.work;
     sim.give([p.x, p.z], hand.gift); if (sim.gifts(LIVE).at(-1)?.work === had) { say('It can’t lie here. Tap another place.', true); return false; }
-    hand.gift = null; wield('hand'); sound.play('heal'); moment = -1;
-    say(near.far > 20 ? 'It lies there. Nobody lives close, so it may be a while before somebody finds it.' : not.length ? `It lies there, but ${who} have no ${words.list(not)} on their land, so it means nothing to them.` : `It lies there. ${Who} will come and look when they have time.`); return true;
+    hand.gift = null; wield('hand'); sound.play('heal'); const g = sim.gifts(LIVE).at(-1); look.gifts.show(sim.gifts(LIVE), w => sim.work(LIVE, w), sim.step(LIVE) / DAY); say(`It lies there. ${hopes(g)}`); return true;
   };
   const wield = name => { hand.power = name; for (const b of $('tools').children) b.setAttribute('aria-pressed', b.dataset.power === name); };
   $('tools').replaceChildren(...TOOLS.map(([name, label, about]) => { const b = document.createElement('button'); b.innerHTML = POWERS[name]; b.append(label); b.dataset.power = name; b.onclick = () => { if (name === 'give' && which === LIVE && !stopped) return shape(); wield(name); say(about); }; return b; })); wield('hand');
@@ -141,7 +145,7 @@ async function start() {
   /** People move ten times a second, so more often would show nothing new. */
   function people(now = performance.now()) { if (now < people.next) return; people.next = now + 90; look.folk.show(sim.folk(which), id => sim.holds(which, id)); needs.show(look.folk.all); }
   people.next = 0;
-  const show = w => { which = w; alarm.fill(-99); counts.homes = null; moment = -1; people.next = 0; quiet(); bubbles.clear(); needs.clear(); moments.clear(); seen = sim.day(w); form = sim.shaped(w); look.show(sim.land(w), sim.cover(w), sim.sky(w)); refresh(); almanac(); counts(); told = lastSign(); const alive = sim.folk(w)[0]?.tribe ?? 0, h = sim.homes(w)[alive]; if (h && w === LIVE) { look.goTo(h[0], h[1], 34); look.aim.copy(look.focus); } };
+  const show = w => { which = w; hand.gift = null; if (hand.power === 'give') wield('hand'); alarm.fill(-99); counts.homes = null; moment = -1; people.next = 0; quiet(); bubbles.clear(); needs.clear(); moments.clear(); seen = sim.day(w); form = sim.shaped(w); look.show(sim.land(w), sim.cover(w), sim.sky(w)); refresh(); almanac(); counts(); told = lastSign(); const alive = sim.folk(w)[0]?.tribe ?? 0, h = sim.homes(w)[alive]; if (h && w === LIVE) { look.goTo(h[0], h[1], 34); look.aim.copy(look.focus); } };
 
   /** Open the last land, or begin one. */
   async function wake() {

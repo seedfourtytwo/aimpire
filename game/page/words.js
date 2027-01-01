@@ -46,12 +46,14 @@ export function doing(p, thing) {
 }
 
 /** What they tried last, what it gave, and why they did it. */
-export function last(w, thing, gifts = []) {
+export function last(w, thing, line = () => []) {
   if (!w) return ['Hasn’t tried anything yet. Give them a moment.'];
   const gave = ['water', 'food', 'warmth'].map((n, i) => [n, w.gave[i]]), good = gave.filter(g => g[1] > 0.15).map(g => `${g[1] > 1.2 ? 'a lot of' : g[1] > 0.5 ? 'some' : 'a little'} ${g[0]}`);
   const cost = gave.filter(g => g[1] < -0.15).map(([n]) => n === 'water' ? 'left them thirstier' : n === 'warmth' ? 'left them colder' : w.doing === 7 ? 'made them ill' : 'tired them more than it fed them');
   const got = `It ${list([...(good.length ? [`gave ${list(good)}`] : []), ...cost]) || 'gave nothing'}`, how = w.changed ? w.better > 0.05 && good.length ? ', better than anything they had' : '' : '';
-  const what = w.changed ? w.grewFrom ? w.treasured ? `a new version of what you ${gifts.includes(w.grewFrom) ? 'gave them' : 'praised'}` : w.shownBy !== null ? `their own version of what ${name(w.shownBy)} showed them` : 'a new version of what they had' : 'something entirely new' : gifts.includes(w.work) ? 'what you gave them' : w.shownBy !== null ? `what ${name(w.shownBy)} showed them` : 'the same thing as before';
+  // What you had a hand in goes on from version to version, so look back to where that began.
+  const yours = w.treasured && line(w.grewFrom).find(o => o.given || o.praised || o.carved), act = yours && (yours.given ? 'gave them' : yours.praised ? 'praised' : 'carved');
+  const what = w.changed ? w.grewFrom ? yours ? `a new version of what you ${act}` : w.shownBy !== null ? `their own version of what ${name(w.shownBy)} showed them` : 'a new version of what they had' : 'something entirely new' : line(w.work)[0]?.given ? 'what you gave them' : w.shownBy !== null ? `what ${name(w.shownBy)} showed them` : 'the same thing as before';
   // Food put by gives nothing on the day. What it is worth shows when somebody eats from it.
   const out = [`${DOINGS[w.doing].did} ${what}, made of ${madeOf(thing)}. ${w.doing === 10 && !good.length ? 'Only time will tell if that works.' : `${got}${how}.`}`];
   const why = []; if (w.whim) why.push('just a whim');

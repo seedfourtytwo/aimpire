@@ -8,8 +8,9 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 
 /** One try in words: what somebody took the gift for, and what came of it. */
 export function use(u) {
-  const gave = ['water', 'food', 'warmth'].map((n, i) => [n, u.gave[i]]).filter(g => g[1] > 0.15).map(g => g[0]), bad = u.gave.some(v => v < -0.15);
-  return `${words.DOINGS[u.doing].like}. ${u.better > GOOD ? `It gave ${words.list(gave) || 'something'}, more than anything they had.` : bad ? 'It did them no good at all.' : gave.length ? 'They already have something better for that.' : 'Nothing came of it.'}`;
+  const good = ['water', 'food', 'warmth'].filter((_, i) => u.gave[i] > 0.15), cost = ['left them thirstier', 'tired them', 'left them colder'].filter((_, i) => u.gave[i] < -0.1), { like, plain } = words.DOINGS[u.doing];
+  const got = good.length ? `It gave ${words.list(good)}${cost.length ? ` but ${words.list(cost)}` : ''}` : cost.length ? `It gave nothing and ${words.list(cost)}` : 'Nothing came of it';
+  return `${like}. ${got}${u.better > GOOD ? `, better than all they had ${plain}` : good.length ? u.better < -GOOD ? `, and they already have something better ${plain}` : ', no more than what they had' : ''}.`;
 }
 
 export class Gifts {
@@ -29,12 +30,13 @@ export class Gifts {
   /** News of every first use somebody thought of, the good ones above all. What was tried before the land was opened is none. */
   watch(all, day) {
     const tries = all.flatMap(g => g.uses.map(u => ({ ...u, work: g.work }))), id = u => `${u.work}|${u.who}|${u.doing}`, had = this.known; this.known = new Set(tries.map(id)); this.news = this.news.filter(n => day - n.day < 4); if (!had) return;
-    for (const u of tries) { if (had.has(id(u))) continue; const good = u.better > GOOD; this.news.push({ key: `gift${u.work}|${u.doing}|${good}`, day, who: u.who, tribe: u.tribe, worth: good ? 14 : 9, work: u.work, text: [`${words.name(u.who)} tried your gift for`, ` ${use(u)}${good ? ' They will build on it.' : ''}`] }); }
+    for (const u of tries) { if (had.has(id(u))) continue; const good = u.better > GOOD; this.news.push({ key: `gift${u.work}|${u.doing}|${good}`, day, who: u.who, tribe: u.tribe, worth: good ? 14 : 9, gift: u.work, text: [`${words.name(u.who)} tried your gift for`, ` ${use(u)}${good ? ' They will build on it.' : ''}`] }); }
   }
 
-  /** What is told of the one under a finger at `p`, or nothing. */
+  /** `hopes(gift)` says who may come, and is set from outside.
+   *  What is told of the one under a finger at `p`, or nothing. */
   at(p) {
-    const far = g => Math.hypot(g.x - p.x, g.z - p.z), g = this.all.filter(g => far(g) < 1.9).sort((a, b) => far(a) - far(b))[0]; if (!g) return null; const n = g.uses.length; if (!n) return 'Your gift. Nobody has tried it yet. Whoever has time will come and look.';
+    const far = g => Math.hypot(g.x - p.x, g.z - p.z), g = this.all.filter(g => far(g) < 1.9).sort((a, b) => far(a) - far(b))[0]; if (!g) return null; const n = g.uses.length; if (!n) return `Your gift. Nobody has tried it yet. ${this.hopes?.(g) ?? ''}`;
     const best = [...g.uses].sort((a, b) => b.better - a.better)[0], ways = [...new Set(g.uses.map(u => words.DOINGS[u.doing].like))];
     return `Your gift. ${n > 1 ? `${new Set(g.uses.map(u => u.who)).size} of them tried it` : `${words.name(g.uses[0].who)} tried it`} for ${words.list(ways)}. ${best.better > GOOD ? `Best so far: ${words.name(best.who)}, ${use(best)}` : 'It has done nobody any good so far.'}`;
   }
