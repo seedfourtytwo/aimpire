@@ -1,7 +1,7 @@
 // The page's only way to the simulator. Turns plain numbers and bytes into something pleasant to use.
 
 export const LIVE = 0, REPLAY = 1, STEPS_PER_SECOND = 60;
-const COVER = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow', 'sandy', 'bed', 'worn'], EVENTS = ['storm', 'flood', 'drought', 'wildfire', 'slide', 'frost', 'quake', 'lava'];
+const COVER = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow', 'sandy', 'bed', 'worn'], EVENTS = ['storm', 'flood', 'drought', 'wildfire', 'slide', 'frost', 'quake', 'lava', 'blight', 'seaice', 'veil'];
 const mm = metres => Math.round(metres * 1000);
 
 /** Its stuffs, and 121 cells that say which one is there, 0 for none. */
@@ -16,6 +16,8 @@ export async function openSimulator(bytes) {
   const reals = length => new Float32Array(read(length).buffer);
   return {
     begin: seed => sim.begin(seed),
+    raise: ([x, z]) => sim.act(23, mm(x), 0, mm(z)),
+    dig: ([x, z]) => sim.act(24, mm(x), 0, mm(z)),
     pass: steps => sim.pass(steps),
     lift: thing => sim.act(0, thing, 0, 0),
     carry: ([x, y, z]) => sim.act(1, mm(x), mm(y), mm(z)),
@@ -26,6 +28,12 @@ export async function openSimulator(bytes) {
     carve: (stone, who) => sim.act(7, stone, who, 0),
     /** Set down a thing shaped from 121 cells, each 0 or one more than the place of its stuff in `stuffs`. */
     give([x, z], cells) { const at = sim.room(cells.length); new Uint8Array(sim.memory.buffer, at, cells.length).set(cells); sim.give(mm(x), mm(z)); },
+    /** Let somebody dream of a shaped thing, for a doing. */
+    dream(who, doing, cells) { const at = sim.room(cells.length); new Uint8Array(sim.memory.buffer, at, cells.length).set(cells); sim.dream(who, doing); },
+    /** Dreams that have not come to mind yet: { who, doing }. */
+    dreams(which) { const a = reals(sim.dreams(which)), out = []; for (let i = 0; i < a.length; i += 2) out.push({ who: a[i], doing: a[i + 1] }); return out; },
+    /** How the last dreams ended, see `ended` in dreams.js. */
+    dreamt(which) { const a = reals(sim.dreamt(which)), out = []; for (let i = 0; i < a.length; i += 5) out.push({ number: a[i], who: a[i + 1], doing: a[i + 2], end: a[i + 3], better: a[i + 4] }); return out; },
     /** One cell of every stuff there is, as a thing each, and for each people a number with a bit for every stuff its land ever had. */
     stuffs() { const a = reals(sim.stuffs()), size = 1 + 15 + 121; return Array.from({ length: a.length / size }, (_, i) => thing(a.slice(i * size, (i + 1) * size))); },
     lands: which => [...reals(sim.lands(which))],
@@ -68,6 +76,8 @@ export async function openSimulator(bytes) {
     folk(which) { const a = reals(sim.folk(which)), out = []; for (let i = 0; i < a.length; i += 14) out.push({ id: a[i], tribe: a[i + 1], x: a[i + 2], z: a[i + 3], age: a[i + 4], state: a[i + 5], doing: a[i + 6], strength: a[i + 7], wants: a.slice(i + 8, i + 11), carried: a[i + 11] === 1, lost: a[i + 12] === 1, trust: a[i + 13] }); return out; },
     /** What somebody tried last, also when it failed: praise and scolding land on this. */
     made: (which, who) => thing(reals(sim.made(which, who))),
+    /** Which work they use just now, and whether they are changing it. */
+    uses(which, who) { const a = reals(sim.uses(which, who)); return a.length ? { work: a[0], changed: a[1] === 1 } : null; },
     holds: (which, who) => thing(reals(sim.holds(which, who))),
     /** The best thing a tribe has for a doing, and its number. */
     best(which, tribe, doing) { const a = reals(sim.best(which, tribe, doing)); return a.length ? { number: a[0], thing: thing(a.subarray(1)) } : {}; },

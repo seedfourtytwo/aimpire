@@ -15,8 +15,11 @@ pub enum Event {
     Frost,
     Quake,
     Lava,
+    Blight,
+    SeaIce,
+    Veil,
 }
-pub const EVENTS: usize = 8;
+pub const EVENTS: usize = 11;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct News {
@@ -45,6 +48,8 @@ pub fn watch(l: &mut Island) {
     let flood = share(&|i| l.pool[i] > 0.55);
     let dry = share(&|i| l.damp[i] < 0.14 * l.soil[i]);
     let snow = share(&|i| l.snow[i] > 0.05);
+    let ill = share(&|i| l.ill[i] > 0.0);
+    let over = (0..l.ice.len()).filter(|i| l.carries(*i)).count() as f32 / all;
     let burning = l.fire.iter().any(|f| *f > 0.0);
     let [wx, wy] = l.sky.wind;
     let gust = sqrt(wx * wx + wy * wy);
@@ -73,6 +78,9 @@ pub fn watch(l: &mut Island) {
         say(Event::Storm, gust > 1.35 && l.sky.rain > 0.1, 0.0, 15);
         say(Event::Frost, snow > 0.6 && l.sky.heat < -4.0, snow, 40);
     }
+    say(Event::Blight, ill > 0.02, ill, 60);
+    say(Event::SeaIce, over > 0.08, over, 60);
+    say(Event::Veil, l.sky.veil > 0.1, l.sky.veil, 90);
     say(Event::Quake, l.below.shake > 0.0, 0.0, 0);
     say(Event::Lava, l.below.open > 0, 0.0, 40);
     w.usual = Some(w.usual.map_or(flood, |u| u * 0.98 + flood * 0.02));

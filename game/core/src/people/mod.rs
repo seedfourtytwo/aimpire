@@ -472,7 +472,15 @@ impl Part for People {
                 self.ground.bless(metres(at));
                 self.sign(step, Act::Grown, metres(at), None)
             }
+            Deed::Mould { at, .. } => {
+                // One long pull is one act to whoever watches.
+                let still = |s: &signs::Sign| s.act == Act::Moulded && step < s.step + 15 * STEPS_PER_SECOND;
+                if !self.signs.iter().any(still) {
+                    self.sign(step, Act::Moulded, metres(at), None);
+                }
+            }
             Deed::Give { at, cells } => self.give(step, metres(at), cells, shared.land),
+            Deed::Dream { who, doing, cells } => self.dream(step, *who, *doing as usize, cells),
             Deed::Word { x, z, sound } => self.carve_word([*x, *z].map(|v| v as f32 / 1000.0), *sound),
             _ => {}
         }

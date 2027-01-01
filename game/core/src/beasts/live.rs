@@ -56,7 +56,7 @@ fn apart(ax: f32, az: f32, bx: f32, bz: f32) -> f32 {
 }
 
 pub fn walkable(l: &Island, i: usize) -> bool {
-    l.is_land(i) && l.pool[i] < 0.6 && l.fire[i] <= 0.0 && l.lava[i] < 0.3
+    l.carries(i) || l.is_land(i) && l.pool[i] < 0.6 && l.fire[i] <= 0.0 && l.lava[i] < 0.3
 }
 
 /// How much there is to graze, 0 to about 0.4. Old woods are thick, but their leaves hang too high; snow covers the rest, for small ones sooner.
@@ -320,7 +320,9 @@ impl Beasts {
                 b.fat -= more * 0.08;
             }
             let worn = b.age > kind.old && self.chance.unit() < 0.02 * (b.age / kind.old);
-            if b.fat <= 0.0 || worn {
+            // The ice they stood on is gone.
+            let drowned = !l.is_land(cell(b.x, b.z)) && !l.carries(cell(b.x, b.z)) && self.chance.unit() < 0.3;
+            if b.fat <= 0.0 || worn || drowned {
                 if b.fat <= 0.0 {
                     self.tally.starved += 1;
                 } else {
@@ -331,14 +333,17 @@ impl Beasts {
             }
         }
         self.breed(l);
+        let frozen = (0..SIDE * SIDE).filter(|i| l.carries(*i)).count() as f32;
         // Now and then two swim over from another land. Where many of their kind live already, most of them swim on.
         for (k, kind) in KINDS.iter().enumerate() {
-            if self.chance.unit() < COMES / (1.0 + self.count(k) as f32 / 4.0) {
+            if self.chance.unit() < COMES * l.nature.near * (1.0 + (frozen / 40.0).min(4.0)) / (1.0 + self.count(k) as f32 / 4.0) {
                 let shore: Vec<usize> = (0..SIDE * SIDE).filter(|c| l.is_shore(*c) && walkable(l, *c)).collect();
                 if !shore.is_empty() {
                     let at = shore[self.chance.below(shore.len())];
-                    (0..2).for_each(|_| self.put(k, at, kind.grown * 1.5));
-                    self.tally.came += 2;
+                    // Herds come as herds.
+                    let many = 2 + (self.chance.unit() * kind.herd * 6.0) as u32;
+                    (0..many).for_each(|_| self.put(k, at, kind.grown * 1.5));
+                    self.tally.came += many;
                 }
             }
         }

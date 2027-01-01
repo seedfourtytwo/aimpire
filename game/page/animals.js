@@ -38,7 +38,7 @@ export class Animals {
   air(flung) { this.flung = new Map(flung.filter(f => !f.person).map(f => [f.id, f])); }
 
   /** The animal nearest to a point on the screen, or null. */
-  pick(x, y, near) { let best = null, least = near; for (const [id, a] of this.all) { const p = this.look.onScreen(a.x, this.look.height(a.x, a.z) + 0.6, a.z), d = p ? Math.hypot(p[0] - x, p[1] - y) : 1e9; if (d < least) { least = d; best = id; } } return best; }
+  pick(x, y, near) { let best = null, least = near; for (const [id, a] of this.all) { const p = this.look.onScreen(a.x, this.look.footing(a.x, a.z) + 0.6, a.z), d = p ? Math.hypot(p[0] - x, p[1] - y) : 1e9; if (d < least) { least = d; best = id; } } return best; }
 
   clear() { this.all.clear(); this.dead = []; }
 
@@ -59,12 +59,12 @@ export class Animals {
       const { to } = a, f = this.flung?.get(id), kind = KINDS[to.kind], dx = (to.x - a.x) * k, dz = (to.z - a.z) * k, moved = Math.hypot(dx, dz); a.x += dx; a.z += dz;
       const turn = Math.atan2(Math.sin(to.way - a.way), Math.cos(to.way - a.way)); a.way += turn * (1 - Math.exp(-dt * 5)); a.step += moved * 3.2;
       const going = Math.min(1, moved / Math.max(dt, 1e-3)), size = 0.45 + 0.55 * to.size;
-      at.position.set(a.x, look.height(a.x, a.z) - 0.03 + Math.abs(Math.sin(a.step)) * kind.hop * going, a.z); at.rotation.set(0, -a.way, Math.sin(a.step * 2) * 0.07 * going); at.scale.setScalar(size * 1.15); if (f) { a.x = f.at[0]; a.z = f.at[2]; at.quaternion.set(...f.turn).multiply(turned.setFromAxisAngle(up, -a.way)); at.position.set(...f.at); at.position.y -= 0.6 * size; } at.updateMatrix(); herds[to.kind].setMatrixAt(n[to.kind]++, at.matrix);
+      at.position.set(a.x, look.footing(a.x, a.z) - 0.03 + Math.abs(Math.sin(a.step)) * kind.hop * going, a.z); at.rotation.set(0, -a.way, Math.sin(a.step * 2) * 0.07 * going); at.scale.setScalar(size * 1.15); if (f) { a.x = f.at[0]; a.z = f.at[2]; at.quaternion.set(...f.turn).multiply(turned.setFromAxisAngle(up, -a.way)); at.position.set(...f.at); at.position.y -= 0.6 * size; } at.updateMatrix(); herds[to.kind].setMatrixAt(n[to.kind]++, at.matrix);
     }
     herds.forEach((h, i) => { h.count = n[i]; h.instanceMatrix.needsUpdate = true; });
     let f = 0, b = 0;
     for (const r of this.dead) {
-      const y = look.height(r.x, r.z), turn = r.x * 7 + r.z * 3; at.rotation.set(0, turn, 0);
+      const y = look.footing(r.x, r.z), turn = r.x * 7 + r.z * 3; at.rotation.set(0, turn, 0);
       if (r.flesh > 0.3 && f < DEAD) { at.position.set(r.x, y + 0.08, r.z); at.scale.setScalar(0.32 * Math.cbrt(r.flesh)); at.updateMatrix(); this.flesh.setMatrixAt(f++, at.matrix); }
       if (r.bone > 0.05 && b < DEAD) { at.position.set(r.x, y + 0.02, r.z); at.scale.setScalar(0.5 * Math.cbrt(r.bone)); at.updateMatrix(); this.bones.setMatrixAt(b++, at.matrix); }
     }

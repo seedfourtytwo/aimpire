@@ -66,12 +66,15 @@ export class Look {
   }
 
   /** The ground itself: first of all, and again when weather, lava or a slide moved it. */
-  shape({ side, gap, heights }) { const old = this.heights; Object.assign(this, { side, gap, heights, half: (side - 1) / 2 * gap }); this.country.shape(); if (old) this.upheaval.slide(old, this); this.formed = (this.formed ?? 0) + 1; }
+  shape({ side, gap, heights }, quiet = false) { const old = this.heights; Object.assign(this, { side, gap, heights, half: (side - 1) / 2 * gap }); this.country.shape(); if (old && !quiet) this.upheaval.slide(old, this); this.formed = (this.formed ?? 0) + 1; }
 
   height(x, z) {
     const { side, gap, half, heights } = this, k = v => T.MathUtils.clamp((v + half) / gap, 0, side - 1.001), gx = k(x), gz = k(z), i = gx | 0, j = gz | 0, u = gx - i, v = gz - j, h = (a, b) => heights[b * side + a];
     return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v;
   }
+
+  /** Where somebody stands: the ground, or the ice where the frozen sea carries. 0.12 is `CARRIES` in weather/seldom.rs. */
+  footing(x, z) { const y = this.height(x, z), { side, gap, half } = this, k = v => T.MathUtils.clamp(Math.round((v + half) / gap), 0, side - 1); return y < 0.1 && (this.country.goal?.ice?.[k(z) * side + k(x)] ?? 0) > 0.12 ? 0.1 : y; }
 
   addStone({ shade, corners }) {
     const points = []; for (let i = 0; i < corners.length; i += 3) points.push(new T.Vector3(corners[i], corners[i + 1], corners[i + 2]));
@@ -90,6 +93,9 @@ export class Look {
 
   /** Something hit the ground. `force` from 0 to 1. */
   thud(x, z, force) { if (this.height(x, z) < 0) this.heard?.('splash', force); else this.heard?.('thud', force); this.shake = Math.max(this.shake ?? 0, force * Math.min(1, 14 / Math.hypot(this.cam.position.x - x, this.cam.position.z - z))); }
+
+  /** The ground moves under your hand: a shiver, some dust and a low sound. */
+  rumble(x, z) { this.shake = Math.max(this.shake ?? 0, 0.12); if (this.height(x, z) > 0) this.dusts(x, z, 0.25, 3.5, 4); this.heard?.('rumble', 1); }
 
   puff(x, z, force, wide) {
     this.thud(x, z, force); this.dusts(x, z, force, wide, Math.round(6 + force * 14));

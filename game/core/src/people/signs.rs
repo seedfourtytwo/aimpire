@@ -44,6 +44,7 @@ pub enum Act {
     Rained,
     Struck,
     Grown,
+    Moulded,
 }
 
 /// What somebody took an act to be about.
@@ -120,7 +121,7 @@ impl People {
             Act::Struck => -0.7,
             Act::Grown => 0.6,
             // These could mean anything. Whoever trusts the god, or thinks it likes what they were doing, takes them well.
-            Act::Lifted | Act::Carved => (body.trust * 0.6 + self.deserves(i) * 0.5).clamp(-0.6, 0.6),
+            Act::Lifted | Act::Carved | Act::Moulded => (body.trust * 0.6 + self.deserves(i) * 0.5).clamp(-0.6, 0.6),
             // Welcome to the thirsty, a nuisance to everybody else.
             Act::Rained => body.wants[0] - 0.35 + body.trust * 0.3,
         }

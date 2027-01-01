@@ -53,10 +53,10 @@ export function outlooks(sim, which) {
 /** What a people lived on in the last days, and whether that goes back to you. */
 export function fed(sim, which, t, w) {
   const all = sim.tribe(which, t); if (!all) return ''; const eats = [2, 3, 4, 5, 6, 7].sort((a, b) => all.spent[b] - all.spent[a]), d = eats[0]; if (!(all.spent[d] > 0)) return '';
-  const best = sim.best(which, t, d), root = best.thing && sim.line(which, best.number).findLast(o => o.praised || o.carved || o.given), home = sim.homes(which)[t], from = w.lived - (w.since ?? 0) - (ENDS - STARTS) - 5;
+  const best = sim.best(which, t, d), root = best.thing && sim.line(which, best.number).findLast(o => o.praised || o.carved || o.given || o.dreamt), home = sim.homes(which)[t], from = w.lived - (w.since ?? 0) - (ENDS - STARTS) - 5;
   const nearest = s => alive(sim, which).map(o => [Math.hypot(s.x - sim.homes(which)[o][0], s.z - sim.homes(which)[o][1]), o]).sort((a, b) => a[0] - b[0])[0][1];
   const grew = sim.signs(which).filter(s => s.act === 9 && s.step / 14400 >= from && Math.hypot(s.x - home[0], s.z - home[1]) < 16 && nearest(s) === t).length;
-  const yours = [root ? `with a thing that goes back to what you ${root.given ? 'gave them' : root.carved ? 'carved' : 'praised'}` : all.yours[d] > 0.12 && 'which they like because of you', grew && `${root || all.yours[d] > 0.12 ? 'and ' : ''}you made food grow by their home ${grew === 1 ? 'once' : `${grew} times`}`].filter(Boolean);
+  const yours = [root ? `with a thing that goes back to what you ${root.given ? 'gave them' : root.dreamt ? 'sent in a dream' : root.carved ? 'carved' : 'praised'}` : all.yours[d] > 0.12 && 'which they like because of you', grew && `${root || all.yours[d] > 0.12 ? 'and ' : ''}you made food grow by their home ${grew === 1 ? 'once' : `${grew} times`}`].filter(Boolean);
   return { mine: yours.length > 0, text: `They lived mostly off ${words.DOINGS[d].like}${yours.length ? `, ${yours.join(', ')}` : ''}.` };
 }
 

@@ -14,8 +14,8 @@ const MOST: usize = 28;
 const CHILLS: f32 = 10.0;
 /// A strong grown-up has a child about once in this many days, if nothing is lacking.
 const BETWEEN: f32 = 14.0;
-/// How many tales are kept.
-const TOLD: usize = 400;
+/// How many tales are kept: years of them, because the chronicle says who was first.
+const TOLD: usize = 6000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum How {

@@ -8,6 +8,8 @@ export const POWERS = {
   rain: svg('<path d="M7 14a4 4 0 0 1 .5-8A5 5 0 0 1 17 7a3.5 3.5 0 0 1 0 7z"/><path d="M8.5 17l-1 3M12.5 17l-1 3M16.5 17l-1 3"/>'),
   bolt: svg('<path d="M13.5 2.5 5.5 13.5h5l-1 8 8.5-11.5h-5.5z"/>'),
   grow: svg('<path d="M12 21v-9M12 13C12 9 9 7 4.5 7c0 4 3 6 7.5 6zM12 11c0-4 2.5-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5z"/>'),
+  raise: svg('<path d="M3 20c4 0 5-8 9-8s5 8 9 8z"/><path d="M12 9V3M9 5.5 12 2.5l3 3"/>'),
+  dig: svg('<path d="M3 12c4 0 5 8 9 8s5-8 9-8"/><path d="M12 3v10M9 10.5l3 3 3-3"/>'),
   stone: svg('<path d="M4 16l2-7 6-4 6 3 2 7-4 4H7z"/><path d="M6 9l6 3 6-4M12 12l-1 7"/>'),
 };
 

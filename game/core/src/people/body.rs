@@ -210,21 +210,24 @@ impl Body {
         if left < 0.5 {
             return true;
         }
-        let here = land.height(self.at[0], self.at[1]);
+        let here = land.footing(self.at[0], self.at[1]);
         // Where a trail leads into the water they go straight.
+        if here < -0.1 {
+            self.swims = true;
+        }
         let straight = [0, 1].map(|k| (to[k] - self.at[k]) / left);
         let mut way = self.steer(to, left, land);
-        if way != straight && land.height(self.at[0] + way[0], self.at[1] + way[1]) < 0.0 {
+        if way != straight && land.footing(self.at[0] + way[0], self.at[1] + way[1]) < 0.0 {
             way = straight;
         }
         let ahead = |stride: f32| [0, 1].map(|k| self.at[k] + way[k] * stride);
         let near = ahead(0.5);
-        let slope = (land.height(near[0], near[1]) - here).abs() * 2.0;
+        let slope = (land.footing(near[0], near[1]) - here).abs() * 2.0;
         // A trodden path is quicker than thicket.
         let path = 1.0 + 0.3 * land.worn(self.at[0], self.at[1]);
         let path = if self.swims || land.island.pool[super::ground::cell(self.at)] > WADES { path * 0.5 } else { path };
         let next = ahead((PACE * path * seconds / (1.0 + slope)).min(left));
-        let deep = land.height(next[0], next[1]);
+        let deep = land.footing(next[0], next[1]);
         if deep > -0.1 {
             self.swims = false;
         }

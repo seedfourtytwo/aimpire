@@ -65,6 +65,17 @@ pub enum Deed {
         at: Spot,
         cells: Vec<u8>,
     },
+    /// Let somebody dream of a shaped thing, for one doing. Their own brain weighs it among their own ideas.
+    Dream {
+        who: u32,
+        doing: u8,
+        cells: Vec<u8>,
+    },
+    /// Pull the ground up a little around a spot, or press it down. In `weather/mould.rs`.
+    Mould {
+        at: Spot,
+        up: bool,
+    },
 }
 
 /// A deed and the step at which it happened.

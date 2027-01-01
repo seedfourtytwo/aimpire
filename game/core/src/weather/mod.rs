@@ -3,6 +3,9 @@
 //! Nothing here schedules a flood, a drought or a wildfire. Those are names that [`watch`] gives to what heat,
 //! water, wind and gravity did, and the land never reads them.
 //! - `island.rs`: what the land is made of, and how a fresh one is made.
+//! - `nature.rs`: what kind of land it is this time: climate, shape, rock and who lives there.
+//! - `mould.rs`: the god raises and lowers the ground.
+//! - `seldom.rs`: hard years, a veil of ash, a sickness of plants, a frozen sea.
 //! - `lies.rs`: what someone finds lying about at a spot.
 //! - `hours.rs`: day and night.
 //! - `acts.rs`: rain, lightning and growth from a god's hand.
@@ -13,10 +16,14 @@ pub mod days;
 pub mod hours;
 pub mod island;
 pub mod lies;
+mod mould;
+pub mod nature;
+pub mod seldom;
 pub mod watch;
 
 pub use days::DAY;
 pub use island::{Bed, Dials, Island, SIDE, YEAR};
+pub use nature::Nature;
 pub use watch::{Event, News};
 
 use crate::{

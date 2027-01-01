@@ -3,6 +3,7 @@
 use aimpire_core::{
     craft::thing::{spot, N},
     matter::nature,
+    minds::End,
     people::{Act, Goal},
     Deed, World,
 };
@@ -66,4 +67,50 @@ fn what_cannot_be_is_refused() {
     if let Some(none) = (0..19).find(|n| all >> n & 1 == 0) {
         assert!(given(3, roof(none)).people.gifts.is_empty(), "not of what no people ever had");
     }
+}
+
+#[test]
+fn a_dream_comes_to_mind_and_is_weighed() {
+    let (mut tried, mut asked) = (0, 0);
+    for seed in 1..=4 {
+        let mut w = World::new(seed);
+        (0..14400).for_each(|_| w.pass());
+        let all: Vec<u32> = w.people.bodies.iter().filter(|b| !aimpire_core::people::People::is_carried(b, w.step)).map(|b| b.id).collect();
+        for who in &all {
+            w.act(Deed::Dream {
+                who: *who,
+                doing: 1,
+                cells: roof(WOOD),
+            });
+        }
+        w.act(Deed::Dream {
+            who: 999_999,
+            doing: 1,
+            cells: roof(WOOD),
+        });
+        w.act(Deed::Dream {
+            who: all[0],
+            doing: 200,
+            cells: roof(WOOD),
+        });
+        asked += w.people.minds.dreams.len();
+        assert!(w.people.minds.dreams.len() <= all.len());
+        let mut done = std::collections::BTreeSet::new();
+        for _ in 0..14400 * 3 {
+            w.pass();
+            done.extend(
+                w.people
+                    .minds
+                    .last_had
+                    .iter()
+                    .filter(|(who, h)| h.maker == **who && h.touched & aimpire_core::minds::DREAMT != 0)
+                    .map(|(who, _)| *who),
+            );
+        }
+        let told = |f: fn(&End) -> bool| w.people.minds.dreamt.iter().filter(|d| f(&d.end)).count();
+        assert_eq!(told(|e| matches!(e, End::Tried(_))), done.len(), "every try is told");
+        tried += done.len();
+    }
+    println!("{tried} of {asked} tried what they dreamt");
+    assert!(asked > 40 && tried > asked / 20 && tried < asked * 9 / 10, "{tried} of {asked}");
 }

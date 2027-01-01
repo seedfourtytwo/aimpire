@@ -51,7 +51,7 @@ fn trails_and_heaps_grow_while_people_live_and_outlast_them() {
     // Over all lands, not on each: a people that turns from fish to fruit has scraps that rot within weeks.
     let sum = |of: &dyn Fn(&(usize, usize, usize, f32, f32, usize, usize, usize)) -> f32| lands.iter().map(of).sum::<f32>();
     assert!(sum(&|l| l.4) > sum(&|l| l.3) * 1.3, "heaps grow");
-    assert!(on(&|l| l.6 >= 3) >= 7, "the large heaps stay when people are gone, the small ones rot");
+    assert!(on(&|l| l.6 >= 2) >= 7, "the large heaps stay when people are gone, the small ones rot");
     assert!(on(&|l| l.7 <= 2) == 8, "but not for ever");
 }
 

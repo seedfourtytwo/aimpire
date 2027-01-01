@@ -1,11 +1,15 @@
 //! The laws of one day, in order.
 
-use super::island::{around, Island, SIDE, YEAR};
+use super::{
+    island::{around, Island, SIDE, YEAR},
+    seldom,
+};
 use crate::maths::{cos, pow, sin, sqrt};
 
 type Law = fn(&mut Island);
-pub const DAY: [(&str, Law); 10] = [
+pub const DAY: [(&str, Law); 13] = [
     ("sky", sky),
+    ("years", seldom::years),
     ("rain", rain),
     ("water", water),
     ("springs", springs),
@@ -15,6 +19,8 @@ pub const DAY: [(&str, Law); 10] = [
     ("below", below),
     ("cooling", cooling),
     ("ice", ice),
+    ("sea ice", seldom::sea_ice),
+    ("sickness", seldom::sickness),
 ];
 
 fn unit(v: f32) -> f32 {
@@ -80,19 +86,10 @@ fn rain(l: &mut Island) {
 const SWEEPS: usize = 6;
 const BITES: f32 = 0.004;
 
-/// Gravity pulls water down. Roots and soil drink first; what is left runs off, carries soil and floods the low ground.
-fn water(l: &mut Island) {
+/// Water runs downhill and takes soil along, so many times over.
+pub(super) fn runs(l: &mut Island, sweeps: usize) {
     let pull = sqrt(l.dials.gravity);
-    l.flow.fill(0.0);
-    for i in l.order.iter().map(|i| *i as usize) {
-        let room = (l.soil[i] - l.damp[i]).max(0.0);
-        let drink = l.pool[i].min(room).min(0.05 + 0.3 * l.plant[i] * l.soil[i]);
-        l.damp[i] += drink;
-        l.pool[i] -= drink;
-        // Rock slowly turns to soil under roots.
-        l.soil[i] += 0.000012 * l.plant[i];
-    }
-    for _ in 0..SWEEPS {
+    for _ in 0..sweeps {
         for k in 0..l.order.len() {
             let i = l.order[k] as usize;
             if l.pool[i] <= 0.0 {
@@ -113,6 +110,20 @@ fn water(l: &mut Island) {
             }
         }
     }
+}
+
+/// Gravity pulls water down. Roots and soil drink first; what is left runs off, carries soil and floods the low ground.
+fn water(l: &mut Island) {
+    l.flow.fill(0.0);
+    for i in l.order.iter().map(|i| *i as usize) {
+        let room = (l.soil[i] - l.damp[i]).max(0.0);
+        let drink = l.pool[i].min(room).min(0.05 + 0.3 * l.plant[i] * l.soil[i]);
+        l.damp[i] += drink;
+        l.pool[i] -= drink;
+        // Rock slowly turns to soil under roots.
+        l.soil[i] += 0.000012 * l.plant[i];
+    }
+    runs(l, SWEEPS);
     for &i in &l.order {
         let i = i as usize;
         let dries = 0.0135 * l.sky.sun * ((l.sky.heat - l.rock[i] * 0.5 + 3.0) / 18.0).clamp(0.0, 1.8) * (1.0 - l.sky.cloud * 0.6);
@@ -298,6 +309,16 @@ const SALTY: f32 = -1.8;
 /// Water standing on the land freezes over if it is deeper than this.
 const STANDS: f32 = 0.05;
 
+/// How thick ice is a day later in this warmth. `fast` is how fast it grows, 1 where the water is shallow.
+pub(super) fn freezes(had: f32, heat: f32, salt: bool, fast: f32) -> f32 {
+    let above = heat - if salt { SALTY } else { 0.0 };
+    if above < 0.0 {
+        sqrt(had * had - STEFAN * fast * above)
+    } else {
+        (had - MELTS * above).max(0.0)
+    }
+}
+
 /// Pools freeze before the sea does, and high ones first.
 fn ice(l: &mut Island) {
     for k in 0..l.order.len() {
@@ -307,8 +328,6 @@ fn ice(l: &mut Island) {
             l.ice[i] = 0.0;
             continue;
         }
-        let above = l.sky.heat - l.rock[i] * 0.6 - if pool { 0.0 } else { SALTY };
-        let had = l.ice[i];
-        l.ice[i] = if above < 0.0 { sqrt(had * had - STEFAN * above) } else { (had - MELTS * above).max(0.0) };
+        l.ice[i] = freezes(l.ice[i], l.sky.heat - l.rock[i] * 0.6, !pool, 1.0);
     }
 }

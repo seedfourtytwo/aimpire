@@ -25,7 +25,7 @@ fn rain_wets_the_ground_puts_fires_out_and_empties_the_clouds() {
     w.land.island.sky.cloud = 0.6;
     w.land.island.damp[i] = 0.0;
     w.land.fires.feed(x, z, nature::wood().scale(3.0));
-    let far = (0..SIDE * SIDE).find(|j| w.land.island.is_land(*j) && *j + 12 * SIDE < i).expect("somewhere else");
+    let far = (0..SIDE * SIDE).find(|j| w.land.island.is_land(*j) && (*j / SIDE).abs_diff(i / SIDE) > 6).expect("somewhere else");
     let before = (w.land.island.damp[far], w.land.island.pool[far]);
     w.act(Deed::Rain { at });
     assert!(w.land.island.damp[i] > 0.1 && w.land.island.sky.cloud < 0.5);

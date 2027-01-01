@@ -59,9 +59,16 @@ fn a_fall_is_read_differently(seed: u64) -> bool {
     let company = |b: &Body| w.people.bodies.iter().filter(|o| (o.at[0] - b.at[0]).hypot(o.at[1] - b.at[1]) < 6.0).count();
     let who = w.people.bodies.iter().max_by_key(|b| company(b)).expect("people").id;
     lift(&mut w, who, 25.0);
-    let before = w.people.minds.people.clone();
     w.act(Deed::Drop);
-    pass(&mut w, 240);
+    // Looked at the moment it happens: whatever goes well a little later lets them like it again.
+    let mut before = vec![];
+    for _ in 0..300 {
+        before = w.people.minds.people.clone();
+        pass(&mut w, 1);
+        if w.people.signs.iter().any(|s| s.act == Act::Killed) {
+            break;
+        }
+    }
     assert!(w.people.body(who).is_none());
     assert!(w.people.tales.iter().any(|t| matches!(t.what, What::Died { who: d, how: How::Fell, god: true } if d == who)));
     let sign = w.people.signs.iter().find(|s| s.act == Act::Killed).expect("it was seen");
@@ -144,10 +151,10 @@ fn animals_can_be_lifted_and_live_or_die_by_the_fall() {
 
 #[test]
 fn a_carved_stone_teaches_whoever_comes_by() {
-    // How many come by within half a day hangs on where they live and what the weather is like, so four lands are asked.
-    let read: Vec<[usize; 2]> = (5..9).map(carved_and_read).collect();
+    // How many come by within half a day hangs on where they live and what the weather is like, so twelve lands are asked.
+    let read: Vec<[usize; 2]> = (5..17).map(carved_and_read).collect();
     println!("read by and taught: {read:?}");
-    assert!(read.iter().filter(|r| r[0] > 2 && r[1] > 0).count() >= 2, "read by and taught: {read:?}");
+    assert!(read.iter().filter(|r| r[0] > 2 && r[1] > 0).count() >= 6, "read by and taught: {read:?}");
 }
 
 /// Carves what somebody made on a stone beside them. Returns how many read it in half a day, and how many of them took it up.

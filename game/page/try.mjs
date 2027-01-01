@@ -6,11 +6,16 @@ import { openSimulator, LIVE } from './world.js';
 import { Needs } from './need.js';
 import { due, live, waits } from './away.js';
 import { when } from './winter.js';
+import { Chronicle, idea, place, since } from './chronicle.js';
+import { annals, complete } from './annals.js';
+import { Dreams } from './dreams.js';
+import { verdict } from './verdict.js';
 import { calls } from './calls.js';
 import { Works } from './works.js';
 import { between, cellsOf, knowing, usable, whole } from './cells.js';
 import { Gifts, use } from './gifts.js';
-import { last } from './words.js';
+import { causes, inventor, last, meanwhile, owned } from './words.js';
+import { grow } from './tree.js';
 import { tradition } from './because.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const html = fs.readFileSync(new URL('dist/index.html', import.meta.url));
@@ -23,20 +28,49 @@ const awake = async p => { await p.waitForFunction(() => !document.body.classLis
 const add = async (p, n) => { await p.click('[data-power=stone]'); for (let i = 0; i < n; i++) await p.mouse.click(120 + i * 25, 420); await p.click('[data-power=hand]'); await wait(400); }, menu = async (p, name) => { await p.click('#more'); await p.locator('#menu button', { hasText: name }).click(); }, going = p => p.evaluate(() => document.getElementById('say').textContent), reload = async p => { await p.reload(); await awake(p); };
 const grab = async p => { for (let i = 0; i < 60; i++) { const [x, y] = await p.evaluate(() => land.people.map(land.where).find(q => q && q[0] > 40 && q[0] < 350 && q[1] > 140 && q[1] < 580)?.map(Math.round) ?? [0, 0]).then(q => [q[0], q[1] + 20]); if (!x) { await wait(200); continue; } await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 12, y); if (/go while moving/.test(await text(p, 'say'))) return [x, y]; await p.mouse.up(); } throw Error('nothing to hold'); };
 const db = (p, f, arg) => p.evaluate(`new Promise((yes, no) => { const r = indexedDB.open('aimpire', 1); r.onsuccess = () => { const t = r.result.transaction('worlds', 'readwrite'), s = t.objectStore('worlds'); const q = (${f})(s, ${JSON.stringify(arg ?? null)}); t.oncomplete = () => { r.result.close(); yes(q?.result); }; t.onerror = () => no(t.error); }; })`);
-const fresh = () => browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true });
+const text_ = p => text(p, 'say'), fresh = () => browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true });
 
 /** Meet the first one who is in sight. */
 const meet = async p => { for (let i = 0; i < 30 && !await p.isVisible('#card'); i++) { const at = await p.evaluate(() => land.people.map(land.where).find(q => q && q[0] > 30 && q[0] < innerWidth - 30 && q[1] > 150 && q[1] < 560)); if (at) await p.mouse.click(at[0], at[1] + 20); await wait(150); } };
 
 const tests = {
+  async 'a dream you send'() {
+    const sim = all => ({ dreamt: () => all.map((a, i) => ({ number: i + 1, who: 3, doing: 1, end: 1, better: 0, ...a })) }), d = new Dreams(), text = () => d.news.map(n => n.text.join('')).join();
+    d.watch(sim([{}]), 0, 1); ok('what ended before you came is no news', !d.news.length); d.watch(sim([{}, { better: 0.4 }, { end: 0 }, { better: -0.5 }, { end: 2, doing: 10 }]), 0, 1);
+    ok('every dream is told as it ended', d.news.length === 4 && /Lying under cover with it gave more/.test(text()) && /let your dream go/.test(text()) && /gave less/.test(text()) && /shows only later/.test(text()), text());
+    ok('a verdict never says better where it gave less', /little to get/.test(verdict(0.2, 0.4, -0.2)) && /saw it coming/.test(verdict(0.3, 0.35)) && /no better/.test(verdict(0.3, 0)) && /worse/.test(verdict(0.3, -0.4)));
+    ok('most means more than half', causes([{ with: 1 }, { with: 1 }, { with: 3 }]) === ', most of hunger' && causes([{ with: 1 }, { with: 3 }]) === '' && causes([{ with: 1 }, { with: 1 }]) === ' of hunger');
+    const p = await open(await fresh()); await meet(p); await p.click('#dream'); await p.click('#sheet .acts button:nth-child(2)'); await p.focus('.board'); await p.keyboard.press(' '); const was = await p.evaluate(() => land.deeds); await p.click('#sheet .main'); await wait(200); ok('it is sent from the card', await p.evaluate(() => land.deeds) === was + 1 && /will see it in their mind/.test(await text_(p)), await text_(p));
+  },
+  async 'the history of a land'() {
+    const t = (what, day, who = 1, more = {}) => ({ what, day, who, tribe: 0, with: 0, work: 0, ...more }), c = new Chronicle(), all = [t(6, 1), t(0, 2), t(4, 3)], none = () => [];
+    ok('the gravest comes first, one at a time', /first fire/.test(c.next(all, none, 0)) && c.next([...all, t(5, 9)], none, 100) === '' && /Day 10: The last of the Reds/.test(c.next([...all, t(5, 9)], none, 9000)) && c.next([...all, t(5, 9)], none, 19000) === '');
+    const o = (work, maker, doing, food) => ({ work, maker, doing, gave: [0, food, 0], day: 0 }), said = c.next([t(2, 20, 7, { with: 2, work: 3 })], () => [o(3, 7, 2, 1), o(2, 5, 5, 0.5), o(1, 5, 5, 0.1)], 30000); ok('an idea is told with what it came from', /turned \w+’s ladder into a raft/.test(said), said);
+    const s = annals([t(0, 1), t(0, 2), t(6, 3), t(6, 4), t(2, 5, 7, { with: 2, work: 3 }), t(1, 40, 7, { with: 3 }), t(1, 41, 8, { with: 1, god: true })], () => [o(3, 7, 2, 1)], { began: 10, year: 120 }), lines = s.map(x => x.lines.map(l => l.text).join(' '));
+    ok('the chronicle goes season by season, newest first', s.map(x => x.title).join() === 'Year 1, summer,Year 1, spring' && /first fire. \w+ of the Reds thought of a raft.$/.test(lines[1]) && s[1].sum === '2 children were born.', s);
+    const c2 = complete([t(0, 1, 7)], [{ doing: 2, line: [o(3, 7, 2, 1)] }, { doing: 2, line: [o(4, 99, 2, 1)] }], []); ok('leaps that made the present are told, if it is known whose they were', c2.length === 2 && c2.some(x => x.what === 2 && x.who === 7), c2);
+    const c3 = complete([t(0, 1, 7, { tribe: 2 }), t(9, 9, 7, { tribe: 2, with: 0 })], [{ doing: 2, line: [{ ...o(3, 7, 2, 1), day: 4 }] }], []); ok('whoever left later belonged to the old people before', c3.find(x => x.what === 2).tribe === 0, c3); ok('your dream is yours in the story', /made the raft you sent in a dream/.test(idea(t(2, 1, 7, { with: 2 }), [{ ...o(3, 7, 2, 1), dreamt: true }], new Set())));
+    ok('whoever left something behind is remembered, and what you did is not hidden', /and left them the raft/.test(lines[0]) && /by your hand/.test(lines[0]), lines[0]);
+    ok('it finds its place again when old tales are forgotten', since([all[1], all[2], t(1, 5)], place(all)).length === 1 && since(all, '').length === 3 && since([t(9, 9)], place(all)).length === 1);
+  },
+  async 'a tree of ideas'() {
+    const o = (work, maker, doing, food, day, more = {}) => ({ work, maker, doing, gave: [0, food, 0], day, ...more }), a = [o(1, 1, 0, 0.3, 0), o(2, 2, 2, 0.4, 3), o(3, 3, 2, 1.4, 9), o(4, 4, 2, 1.5, 20)], b = [...a.slice(0, 2), o(5, 5, 6, 0.5, 8, { praised: true }), o(6, 6, 6, 0.6, 9)];
+    ok('a thing is named after its biggest leap, in what it is used for', inventor(a, 2).maker === 3 && inventor(b, 6).maker === 5 && inventor(a, 7).maker === 4 && /raft$/.test(owned(a[2], 2)) && /^your roof$/.test(owned({ maker: 4294967295 }, 1)));
+    const t = grow([{ line: a }, { line: [o(9, 9, 1, 1, 1)] }, { line: b }]), at = w => t.nodes.find(n => n.o.work === w);
+    ok('what grew from one idea stays together', t.order.join() === '0,2,1' && at(2).kids.length === 2 && at(2).y === 0.5 && t.roots.length === 2, t.order); ok('gold begins where you had a hand in it', !at(2).gold && !at(4).gold && at(5).gold && at(6).gold);
+    const long = grow([{ line: Array.from({ length: 20000 }, (_, i) => o(i + 1, 1, 0, 1, i)) }]); ok('a very long line is no trouble', long.nodes.length === 20000);
+  },
   async 'while you were away'() {
     const H = 3600e3; ok('a day for every hour, ten at most', due(9 * H, 5.5 * H) === 3 && due(99 * H, H) === 10 && due(H, 2 * H) === 0 && due(H, 0) === 0 && due(H, NaN) === 0);
     const at = (day, folk) => ({ folk: () => folk, homes: () => [[0, 0], [9, 9]], sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400 + 2 }), p = (tribe, strength) => ({ tribe, strength, carried: false }), well = [p(0, 1), p(0, 1), p(1, 1)];
     ok('time waits for winter, and for a people in danger', waits(at(20, well)) === null && waits(at(20, [...well, p(0, 0.3), p(0, 0.3)])) === 'danger' && waits(at(20, [])) === 'gone', waits(at(20, well)));
+    ok('the last one of a people is worth waiting for', waits(at(20, [...well.slice(0, 2), p(1, 0.3)])) === 'danger');
+    const gone = meanwhile([{ what: 6, tribe: 0, with: 0 }, { what: 0, tribe: 0 }, { what: 0, tribe: 0 }, { what: 6, tribe: 1, with: 1 }, { what: 1, tribe: 2, with: 1, day: 3 }, { what: 5, tribe: 2 }], 4); ok('the gravest news comes first', /^In 4 days: The Golds are gone, of hunger. The Reds brought fire home. The Blues made fire. Story/.test(gone), gone);
     const sim = await openSimulator(fs.readFileSync(new URL('../target/wasm32-unknown-unknown/release/aimpire_web.wasm', import.meta.url))); sim.begin(5); while (when(sim, LIVE).to > 5) sim.pass(14400); const was = sim.day(LIVE), told = await live(sim, 10, async () => {}, 60000), why = waits(sim);
     ok('they never go into winter alone', why !== null && sim.day(LIVE) - was < 6 && /While you were away/.test(told), why, was, sim.day(LIVE), told);
     const q = await open(await fresh(), () => { if (!sessionStorage.away) { sessionStorage.away = 1; return; } if (!sessionStorage.back) { sessionStorage.back = 1; localStorage.setItem('first-land-left', Date.now() - 3.1 * 3600e3); } }); await wait(4600); const step = await q.evaluate(() => land.step);
     await reload(q); await q.waitForFunction(() => /While you were away/.test(document.getElementById('say').textContent), null, { timeout: 30000 }); ok('three hours are three days', Math.abs((await q.evaluate(() => land.step) - step) / 14400 - 3) < 0.1, await text(q, 'say'));
+    ok('and they are counted once', await q.evaluate(() => Date.now() - +localStorage.getItem('first-land-left')) < 60000);
   },
   async 'a thing you shape and give'() {
     const many = cells => { const a = new Uint8Array(121); for (const [x, y, s] of cells) a[y * 11 + x] = s; return a; };
@@ -118,8 +152,9 @@ const tests = {
     await p.waitForFunction(() => !document.getElementById('praise').disabled, null, { timeout: 60000 }); await p.click('#praise'); await wait(300); ok('praise is answered', / now (likes|loves|dislikes|doesn’t mind) /.test(await text(p, 'say')), await text(p, 'say'));
     await p.click('#heal'); await wait(300); if (await p.isEnabled('#carve')) { await p.click('#carve'); await wait(900); ok('carving is answered', /Carved in stone/.test(await text(p, 'say')), await text(p, 'say')); } else await p.click('#leave');
     await p.click('#pause'); const still = await p.evaluate(() => land.step); await wait(700); ok('a pause stops time', await p.evaluate(() => land.step) === still); await p.click('#pause'); await wait(600); ok('and lets it go on', await p.evaluate(() => land.step) > still); await p.click('#tale'); await wait(300); ok('the story opens', /Because of you[^]*What happened/.test(await text(p, 'sheet'))); await p.keyboard.press('Escape');
+    for (const [x, y] of [[60, 300], [195, 330], [330, 420], [120, 500]]) { await p.mouse.click(x, y); await wait(60); } await wait(200); if (await p.isVisible('#card')) await p.click('#leave'); await wait(300);
     ok('looking away brings the tools back', !await p.isVisible('#card') && await p.isVisible('#tools')); await grab(p); await wait(700); await p.mouse.move(200, 300, { steps: 5 }); await p.mouse.up();
-    for (const power of ['rain', 'grow', 'bolt']) { const was = await p.evaluate(() => land.deeds); await p.click(`[data-power=${power}]`); await p.mouse.click(190, 420); await wait(200); ok(`${power} reaches the land`, await p.evaluate(() => land.deeds) > was); } await wait(700); await p.click('#compare'); await wait(300); ok('the two peoples can be compared', /Reds[^]*Blues[^]*Take cover|Reds[^]*Blues[^]*Show/.test(await text(p, 'sheet'))); await p.keyboard.press('Escape'); await p.evaluate(() => land.carve(190, 420)); await wait(300); ok('a carved word reaches the land', await p.evaluate(() => land.carved) === 1);
+    for (const power of ['rain', 'grow', 'bolt']) { const was = await p.evaluate(() => land.deeds); await p.click(`[data-power=${power}]`); await p.mouse.click(190, 420); await wait(200); ok(`${power} reaches the land`, await p.evaluate(() => land.deeds) > was); } { const hold = async () => { const was = await p.evaluate(() => land.deeds); await p.mouse.move(190, 420); await p.mouse.down(); await wait(1500); await p.mouse.up(); return await p.evaluate(() => land.deeds) - was; }; await p.click('[data-power=raise]'); ok('holding raises the ground on and on', await hold() > 2); await p.click('[data-power=raise]'); ok('a second tap digs instead', await p.isVisible('[data-power=dig]') && await hold() > 2); } await wait(700); await p.click('#compare'); await wait(300); ok('the two peoples can be compared', /Reds[^]*Blues[^]*Take cover|Reds[^]*Blues[^]*Show/.test(await text(p, 'sheet'))); await p.keyboard.press('Escape'); await p.evaluate(() => land.carve(190, 420)); await wait(300); ok('a carved word reaches the land', await p.evaluate(() => land.carved) === 1);
     ok("all that counts as touching the land", !await untouched(p) && await p.evaluate(() => land.deeds) > 8);
     await reload(p); await wait(1500); await menu(p, 'Watch it all again'); await p.waitForFunction(() => /ended/.test(document.getElementById('say').textContent), null, { timeout: 60000 }); ok('all of it plays out the same again', /exactly/.test(await text(p, 'say')), await text(p, 'say'));
   },
@@ -146,6 +181,7 @@ const tests = {
     await p.close(); const silent = await open(await fresh(), () => { IDBFactory.prototype.open = () => ({}); }); ok('storage that never answers does not stop the land', await stones(silent) === 16 && /won’t keep/.test(await text(silent, 'warn')), await text(silent, 'warn'));
   },
 };
-// Name a test to run only that one: node try.mjs storage
-for (const [name, test] of Object.entries(tests)) if (name.includes(process.argv[2] ?? '')) try { await test(); } catch (e) { ok(name, false, e.message); } finally { for (const c of browser.contexts()) await c.close(); }
+// Name a test to run only that one: node try.mjs storage. Every test stands alone, so two processes can share the work: node try.mjs 1/2 and 2/2.
+const part = /^(\d)\/(\d)$/.exec(process.argv[2] ?? ''), runs = (name, i) => part ? i % +part[2] === +part[1] - 1 : name.includes(process.argv[2] ?? '');
+for (const [i, [name, test]] of Object.entries(tests).entries()) if (runs(name, i)) try { await test(); } catch (e) { ok(name, false, e.message); } finally { for (const c of browser.contexts()) await c.close(); }
 await browser.close(); server.close(); process.exit(bad ? 1 : 0);
