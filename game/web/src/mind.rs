@@ -6,7 +6,7 @@ use aimpire_core::minds::thought::UNIT;
 /// The last change somebody thought of. Nothing, or: a number that goes up with every new thought, the doing, how many changes they imagined, 1 if
 /// they just did something without weighing it, 1 if they started from a thing, 1 if they know by now what came of it (2 if they could not tell, as there was nothing to get), how much better than their
 /// best that was; then for each change that is kept, the tried one first, how much better than their best they expected it to be, and how much
-/// better than that same best they would expect now.
+/// better than that same best they would expect now, and 1 if the god sent it in a dream.
 #[no_mangle]
 pub extern "C" fn head(which: u32, who: u32) -> usize {
     with(|d| {
@@ -24,7 +24,7 @@ pub extern "C" fn head(which: u32, who: u32) -> usize {
                 t.came.unwrap_or(0.0),
             ];
             let now = |g: &aimpire_core::minds::thought::Glimpse<_>| g.had + mind.brain.guess(t.doing, &g.senses) / UNIT - t.had;
-            Some(first.into_iter().chain(t.ideas.iter().flat_map(|g| [g.hope, now(g)])).collect::<Vec<f32>>())
+            Some(first.into_iter().chain(t.ideas.iter().flat_map(|g| [g.hope, now(g), yes(g.dreamt)])).collect::<Vec<f32>>())
         });
         d.fill(all.unwrap_or_default())
     })

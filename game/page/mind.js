@@ -43,7 +43,7 @@ export class Mind {
     const say = v => Math.abs(v) < 0.03 ? 'no better than what they have' : `${v > 0 ? 'better' : 'worse'} than what they have`;
     const tiles = t.ideas.map((idea, i) => {
       const li = el('li', i ? '' : 'tries', pic(sim.imagined(which, who, i), `An idea, made of ${words.madeOf(sim.imagined(which, who, i))}: they expect it to be ${say(idea.hope)}`), el('div', 'scale', bar(idea.hope, 'hope'), !i && done && bar(t.came, 'came')));
-      if (!i) li.append(el('b', '', done || t.lost ? 'Tried' : 'Tries it')); return li;
+      if (!i) li.append(el('b', '', done || t.lost ? 'Tried' : 'Tries it')); if (idea.dreamt) li.append(el('span', 'you', 'Your dream')); return li;
     });
     $('mnow').replaceChildren(
       el('h3', '', `${done || t.lost ? 'Wanted' : 'Wants'} something better ${D.plain}`),

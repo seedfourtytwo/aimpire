@@ -17,6 +17,8 @@ pub struct Glimpse<T> {
     pub hope: f32,
     /// What the thing it was changed from gave.
     pub had: f32,
+    /// The god sent it in a dream.
+    pub dreamt: bool,
 }
 
 /// One try: what they hoped and what came.
@@ -99,7 +101,8 @@ impl<T: Clone> Thought<T> {
         let mut others: Vec<usize> = (0..ideas.0.len()).filter(|i| ideas.0[*i].good && !blind).collect();
         let many = others.len().max(1);
         others.retain(|i| *i != at && ideas.0[*i].looks != ideas.0[at].looks);
-        others.sort_by(|a, b| ideas.0[*b].hope.total_cmp(&ideas.0[*a].hope));
+        // A dream is always worth showing.
+        others.sort_by(|a, b| ideas.0[*b].dreamt.cmp(&ideas.0[*a].dreamt).then(ideas.0[*b].hope.total_cmp(&ideas.0[*a].hope)));
         let mut seen = vec![];
         others.retain(|i| {
             !seen.contains(&ideas.0[*i].looks) && {
@@ -117,6 +120,7 @@ impl<T: Clone> Thought<T> {
                 senses: idea.senses.clone(),
                 hope: idea.hope,
                 had: idea.had,
+                dreamt: idea.dreamt,
             }
         };
         Self {

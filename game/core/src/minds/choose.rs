@@ -41,6 +41,8 @@ pub struct Idea<T> {
     pub(super) hope: f32,
     /// What the thing they would change gives.
     pub(super) had: f32,
+    /// It came to them in a dream.
+    pub(super) dreamt: bool,
     new_to_it: bool,
 }
 
@@ -113,8 +115,9 @@ pub fn doing(person: &mut Person, wants: &[f32; NEEDS]) -> (usize, Why) {
 }
 
 /// Imagine changes and pick one. Returns its place in `ideas`, or nothing if none was possible.
+/// A dream is one more thing they imagine, and they weigh it like the others.
 /// `blind` skips the brain: the first possible change is taken. Tests use it to prove that brains are worth having.
-pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTreeMap<u32, Work<B::Thing>>, ideas: &mut Ideas<B::Thing>, blind: bool) -> Option<usize> {
+pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTreeMap<u32, Work<B::Thing>>, ideas: &mut Ideas<B::Thing>, dream: Option<&B::Thing>, blind: bool) -> Option<usize> {
     let blind = blind || person.luck.unit() < 0.1;
     if ideas.0.is_empty() {
         ideas.0.extend((0..IDEAS).map(|_| Idea {
@@ -125,6 +128,7 @@ pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTre
             good: false,
             hope: 0.0,
             had: 0.0,
+            dreamt: false,
             new_to_it: false,
         }));
     }
@@ -135,7 +139,10 @@ pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTre
         // What the god praised comes first, whether it does any good yet or not.
         // Otherwise mostly build on something that already works, now and then on something made for another doing or on nothing.
         let row = person.known[doing].len();
-        idea.from = if person.treasure[doing].is_some() && person.luck.unit() < GO_ON {
+        idea.dreamt = i == 0 && dream.is_some();
+        idea.from = if idea.dreamt {
+            person.known[doing].first().cloned()
+        } else if person.treasure[doing].is_some() && person.luck.unit() < GO_ON {
             person.treasure[doing].clone()
         } else if person.luck.unit() >= 0.85 {
             None
@@ -155,8 +162,11 @@ pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTre
             Some(_) => 1 + usize::from(person.luck.unit() < 0.3) + usize::from(person.luck.unit() < 0.1),
             None => 1 + person.luck.below(4),
         };
-        idea.good = false;
-        for _ in 0..changes {
+        idea.good = idea.dreamt;
+        if let Some(dream) = dream.filter(|_| idea.dreamt) {
+            idea.thing.clone_from(dream);
+        }
+        for _ in 0..if idea.dreamt { 0 } else { changes } {
             let other = person.any_known().map(|w| &works[&w].thing);
             idea.good = body.change(&mut idea.thing, other, person.id, &mut person.luck);
         }
