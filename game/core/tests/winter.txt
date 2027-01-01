@@ -1,3 +1,45 @@
+Frost, ice and snow (RULES 19, 1 January 2027)
+
+Before, no winter had frost at the shore and all were alike. Now wind from the cold side and snow make some hard (`POLE`, `WHITE` in
+`weather/days.rs`), ice on pools and the shore shuts fish in and deep snow covers roots (`ICE`, `SNOW` in `people/ground.rs`), and fish no
+longer stop coming back because the land is cold.
+
+Dead of want in the first winter without a god, 24 lands each (`lab warm 24 200 one`, `lab warm 24 400 one`):
+  RULES 18                                      106 of 672 (200)
+  frost of 4 and 2, nothing else                292 of 667, 7 lands empty or nearly so
+  the same, and fish come back all year         195 of 669
+  frost of 3 and 1, and fish                    170 of 668
+  that with ice and snow, as it is now          204 of 668 (200), 165 of 668 (400)
+One setting measured twice can differ by 30 or more.
+
+Three winters in a row on 16 lands (`lab years 16 3`), share lost in each, without a god:
+  RULES 18   24, 27, 41 of 100, 3 lands empty at the end
+  now        31, 34, 62 of 100, 3 lands empty at the end
+Why later winters are worse is not known.
+
+Clothes and fire (`lab warm 24 200`, frost of 4 and 2, before fish came back; each land lived on five times from day 80): with the warmest
+clothes and best fire known there for everybody, once or every day, or without any, 0.5 fewer to 0.7 more were alive a land, ± 1.5. One
+person in 24 lands froze. Everybody who dies starves. Tried and not kept: a cold body needs more food, up to twice as much at freezing point.
+Then the warmest clothes every day keep 3.8 more alive a land (± 1.5), clothes once 0.5 (± 1.1), and dead of want rise from 292 to 382.
+
+
+What would save people in winter: `lab causes 24 200` and `lab causes 24 300` (1 January 2027, RULES 18)
+
+The same lands from day 80, changed in one way and lived to the end of winter. Dead of want, 24 lands each. Chance alone moves a
+difference by about 15 to 33, so only a difference of twice that counts.
+
+                                       lands from 200    lands from 300
+untouched                                    106               84
+stores emptied                               142 (day 85)      88
+an endless larder at home                      -                3     (2 against 79 on the first 16 from 200)
+every home at the best place                 110              120
+everybody knows the best food ways           102               68
+
+Only food itself saves them. People eat about 4.5 food a day each and put by 6 to 10: even 40 for each on day 85 left 75 dead against 92 on
+eight hard lands. So neither storing, nor moving, nor any one thing a player can teach decides winter with these rules. Peoples that winter
+spares do have stores and richer land, but that is a sign and not the cause. Sixteen lands alone had suggested that knowledge helps (51
+against 79); eight more took it back.
+
 What winter costs, and what helps: `lab winter 16` (31 December 2026)
 
                                         people before   after   dead of thirst, hunger, cold

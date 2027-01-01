@@ -67,9 +67,9 @@ const LOOK_ON: usize = 3;
 /// How much a spot has to give before anybody goes back to what stands there.
 const BEARS: f32 = 0.2;
 /// The doing that burns something, by its place in `craft/doings.rs`.
-const BURNS: usize = 8;
+pub const BURNS: usize = 8;
 /// The doing that hangs something around the shoulders.
-const WEARS: usize = 9;
+pub const WEARS: usize = 9;
 /// How many tries somebody remembers. Enough for a third of a life, and it keeps saves small.
 const REMEMBERS: usize = 400;
 

@@ -34,6 +34,9 @@ const FOLLOWS: f32 = 0.12;
 /// How far around it a god's growing reaches, in metres, and how much of it fades in a day.
 const BLESSED: f32 = 7.0;
 const FADES: f32 = 0.08;
+/// Metres of ice over the fish, and of snow over roots and burrows, that are no hindrance yet, and that nobody gets through.
+const ICE: [f32; 2] = [0.03, 0.1];
+const SNOW: [f32; 2] = [0.2, 0.9];
 /// How many spots around a home a people lives off.
 const SPOTS: usize = 40;
 /// Water on the land deeper than this slows whoever wades through it, chills them and hides what lies below.
@@ -63,6 +66,11 @@ fn ripens(heat: f32) -> f32 {
     ((heat - HARD) / (GROWING - HARD)).clamp(0.0, 1.0)
 }
 
+/// How much of what lies below can still be got at, from 1 to 0.
+fn open(thick: f32, [thin, most]: [f32; 2]) -> f32 {
+    ((most - thick) / (most - thin)).clamp(0.0, 1.0)
+}
+
 pub fn middle(cell: usize) -> [f32; 2] {
     [cell % SIDE, cell / SIDE].map(|v| v as f32 * GAP - Land::reach())
 }
@@ -86,7 +94,11 @@ impl Ground {
         self.day = land.island.day;
         self.ripe += (ripens(land.island.sky.heat) - self.ripe) * FOLLOWS;
         let grows = GROWS * (0.12 + 0.88 * self.ripe);
-        self.taken.iter_mut().for_each(|t| *t = (*t - grows).max(0.0));
+        // The sea and deep pools do not care how the land fares, so new fish come all year.
+        let l = &land.island;
+        for (i, t) in self.taken.iter_mut().enumerate() {
+            *t = (*t - if l.is_shore(i) || l.pool[i] > WADES { GROWS } else { grows }).max(0.0);
+        }
         self.bloom.iter_mut().for_each(|b| *b = (*b - FADES).max(0.0));
     }
 
@@ -118,20 +130,22 @@ impl Ground {
         // What a god made grow bears more than its size.
         let plant = l.plant[i].max(self.bloom[i]);
         let green = (0.25 + plant).min(1.0);
+        // Thick ice shuts the fish in, and deep snow lies over roots and burrows. What hangs in the trees hangs above it.
+        let (iced, bare) = (open(l.ice[i], ICE), open(l.snow[i], SNOW).max(self.bloom[i]));
         match doing {
             // Standing or running water; in damp ground a hole slowly fills; snow melts in the hand.
             0 if l.pool[i] > 0.03 || l.flow[i] > 0.15 || l.snow[i] > 0.05 => 1.0,
             0 => ((l.damp[i] / l.soil[i].max(0.05) - 0.1) * 1.5).clamp(0.0, 0.8),
             // Fish are at the shore and in deep pools.
-            2 | 6 if l.is_shore(i) || l.pool[i] > 0.4 => left,
+            2 | 6 if l.is_shore(i) || l.pool[i] > 0.4 => left * iced,
             2 | 6 => 0.0,
             // Small animals, roots and grubs are where something grows; fruit and eggs are up in the trees.
-            3 => left * green * small,
-            4 => left * green * dug,
+            3 => left * green * small * bare,
+            4 => left * green * dug * bare,
             5 => left * (plant * 1.2).min(1.0) * fruit,
-            RAW => left * ((plant * 1.2).min(1.0) * fruit).max(green * 0.8 * dug),
+            RAW => left * ((plant * 1.2).min(1.0) * fruit).max(green * 0.8 * dug * bare),
             // In summer more lies there than anybody can eat. In winter it gets scarce, and what was eaten is gone.
-            7 => (plenty + (1.0 - plenty) * left) * (0.12 + 0.88 * fruit),
+            7 => (plenty + (1.0 - plenty) * left) * (0.12 * bare + 0.88 * fruit),
             _ => 1.0,
         }
     }

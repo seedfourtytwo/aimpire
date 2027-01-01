@@ -4,7 +4,7 @@ use super::island::{around, Island, SIDE, YEAR};
 use crate::maths::{cos, pow, sin, sqrt};
 
 type Law = fn(&mut Island);
-pub const DAY: [(&str, Law); 9] = [
+pub const DAY: [(&str, Law); 10] = [
     ("sky", sky),
     ("rain", rain),
     ("water", water),
@@ -14,14 +14,24 @@ pub const DAY: [(&str, Law); 9] = [
     ("slide", slide),
     ("below", below),
     ("cooling", cooling),
+    ("ice", ice),
 ];
 
 fn unit(v: f32) -> f32 {
     v.clamp(0.0, 1.0)
 }
 
+/// Degrees that wind from the cold side takes away in the middle of winter, how much of that wind from the warm side brings, and degrees
+/// that a land all under snow is colder because it throws the sunlight back.
+const POLE: f32 = 3.0;
+const MILDER: f32 = 0.35;
+const WHITE: f32 = 1.0;
+
 /// Sun and seasons. A slow drift in sea warmth and a restless daily swing decide how dry or wet it is.
+///
+/// The wind turns slowly. Where it comes from decides whether a winter is soft or hard, so no two winters are alike.
 fn sky(l: &mut Island) {
+    let white = l.order.iter().filter(|i| l.snow[**i as usize] > 0.02).count() as f32 / l.order.len().max(1) as f32;
     let (d, year) = (l.dials, l.day as f32 / YEAR as f32 * std::f32::consts::TAU);
     let (s, c) = (&mut l.sky, &mut l.chance);
     let mut swing = |by: f32| (c.unit() - 0.5) * by;
@@ -29,6 +39,8 @@ fn sky(l: &mut Island) {
     s.mood += swing(0.62) * sqrt(d.temper + 0.05) - s.mood * 0.14;
     s.sun = 1.0 + 0.45 * d.seasons * sin(year);
     s.heat = 14.0 + d.warmth + 9.0 * d.seasons * sin(year - 0.4) - s.cloud * 2.5 + s.drift * 1.5 + swing(5.0);
+    let (far, from) = ((1.0 - sin(year - 0.4)) / 2.0 * d.seasons, cos(s.way));
+    s.heat -= POLE * far * if from > 0.0 { from } else { from * MILDER } + WHITE * white;
     s.way += swing(0.7);
     let gust = 0.3 + s.mood.abs() * 0.9 + (swing(1.0) + 0.5) * 0.5 * d.temper;
     s.wind = [cos(s.way) * gust, sin(s.way) * gust];
@@ -269,5 +281,29 @@ fn cooling(l: &mut Island) {
             l.lava[i] = (l.lava[i] - 0.02).max(0.0);
             l.soil[i] += 0.0005;
         }
+    }
+}
+
+/// Square metres of thickness that one day at one degree below freezing adds, from Stefan's law: thick ice keeps the cold from the water
+/// below, so it grows ever slower. And metres that a day at one degree above it melts.
+const STEFAN: f32 = 0.0012;
+const MELTS: f32 = 0.008;
+/// Salt water freezes at this many degrees.
+const SALTY: f32 = -1.8;
+/// Water standing on the land freezes over if it is deeper than this.
+const STANDS: f32 = 0.05;
+
+/// Pools freeze before the sea does, and high ones first.
+fn ice(l: &mut Island) {
+    for k in 0..l.order.len() {
+        let i = l.order[k] as usize;
+        let pool = l.pool[i] > STANDS;
+        if !pool && !l.is_shore(i) {
+            l.ice[i] = 0.0;
+            continue;
+        }
+        let above = l.sky.heat - l.rock[i] * 0.6 - if pool { 0.0 } else { SALTY };
+        let had = l.ice[i];
+        l.ice[i] = if above < 0.0 { sqrt(had * had - STEFAN * above) } else { (had - MELTS * above).max(0.0) };
     }
 }

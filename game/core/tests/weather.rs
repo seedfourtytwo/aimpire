@@ -133,3 +133,52 @@ fn springs_outlast_a_drought() {
     let wet = wet.count();
     assert!(wet >= 8, "after 40 days without rain only {wet} of 12 islands had water standing anywhere");
 }
+
+/// Nobody decides how hard a winter gets. The wind and the snow do.
+#[test]
+fn winters_differ_and_some_bring_frost() {
+    let (mut means, mut frosty) = (vec![], 0);
+    for seed in 1..=16 {
+        let mut l = Island::new(seed, Dials::default());
+        for _ in 0..3 {
+            let heat: Vec<f32> = (0..YEAR)
+                .map(|_| {
+                    l.pass_day();
+                    l.sky.heat
+                })
+                .collect();
+            means.push(heat[85..115].iter().sum::<f32>() / 30.0);
+            frosty += usize::from(heat[85..115].iter().filter(|h| **h < 0.0).count() >= 3);
+            let summer = heat[25..55].iter().sum::<f32>() / 30.0;
+            assert!(summer > means[means.len() - 1] + 8.0, "winter is colder than summer, island {seed}");
+        }
+    }
+    means.sort_by(f32::total_cmp);
+    println!("{means:.1?}");
+    println!("{frosty} of 48 winters had three days of frost or more");
+    assert!(means[47] - means[0] > 5.0, "some winters are much softer than others: {means:.1?}");
+    assert!((6..=30).contains(&frosty), "frost comes in some winters and not in all, here in {frosty} of 48");
+    assert!(means[0] > -6.0, "none so hard that nothing could live through it");
+}
+
+/// Ice grows while it freezes, ever slower, and is gone in summer. Pools on high ground have it before the salty sea does.
+#[test]
+fn ice_comes_with_frost_and_goes() {
+    let (mut pools, mut shore, mut summer) = (0.0f32, 0.0f32, 0.0f32);
+    for seed in 1..=16 {
+        let mut l = Island::new(seed, Dials::default());
+        for d in 0..3 * YEAR {
+            l.pass_day();
+            for i in l.order.iter().map(|i| *i as usize) {
+                match (d % YEAR, l.is_shore(i)) {
+                    (85..115, true) => shore = shore.max(l.ice[i]),
+                    (85..115, false) => pools = pools.max(l.ice[i]),
+                    (35..50, _) if l.rock[i] < 4.0 => summer = summer.max(l.ice[i]),
+                    _ => {}
+                }
+            }
+        }
+    }
+    println!("thickest ice: pools {pools:.2} m, shore {shore:.2} m, summer {summer:.2} m");
+    assert!(pools > 0.1 && shore > 0.03 && shore < pools && pools < 0.8 && summer == 0.0);
+}

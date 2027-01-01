@@ -139,19 +139,22 @@ fn weather_passes_while_stones_lie_and_all_of_it_replays() {
 
 #[test]
 fn an_earthquake_moves_what_lies_about() {
-    let mut world = World::new(5);
-    (0..1200).for_each(|_| world.pass());
     let at = |w: &World| (0..16).map(|i| w.things.body(i).translation()).collect::<Vec<_>>();
-    let still = at(&world);
-    // Strain that is bound to let go within some days.
-    let mut shook = false;
-    for _ in 0..40 * DAY_STEPS {
-        world.land.island.below.strain = world.land.island.below.strain.max(3.0);
-        world.pass();
-        shook |= world.land.island.below.shake > 0.0;
-        if shook && world.step % DAY_STEPS == 600 {
-            break;
+    // Strain this high lets go on about one day in fifty, so one land alone may stay quiet.
+    let moved = (5..13).find_map(|seed| {
+        let mut world = World::new(seed);
+        (0..1200).for_each(|_| world.pass());
+        let still = at(&world);
+        let mut shook = false;
+        for _ in 0..40 * DAY_STEPS {
+            world.land.island.below.strain = world.land.island.below.strain.max(3.0);
+            world.pass();
+            shook |= world.land.island.below.shake > 0.0;
+            if shook && world.step % DAY_STEPS == 600 {
+                return Some(at(&world).iter().zip(&still).map(|(a, b)| (*a - *b).length()).fold(0.0, f32::max));
+            }
         }
-    }
-    assert!(shook && at(&world).iter().zip(&still).any(|(a, b)| (*a - *b).length() > 0.3));
+        None
+    });
+    assert!(moved.expect("a quake on one of eight lands") > 0.3);
 }

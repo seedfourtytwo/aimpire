@@ -8,20 +8,33 @@
 //! `lab grows WORLDS DAYS` says what builds up inside a people: trust, agreement, opposite beliefs, and habits that last.
 //! `lab splits WORLDS DAYS [HOW]` says whether peoples split, when and over what, against lands where likings fall on anybody.
 //! `lab winter LANDS` says what winter costs, how much Grow saves, and whether the warning was right.
+//! `lab herds LANDS FROM` says whether animals and plants keep a balance over three years.
 //! `lab keep WORLDS FROM` says whether peoples come upon keeping food, and whether it feeds them in winter.
 //! `lab skills LANDS FROM [few]` takes one skill away or teaches it to everybody, and says who lives through winter.
+//! `lab lively LANDS FROM` says what becomes of lands without a god in two years: inventions, differences, skills that last.
+//! `lab curve LANDS FROM SKILLS` says how many can do something, day by day, with each kind of teacher. Skills are doings, such as 2,6.
+//! `lab taught LANDS FROM SKILLS DAY DAY OPEN` lets only some doings give food on hard days and asks whether being taught saves lives.
+//! `lab causes LANDS FROM` changes one thing on day 80 of the same lands and says what would have saved people.
+//! `lab warm WORLDS FROM [one]` says the same of clothes and fire, and with `one` only what winter costs.
+//! `lab years WORLDS YEARS` counts the living before and after each of the first winters.
 //! `lab praise WORLDS DAYS` compares gods who praise nothing, everything, what is useful, or one thing, and one who scolds.
 //! `lab speech WORLDS DAYS` compares lands with words, with one sound for everything, and without calls.
 
 mod beliefs;
 mod carved;
+mod causes;
 mod grows;
+mod herds;
 mod keep;
+mod lively;
 mod praise;
 mod skills;
 mod speech;
 mod splits;
+mod taught;
+mod teacher;
 mod tribes;
+mod warm;
 mod winter;
 
 use aimpire_core::{save, world::Replay, Deed, World, STEPS_PER_SECOND};
@@ -153,13 +166,25 @@ fn main() {
         Some("praise") => praise::run(number(1), number(2), args.get(3).map(String::as_str)),
         Some("speech") => speech::run(number(1), number(2)),
         Some("carved") => carved::run(number(1), number(2), args.get(3).and_then(|t| t.parse().ok())),
+        Some("herds") => herds::run(number(1)),
+        Some("causes") => causes::run(number(1)),
         Some("winter") => winter::run(number(1)),
         Some("keep") => keep::run(number(1), number(2)),
+        Some("lively") => lively::run(number(1), number(2)),
+        Some("curve") => taught::curve(number(1), number(2), &list(args.get(3))),
+        Some("taught") => taught::run(number(1), number(2), &list(args.get(3)), number(4)..number(5), &list(args.get(6))),
         Some("skills") => skills::run(number(1), number(2), args.get(3).is_some()),
+        Some("warm") => warm::run(number(1), number(2), args.get(3).is_some_and(|a| a == "one")),
+        Some("years") => warm::years(number(1), number(2)),
         Some("splits") => splits::run(number(1), number(2), args.get(3).and_then(|h| h.parse().ok())),
         Some("grows") => grows::run(number(1), number(2)),
         _ => usage(),
     }
+}
+
+/// Numbers with commas between them.
+fn list(arg: Option<&String>) -> Vec<usize> {
+    arg.map_or(vec![], |a| a.split(',').filter_map(|n| n.parse().ok()).collect())
 }
 
 fn fail(why: &str) -> ! {
@@ -167,5 +192,5 @@ fn fail(why: &str) -> ! {
     exit(1)
 }
 fn usage() -> ! {
-    fail("Use: lab replay FILE | lab script SEED STEPS | lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS | lab praise WORLDS DAYS | lab carved WORLDS DAYS | lab grows WORLDS DAYS | lab splits WORLDS DAYS | lab keep WORLDS FROM | lab skills LANDS FROM [few]")
+    fail("Use: lab replay FILE | lab script SEED STEPS | lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS | lab praise WORLDS DAYS | lab carved WORLDS DAYS | lab grows WORLDS DAYS | lab splits WORLDS DAYS | lab keep WORLDS FROM | lab skills LANDS FROM [few] | lab lively LANDS FROM | lab curve LANDS FROM SKILLS | lab taught LANDS FROM SKILLS DAY DAY OPEN | lab warm WORLDS FROM | lab years WORLDS YEARS")
 }
