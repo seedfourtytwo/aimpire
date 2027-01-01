@@ -4,7 +4,7 @@ mod workshop;
 
 use aimpire_core::{
     digest::Digest,
-    minds::{person::Source, Habits, Minds},
+    minds::{person::Source, Habits, Minds, Tried, Work},
 };
 use std::sync::atomic::{AtomicU64, Ordering};
 use workshop::{grid::Grid, Tribe};
@@ -121,12 +121,49 @@ fn they_go_on_from_what_was_praised() {
     println!("a praised thing that does no good was changed further {grew} times");
     assert!(grew > 0);
 
-    let last = (0..2000).find_map(|_| tribe.pass().filter(|t| t.changed)).unwrap();
-    let treasured = |tribe: &Tribe| tribe.minds.person(last.who).unwrap().treasure[last.doing].as_ref().is_some_and(|k| k.work == last.work);
-    tribe.minds.praise(last.who, 1.0);
-    assert!(treasured(&tribe));
+    // Praise for what somebody does all day is seldom heard, so not every praise makes them treasure a thing.
+    let treasured = |tribe: &Tribe, last: &Tried| tribe.minds.person(last.who).unwrap().treasure[last.doing].as_ref().is_some_and(|k| k.work == last.work);
+    let last = (0..20).find_map(|_| {
+        let last = (0..2000).find_map(|_| tribe.pass().filter(|t| t.changed)).unwrap();
+        tribe.minds.praise(last.who, 1.0);
+        treasured(&tribe, &last).then_some(last)
+    });
+    let last = last.expect("one praise in twenty should be heard");
     tribe.minds.praise(last.who, -1.0);
-    assert!(!treasured(&tribe));
+    assert!(!treasured(&tribe, &last));
+}
+
+/// What the god shows them they first make just as it is, even if nobody they know ever did. Without that, a carving taught almost nobody.
+#[test]
+fn they_make_what_a_carving_shows() {
+    // The best way to do each thing in one tribe, shown to everybody in another.
+    let (mut old, mut new) = (Tribe::new(5, Habits::default()), Tribe::new(6, Habits::default()));
+    (0..9000).for_each(|_| {
+        old.pass();
+    });
+    let doing = 3;
+    let (known, thing) = old
+        .minds
+        .people
+        .iter()
+        .filter_map(|p| p.known[doing].first())
+        .map(|k| (k.clone(), old.minds.works[&k.work].clone()))
+        .max_by(|a, b| a.0.worth().total_cmp(&b.0.worth()))
+        .unwrap();
+    // A number nobody in the new tribe uses.
+    let known = aimpire_core::minds::Known { work: 1_000_000, ..known };
+    new.minds.works.insert(known.work, Work { from: None, ..thing });
+    new.minds.carved = vec![known.work];
+    let all: Vec<u32> = new.minds.people.iter().map(|p| p.id).collect();
+    for who in &all {
+        new.minds.shown(*who, doing, &known, true);
+    }
+    (0..600).for_each(|_| {
+        new.pass();
+    });
+    let can = new.minds.people.iter().filter(|p| all.contains(&p.id) && p.known[doing].iter().any(|k| k.work == known.work)).count();
+    println!("{can} of {} do it as the carving shows", all.len());
+    assert!(can * 2 > all.len());
 }
 
 #[test]

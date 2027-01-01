@@ -45,6 +45,8 @@ pub(super) const WADES: f32 = 0.4;
 #[derive(Serialize, Deserialize)]
 pub struct Ground {
     pub day: u32,
+    /// Doings that give nothing anywhere now, [`RAW`] for what bare hands find. Only experiments set it, to see what a way to live is worth.
+    pub shut: Vec<usize>,
     /// How much of what a cell gives was taken, 0 to 1.
     pub taken: Vec<f32>,
     /// How much is ripe and how soft the ground is, 0 in deep winter to 1. It lags behind the weather, as plants do.
@@ -56,7 +58,8 @@ pub struct Ground {
 /// How far from home people go for a doing, in metres. What can be done anywhere they do at home.
 fn goes(doing: usize) -> f32 {
     match doing {
-        0 => TO_WATER,
+        // Water, and the fish in it.
+        0 | 2 | 6 => TO_WATER,
         1 | 7..=10 => 4.0,
         _ => RANGE,
     }
@@ -84,6 +87,7 @@ impl Ground {
     pub fn new(land: &Land) -> Self {
         Self {
             day: land.island.day,
+            shut: vec![],
             taken: vec![0.0; SIDE * SIDE],
             ripe: ripens(land.island.sky.heat),
             bloom: vec![0.0; SIDE * SIDE],
@@ -130,6 +134,9 @@ impl Ground {
         // What a god made grow bears more than its size.
         let plant = l.plant[i].max(self.bloom[i]);
         let green = (0.25 + plant).min(1.0);
+        if self.shut.contains(&doing) {
+            return 0.0;
+        }
         // Thick ice shuts the fish in, and deep snow lies over roots and burrows. What hangs in the trees hangs above it.
         let (iced, bare) = (open(l.ice[i], ICE), open(l.snow[i], SNOW).max(self.bloom[i]));
         match doing {
@@ -212,7 +219,7 @@ impl Ground {
         let middle_cell = cell(around);
         let (hx, hz) = ((middle_cell % SIDE) as i32, (middle_cell / SIDE) as i32);
         let mut best: Option<(usize, f32)> = None;
-        for _ in 0..if doing == 0 { 40 } else { 12 } {
+        for _ in 0..if goes(doing) > RANGE { 40 } else { 12 } {
             let (dx, dz) = (luck.below(2 * reach as usize + 1) as i32 - reach, luck.below(2 * reach as usize + 1) as i32 - reach);
             let (x, z) = (hx + dx, hz + dz);
             if !(0..SIDE as i32).contains(&x) || !(0..SIDE as i32).contains(&z) {
