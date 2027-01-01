@@ -4,6 +4,8 @@ import http from 'node:http';
 import fs from 'node:fs';
 import { openSimulator, LIVE } from './world.js';
 import { Needs } from './need.js';
+import { due, live, waits } from './away.js';
+import { when } from './winter.js';
 import { calls } from './calls.js';
 import { Works } from './works.js';
 import { between, cellsOf, knowing, usable, whole } from './cells.js';
@@ -27,6 +29,15 @@ const fresh = () => browser.newContext({ viewport: { width: 390, height: 800 }, 
 const meet = async p => { for (let i = 0; i < 30 && !await p.isVisible('#card'); i++) { const at = await p.evaluate(() => land.people.map(land.where).find(q => q && q[0] > 30 && q[0] < innerWidth - 30 && q[1] > 150 && q[1] < 560)); if (at) await p.mouse.click(at[0], at[1] + 20); await wait(150); } };
 
 const tests = {
+  async 'while you were away'() {
+    const H = 3600e3; ok('a day for every hour, ten at most', due(9 * H, 5.5 * H) === 3 && due(99 * H, H) === 10 && due(H, 2 * H) === 0 && due(H, 0) === 0 && due(H, NaN) === 0);
+    const at = (day, folk) => ({ folk: () => folk, homes: () => [[0, 0], [9, 9]], sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400 + 2 }), p = (tribe, strength) => ({ tribe, strength, carried: false }), well = [p(0, 1), p(0, 1), p(1, 1)];
+    ok('time waits for winter, and for a people in danger', waits(at(20, well)) === null && waits(at(20, [...well, p(0, 0.3), p(0, 0.3)])) === 'danger' && waits(at(20, [])) === 'gone', waits(at(20, well)));
+    const sim = await openSimulator(fs.readFileSync(new URL('../target/wasm32-unknown-unknown/release/aimpire_web.wasm', import.meta.url))); sim.begin(5); while (when(sim, LIVE).to > 5) sim.pass(14400); const was = sim.day(LIVE), told = await live(sim, 10, async () => {}, 60000), why = waits(sim);
+    ok('they never go into winter alone', why !== null && sim.day(LIVE) - was < 6 && /While you were away/.test(told), why, was, sim.day(LIVE), told);
+    const q = await open(await fresh(), () => { if (!sessionStorage.away) { sessionStorage.away = 1; return; } if (!sessionStorage.back) { sessionStorage.back = 1; localStorage.setItem('first-land-left', Date.now() - 3.1 * 3600e3); } }); await wait(4600); const step = await q.evaluate(() => land.step);
+    await reload(q); await q.waitForFunction(() => /While you were away/.test(document.getElementById('say').textContent), null, { timeout: 30000 }); ok('three hours are three days', Math.abs((await q.evaluate(() => land.step) - step) / 14400 - 3) < 0.1, await text(q, 'say'));
+  },
   async 'a thing you shape and give'() {
     const many = cells => { const a = new Uint8Array(121); for (const [x, y, s] of cells) a[y * 11 + x] = s; return a; };
     ok('a quick finger leaves no gaps', JSON.stringify(between([0, 0], [3, 1])) === '[[0,0],[1,0],[2,1],[3,1]]', between([0, 0], [3, 1]));

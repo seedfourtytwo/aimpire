@@ -12,6 +12,7 @@ import { Sound } from './sound.js';
 import { FAST, MENU, PAUSE, PLAY, POWERS } from './icons.js';
 import { because, behind, tradition } from './because.js';
 import * as sheets from './sheets.js';
+import * as away from './away.js';
 import { bench } from './shape.js';
 import * as winter from './winter.js';
 import * as words from './words.js';
@@ -147,6 +148,8 @@ async function start() {
   people.next = 0;
   const show = w => { which = w; hand.gift = null; if (hand.power === 'give') wield('hand'); alarm.fill(-99); counts.homes = null; moment = -1; people.next = 0; quiet(); bubbles.clear(); needs.clear(); moments.clear(); seen = sim.day(w); form = sim.shaped(w); look.show(sim.land(w), sim.cover(w), sim.sky(w)); refresh(); almanac(); counts(); told = lastSign(); const alive = sim.folk(w)[0]?.tribe ?? 0, h = sim.homes(w)[alive]; if (h && w === LIVE) { look.goTo(h[0], h[1], 34); look.aim.copy(look.focus); } };
 
+  /** What they lived through while nobody watched. */
+  const meantime = async () => { const days = away.due(); if (!days) return ''; say(`${days > 1 ? `${days} days` : 'A day'} went by without you…`, true); return away.live(sim, days); };
   /** Open the last land, or begin one. */
   async function wake() {
     mood.add('waking'); mood.remove('elsewhere', 'replay'); $('bar').hidden = true; stopped = true;
@@ -158,12 +161,16 @@ async function start() {
     // Made under other rules, so it could never be brought back from the menu.
     if (before) { const now = sim.save(); if ([4, 5, 6, 7].some(i => before[i] !== now[i])) { const old = before; before = null; await keeping.setBeforeAside(old); } }
     if (sim.holding()) sim.drop(); // the page was closed with something in the hand
+    if (back) text = await meantime() || text;
     mood.remove('waking'); stopped = false; show(LIVE); if (text) say(text); else idle(); if (!sim.folk(LIVE).length) idle(); keeping.save();
   }
   press('here', wake);
   let kept = 0; setInterval(() => { const large = keeping.size > 1e6; // people remember a lot
+    if (!stopped && !document.hidden) away.note();
     if (!stopped && !document.hidden && (!large || ++kept % 4 === 0)) keeping.save(); }, 4000);
-  addEventListener('visibilitychange', () => { if (document.hidden && !stopped) { hand.letGo(); keeping.save(); } });
+  addEventListener('visibilitychange', () => { if (document.hidden) { if (!stopped) { hand.letGo(); keeping.save(); away.note(); } return; }
+    if (stopped || which !== LIVE || paused || !away.due()) return;
+    quiet(); stopped = true; mood.add('waking'); meantime().then(text => { mood.remove('waking'); stopped = false; show(LIVE); if (text) say(text); else idle(); keeping.save(); }, e => { console.error(e); stopped = broken = true; keeping.ready = false; mood.remove('waking'); mood.add('broken'); say('The world stopped by mistake.', true); }); });
 
   // A new land. Until you touch it, the same button brings the old one back, so a slip costs nothing.
   const untouched = () => before && sim.deeds(LIVE) === 0;
