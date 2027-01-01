@@ -75,6 +75,10 @@ export async function openSimulator(bytes) {
     /** What meals left behind: fishbones, bones, root tops, fruit and husks are kinds 0 to 4, `much` is the food they are from. */
     heaps(which) { const a = reals(sim.heaps(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ x: a[i], z: a[i + 1], kind: a[i + 2], much: a[i + 3] }); return out; },
     folk(which) { const a = reals(sim.folk(which)), out = []; for (let i = 0; i < a.length; i += 14) out.push({ id: a[i], tribe: a[i + 1], x: a[i + 2], z: a[i + 3], age: a[i + 4], state: a[i + 5], doing: a[i + 6], strength: a[i + 7], wants: a.slice(i + 8, i + 11), carried: a[i + 11] === 1, lost: a[i + 12] === 1, trust: a[i + 13] }); return out; },
+    /** Everybody in a rite: { who, lack, led, moves, left }, with the seconds left, or -1 for those who are done and look out for an answer. */
+    rites(which) { const a = reals(sim.rites(which)), out = []; for (let i = 0; i < a.length; i += 7) out.push({ who: a[i], lack: a[i + 1], led: a[i + 2] === 1, moves: [...a.slice(i + 3, i + 6)], left: a[i + 6] }); return out; },
+    /** The rites of a people: what for, the moves, who began it, first and last day, how often it was done, came true, and came from you, how often you were kind instead, and how many hold to it. */
+    customs(which, t) { const a = reals(sim.customs(which, t)), out = []; for (let i = 0; i < a.length; i += 12) out.push({ lack: a[i], moves: [...a.slice(i + 1, i + 4)], by: a[i + 4], first: a[i + 5], last: a[i + 6], times: a[i + 7], came: a[i + 8], god: a[i + 9], kind: a[i + 10], holds: a[i + 11] }); return out; },
     /** What somebody tried last, also when it failed: praise and scolding land on this. */
     made: (which, who) => thing(reals(sim.made(which, who))),
     /** Which work they use just now, and whether they are changing it. */

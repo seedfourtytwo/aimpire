@@ -3,7 +3,7 @@ import { POWERS } from './icons.js';
 import * as words from './words.js';
 
 const pen = inner => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
-const LACKS = [
+export const LACKS = [
   pen('<path d="M12 3.5s-6 6.6-6 11a6 6 0 0 0 12 0c0-4.4-6-11-6-11z"/>'),
   pen('<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 7.5l1.5-2M14 7.5l1.5-2"/>'),
   pen('<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>'),
