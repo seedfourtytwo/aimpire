@@ -58,7 +58,8 @@ pub struct Ground {
 /// How far from home people go for a doing, in metres. What can be done anywhere they do at home.
 fn goes(doing: usize) -> f32 {
     match doing {
-        0 => TO_WATER,
+        // Water, and the fish in it.
+        0 | 2 | 6 => TO_WATER,
         1 | 7..=10 => 4.0,
         _ => RANGE,
     }
@@ -218,7 +219,7 @@ impl Ground {
         let middle_cell = cell(around);
         let (hx, hz) = ((middle_cell % SIDE) as i32, (middle_cell / SIDE) as i32);
         let mut best: Option<(usize, f32)> = None;
-        for _ in 0..if doing == 0 { 40 } else { 12 } {
+        for _ in 0..if goes(doing) > RANGE { 40 } else { 12 } {
             let (dx, dz) = (luck.below(2 * reach as usize + 1) as i32 - reach, luck.below(2 * reach as usize + 1) as i32 - reach);
             let (x, z) = (hx + dx, hz + dz);
             if !(0..SIDE as i32).contains(&x) || !(0..SIDE as i32).contains(&z) {
