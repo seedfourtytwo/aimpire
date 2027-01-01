@@ -96,7 +96,7 @@ impl People {
         if spare <= 0.0 {
             return;
         }
-        let holds = keep::holds(thing) * MEAL;
+        let holds = keep::holds(thing);
         // If the one they have is full, they put up another like it.
         let room = |s: &Store| s.work == tried.work && far(s.at, at) < KNOWN && s.food + SCRAPS < holds;
         let had = self.stores.all.iter().position(room);

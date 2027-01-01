@@ -30,9 +30,11 @@ struct Year {
     carved: f32,
     /// For each ten days: people, put by, eaten, gone bad, and what is there at the end.
     tens: [[f32; 6]; 12],
-    /// Peoples alive on the first day of winter, how many live by it (a meal and a half for each put by), and dead of want in those and the others.
+    /// Peoples alive on the first day of winter, how many live by it (1.5 food for each put by), and dead of want in those and the others.
     peoples: [f32; 2],
     want: [f32; 2],
+    /// Dead of thirst, hunger and cold, in peoples without a store and with one.
+    of: [[f32; 3]; 2],
     people: [f32; 2],
 }
 
@@ -116,12 +118,19 @@ fn live(seed: u64, god: God) -> Year {
         if day >= WINTER.start {
             for t in people.tales.iter().rev().take_while(|t| t.step == step) {
                 if let What::Died {
-                    how: How::Thirst | How::Hunger | How::Cold,
+                    how: how @ (How::Thirst | How::Hunger | How::Cold),
                     ..
                 } = t.what
                 {
                     year.dead += 1.0;
-                    year.want[usize::from(keeps[t.tribe as usize])] += 1.0;
+                    let kept = usize::from(keeps[t.tribe as usize]);
+                    year.want[kept] += 1.0;
+                    let of = match how {
+                        How::Thirst => 0,
+                        How::Hunger => 1,
+                        _ => 2,
+                    };
+                    year.of[kept][of] += 1.0;
                 }
             }
         }
@@ -172,7 +181,16 @@ pub fn run(worlds: u64, from: u64) {
             100.0 * sum(&|y| y.know) / n
         );
         for (k, name) in ["peoples without a store", "peoples with one"].iter().enumerate() {
-            println!("    {name}: {}, {} of their {} people dead of want", sum(&|y| y.peoples[k]), sum(&|y| y.want[k]), sum(&|y| y.people[k]));
+            let of = [0, 1, 2].map(|h| sum(&|y| y.of[k][h]));
+            println!(
+                "    {name}: {}, {} of their {} people dead of want: {} thirst, {} hunger, {} cold",
+                sum(&|y| y.peoples[k]),
+                sum(&|y| y.want[k]),
+                sum(&|y| y.people[k]),
+                of[0],
+                of[1],
+                of[2]
+            );
         }
         println!("    for one person a day, from day 0 in tens: put by, eaten, gone bad, given up for room; and what is there for each at the end");
         for t in 0..12 {

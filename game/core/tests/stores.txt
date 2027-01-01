@@ -1,0 +1,25 @@
+Food that is put by: what was measured on 1 January 2027, with RULES 18.
+
+How to repeat it: `lab keep 24 300` and `lab keep 24 400`, a last number from 0 to 3 runs only that god. One land lasts 118 days.
+"Dead" is of hunger, thirst or cold in winter (days 85 to 118), nearly always of hunger.
+
+                              alive at the end / dead, 24 lands from 300     24 lands from 400
+  nobody can put food by            578 / 77                                     556 / 70
+  no god                            534 / 104                                    493 / 146
+  praise for the best way           561 / 83                                     588 / 71
+  that way carved                   523 / 109                                    not run
+  both                              558 / 79                                     not run
+
+What holds:
+- People find it by themselves. On the first day of winter 64 to 73% have a way that loses less than about 6% a day, with every god.
+- There are about 6 to 7 meals for each then, 0.8 before. Three faults were behind that: 24 places on a land were too few, so each new
+  one threw out an old one; the hungry did not weigh the store against fresh food; and they changed a way that worked too often.
+
+What does not:
+- Nothing shows that it saves lives. With it and no god 2.2 fewer a land live than without, and that can be chance too.
+- Neither praise nor carving makes it more common. Praise had 2.5 +- 1.1 more alive a land over 48 lands, but do not rely on it: with
+  people able to carry three times as much, which changed none of the flows of food, the 24 lands from 400 went from 493 / 146 to 597 / 67.
+  So chance alone moves 24 lands by about 100 people. Any claim about lives needs many more lands than this.
+
+Probably why: peoples with a store are small and have food to spare, about 5 people with 0 to 10% dead. Those without are about 12 people
+with 17 to 33% dead. Who has too little in autumn has nothing to put by. And 10 food for each is three days of a winter of 33.
