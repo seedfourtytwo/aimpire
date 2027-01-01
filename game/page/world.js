@@ -45,7 +45,7 @@ export async function openSimulator(bytes) {
     shaped: which => sim.land_shaped(which),
     day: which => sim.day(which),
     /** One list a kind, one number a cell. */
-    cover(which) { const all = reals(sim.land_cover(which)), n = all.length / COVER.length; return Object.fromEntries(COVER.map((k, i) => [k, all.subarray(i * n, i * n + n)])); },
+    cover(which) { const all = reals(sim.land_cover(which)), n = all.length / COVER.length; return { ...Object.fromEntries(COVER.map((k, i) => [k, all.subarray(i * n, i * n + n)])), ice: reals(sim.land_ice(which)) }; },
     sky(which) { const [heat, cloud, rain, windX, windZ, bolt, shake, year] = reals(sim.sky(which)); return { heat, cloud, rain, windX, windZ, bolt, shake, year }; },
     /** How far today has come and how light it is, 0 to 1, and how warm. */
     hour(which) { const [hour, light, heat] = reals(sim.hour(which)); return { hour, light, heat }; },

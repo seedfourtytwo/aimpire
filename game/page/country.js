@@ -1,5 +1,6 @@
 // Draws the living land: ground, sea, streams, woods, snow, fire, clouds and rain. It eases from one day to the next and decides nothing.
 import * as T from 'three';
+import { Ice } from './ice.js';
 import { Waters } from './waters.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -15,7 +16,7 @@ const chance = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.545
 export class Country {
   constructor(scene, look) {
     this.scene = scene; this.look = look; this.time = 0; this.idle = true; this.at = new T.Object3D(); this.c = new T.Color(); this.c2 = new T.Color(); this.smoke = []; this.flash = 0;
-    this.waters = new Waters(); this.sea = new T.Mesh(new T.CircleGeometry(560, 64).rotateX(-Math.PI / 2), this.waters.sea());
+    this.waters = new Waters(); this.ice = new Ice(scene); this.sea = new T.Mesh(new T.CircleGeometry(560, 64).rotateX(-Math.PI / 2), this.waters.sea());
     const deep = new T.Mesh(new T.CircleGeometry(560, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#2f8ea6' })); deep.position.y = -7; scene.add(this.sea, deep);
     const paint = (g, colour) => { const c = new T.Color(colour), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) c.toArray(a, i); g.setAttribute('color', new T.BufferAttribute(a, 3)); return g.index ? g.toNonIndexed() : g; };
     const tree = mergeGeometries([paint(new T.CylinderGeometry(0.09, 0.13, 0.7, 5).translate(0, 0.35, 0), '#8a7a66'), paint(new T.ConeGeometry(0.72, 1.3, 6).translate(0, 1.2, 0), '#e8e8e8'), paint(new T.ConeGeometry(0.5, 1.1, 6).translate(0, 1.95, 0), '#ffffff')]);
@@ -83,6 +84,7 @@ export class Country {
       wp.setY(i, this.between(this.waters.level, x, z) + 0.03);
     }
     colour.needsUpdate = wp.needsUpdate = true; this.plant();
+    this.ice.show(this.goal.ice, look, (x, z) => look.height(x, z), (x, z) => this.between(this.waters.level, x, z));
   }
 
   /** Trees stand where plants are thick. Each has its own spot and comes up at its own time. */
