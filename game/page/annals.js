@@ -15,7 +15,7 @@ export function annals(tales, line, { began, year }) {
     if (t.what === 0) s.born++;
     else if (t.what === 1) {
       const gave = left.get(t.who); s.lost.push(t); if (t.god) add(8, `${words.name(t.who)} of ${them} died ${words.cause([t])}, by your hand`, { you: true }); else if (gave) add(5, `${words.name(t.who)} of ${them} died ${words.cause([t])}, and left them ${gave}`);
-    } else if (t.what === 2) { const steps = line(t.work).reverse(), text = idea(t, steps, told); if (text) { left.set(t.who, `the ${words.CALLED[t.with]}`); add(4 + Math.min(2, steps.length / 10), text, { work: t.work, doing: t.with }); } }
+    } else if (t.what === 2) { const steps = line(t.work).reverse(), text = idea(t, steps, told, line); if (text) { left.set(t.who, `the ${words.CALLED[t.with]}`); add(4 + Math.min(2, steps.length / 10), text, { work: t.work, doing: t.with }); } }
     else if (t.what === 3) { const pair = [t.tribe, t.with].sort().join(); if (!met.has(pair)) { met.add(pair); add(4, `${They} and ${words.tribe(t.with)} saw each other for the first time`); } }
     else if (t.what === 4) { if (t.day - (moved.get(t.tribe) ?? -99) > AWAY) add(3, words.tale(t)); moved.set(t.tribe, t.day); } // whoever looks for food moves every few days
     else if (t.what === 6) { if (!lit.has(t.tribe)) { lit.add(t.tribe); add(7, `${They} ${t.with ? 'made' : 'found'} their first fire`); } }
