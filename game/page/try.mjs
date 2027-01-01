@@ -22,9 +22,12 @@ const meet = async p => { for (let i = 0; i < 30 && !await p.isVisible('#card');
 
 const tests = {
   async 'news of who came through'() {
-    const body = (strength, n) => Array.from({ length: n }, (_, id) => ({ id, tribe: 0, strength, wants: [0.1, strength < 0.6 ? 1 : 0.2, 0.1] })), home = [[0, 0]], grew = [{ act: 9, step: 5 * 14400, x: 4, z: 0 }];
-    const after = (signs, left) => { const n = new Needs(); n.watch(body(0.4, 8), home, [], 4); n.watch(body(1, left), home, signs, 6); return n.news.map(x => x.text.join('')).join(); };
-    ok('help is told', /feet again.*8 of them were starving.*you made food grow/.test(after(grew, 8)), after(grew, 8)); ok('no help is claimed without any', /without you/.test(after([], 8)), after([], 8)); ok('heavy losses are no good news', /^Hunger has let go.*Only 1 of 8 is left/.test(after([], 1)), after([], 1));
+    const body = (strength, n, lack = 1, tribe = 0) => Array.from({ length: n }, (_, id) => ({ id, tribe, strength, wants: [0, 1, 2].map(k => strength < 0.6 && k === lack ? 1 : 0.1) })), home = [[0, 0]], act = (act, x = 4) => [{ act, step: 2 * 14400, x, z: 0, on: null }], dead = n => Array(n).fill({ what: 1, tribe: 0, with: 1, god: false, day: 5 });
+    const after = ({ signs = [], tales = [], left = 8, homes = home, more = [] }) => { const n = new Needs(); n.watch(body(0.4, 8).concat(more), homes, [], [], 4); n.watch([...body(0.4, 2, 2), ...body(1, 5)], homes, [], [], 5); n.watch(body(1, left).concat(more), homes, signs, tales, 6); return n.news.map(x => x.text.join('')).join(); };
+    const t = (name, got, good) => ok(name, good.test(got), got);
+    t('help is told, also from before the trouble was seen', after({ signs: act(9) }), /feet again. 8 of them were failing from hunger. Lately you made food grow by their home.$/);
+    t('nothing is claimed that does not fit the need', after({ signs: act(7) }), /from hunger.$/); t('nor for the people next door', after({ signs: act(9, 8), homes: [[0, 0], [10, 0]], more: body(1, 2, 1, 1) }), /from hunger.$/);
+    t('who left is not called lost', after({ left: 3 }), /feet again. 8 of them were failing from hunger.$/); t('heavy losses are no good news', after({ tales: dead(7), left: 1 }), /^Hunger has let go of the \w+. 7 of them died, 1 is left.$/);
   },
   async 'new land, by slip'() {
     const p = await open(await fresh()); await add(p, 4);

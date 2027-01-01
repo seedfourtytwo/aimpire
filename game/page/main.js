@@ -176,7 +176,7 @@ async function start() {
     // A people that moves takes your eyes along, if they were on its home.
     homes.forEach((h, t) => { const was = counts.homes?.[t]; if (was && which === LIVE && Math.hypot(h[0] - was[0], h[1] - was[1]) > 3 && Math.hypot(look.focus.x - was[0], look.focus.z - was[1]) < 9 && !hand.holding && look.folk.chosen === null && all.some(p => p.tribe === t)) look.goTo(h[0], h[1], look.away); }); counts.homes = homes;
     look.folk.keep(homes.map((h, t) => !many[t] ? [1e9, 1e9] : h), (t, d) => sim.best(which, t, d));
-    look.marks.carved(sim.carvings(which), w => sim.work(which, w)); look.marks.words(sim.carvedWords(which), words.spell); almanac(); danger(); const acts = sim.signs(which); needs.watch(all, homes, acts, sim.step(which) / DAY); spots = homes.flatMap((_, t) => many[t] ? sim.spots(which, t).map(s => ({ ...s, tribe: t, sign: behind(acts, all, t, s) })) : []); look.marks.spots(spots); look.middens.show(homes.map((h, t) => many[t] ? h : null), t => sim.tribe(which, t)?.spent);
+    look.marks.carved(sim.carvings(which), w => sim.work(which, w)); look.marks.words(sim.carvedWords(which), words.spell); almanac(); danger(); const acts = sim.signs(which); needs.watch(all, homes, acts, sim.tales(which), sim.step(which) / DAY); spots = homes.flatMap((_, t) => many[t] ? sim.spots(which, t).map(s => ({ ...s, tribe: t, sign: behind(acts, all, t, s) })) : []); look.marks.spots(spots); look.middens.show(homes.map((h, t) => many[t] ? h : null), t => sim.tribe(which, t)?.spent);
   }
   /** While days fly past, a people that is dying brings them to a halt, so nobody is lost before you can look. */
   const alarm = [-99, -99, -99, -99];
@@ -219,6 +219,7 @@ async function start() {
       console.error(e); hand.holding = null; quiet(); stopped = broken = true; keeping.ready = false; mood.remove('replay'); $('bar').hidden = true; mood.add('broken'); return say('The world stopped by mistake.', true);
     }
     if (!broken) mood.remove('broken');
+    if (reading && !stopped) people(); // whoever is healed while time stands still gets up at once
     look.draw(over && which === REPLAY ? 1 : owed, dt, which === LIVE ? hand.holding?.target.stone ?? null : null); bubbles.draw(dt); needs.draw(id => bubbles.all.some(b => b.who === id)); hand.draw(dt, { shows: !stopped && which === LIVE });
     if (now > hush && !stopped) { hush = Infinity; idle(); }
     if (resume && now > resume) { resume = 0; if (!paused && !stopped && which === LIVE && !hand.holding && look.folk.chosen === null && !sheets.isOpen()) fly(true); }

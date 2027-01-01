@@ -65,7 +65,7 @@ export class Folk {
       const size = LARGE * (p.carried ? 0.32 : Math.min(1, 0.45 + p.age * 0.055)), lies = (s.size = size, busy && d === 1), y = Math.max(look.height(s.x, s.z), -0.25) + (p.carried ? LARGE * 0.9 : walks ? Math.abs(beat) * (p.state === 3 ? 0.16 : 0.07) : 0);
       const side = p.carried ? 0.35 : 0; at.position.set(s.x + Math.cos(s.turn) * side, y + (lies ? 0.25 : 0), s.z - Math.sin(s.turn) * side); at.rotation.set(lies ? -Math.PI / 2 : busy ? 0.15 + beat * 0.12 : walks ? 0.08 : 0, s.turn, walks ? beat * 0.05 : 0, 'YXZ'); at.scale.set(...BUILDS[p.tribe]).multiplyScalar(size);
       // Hunger and cold show on the body: thin and bent, and shaking.
-      const thin = p.carried ? 0 : Math.max(0, 0.85 - p.strength) / 0.85; if (thin) { at.scale.x *= 1 - 0.4 * thin; at.scale.z *= 1 - 0.4 * thin; if (!lies) at.rotation.x += 0.5 * thin; } if (!p.carried && p.wants[2] > 0.85) at.position.x += Math.sin(this.time * 45 + p.id) * 0.035;
+      const thin = p.carried ? 0 : Math.max(0, 0.85 - p.strength) / 0.85; if (thin) { at.scale.x *= 1 - 0.4 * thin; at.scale.z *= 1 - 0.4 * thin; if (!lies) at.rotation.x += 0.5 * thin; } s.lean = lies ? 0 : Math.sin(0.5 * thin) * LARGE * 1.5; if (!p.carried && p.wants[2] > 0.85) at.position.x += Math.sin(this.time * 45 + p.id) * 0.035;
       at.updateMatrix(); const f = this.flung.get(p.id); if (f) this.hang(s, f, size);
       // Who trusts you hops towards your hand, who fears you ducks.
       const near = this.god && !p.carried && !lies && !f ? Math.max(0, 1 - Math.hypot(this.god.x - s.x, this.god.z - s.z) / 9) : 0; if (near > 0 && Math.abs(p.trust) > 0.15) { if (p.trust > 0) at.position.y += Math.abs(Math.sin(this.time * 7 + p.id)) * 0.5 * near; else { at.scale.y *= 1 - 0.35 * Math.min(1, near * 2); at.rotation.x = 0.45 * near; at.position.x += Math.sin(this.time * 40 + p.id) * 0.03; } at.updateMatrix(); }
@@ -94,6 +94,6 @@ export class Folk {
   /** Lights somebody up for a moment, warm or dark. */
   touch(id, good) { this.glows = this.glows.filter(g => g.id !== id); this.glows.push({ id, good, age: 0 }); }
   /** The top of somebody's head. */
-  head(id) { const s = this.places.get(id); if (!s) return null; const f = this.flung.get(id); return f ? [f.at[0], f.at[1] + 1.6, f.at[2]] : [s.x, Math.max(0, this.look.height(s.x, s.z)) + LARGE * 1.75, s.z]; }
+  head(id) { const s = this.places.get(id); if (!s) return null; const f = this.flung.get(id); return f ? [f.at[0], f.at[1] + 1.6, f.at[2]] : [s.x + Math.sin(s.turn) * (s.lean ?? 0), Math.max(0, this.look.height(s.x, s.z)) + LARGE * 1.75 - (s.lean ?? 0) * 0.25, s.z + Math.cos(s.turn) * (s.lean ?? 0)]; }
 }
 const other = new T.Color(), v2 = colour => other.set(colour);
