@@ -169,3 +169,44 @@ fn nobody_dies_of_thirst_at_a_bare_tree() {
     println!("died of thirst: {lost:?}");
     assert!(lost.iter().sum::<usize>() < 8, "{lost:?}");
 }
+
+/// Whoever had the sea between them and home stood at the shore until they died.
+#[test]
+fn nobody_dies_because_a_bay_lies_on_the_way_home() {
+    use aimpire_core::people::{
+        body::{far, Busy, Goal},
+        ground::{cell, middle},
+    };
+    let mut crossed = 0;
+    for seed in 1..=12 {
+        let mut w = World::new(seed);
+        let home = w.people.tribes[0].home;
+        let wet = |p: [f32; 2], w: &World| w.land.height(p[0], p[1]) < -0.2;
+        let bay = |from: [f32; 2], w: &World| (1..20).filter(|k| wet([0, 1].map(|n| from[n] + (home[n] - from[n]) * *k as f32 / 20.0), w)).count();
+        // Dry ground with water between it and home.
+        let Some(from) = (0..1600).map(middle).find(|p| !wet(*p, &w) && w.land.height(p[0], p[1]) > 0.2 && bay(*p, &w) >= 2) else {
+            continue;
+        };
+        let b = w.people.bodies.iter_mut().find(|b| b.tribe == 0).expect("somebody");
+        let who = b.id;
+        b.at = from;
+        b.goal = Goal::Walk {
+            cell: cell(home),
+            tries: 3,
+            then: Busy::Urge(2),
+        };
+        let mut nearest = f32::MAX;
+        let mut swam = false;
+        for _ in 0..240 * 60 {
+            w.pass();
+            if let Some(b) = w.people.body(who) {
+                nearest = nearest.min(far(b.at, home));
+                swam |= b.swims;
+            }
+        }
+        assert!(swam && nearest < 6.0, "land {seed}: swam {swam}, came no nearer than {nearest} m");
+        crossed += 1;
+    }
+    println!("{crossed} crossed a bay");
+    assert!(crossed >= 2);
+}

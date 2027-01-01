@@ -26,7 +26,20 @@ fn food_is_put_by_spoils_and_is_eaten_and_survives_a_save() {
 
 #[test]
 fn it_is_never_what_the_hungry_do() {
-    let mut w = World::new(5);
+    // One land alone says little: on some hardly anything is put by in the first days.
+    let counts = std::thread::scope(|s| {
+        let hands: Vec<_> = (1..=12).map(|seed| s.spawn(move || put_by(seed))).collect();
+        hands.into_iter().map(|h| h.join().expect("a land crashed")).collect::<Vec<_>>()
+    });
+    println!("{counts:?}");
+    let (all, hungry) = counts.iter().fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1));
+    println!("{all} times, {hungry} of them by somebody starving who did not just play");
+    assert!(all > 240 && hungry * 20 <= all);
+}
+
+/// How often food was put by in eight days, and how often by somebody starving who did not just play.
+fn put_by(seed: u64) -> (usize, usize) {
+    let mut w = World::new(seed);
     let (mut all, mut hungry) = (0, 0);
     for _ in 0..8 * DAY_STEPS {
         let wants: Vec<(u32, f32)> = w.people.bodies.iter().map(|b| (b.id, b.wants[1])).collect();
@@ -40,8 +53,7 @@ fn it_is_never_what_the_hungry_do() {
             hungry += usize::from(was > 0.8 && !l.0.why.whim && !l.0.why.called);
         }
     }
-    println!("{all} times, {hungry} of them by somebody starving who did not just play");
-    assert!(all > 20 && hungry * 20 <= all);
+    (all, hungry)
 }
 
 #[test]

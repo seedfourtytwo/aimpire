@@ -188,7 +188,7 @@ impl Body {
         let slope = (land.height(near[0], near[1]) - here).abs() * 2.0;
         // A trodden path is quicker than thicket.
         let path = 1.0 + 0.3 * land.marks.worn[super::ground::cell(self.at)];
-        let path = if land.island.pool[super::ground::cell(self.at)] > WADES { path * 0.5 } else { path };
+        let path = if self.swims || land.island.pool[super::ground::cell(self.at)] > WADES { path * 0.5 } else { path };
         let next = ahead((PACE * path * seconds / (1.0 + slope)).min(left));
         let deep = land.height(next[0], next[1]);
         if deep > -0.1 {

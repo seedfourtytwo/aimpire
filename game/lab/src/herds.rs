@@ -39,14 +39,6 @@ pub fn hunted(lands: u64, days: u64) {
             if d % 40 == 20 {
                 let many: Vec<usize> = (0..KINDS.len()).map(|k| w.land.beasts.count(k)).collect();
                 let t = w.land.beasts.tally;
-                let deer: Vec<_> = w.land.beasts.all.iter().filter(|b| b.kind == 1).collect();
-                let n = deer.len().max(1) as f32;
-                let fat = deer.iter().map(|b| b.fat / (0.2 * b.kg)).sum::<f32>() / n;
-                let plant = &w.land.island.plant;
-                let leaf = deer.iter().map(|b| plant[aimpire_core::beasts::cell(b.x, b.z)]).sum::<f32>() / n;
-                let wary = deer.iter().map(|b| b.wary).sum::<f32>() / n;
-                let rich = plant.iter().filter(|p| (0.4..1.0).contains(*p)).count();
-                out.push(format!("   fat {fat:.2} leaf {leaf:.2} wary {wary:.2} rich {rich} fires {}", w.land.fires.all.len()));
                 out.push(format!(
                     "{d}: {many:?} plants {:.0} people {} starved {} caught {} hunted {} born {}",
                     w.land.island.plant.iter().sum::<f32>(),

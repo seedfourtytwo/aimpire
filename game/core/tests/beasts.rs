@@ -196,6 +196,22 @@ fn a_falling_stone_kills_what_it_hits() {
     assert!(world.land.beasts.tally.struck > 0 && !world.land.beasts.remains.is_empty());
 }
 
+/// A hunt makes those nearby shy, and after some weeks without one they are calm again.
+#[test]
+fn animals_learn_whom_to_fear() {
+    let mut land = Land::new(3, Dials::default());
+    let b = land.beasts.all[30].clone();
+    let fear = |l: &Land| l.beasts.all.iter().find(|o| o.id == b.id).map(|o| o.wary);
+    land.beasts.alarm(b.x + 200.0, b.z, true);
+    assert_eq!(fear(&land), Some(b.wary), "too far off to notice");
+    (0..3).for_each(|_| land.beasts.alarm(b.x, b.z, true));
+    let shy = fear(&land).expect("alive");
+    live(&mut land, 30, |_| {});
+    let usual = land.beasts.all.iter().map(|o| o.wary).sum::<f32>() / land.beasts.all.len() as f32;
+    println!("{} before, {shy} after hunts, {usual} on average a month later", b.wary);
+    assert!(shy > 0.9 && usual < b.wary);
+}
+
 /// Every one used to walk right up to the nearest of its kind, so herds stood on one spot.
 #[test]
 fn a_herd_keeps_some_room() {

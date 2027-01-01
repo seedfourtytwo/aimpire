@@ -1,3 +1,27 @@
+Herds, spells of frost and a way across the bay (RULES 21, 1 January 2027)
+
+Later winters were worse because animals ate the land bare. With animals only (`lab grazing 24 5`), plants on the same day of spring: 461 at
+first, 409 after three years and 390 after five; before, 446 to 174 in three years on 16 lands. All four kinds live on 21 lands or more.
+What did it: what is cropped short cannot be bitten, thin grass feeds little, thin animals have fewer young, and wolves are no longer held
+to a few for the whole land. More wolves alone ate everything.
+With people (`lab hunted 8 140`) deer are still there on day 140 on 4 of 8 lands, mostly the greener ones. Before, they were gone from all
+four lands looked at. They had starved: they ran from every passer-by. Now they learn whom to fear (`wary`). Without any fear of people not one
+deer starved, but people killed nearly all hares in a month.
+
+A trap: whoever had the sea between them and home stood at the shore until they died, mostly since people walk further for fish. Now they
+swim. Dead of thirst in the first winter on 24 lands: 76, then 5.
+
+Winters come in spells now (`SPELLS` in weather/days.rs): clear days are cold, cloudy ones mild. 20 of 48 winters have three days of frost or
+more, 13 before, while the average is milder.
+
+Dead of want in the first winter without a god, 24 lands (`lab warm 24 200 one`), all with a cold body needing more food:
+  herds in balance, frost as in RULES 19        302 of 660
+  and people swim                               261 of 659
+  the same without any frost                    150 of 668
+  frost in spells, as it is now                 183 of 668, and 140 of 664 on the lands from 400
+Three winters in a row, 16 lands (`lab years 16 3`), share lost: 26, 30, 27 of 100, 1 land empty at the end.
+
+
 Frost, ice and snow (RULES 19, 1 January 2027)
 
 Before, no winter had frost at the shore and all were alike. Now wind from the cold side and snow make some hard (`POLE`, `WHITE` in

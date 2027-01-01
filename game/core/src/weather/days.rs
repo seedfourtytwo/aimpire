@@ -23,9 +23,13 @@ fn unit(v: f32) -> f32 {
 
 /// Degrees that wind from the cold side takes away in the middle of winter, how much of that wind from the warm side brings, and degrees
 /// that a land all under snow is colder because it throws the sunlight back.
-const POLE: f32 = 3.0;
+const POLE: f32 = 1.5;
 const MILDER: f32 = 0.35;
-const WHITE: f32 = 1.0;
+const WHITE: f32 = 0.5;
+
+/// Degrees by which a clear spell in winter is colder than the usual, and a cloudy one warmer: clear nights let the warmth out. The swing
+/// that brings them lasts about a week.
+const SPELLS: f32 = 8.0;
 
 /// Sun and seasons. A slow drift in sea warmth and a restless daily swing decide how dry or wet it is.
 ///
@@ -41,6 +45,7 @@ fn sky(l: &mut Island) {
     s.heat = 14.0 + d.warmth + 9.0 * d.seasons * sin(year - 0.4) - s.cloud * 2.5 + s.drift * 1.5 + swing(5.0);
     let (far, from) = ((1.0 - sin(year - 0.4)) / 2.0 * d.seasons, cos(s.way));
     s.heat -= POLE * far * if from > 0.0 { from } else { from * MILDER } + WHITE * white;
+    s.heat += SPELLS * far * s.mood;
     s.way += swing(0.7);
     let gust = 0.3 + s.mood.abs() * 0.9 + (swing(1.0) + 0.5) * 0.5 * d.temper;
     s.wind = [cos(s.way) * gust, sin(s.way) * gust];

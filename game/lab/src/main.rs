@@ -8,6 +8,7 @@
 //! `lab grows WORLDS DAYS` says what builds up inside a people: trust, agreement, opposite beliefs, and habits that last.
 //! `lab splits WORLDS DAYS [HOW]` says whether peoples split, when and over what, against lands where likings fall on anybody.
 //! `lab winter LANDS` says what winter costs, how much Grow saves, and whether the warning was right.
+//! `lab grazing LANDS YEARS` is the quick count of the same without people, `lab hunted LANDS DAYS` shows the herds beside people.
 //! `lab herds LANDS FROM` says whether animals and plants keep a balance over three years.
 //! `lab keep WORLDS FROM` says whether peoples come upon keeping food, and whether it feeds them in winter.
 //! `lab skills LANDS FROM [few]` takes one skill away or teaches it to everybody, and says who lives through winter.

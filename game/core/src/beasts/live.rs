@@ -15,19 +15,21 @@ use crate::{
 
 const SECONDS: f32 = (MOMENT / STEPS_PER_SECOND) as f32;
 /// Kilograms of fat that all the leaves of a fully grown cell would make.
-const PASTURE: f32 = 14.0;
+const PASTURE: f32 = 21.0;
 /// Plants cropped as short as this cannot be bitten any more, and how much more big mouths need. It is what keeps herds from eating a
 /// land bare: they go hungry while there is still enough left to grow again.
 const SHORT: f32 = 0.15;
-const TALL: f32 = 0.2;
+const TALL: f32 = 0.25;
 /// Snow hides everything from a mouse at one metre divided by this. Hooves paw through more: twice as much at so many kilograms.
 const COVERS: f32 = 6.0;
 const PAWS: f32 = 30.0;
+/// How many quiet days' food a whole day of grazing thick grass would bring.
+const JAWS: f32 = 6.0;
 /// How much fuller bites get with thicker grass. Where it is thin, a whole day of grazing hardly feeds.
 const THICK: f32 = 2.0;
 /// The share of its stores that whoever has young must carry, and how much more it takes to have them as often as possible.
-const FIT: f32 = 0.55;
-const FATTER: f32 = 0.35;
+const FIT: f32 = 0.5;
+const FATTER: f32 = 0.5;
 /// Kilograms of fat that a kilogram of meat makes.
 const MEATY: f32 = 0.15;
 /// Metres at which teeth reach.
@@ -147,8 +149,8 @@ impl Beasts {
         let there = grazing(l, here, b.kg);
         let hungry = 1.0 - b.fat / full;
         if hungry > 0.02 && there > 0.01 {
-            // Jaws manage four times what a quiet day burns, if the grass is thick.
-            let bite = (4.0 * burns(b.kg) / MOMENTS * unit(there * THICK)).min(full - b.fat);
+            // Where the grass is thick, a part of the day is enough to fill up, and the rest is left for running and resting.
+            let bite = (JAWS * burns(b.kg) / MOMENTS * unit(there * THICK)).min(full - b.fat);
             b.fat += bite;
             l.plant[here] = (l.plant[here] - bite / PASTURE).max(0.0);
         }

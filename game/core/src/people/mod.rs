@@ -186,7 +186,9 @@ impl People {
                         None => Goal::Think,
                     }
                 } else if stuck {
-                    Goal::Think
+                    // Whatever they try, the sea lies between. Then they swim for it, rather than stand there until they die.
+                    self.bodies[i].swims = true;
+                    Goal::Walk { cell, tries, then }
                 } else if self.bodies[i].there(ground::middle(cell)) {
                     let seconds = self.arrive(i, step, then.doing());
                     Goal::Do {

@@ -123,7 +123,11 @@ impl People {
         let mut parents: Vec<usize> = vec![];
         for (i, b) in self.bodies.iter_mut().enumerate() {
             let struck = b.strength <= 0.0; // by a blow or a fall, just now
-            let chill = if land.island.pool[super::ground::cell(b.at)] > super::ground::WADES { CHILLS } else { 0.0 };
+            let chill = if b.swims || land.island.pool[super::ground::cell(b.at)] > super::ground::WADES {
+                CHILLS
+            } else {
+                0.0
+            };
             b.wear(heat - chill + land.fires.warmth(b.at[0], b.at[1]), SECONDS);
             let days = b.days(step);
             if b.strength <= 0.0 {
