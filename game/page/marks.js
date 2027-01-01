@@ -3,7 +3,7 @@ import * as T from 'three';
 import { picture } from './things.js';
 import { POWERS } from './icons.js';
 
-const RINGS = 12, ACTS = { 2: 'hand', 3: 'heal', 4: 'hand', 5: 'hand', 6: 'stone', 7: 'rain', 8: 'bolt', 9: 'grow' }; // what you did, as `Act` counts it, and its picture
+const RINGS = 24, ACTS = { 2: 'hand', 3: 'heal', 4: 'hand', 5: 'hand', 6: 'stone', 7: 'rain', 8: 'bolt', 9: 'grow' }; // what you did, as `Act` counts it, and its picture
 /** A round sign with the picture of what you did: gold where they like to be, dark where they don't dare to go. */
 const signs = new Map();
 function sign(act, good) {
@@ -39,8 +39,13 @@ export class Marks {
     });
   }
 
+  before(s) { const all = this.all ?? []; return all.slice(0, all.indexOf(s)).filter(o => o.sign && Math.hypot(o.x - s.x, o.z - s.z) < 2); }
+  same(a, b) { return a.sign.act === b.sign.act && a.feels > 0 === b.feels > 0; }
+  /** How high its sign hangs. Where peoples disagree about a place, one hangs above the other. */
+  top(s) { const above = this.before(s).filter(o => !this.same(o, s)).length ? 1 : 0; return Math.max(0, this.look.height(s.x, s.z)) + 1.3 + above * 1.4; }
   /** Warm rings where a people likes to be, dark ones where it doesn't dare to go. */
-  spots(all) { this.rings.forEach((m, i) => { const s = all[i], tells = !!ACTS[s?.sign?.act]; m.visible = !!s; m.sign.visible = tells; if (!s) return; if (tells) { const map = sign(s.sign.act, s.feels > 0); if (m.sign.material.map !== map) { m.sign.material.map = map; m.sign.material.needsUpdate = true; } m.sign.position.set(s.x, Math.max(0, this.look.height(s.x, s.z)) + 1.3, s.z); } m.position.set(s.x, Math.max(0, this.look.height(s.x, s.z)) + 0.12, s.z); m.material.color.set(s.feels > 0 ? '#ffd65c' : '#46262e'); m.material.opacity = Math.min(0.75, 0.2 + Math.abs(s.feels)); }); }
+  spots(all) { this.all = all; this.rings.forEach((m, i) => { const s = all[i], tells = !!ACTS[s?.sign?.act] && !this.before(s).some(o => this.same(o, s)); // peoples who agree share one sign
+      m.visible = !!s; m.sign.visible = tells; if (!s) return; if (tells) { const map = sign(s.sign.act, s.feels > 0); if (m.sign.material.map !== map) { m.sign.material.map = map; m.sign.material.needsUpdate = true; } m.sign.position.set(s.x, this.top(s), s.z); } m.position.set(s.x, Math.max(0, this.look.height(s.x, s.z)) + 0.12, s.z); m.material.color.set(s.feels > 0 ? '#ffd65c' : '#46262e'); m.material.opacity = Math.min(0.75, 0.2 + Math.abs(s.feels)); }); }
 
   draw() { for (const [i, s] of this.stones) { const m = this.look.stones[i]; if (m) s.sprite.position.set(m.position.x, m.position.y + m.geometry.boundingSphere.radius * 0.45, m.position.z); } }
   clear() { this.carved([]); this.spots([]); this.words([]); }
