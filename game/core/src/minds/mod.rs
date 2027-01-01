@@ -150,6 +150,29 @@ const COPIES: f32 = 0.02;
 /// How far a leap makes somebody like what led to it.
 const DELIGHTS: f32 = 0.15;
 
+/// How a dream ended.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub enum End {
+    /// It came to mind a few times, and each time they expected more of something else.
+    Faded,
+    /// They tried it, and it gave this much more than the best they had.
+    Tried(f32),
+    /// They tried it, and what it is good for shows only later.
+    Waits,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Dreamt {
+    /// Counts up, so whoever reads this knows what is new.
+    pub number: u32,
+    pub who: u32,
+    pub doing: usize,
+    pub end: End,
+}
+
+/// How many ended dreams are remembered.
+const ENDED: usize = 24;
+
 #[derive(Serialize, Deserialize)]
 #[serde(bound(serialize = "T: Serialize", deserialize = "T: serde::de::DeserializeOwned"))]
 pub struct Minds<T> {
@@ -165,6 +188,8 @@ pub struct Minds<T> {
     pub carved: Vec<u32>,
     /// What the god sent them in a dream and they have not tried yet, by person.
     pub dreams: BTreeMap<u32, Dream<T>>,
+    /// What became of the last dreams, for the page. Nothing steers by it.
+    pub dreamt: Vec<Dreamt>,
     next_person: u32,
     next_work: u32,
     #[serde(skip)]
@@ -184,6 +209,7 @@ impl<T: Clone> Minds<T> {
             last_had: BTreeMap::new(),
             carved: vec![],
             dreams: BTreeMap::new(),
+            dreamt: vec![],
             next_person: 0,
             next_work: 1,
             ideas: Ideas::default(),
@@ -380,10 +406,22 @@ impl<T: Clone> Minds<T> {
     fn fade(&mut self, who: u32, tried: bool) {
         if let Some(d) = self.dreams.get_mut(&who) {
             d.left -= 1;
-            if tried || d.left == 0 {
+            let (doing, over) = (d.doing, d.left == 0);
+            if tried || over {
                 self.dreams.remove(&who);
             }
+            if over && !tried {
+                self.ended(who, doing, End::Faded);
+            }
         }
+    }
+
+    fn ended(&mut self, who: u32, doing: usize, end: End) {
+        let number = self.dreamt.last().map_or(1, |d| d.number + 1);
+        if self.dreamt.len() == ENDED {
+            self.dreamt.remove(0);
+        }
+        self.dreamt.push(Dreamt { number, who, doing, end });
     }
 
     /// The god puts a thing before somebody's mind, for some doing. It becomes one of the changes they imagine the next few times they look for
@@ -510,7 +548,10 @@ impl<T: Clone> Minds<T> {
         let lesson = gained.filter(|_| !body.waits(doing)).map(|g| (&plan.senses[..], g));
         self.show((who, step), watchers, doing, &made, &plan.thing, lesson, body);
         let mut made_now = work(&plan.thing, note.from);
-        made_now.touched |= if plan.dreamt { DREAMT } else { 0 };
+        if plan.dreamt {
+            made_now.touched |= DREAMT;
+            self.ended(who, doing, if body.waits(doing) { End::Waits } else { End::Tried(note.better) });
+        }
         if self.people.iter().any(|p| p.known[doing].iter().chain(&p.treasure[doing]).any(|k| k.work == note.work)) {
             self.works.insert(note.work, made_now.clone());
         }

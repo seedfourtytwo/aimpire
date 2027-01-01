@@ -1,6 +1,7 @@
 // Inside a head: what somebody imagines, what they expect of it, what comes of it, and what they have worked out. All of it is read from the running
 // brain, and the land checks it. It decides nothing.
 import { picture } from './things.js';
+import { verdict } from './verdict.js';
 import * as words from './words.js';
 import { DOING } from './icons.js';
 
@@ -9,24 +10,19 @@ const el = (tag, cls = '', ...inside) => { const e = document.createElement(tag)
 const pic = (thing, label) => { const c = el('canvas', 'pic'); c.width = c.height = 132; c.setAttribute('role', 'img'); c.setAttribute('aria-label', label); picture(c, thing); return c; };
 /** What a rule is about, in the order of `Rule` in `core/src/people/insight.rs`. */
 const ABOUT = ['Harder stuff', 'Heavier stuff', 'Stuff that lets water through', 'Stuff that grips', 'Stuff that is hard to tear', 'Stuff that burns well', 'Stuff you can eat', 'Stuff that bends', 'Making it longer', 'Putting something on top', 'Taking something off', 'Adding a lot at once'];
-const LIKE = [['curious', 'curious', 'seldom curious'], ['playful', 'playful', 'serious'], ['stubborn', 'stubborn', 'easily swayed'], ['daring', 'daring', 'careful'], ['follows', 'quick to follow others', 'goes their own way']];
+const LIKE = [['curious', 'curious', 'seldom curious'], ['playful', 'playful', 'serious'], ['stubborn', 'stubborn', 'easily swayed'], ['daring', 'daring', 'careful'], ['follows', 'quick to follow others', 'independent']];
 /** What somebody is like, strongest first, in a few words. */
-export const character = n => LIKE.map(([k, more, less]) => [Math.abs(n[k]), n[k] > 0 ? more : less]).filter(l => l[0] > 0.35).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([v, text]) => v > 0.75 && !/seldom|own way|quick|easily/.test(text) ? `very ${text}` : text);
+export const character = n => LIKE.map(([k, more, less]) => [Math.abs(n[k]), n[k] > 0 ? more : less]).filter(l => l[0] > 0.35).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([v, text]) => v > 0.75 && !/seldom|independent|quick|easily/.test(text) ? `very ${text}` : text);
 /** A rule in words, and whether it is so. */
 export function rule({ about, thinks, is }) {
-  const helps = thinks > 0; return { text: `${ABOUT[about]} ${helps ? 'helps' : 'spoils it'}.`, right: is * thinks > 0, truth: is === 0 ? 'It makes no difference' : is * thinks > 0 ? 'True' : `Wrong, it ${is > 0 ? 'helps' : 'spoils it'}` };
-}
-/** How what came compares with what they expected. */
-export function verdict(hope, came) {
-  const off = came - hope; if (Math.abs(off) < 0.12) return came > 0.05 ? 'Better than all they had, and they saw it coming.' : 'Just as they expected.';
-  return off > 0 ? came > 0.05 ? 'A surprise: far better than they expected.' : 'Less bad than they expected, but no better than what they have.' : came > 0.05 ? 'Better than what they had, but they hoped for more.' : 'They were wrong: it is worse than what they have.';
+  const helps = thinks > 0; return { text: `${ABOUT[about]} ${helps ? 'makes it better' : 'makes it worse'}.`, right: is * thinks > 0, truth: is === 0 ? 'It makes no difference' : is * thinks > 0 ? 'True' : `Wrong, it makes it ${is > 0 ? 'better' : 'worse'}` };
 }
 
 export class Mind {
-  constructor(o) { Object.assign(this, o); this.key = ''; this.pick = null; this.known = new Map(); $('mind').querySelector('.shut').onclick = () => this.close(); }
+  constructor(o) { Object.assign(this, o); this.key = ''; this.pick = null; this.known = new Map(); $('mind').querySelector('.shut').onclick = () => this.close(); addEventListener('keydown', e => { if (e.key === 'Escape') this.close(); }); }
   get open() { return this.who !== undefined; }
   look(who) { this.who = who; this.key = ''; this.pick = null; this.known.clear(); document.body.classList.add('inside'); $('mind').hidden = false; $('mind').scrollTop = 0; this.show(); $('mind').focus({ preventScroll: true }); }
-  close() { if (!this.open) return; this.who = undefined; document.body.classList.remove('inside'); $('mind').hidden = true; this.closed?.(); }
+  close() { if (!this.open) return; this.who = undefined; document.body.classList.remove('inside'); $('mind').hidden = true; $('look').focus({ preventScroll: true }); this.closed?.(); }
 
   /** Called often. Draws only when there is something new. */
   show() {
@@ -45,12 +41,14 @@ export class Mind {
       const li = el('li', i ? '' : 'tries', pic(sim.imagined(which, who, i), `An idea, made of ${words.madeOf(sim.imagined(which, who, i))}: they expect it to be ${say(idea.hope)}`), el('div', 'scale', bar(idea.hope, 'hope'), !i && done && bar(t.came, 'came')));
       if (!i) li.append(el('b', '', done || t.lost ? 'Tried' : 'Tries it')); if (idea.dreamt) li.append(el('span', 'you', 'Your dream')); return li;
     });
-    $('mnow').replaceChildren(
+    const last = sim.why(which, who), here = last && last.doing === t.doing && last.changed ? last.better : t.came, first = t.ideas[0].hope, dared = !t.blind && t.ideas.slice(1).some(i => i.hope > first + 0.1);
+    $('mnow').replaceChildren(...[
       el('h3', '', `${done || t.lost ? 'Wanted' : 'Wants'} something better ${D.plain}`),
       el('p', '', t.blind ? 'This time they did not think about it and just tried something.' : `Imagined ${t.many} ${t.from ? 'ways to change what they have' : 'things to begin with'}. ${t.ideas.length > 2 ? 'These stood out, and the last seemed worst:' : ''}`),
       el('ol', 'ideas', ...tiles),
       el('p', 'key', el('i', 'hope'), ' what they expect ', done && el('i', 'came'), done && ' what came', el('span', '', 'left is worse than their best, right is better')),
-      t.lost ? el('p', 'so soft', 'There was nothing to get where they tried it, so it taught them nothing.') : done ? el('p', 'so', t.blind ? t.came > 0.05 ? 'Luck: it is better than all they had.' : 'It is no better than what they have.' : verdict(t.ideas[0].hope, t.came)) : el('p', 'so soft', 'They are on their way to find out.'));
+      dared && el('p', 'soft', 'They expected more of another one, but were less sure what this one could do.'),
+      t.lost ? el('p', 'so soft', 'There was nothing to get where they tried it, so it taught them nothing.') : done ? el('p', 'so', t.blind ? here > 0.05 ? 'Luck: it is better than all they had.' : 'It is no better than what they have.' : verdict(t.ideas[0].hope, t.came, here)) : el('p', 'so soft', 'They are on their way to find out.')].filter(Boolean));
   }
 
   /** What they know about one doing. Reading it takes the simulator a moment, so it is kept until the next thought. */

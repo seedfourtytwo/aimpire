@@ -3,6 +3,7 @@
 use aimpire_core::{
     craft::thing::{spot, N},
     matter::nature,
+    minds::End,
     people::{Act, Goal},
     Deed, World,
 };
@@ -97,8 +98,17 @@ fn a_dream_comes_to_mind_and_is_weighed() {
         let mut done = std::collections::BTreeSet::new();
         for _ in 0..14400 * 3 {
             w.pass();
-            done.extend(w.people.minds.last_had.iter().filter(|(_, h)| h.touched & aimpire_core::minds::DREAMT != 0).map(|(who, _)| *who));
+            done.extend(
+                w.people
+                    .minds
+                    .last_had
+                    .iter()
+                    .filter(|(who, h)| h.maker == **who && h.touched & aimpire_core::minds::DREAMT != 0)
+                    .map(|(who, _)| *who),
+            );
         }
+        let told = |f: fn(&End) -> bool| w.people.minds.dreamt.iter().filter(|d| f(&d.end)).count();
+        assert_eq!(told(|e| matches!(e, End::Tried(_))), done.len(), "every try is told");
         tried += done.len();
     }
     println!("{tried} of {asked} tried what they dreamt");

@@ -30,6 +30,8 @@ export async function openSimulator(bytes) {
     dream(who, doing, cells) { const at = sim.room(cells.length); new Uint8Array(sim.memory.buffer, at, cells.length).set(cells); sim.dream(who, doing); },
     /** Dreams that have not come to mind yet: { who, doing }. */
     dreams(which) { const a = reals(sim.dreams(which)), out = []; for (let i = 0; i < a.length; i += 2) out.push({ who: a[i], doing: a[i + 1] }); return out; },
+    /** How the last dreams ended, see `ended` in dreams.js. */
+    dreamt(which) { const a = reals(sim.dreamt(which)), out = []; for (let i = 0; i < a.length; i += 5) out.push({ number: a[i], who: a[i + 1], doing: a[i + 2], end: a[i + 3], better: a[i + 4] }); return out; },
     /** One cell of every stuff there is, as a thing each, and for each people a number with a bit for every stuff its land ever had. */
     stuffs() { const a = reals(sim.stuffs()), size = 1 + 15 + 121; return Array.from({ length: a.length / size }, (_, i) => thing(a.slice(i * size, (i + 1) * size))); },
     lands: which => [...reals(sim.lands(which))],

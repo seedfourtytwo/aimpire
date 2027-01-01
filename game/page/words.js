@@ -94,6 +94,8 @@ export const belief = b => b.god ? `you ${b.how > 0 ? 'like' : 'hate'} ${DOINGS[
 export const right = b => ({ 1: 'True.', '-1': 'It is the other way round.', 0: 'It makes no difference.' })[b.so] ?? '';
 
 /** Why people were lost: "of hunger", from the most common cause. */
+/** The same where there may be several: " of hunger", ", most of hunger", or nothing if no cause stands out. */
+export function causes(deaths) { const top = cause(deaths), n = deaths.filter(t => DEATHS[t.with] === top).length; return n === deaths.length ? ` ${top}` : n * 2 > deaths.length ? `, most ${top}` : ''; }
 export function cause(deaths) { const n = {}; for (const t of deaths) n[t.with] = (n[t.with] ?? 0) + 1; const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; return top ? DEATHS[top[0]] : ''; }
 
 /** What they expect of you. */

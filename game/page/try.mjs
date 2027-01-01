@@ -6,14 +6,15 @@ import { openSimulator, LIVE } from './world.js';
 import { Needs } from './need.js';
 import { due, live, waits } from './away.js';
 import { when } from './winter.js';
-import { Chronicle, place, since } from './chronicle.js';
+import { Chronicle, idea, place, since } from './chronicle.js';
 import { annals, complete } from './annals.js';
 import { Dreams } from './dreams.js';
+import { verdict } from './verdict.js';
 import { calls } from './calls.js';
 import { Works } from './works.js';
 import { between, cellsOf, knowing, usable, whole } from './cells.js';
 import { Gifts, use } from './gifts.js';
-import { inventor, last, meanwhile, owned } from './words.js';
+import { causes, inventor, last, meanwhile, owned } from './words.js';
 import { grow } from './tree.js';
 import { tradition } from './because.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -34,9 +35,11 @@ const meet = async p => { for (let i = 0; i < 30 && !await p.isVisible('#card');
 
 const tests = {
   async 'a dream you send'() {
-    const head = (more = {}) => ({ doing: 1, count: 4, came: null, lost: false, ideas: [{ dreamt: true }], ...more }), sim = (dreams, h) => ({ dreams: () => dreams, head: () => h }), d = new Dreams(), one = [{ who: 3, doing: 1 }], text = () => d.news.map(n => n.text.join('')).join();
-    d.watch(sim([], head()), 0, 1); d.watch(sim(one, head()), 0, 1); d.watch(sim([], head()), 0, 1.1); const early = d.news.length; d.watch(sim([], head({ came: 0.4 })), 0, 1.2); ok('a dream they try is told once it is known what came of it', early === 0 && /tried what you sent in a dream. Lying under cover with it works better/.test(text()), text());
-    d.clear(); d.watch(sim(one, head()), 0, 1); d.watch(sim([], head({ ideas: [{ dreamt: false }] })), 0, 2); ok('and one they let go too', /let your dream go/.test(text()) && d.news.length === 1, text());
+    const sim = all => ({ dreamt: () => all.map((a, i) => ({ number: i + 1, who: 3, doing: 1, end: 1, better: 0, ...a })) }), d = new Dreams(), text = () => d.news.map(n => n.text.join('')).join();
+    d.watch(sim([{}]), 0, 1); ok('what ended before you came is no news', !d.news.length); d.watch(sim([{}, { better: 0.4 }, { end: 0 }, { better: -0.5 }, { end: 2, doing: 10 }]), 0, 1);
+    ok('every dream is told as it ended', d.news.length === 4 && /Lying under cover with it gave more/.test(text()) && /let your dream go/.test(text()) && /gave less/.test(text()) && /shows only later/.test(text()), text());
+    ok('a verdict never says better where it gave less', /little to get/.test(verdict(0.2, 0.4, -0.2)) && /saw it coming/.test(verdict(0.3, 0.35)) && /no better/.test(verdict(0.3, 0)) && /worse/.test(verdict(0.3, -0.4)));
+    ok('most means more than half', causes([{ with: 1 }, { with: 1 }, { with: 3 }]) === ', most of hunger' && causes([{ with: 1 }, { with: 3 }]) === '' && causes([{ with: 1 }, { with: 1 }]) === ' of hunger');
     const p = await open(await fresh()); await meet(p); await p.click('#dream'); await p.click('#sheet .acts button:nth-child(2)'); await p.focus('.board'); await p.keyboard.press(' '); const was = await p.evaluate(() => land.deeds); await p.click('#sheet .main'); await wait(200); ok('it is sent from the card', await p.evaluate(() => land.deeds) === was + 1 && /will see it in their mind/.test(await text_(p)), await text_(p));
   },
   async 'the history of a land'() {
@@ -46,6 +49,7 @@ const tests = {
     const s = annals([t(0, 1), t(0, 2), t(6, 3), t(6, 4), t(2, 5, 7, { with: 2, work: 3 }), t(1, 40, 7, { with: 3 }), t(1, 41, 8, { with: 1, god: true })], () => [o(3, 7, 2, 1)], { began: 10, year: 120 }), lines = s.map(x => x.lines.map(l => l.text).join(' '));
     ok('the chronicle goes season by season, newest first', s.map(x => x.title).join() === 'Year 1, summer,Year 1, spring' && /first fire. \w+ of the Reds thought of a raft.$/.test(lines[1]) && s[1].sum === '2 children were born.', s);
     const c2 = complete([t(0, 1, 7)], [{ doing: 2, line: [o(3, 7, 2, 1)] }, { doing: 2, line: [o(4, 99, 2, 1)] }], []); ok('leaps that made the present are told, if it is known whose they were', c2.length === 2 && c2.some(x => x.what === 2 && x.who === 7), c2);
+    const c3 = complete([t(0, 1, 7, { tribe: 2 }), t(9, 9, 7, { tribe: 2, with: 0 })], [{ doing: 2, line: [{ ...o(3, 7, 2, 1), day: 4 }] }], []); ok('whoever left later belonged to the old people before', c3.find(x => x.what === 2).tribe === 0, c3); ok('your dream is yours in the story', /made the raft you sent in a dream/.test(idea(t(2, 1, 7, { with: 2 }), [{ ...o(3, 7, 2, 1), dreamt: true }], new Set())));
     ok('whoever left something behind is remembered, and what you did is not hidden', /and left them the raft/.test(lines[0]) && /by your hand/.test(lines[0]), lines[0]);
     ok('it finds its place again when old tales are forgotten', since([all[1], all[2], t(1, 5)], place(all)).length === 1 && since(all, '').length === 3 && since([t(9, 9)], place(all)).length === 1);
   },
@@ -148,6 +152,7 @@ const tests = {
     await p.waitForFunction(() => !document.getElementById('praise').disabled, null, { timeout: 60000 }); await p.click('#praise'); await wait(300); ok('praise is answered', / now (likes|loves|dislikes|doesn’t mind) /.test(await text(p, 'say')), await text(p, 'say'));
     await p.click('#heal'); await wait(300); if (await p.isEnabled('#carve')) { await p.click('#carve'); await wait(900); ok('carving is answered', /Carved in stone/.test(await text(p, 'say')), await text(p, 'say')); } else await p.click('#leave');
     await p.click('#pause'); const still = await p.evaluate(() => land.step); await wait(700); ok('a pause stops time', await p.evaluate(() => land.step) === still); await p.click('#pause'); await wait(600); ok('and lets it go on', await p.evaluate(() => land.step) > still); await p.click('#tale'); await wait(300); ok('the story opens', /Because of you[^]*What happened/.test(await text(p, 'sheet'))); await p.keyboard.press('Escape');
+    for (const [x, y] of [[60, 300], [195, 330], [330, 420], [120, 500]]) { await p.mouse.click(x, y); await wait(60); } await wait(200); if (await p.isVisible('#card')) await p.click('#leave'); await wait(300);
     ok('looking away brings the tools back', !await p.isVisible('#card') && await p.isVisible('#tools')); await grab(p); await wait(700); await p.mouse.move(200, 300, { steps: 5 }); await p.mouse.up();
     for (const power of ['rain', 'grow', 'bolt']) { const was = await p.evaluate(() => land.deeds); await p.click(`[data-power=${power}]`); await p.mouse.click(190, 420); await wait(200); ok(`${power} reaches the land`, await p.evaluate(() => land.deeds) > was); } await wait(700); await p.click('#compare'); await wait(300); ok('the two peoples can be compared', /Reds[^]*Blues[^]*Take cover|Reds[^]*Blues[^]*Show/.test(await text(p, 'sheet'))); await p.keyboard.press('Escape'); await p.evaluate(() => land.carve(190, 420)); await wait(300); ok('a carved word reaches the land', await p.evaluate(() => land.carved) === 1);
     ok("all that counts as touching the land", !await untouched(p) && await p.evaluate(() => land.deeds) > 8);

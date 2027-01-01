@@ -23,14 +23,16 @@ export function annals(tales, line, { began, year }) {
   }
   return [...all.values()].reverse().map(({ title, lines, born, lost, hunts }) => ({
     title, lines: [...lines].sort((a, b) => b.worth - a.worth).slice(0, LINES).sort((a, b) => a.day - b.day),
-    sum: [born && count(born, 'child was born', 'children were born'), lost.length && `${count(lost.length, 'died', 'died')}${lost.length > 2 ? `, most ${words.cause(lost)}` : ` ${words.cause(lost)}`}`, hunts && count(hunts, 'large animal was hunted down', 'large animals were hunted down')].filter(Boolean).map(s => cap(s) + '.').join(' '),
+    sum: [born && count(born, 'child was born', 'children were born'), lost.length && `${lost.length} died${words.causes(lost)}`, hunts && count(hunts, 'large animal was hunted down', 'large animals were hunted down')].filter(Boolean).map(s => cap(s) + '.').join(' '),
   })).filter(s => s.lines.length || s.sum);
 }
 
 /** The tales, and with them the leaps behind what every people uses today, also where somebody else had once got more: they made the present.
  *  `uses` has { doing, line } for each, newest step first, and `folk` who lives now. */
 export function complete(tales, uses, folk) {
+  // Whoever left with a new people belonged to the old one before that day.
+  const on = (t, day) => { for (const s of tales.filter(o => o.what === 9).sort((a, b) => b.day - a.day)) if (s.tribe === t && s.day > day) t = s.with; return t; };
   const whose = new Map(folk.map(p => [p.id, p.tribe])); for (const t of tales) if (t.what < 2) whose.set(t.who, t.tribe);
-  const more = uses.flatMap(({ doing, line }) => { const by = words.inventor([...line].reverse(), doing); return by && by.doing === doing && whose.has(by.maker) ? [{ what: 2, who: by.maker, tribe: whose.get(by.maker), with: doing, work: by.work, day: by.day }] : []; });
+  const more = uses.flatMap(({ doing, line }) => { const by = words.inventor([...line].reverse(), doing); return by && by.doing === doing && whose.has(by.maker) ? [{ what: 2, who: by.maker, tribe: on(whose.get(by.maker), by.day), with: doing, work: by.work, day: by.day }] : []; });
   return [...tales, ...more].sort((a, b) => a.day - b.day);
 }
