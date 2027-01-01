@@ -13,6 +13,8 @@ use std::collections::BTreeMap;
 
 /// How many changes somebody imagines before trying one.
 pub const IDEAS: usize = 24;
+/// How often they think of working on a thing with another one.
+const TOOLS: f32 = 0.25;
 /// How often somebody goes on from what the god praised, if there is such a thing.
 const GO_ON: f32 = 0.8;
 
@@ -43,6 +45,8 @@ pub struct Idea<T> {
     pub(super) had: f32,
     /// It came to them in a dream.
     pub(super) dreamt: bool,
+    /// What they would work on it with.
+    pub(super) with: Option<u32>,
     new_to_it: bool,
 }
 
@@ -129,6 +133,7 @@ pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTre
             hope: 0.0,
             had: 0.0,
             dreamt: false,
+            with: None,
             new_to_it: false,
         }));
     }
@@ -166,9 +171,17 @@ pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTre
         if let Some(dream) = dream.filter(|_| idea.dreamt) {
             idea.thing.clone_from(dream);
         }
+        idea.with = None;
         for _ in 0..if idea.dreamt { 0 } else { changes } {
-            let other = person.any_known().map(|w| &works[&w].thing);
-            idea.good = body.change(&mut idea.thing, other, person.id, &mut person.luck);
+            let other = person.any_known();
+            let thing = other.map(|w| &works[&w].thing);
+            if let Some(tool) = thing.filter(|_| idea.with.is_none() && person.luck.unit() < TOOLS) {
+                if body.shape(&mut idea.thing, tool, &mut person.luck) {
+                    (idea.with, idea.good) = (other, true);
+                    continue;
+                }
+            }
+            idea.good = body.change(&mut idea.thing, thing, person.id, &mut person.luck);
         }
         if !idea.good {
             continue;

@@ -3,7 +3,7 @@
 use super::{Body, Tribe};
 use crate::{
     chance::Chance,
-    craft::{change, doings::DOINGS, haul, looks, outcome, sense, Thing},
+    craft::{change, doings::DOINGS, haul, looks, outcome, sense, tool, Thing},
     minds::{
         body::{self, NEEDS},
         nature::got,
@@ -44,6 +44,9 @@ impl body::Body for Hands<'_> {
     fn change(&self, thing: &mut Thing, other: Option<&Thing>, who: u32, luck: &mut Chance) -> bool {
         change::change(thing, other, &self.tribe(who).place, luck);
         thing.cells() > 0
+    }
+    fn shape(&self, thing: &mut Thing, tool: &Thing, luck: &mut Chance) -> bool {
+        tool::shape(thing, tool, luck)
     }
     fn sense(&self, from: &Thing, to: &Thing, out: &mut [f32]) {
         sense::sense(from, to, out);

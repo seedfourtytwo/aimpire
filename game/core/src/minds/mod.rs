@@ -35,6 +35,8 @@ pub struct Work<T> {
     pub maker: u32,
     /// The earlier work it was changed from.
     pub from: Option<u32>,
+    /// The work it was shaped with.
+    pub with: Option<u32>,
     pub gave: [f32; NEEDS],
     pub step: u64,
     /// What the god did with it: any of `PRAISED`, `SCOLDED` and `CARVED` added up. For whoever follows a thing back to its beginnings.
@@ -98,6 +100,8 @@ pub struct Plan<T> {
     pub had: f32,
     /// The god sent it in a dream.
     pub dreamt: bool,
+    /// What they shaped it with.
+    pub with: Option<u32>,
     /// How the change felt. Empty if they use something as it is.
     pub senses: Vec<f32>,
 }
@@ -233,7 +237,7 @@ impl<T: Clone> Minds<T> {
 
     /// Drop works that nobody keeps and that no kept work grew from.
     fn forget(&mut self) {
-        let mut keep = std::collections::BTreeSet::new();
+        let (mut keep, mut tools) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
         // Whoever praises somebody's last thing should still be able to see what it grew from.
         let last = self.last_had.values().filter_map(|w| w.from);
         let have = self.people.iter().flat_map(|p| p.known.iter().flatten().chain(p.treasure.iter().flatten())).map(|k| k.work);
@@ -241,9 +245,11 @@ impl<T: Clone> Minds<T> {
             let mut next = Some(work);
             while let Some(work) = next.filter(|w| keep.insert(*w)) {
                 next = self.works[&work].from;
+                // What it was shaped with is kept too, but not where that came from.
+                tools.extend(self.works[&work].with);
             }
         }
-        self.works.retain(|work, _| keep.contains(work));
+        self.works.retain(|work, _| keep.contains(work) || tools.contains(work));
     }
 
     /// One person decides, does it, feels it and learns, all at once. Those who watch learn too.
@@ -305,6 +311,7 @@ impl<T: Clone> Minds<T> {
             senses: vec![],
             had: 0.0,
             dreamt: false,
+            with: None,
         }
     }
 
@@ -356,6 +363,7 @@ impl<T: Clone> Minds<T> {
             senses: idea.senses.clone(),
             had: idea.had,
             dreamt,
+            with: idea.with,
         })
     }
 
@@ -424,6 +432,7 @@ impl<T: Clone> Minds<T> {
             doing,
             maker: who,
             from,
+            with: plan.with.filter(|_| changed),
             gave,
             step,
             touched: 0,
@@ -615,6 +624,7 @@ impl<T: Clone> Minds<T> {
                     doing,
                     maker,
                     from,
+                    with: None,
                     gave,
                     step,
                     touched: 0,
