@@ -17,7 +17,7 @@
 //!
 //! They change the land they live on: feet wear a clearing around a home, fires take wood, food runs out where it is taken.
 //!
-//! What is simple here on purpose: nobody sleeps, animals never strike back, a thing is used where it was made up and never
+//! What is simple here on purpose: nobody sleeps, a thing is used where it was made up and never
 //! wears out, and food is a share of what grows in a cell.
 
 pub mod beliefs;
@@ -44,6 +44,7 @@ use crate::{
     deed::Deed,
     digest::Digest,
     land::Land,
+    marks::Standing,
     meet::Being,
     minds::{Habits, Minds, Tried, Work},
     part::{Part, Shared},
@@ -61,6 +62,8 @@ const SECONDS: f32 = TURN as f32 / STEPS_PER_SECOND as f32;
 /// How far somebody sees what another does, in metres, and how many can look on at once.
 const SEES: f32 = 6.0;
 const LOOK_ON: usize = 3;
+/// How much a spot has to give before anybody goes back to what stands there.
+const BEARS: f32 = 0.2;
 /// The doing that burns something, by its place in `craft/doings.rs`.
 const BURNS: usize = 8;
 /// The doing that hangs something around the shoulders.
@@ -236,7 +239,11 @@ impl People {
             doing => {
                 // What stands there already is used where it stands.
                 let stands = match &then {
-                    Busy::Try(plan) => land.marks.same(&plan.thing, doing, tribe.home, ground::RANGE),
+                    Busy::Try(plan) => {
+                        // Unless that spot is picked bare.
+                        let bears = |s: &&Standing| self.ground.gives(land, ground::cell(s.at), doing) > BEARS;
+                        land.marks.same(&plan.thing, doing, tribe.home, ground::RANGE).filter(bears)
+                    }
                     Busy::Urge(need) => land.marks.best(*need as usize, tribe.home, ground::RANGE).filter(|s| {
                         let left = self.ground.gives(land, ground::cell(s.at), s.doing as usize);
                         s.gives[*need as usize] * left > body::BARE[*need as usize]

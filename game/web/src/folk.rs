@@ -151,6 +151,7 @@ pub extern "C" fn tales(which: u32) -> usize {
                         How::Age => 3,
                         How::Struck => 4,
                         How::Fell => 5,
+                        How::Mauled => 6,
                     },
                 ),
                 What::Better { who, doing, .. } => (2, who, u32::from(doing)),

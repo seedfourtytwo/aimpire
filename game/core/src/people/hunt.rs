@@ -5,10 +5,11 @@
 
 use super::{
     body::{far, STILLS},
+    life::How,
     Goal, People, What,
 };
 use crate::{
-    beasts::remains::MEAT,
+    beasts::{remains::MEAT, KINDS},
     craft::{doings, Thing},
     land::Land,
     maths::pow,
@@ -53,6 +54,14 @@ impl People {
             return false;
         };
         if self.luck.unit() > falls(doings::outcome(thing, doing)[1].max(0.0), kg) {
+            // It lives, and may turn on whoever struck it.
+            let (often, hard) = KINDS[kind as usize].fights;
+            if self.luck.unit() < often {
+                let force = hard * (0.5 + self.luck.unit());
+                self.hurt(step, i, force, How::Mauled, false);
+                self.scare(i, spot, step);
+                self.minds.pain(who, doing);
+            }
             return false;
         }
         land.beasts.hunted(id);
