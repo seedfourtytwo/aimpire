@@ -45,6 +45,11 @@ pub trait Body {
         1.0
     }
 
+    /// Whether what comes of a doing shows only later. Then [`super::Minds::proved`] tells them.
+    fn waits(&self, _doing: usize) -> bool {
+        false
+    }
+
     /// Really do it. Returns how much water, food and warmth it gave. Below zero it cost more than it gave.
     fn attempt(&mut self, who: u32, thing: &Self::Thing, doing: usize) -> [f32; NEEDS];
 }

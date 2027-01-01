@@ -52,7 +52,7 @@ pub struct Ground {
 fn goes(doing: usize) -> f32 {
     match doing {
         0 => TO_WATER,
-        1 | 7 | 8 | 9 => 4.0,
+        1 | 7..=10 => 4.0,
         _ => RANGE,
     }
 }

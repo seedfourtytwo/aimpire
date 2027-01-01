@@ -8,6 +8,7 @@ mod beliefs;
 mod bonds;
 mod folk;
 mod speech;
+mod stores;
 mod story;
 
 use aimpire_core::{

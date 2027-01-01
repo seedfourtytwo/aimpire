@@ -129,6 +129,10 @@ impl People {
         if !self.superstitious {
             leans.fill(0.0);
         }
+        // With empty hands there is nothing to put by.
+        if self.bodies[i].spare < super::stores::SCRAPS {
+            leans[super::stores::PUTS] -= 1.0;
+        }
         self.minds.lean(self.bodies[i].id, leans);
     }
 

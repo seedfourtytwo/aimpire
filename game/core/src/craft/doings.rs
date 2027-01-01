@@ -2,7 +2,7 @@
 
 use super::thing::{near, spot, Thing, N, S};
 
-pub const DOINGS: usize = 10;
+pub const DOINGS: usize = 11;
 
 /// What bare hands give.
 const BARE: [[f32; 3]; DOINGS] = [
@@ -16,10 +16,12 @@ const BARE: [[f32; 3]; DOINGS] = [
     [0.0; 3],
     [0.0; 3],
     [0.0; 3],
+    [0.0; 3],
 ];
 
 /// Water, food and warmth from one doing: 0 dip and carry, 1 lie under, 2 sit on it on water, 3 swing, 4 push, 5 climb, 6 pull through shallows,
-/// 7 eat it, 8 burn it to sit beside, 9 hang it around the shoulders.
+/// 7 eat it, 8 burn it to sit beside, 9 hang it around the shoulders, 10 leave food with it. What
+/// the last one is good for shows only when somebody eats from it (`people/stores.rs`).
 pub fn outcome(o: &Thing, doing: usize) -> [f32; 3] {
     if o.cells() == 0 {
         return BARE[doing];
@@ -97,6 +99,7 @@ pub fn outcome(o: &Thing, doing: usize) -> [f32; 3] {
             ]
         }
         9 => [0.0, 0.0, wrap(o)],
+        10 => [0.0; 3],
         _ => {
             let fuel: f32 = (0..N).filter_map(|i| o.at(i)).map(|k| k.weight * k.burns).sum();
             [0.0, 0.0, 1.3 * fuel / (fuel + 2.0)]

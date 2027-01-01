@@ -151,6 +151,7 @@ impl<T: Clone> Minds<T> {
         let id = self.next_person;
         self.next_person += 1;
         let mut child = Person::new(self.seed, id, step, body.doings(), body.senses(), self.habits.remembers);
+        child.later = (0..body.doings()).map(|d| body.waits(d)).collect();
         if let Some(elder) = raised_by.and_then(|e| self.person(e)) {
             for (doing, row) in elder.known.iter().enumerate() {
                 if let Some(best) = row.first().filter(|_| child.luck.unit() < 0.6) {
@@ -264,7 +265,9 @@ impl<T: Clone> Minds<T> {
         let person = &mut self.people[i];
         let liking_from = person.likes[doing].from.filter(|_| why.liking != 0.0);
         // Often what they have is good enough, and they just use it.
-        if !person.known[doing].is_empty() && person.luck.unit() < 0.2 {
+        // What they only get back later they gamble with less, the better what they have has proved.
+        let sure = if person.later[doing] { 0.2 + 0.25 * person.best(doing).min(3.0) } else { 0.2 };
+        if !person.known[doing].is_empty() && person.luck.unit() < sure {
             return self.proven(i, doing, why);
         }
         let at = choose::change(person, doing, body, &self.works, &mut self.ideas, self.habits.blind)?;
@@ -325,7 +328,7 @@ impl<T: Clone> Minds<T> {
         if !changed {
             let had = plan.from?;
             // On poor ground a thing does less than it can. They blame the ground, or everything they know would be lost in one winter.
-            let poor = body.place() < FAIR && note.gave.iter().sum::<f32>() < had.worth();
+            let poor = body.waits(doing) || body.place() < FAIR && note.gave.iter().sum::<f32>() < had.worth();
             let used = Known {
                 gave: if poor { had.gave } else { note.gave },
                 ..had
@@ -351,7 +354,9 @@ impl<T: Clone> Minds<T> {
             shown_by: None,
         };
         note.better = made.worth() - person.best(doing);
-        last.truth = person.learn(&plan.senses, doing, made.worth(), 10);
+        if !body.waits(doing) {
+            last.truth = person.learn(&plan.senses, doing, made.worth(), 10);
+        }
         last.senses.clone_from(&plan.senses);
         last.known = made.clone();
         person.last = Some(last);
@@ -359,7 +364,8 @@ impl<T: Clone> Minds<T> {
         if plan.treasured {
             person.went_on(doing, &made);
         }
-        self.show(who, watchers, doing, &made, &plan.thing, &plan.senses, body);
+        let senses: &[f32] = if body.waits(doing) { &[] } else { &plan.senses };
+        self.show(who, watchers, doing, &made, &plan.thing, senses, body);
         let made_now = work(&plan.thing, note.from);
         if self.people.iter().any(|p| p.known[doing].iter().chain(&p.treasure[doing]).any(|k| k.work == note.work)) {
             self.works.insert(note.work, made_now.clone());
@@ -445,6 +451,56 @@ impl<T: Clone> Minds<T> {
     pub fn omen(&mut self, who: u32, doing: usize, feels: f32) {
         if let Some(i) = self.at(who) {
             self.people[i].likes[doing].drift(feels * TASTE, 0.12, Source::God);
+        }
+    }
+
+    /// Something done long ago turned out to be good for this much, when `lack` was how badly it was needed. Whoever sees that likes the
+    /// doing more, and has the thing at hand from now on. `of` is the work, its maker, and the work it came from.
+    #[allow(clippy::too_many_arguments)]
+    pub fn proved(&mut self, step: u64, who: u32, doing: usize, of: (u32, u32, Option<u32>), thing: &T, gave: [f32; NEEDS], lack: f32) {
+        let Some(i) = self.at(who) else { return };
+        let (work, maker, from) = of;
+        let known = Known {
+            work,
+            gave,
+            shown_by: (maker != who).then_some(maker),
+        };
+        let person = &mut self.people[i];
+        let like = &mut person.likes[doing];
+        if like.much < TASTE {
+            like.much += (TASTE - like.much) * 0.1 * lack * (gave.iter().sum::<f32>()).clamp(0.0, 1.0);
+        }
+        if person.known[doing].iter().any(|k| k.work == work) {
+            let best = person.known[doing]
+                .iter()
+                .find(|k| k.work == work)
+                .map_or(gave, |k| if k.worth() > known.worth() { k.gave } else { gave });
+            person.felt(doing, work, best);
+        } else {
+            person.keep(doing, known);
+        }
+        let holds = person.known[doing].iter().any(|k| k.work == work);
+        if holds && !self.works.contains_key(&work) {
+            let from = from.filter(|w| self.works.contains_key(w));
+            self.works.insert(
+                work,
+                Work {
+                    thing: thing.clone(),
+                    doing,
+                    maker,
+                    from,
+                    gave,
+                    step,
+                    touched: 0,
+                },
+            );
+        }
+    }
+
+    /// All that will ever come of something they once tried has come of it.
+    pub fn came_of(&mut self, who: u32, doing: usize, senses: &[f32], worth: f32) {
+        if let Some(i) = self.at(who) {
+            self.people[i].learn(senses, doing, worth, 10);
         }
     }
 

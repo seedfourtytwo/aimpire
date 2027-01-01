@@ -14,7 +14,19 @@ use aimpire_core::{
 use std::collections::BTreeMap;
 
 /// In words, for whoever runs the lab. The order of `craft/doings.rs`.
-const NAMES: [&str; DOINGS] = ["drinking", "lying under", "floating", "swinging", "pushing", "climbing", "the shallows", "eating", "burning", "wearing"];
+const NAMES: [&str; DOINGS] = [
+    "drinking",
+    "lying under",
+    "floating",
+    "swinging",
+    "pushing",
+    "climbing",
+    "the shallows",
+    "eating",
+    "burning",
+    "wearing",
+    "putting by",
+];
 
 /// A real difference in what the land gives smaller than this is none.
 const REAL: f32 = 0.05;

@@ -73,6 +73,11 @@ pub enum What {
         who: u32,
         many: u8,
     },
+    /// For the first time somebody here ate what was put by, and who had left it there.
+    Kept {
+        who: u32,
+        maker: u32,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

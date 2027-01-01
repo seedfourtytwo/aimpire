@@ -119,6 +119,8 @@ pub struct Body {
     pub beliefs: Vec<Belief>,
     /// For each doing: how much better or worse than hoped it usually goes. People hope for the best they ever had.
     pub usual: Vec<f32>,
+    /// Food in hand that they could not eat. By morning it is gone.
+    pub spare: f32,
     /// How much they like others, by number, from -1 to 1.
     pub bonds: Vec<(u32, f32)>,
     /// The last call they heard or carving they read, until they know what it was about.
@@ -155,6 +157,7 @@ impl Body {
             beliefs: vec![],
             usual: vec![0.0; DOINGS],
             bonds: vec![],
+            spare: 0.0,
             heard: None,
             called: None,
             with: None,
@@ -288,6 +291,7 @@ impl Body {
         self.tongue.digest(digest);
         self.beliefs.iter().for_each(|b| b.digest(digest));
         self.pays.iter().chain(&self.usual).for_each(|p| digest.real(*p));
+        digest.real(self.spare);
         self.bonds.iter().for_each(|b| digest.real(b.1));
         digest.number(self.heard.as_ref().map_or(0, |h| u64::from(h.sound) + 1));
         digest.number(self.called.map_or(0, |s| u64::from(s) + 1));

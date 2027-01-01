@@ -8,12 +8,14 @@
 //! `lab grows WORLDS DAYS` says what builds up inside a people: trust, agreement, opposite beliefs, and habits that last.
 //! `lab splits WORLDS DAYS [HOW]` says whether peoples split, when and over what, against lands where likings fall on anybody.
 //! `lab winter LANDS` says what winter costs, how much Grow saves, and whether the warning was right.
+//! `lab keep WORLDS FROM` says whether peoples come upon keeping food, and whether it feeds them in winter.
 //! `lab praise WORLDS DAYS` compares gods who praise nothing, everything, what is useful, or one thing, and one who scolds.
 //! `lab speech WORLDS DAYS` compares lands with words, with one sound for everything, and without calls.
 
 mod beliefs;
 mod carved;
 mod grows;
+mod keep;
 mod praise;
 mod speech;
 mod splits;
@@ -150,6 +152,7 @@ fn main() {
         Some("speech") => speech::run(number(1), number(2)),
         Some("carved") => carved::run(number(1), number(2), args.get(3).and_then(|t| t.parse().ok())),
         Some("winter") => winter::run(number(1)),
+        Some("keep") => keep::run(number(1), number(2)),
         Some("splits") => splits::run(number(1), number(2), args.get(3).and_then(|h| h.parse().ok())),
         Some("grows") => grows::run(number(1), number(2)),
         _ => usage(),
@@ -161,5 +164,5 @@ fn fail(why: &str) -> ! {
     exit(1)
 }
 fn usage() -> ! {
-    fail("Use: lab replay FILE | lab script SEED STEPS | lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS | lab praise WORLDS DAYS | lab carved WORLDS DAYS | lab grows WORLDS DAYS | lab splits WORLDS DAYS")
+    fail("Use: lab replay FILE | lab script SEED STEPS | lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS | lab praise WORLDS DAYS | lab carved WORLDS DAYS | lab grows WORLDS DAYS | lab splits WORLDS DAYS | lab keep WORLDS FROM")
 }

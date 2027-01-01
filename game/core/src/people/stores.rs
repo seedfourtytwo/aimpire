@@ -1,0 +1,197 @@
+//! Food that is put by.
+//!
+//! Whoever gets more food than they can eat has the rest in hand until the next morning. One doing leaves it at home with whatever thing
+//! they made for it. It spoils by the laws in `craft/keep.rs`. Anybody hungry who lives there eats from it, and only then do they find
+//! out that it was worth anything. Nobody is told that it is.
+
+use super::{
+    body::{far, STILLS},
+    ground::cell,
+    life::What,
+    People,
+};
+use crate::{
+    craft::{keep, looks, Thing},
+    digest::Digest,
+    land::Land,
+    minds::Tried,
+};
+use serde::{Deserialize, Serialize};
+
+/// The doing that leaves food somewhere, by its place in `craft/doings.rs`.
+pub const PUTS: usize = 10;
+/// How much somebody can have in hand, and how much they eat at once.
+const ARMS: f32 = 3.0;
+const MEAL: f32 = 1.5;
+/// Less than this is no meal and nobody walks to it.
+pub(super) const SCRAPS: f32 = 0.3;
+/// How far from home they know what is put by, in metres.
+const KNOWN: f32 = 8.0;
+/// The most places with food on a land. The emptiest makes room.
+const MOST: usize = 24;
+
+/// Food somewhere, and the thing that is to keep it.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Store {
+    pub id: u32,
+    pub at: [f32; 2],
+    pub thing: Thing,
+    pub work: u32,
+    /// The work it was changed from, and how that change felt: what the maker learns from once it shows what it is worth.
+    pub from: Option<u32>,
+    pub senses: Vec<f32>,
+    pub maker: u32,
+    pub food: f32,
+    /// How much was eaten from it so far.
+    pub eaten: f32,
+    /// How many days ago it was put there, on average, and the longest that food from here was still good to eat.
+    pub age: f32,
+    pub lasted: f32,
+}
+
+#[derive(Clone, Default, Serialize, Deserialize)]
+pub struct Stores {
+    pub all: Vec<Store>,
+    next: u32,
+    /// Put by, eaten and gone bad so far.
+    pub tally: [f32; 3],
+}
+
+impl Stores {
+    pub fn digest(&self, digest: &mut Digest) {
+        for s in &self.all {
+            digest.number(u64::from(s.id) << 32 | u64::from(s.work));
+            digest.number(looks(&s.thing));
+            s.at.iter().chain([&s.food, &s.eaten, &s.age, &s.lasted]).for_each(|v| digest.real(*v));
+        }
+    }
+
+    /// Where the most is put by around a home, if it is a meal.
+    pub fn near(&self, home: [f32; 2]) -> Option<usize> {
+        let most = self.all.iter().filter(|s| s.food > SCRAPS && far(s.at, home) < KNOWN);
+        most.max_by(|a, b| a.food.total_cmp(&b.food).then(b.id.cmp(&a.id))).map(|s| cell(s.at))
+    }
+}
+
+/// How much of this food stays in hand, when this much is wanted.
+pub(super) fn rest(food: f32, wants: f32) -> f32 {
+    (food - wants / STILLS).max(0.0)
+}
+
+/// What they see in it: not that food was there, which it is in summer anywhere, but that it was still good after so many days. At most as
+/// much as the best meal, once it lasted a month.
+fn worth(store: &Store) -> f32 {
+    (store.lasted / 10.0).min(3.0)
+}
+
+impl People {
+    pub(super) fn in_hand(&mut self, i: usize, rest: f32) {
+        self.bodies[i].spare = (self.bodies[i].spare + rest).min(ARMS);
+    }
+
+    /// Somebody leaves what they have in hand here, with this thing. The same thing in the same place is filled up.
+    pub(super) fn put_by(&mut self, i: usize, at: [f32; 2], tried: &Tried, thing: &Thing, senses: Vec<f32>) {
+        let (maker, spare) = (self.bodies[i].id, self.bodies[i].spare);
+        if spare <= 0.0 {
+            return;
+        }
+        let holds = keep::holds(thing);
+        let had = self.stores.all.iter().position(|s| s.work == tried.work && far(s.at, at) < KNOWN);
+        let at = match had {
+            Some(n) => n,
+            None => {
+                if self.stores.all.len() >= MOST {
+                    let least = (0..MOST).min_by(|a, b| self.stores.all[*a].food.total_cmp(&self.stores.all[*b].food)).unwrap_or(0);
+                    self.give_up(least);
+                }
+                self.stores.next += 1;
+                self.stores.all.push(Store {
+                    id: self.stores.next,
+                    at,
+                    thing: thing.clone(),
+                    work: tried.work,
+                    from: tried.from,
+                    senses,
+                    maker,
+                    food: 0.0,
+                    eaten: 0.0,
+                    age: 0.0,
+                    lasted: 0.0,
+                });
+                self.stores.all.len() - 1
+            }
+        };
+        let store = &mut self.stores.all[at];
+        let put = spare.min(holds - store.food).max(0.0);
+        store.age *= store.food / (store.food + put).max(0.001);
+        store.food += put;
+        self.bodies[i].spare -= put;
+        self.stores.tally[0] += put;
+    }
+
+    /// A hungry one eats what is put by here. Returns false if there is nothing.
+    pub(super) fn eat_kept(&mut self, i: usize, step: u64, spot: usize) -> bool {
+        let Some(n) = self.stores.all.iter().position(|s| cell(s.at) == spot && s.food > SCRAPS) else {
+            return false;
+        };
+        let lack = self.bodies[i].wants[1];
+        let store = &mut self.stores.all[n];
+        let food = MEAL.min(store.food).min(lack / STILLS);
+        store.food -= food;
+        store.eaten += food;
+        store.lasted = store.lasted.max(store.age);
+        self.stores.tally[1] += food;
+        let store = store.clone();
+        self.bodies[i].feel([0.0, food, 0.0]);
+        // The one who eats and the one who put it there both see what it was good for.
+        for who in [self.bodies[i].id, store.maker] {
+            self.minds.proved(step, who, PUTS, (store.work, store.maker, store.from), &store.thing, [0.0, worth(&store), 0.0], lack);
+        }
+        if let Some(m) = self.bodies.iter().position(|b| b.id == store.maker) {
+            self.bond(i, m, super::bonds::Tie::Help, super::bonds::FED);
+        }
+        let tribe = self.bodies[i].tribe;
+        if !std::mem::replace(&mut self.tribes[tribe as usize].kept, true) {
+            self.tell(
+                step,
+                tribe,
+                What::Kept {
+                    who: self.bodies[i].id,
+                    maker: store.maker,
+                },
+            );
+        }
+        true
+    }
+
+    /// Nothing more comes of it. Whoever made it learns from what it was worth.
+    fn give_up(&mut self, n: usize) {
+        let store = self.stores.all.remove(n);
+        self.stores.tally[2] += store.food;
+        if !store.senses.is_empty() {
+            self.minds.came_of(store.maker, PUTS, &store.senses, worth(&store));
+        }
+    }
+
+    /// Each morning what is in hand is gone, and what is put by has gone a little bad.
+    pub(super) fn spoil(&mut self, land: &Land) {
+        self.bodies.iter_mut().for_each(|b| b.spare = 0.0);
+        let sky = &land.island.sky;
+        for s in &mut self.stores.all {
+            let i = cell(s.at);
+            let l = &land.island;
+            // Snow keeps food dry.
+            let rain = if sky.heat < 0.0 { 0.0 } else { (sky.rain * 6.0).min(1.0) };
+            let ground = if l.pool[i] > 0.1 { 1.0 } else { (l.damp[i] / l.soil[i].max(0.05)).clamp(0.0, 1.0) };
+            let lost = s.food * keep::spoils(&s.thing, sky.heat, rain, ground).clamp(0.0, 1.0);
+            s.food -= lost;
+            s.age += 1.0;
+            self.stores.tally[2] += lost;
+        }
+        for n in (0..self.stores.all.len()).rev() {
+            if self.stores.all[n].food < SCRAPS {
+                self.give_up(n);
+            }
+        }
+    }
+}

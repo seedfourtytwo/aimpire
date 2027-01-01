@@ -1,0 +1,143 @@
+//! Do peoples come upon keeping food, does it spread, and does it feed them in winter? Without stones, which is much faster. A god does nothing,
+//! or looks in four times a day from day 50 until
+//! winter and praises, in each people, whoever just put food by in the way that kept it longest.
+
+use aimpire_core::{
+    beasts::{Wild, MOMENT},
+    land::Land,
+    part::{Part, Shared},
+    people::{stores::PUTS, How, People, What},
+    weather::{Dials, DAY_STEPS},
+    Deed,
+};
+
+const PRAISE: std::ops::Range<u64> = 50..85;
+const WINTER: std::ops::Range<u64> = 85..118;
+
+#[derive(Default, Clone)]
+struct Year {
+    /// Share of what they do that is putting food by: days 0 to 50, 50 to 85, winter.
+    share: [[f32; 2]; 3],
+    /// Put by and eaten from it in the same spans.
+    food: [[f32; 2]; 3],
+    /// On the first day of winter: put by for each person, and how many have liked or known it.
+    stock: f32,
+    know: f32,
+    before: f32,
+    after: f32,
+    dead: f32,
+    praised: f32,
+    /// Peoples alive on the first day of winter, how many live by it (a meal and a half for each put by), and dead of want in those and the others.
+    peoples: [f32; 2],
+    want: [f32; 2],
+    people: [f32; 2],
+}
+
+fn live(seed: u64, praise: bool) -> Year {
+    let mut land = Land::new(seed, Dials::default());
+    let mut people = People::new(seed, &land);
+    let mut year = Year::default();
+    let mut keeps = [false; 4];
+    for step in (0..WINTER.end * DAY_STEPS).step_by(people.every() as usize) {
+        let day = step / DAY_STEPS;
+        let span = usize::from(day >= PRAISE.start) + usize::from(day >= WINTER.start);
+        if step % DAY_STEPS == 0 {
+            land.pass_day();
+        }
+        if step == WINTER.start * DAY_STEPS {
+            year.before = people.bodies.len() as f32;
+            let stock: f32 = people.stores.all.iter().map(|s| s.food).sum();
+            year.stock = stock / year.before.max(1.0);
+            let knows = |b: &&aimpire_core::people::Body| people.minds.person(b.id).is_some_and(|p| p.known[PUTS].first().is_some_and(|k| k.worth() > 1.0));
+            year.know = people.bodies.iter().filter(knows).count() as f32 / year.before.max(1.0);
+            for (t, tribe) in people.tribes.iter().enumerate() {
+                let own = people.bodies.iter().filter(|b| b.tribe as usize == t).count() as f32;
+                let near = |s: &&aimpire_core::people::stores::Store| (s.at[0] - tribe.home[0]).hypot(s.at[1] - tribe.home[1]) < 8.0;
+                keeps[t] = people.stores.all.iter().filter(near).map(|s| s.food).sum::<f32>() > own * 1.5;
+                if own > 0.0 {
+                    year.peoples[usize::from(keeps[t])] += 1.0;
+                    year.people[usize::from(keeps[t])] += own;
+                }
+            }
+        }
+        if step.is_multiple_of(MOMENT) {
+            Wild.turn(&mut Shared { step, land: &mut land });
+        }
+        let had = people.stores.tally;
+        people.turn(&mut Shared { step, land: &mut land });
+        (0..2).for_each(|k| year.food[span][k] += people.stores.tally[k] - had[k]);
+        for l in people.bodies.iter().filter_map(|b| b.last.as_ref()).filter(|l| l.0.step == step) {
+            year.share[span][0] += 1.0;
+            year.share[span][1] += f32::from(u8::from(l.0.doing == PUTS));
+        }
+        // Like somebody who looks in now and then: of those who just put food by, the one whose way kept food longest so far.
+        if praise && PRAISE.contains(&day) && step % (DAY_STEPS / 4) == DAY_STEPS / 24 * 3 {
+            for t in 0..people.tribes.len() {
+                let just = people
+                    .bodies
+                    .iter()
+                    .filter(|b| b.tribe as usize == t)
+                    .filter_map(|b| Some((b.id, b.last.as_ref().filter(|l| l.0.doing == PUTS)?.0.work)));
+                let kept = |work: u32| people.stores.all.iter().filter(|s| s.work == work).map(|s| s.lasted.max(s.age)).fold(0.0, f32::max);
+                let best = just.map(|(who, work)| (who, kept(work))).filter(|b| b.1 > 3.0).max_by(|a, b| a.1.total_cmp(&b.1));
+                if let Some((who, _)) = best {
+                    people.deed(&Deed::Praise { who, much: 800 }, &mut Shared { step, land: &mut land });
+                    year.praised += 1.0;
+                }
+            }
+        }
+        if day >= WINTER.start {
+            for t in people.tales.iter().rev().take_while(|t| t.step == step) {
+                if let What::Died {
+                    how: How::Thirst | How::Hunger | How::Cold,
+                    ..
+                } = t.what
+                {
+                    year.dead += 1.0;
+                    year.want[usize::from(keeps[t.tribe as usize])] += 1.0;
+                }
+            }
+        }
+    }
+    year.after = people.bodies.len() as f32;
+    year
+}
+
+pub fn run(worlds: u64, from: u64) {
+    for praise in [false, true] {
+        let next = std::sync::atomic::AtomicU64::new(1);
+        let work = || {
+            let seeds = std::iter::from_fn(|| Some(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)).filter(|s| *s <= worlds));
+            seeds.map(|s| (s, live(s + from, praise))).collect::<Vec<_>>()
+        };
+        let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+        let mut all: Vec<(u64, Year)> = std::thread::scope(|s| {
+            let hands: Vec<_> = (0..cores).map(|_| s.spawn(work)).collect();
+            hands.into_iter().flat_map(|h| h.join().expect("a land crashed")).collect()
+        });
+        all.sort_by_key(|a| a.0);
+        let sum = |f: &dyn Fn(&Year) -> f32| all.iter().map(|y| f(&y.1)).sum::<f32>();
+        println!("{}", if praise { "praise for putting food by" } else { "no god" });
+        println!(
+            "    people {} before winter, {} after, {} dead of want; praised {} times",
+            sum(&|y| y.before),
+            sum(&|y| y.after),
+            sum(&|y| y.dead),
+            sum(&|y| y.praised)
+        );
+        for (n, span) in ["until day 50", "until winter", "in winter"].iter().enumerate() {
+            let share = 100.0 * sum(&|y| y.share[n][1]) / sum(&|y| y.share[n][0]);
+            println!("    {span}: {share:.1}% of what they do; {:.0} put by, {:.0} eaten", sum(&|y| y.food[n][0]), sum(&|y| y.food[n][1]));
+        }
+        let n = worlds as f32;
+        println!(
+            "    on the first day of winter {:.2} meals put by for each, {:.0}% have a thing that keeps food for ten days",
+            sum(&|y| y.stock) / n / 1.5,
+            100.0 * sum(&|y| y.know) / n
+        );
+        for (k, name) in ["peoples without a store", "peoples with one"].iter().enumerate() {
+            println!("    {name}: {}, {} of their {} people dead of want", sum(&|y| y.peoples[k]), sum(&|y| y.want[k]), sum(&|y| y.people[k]));
+        }
+        println!("    after winter, land by land: {}", all.iter().map(|y| y.1.after.to_string()).collect::<Vec<_>>().join(" "));
+    }
+}

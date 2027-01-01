@@ -54,6 +54,10 @@ impl body::Body for Hands<'_> {
     fn wants(&self, who: u32) -> [f32; NEEDS] {
         self.at(who).wants
     }
+    /// What food put by is good for shows when somebody eats it.
+    fn waits(&self, doing: usize) -> bool {
+        doing == super::stores::PUTS
+    }
     fn place(&self) -> f32 {
         self.gives
     }

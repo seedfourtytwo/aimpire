@@ -46,6 +46,8 @@ pub struct Tribe {
     pub spots: Vec<super::Spot>,
     /// Two groups inside that keep apart.
     pub rift: Rift,
+    /// Whether anybody here ever ate what was put by.
+    pub kept: bool,
 }
 
 /// All stuffs that can lie on the ground, worked out once.
@@ -95,12 +97,14 @@ impl Tribe {
             spent: vec![0.0; DOINGS],
             spots: vec![],
             rift: Rift::default(),
+            kept: false,
         }
     }
     /// A people that left another. It remembers what it saw and did there, and has its own story from here on.
     pub(super) fn from(home: [f32; 2], old: &Tribe) -> Self {
         Self {
             seen: old.seen,
+            kept: old.kept,
             best: old.best.clone(),
             spent: old.spent.clone(),
             spots: old.spots.clone(),

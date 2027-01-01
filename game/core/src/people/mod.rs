@@ -8,6 +8,7 @@
 //! - `flame.rs`: getting something to burn: on a fire, from a fire far off, or by rubbing.
 //! - `ground.rs`: what a stretch of land offers: what lies there, and where a doing can be done.
 //! - `hands.rs`: the world's side of the minds' door.
+//! - `stores.rs`: food that is put by, and what they make of it later.
 //! - `tribe.rs`: where tribes begin, and what their land can make.
 //! - `speech.rs`: calling others, understanding calls, helping each other, and words carved by the god.
 //! - `harm.rs`: stones, falls and the god's hand.
@@ -31,6 +32,7 @@ pub mod hunt;
 mod life;
 pub mod signs;
 pub mod speech;
+pub mod stores;
 mod tribe;
 
 pub use body::{Body, Busy, Goal};
@@ -81,6 +83,7 @@ pub struct People {
     /// What was worth telling, oldest first.
     pub tales: Vec<Tale>,
     pub speech: Speech,
+    pub stores: stores::Stores,
     /// Whether beliefs change what people choose. Tests turn it off to see what beliefs cost or bring.
     pub superstitious: bool,
     /// Tests turn it on to see whether it matters who did what: then likings change as much, but towards anybody.
@@ -108,6 +111,7 @@ impl People {
             ground: Ground::new(land),
             tales: vec![],
             speech: Speech::default(),
+            stores: stores::Stores::default(),
             superstitious: true,
             shuffled: false,
             ties: [true; 4],
@@ -207,12 +211,27 @@ impl People {
     fn think(&mut self, i: usize, step: u64, land: &Land) {
         self.weigh_beliefs(i, step, land);
         let known = self.minds.person(self.bodies[i].id).map(|p| &p.known);
-        let then = match self.bodies[i].urge(known) {
+        let urge = self.bodies[i].urge(known);
+        // Whoever starves goes where food is put by, if they live with any.
+        if let Some(cell) = urge.filter(|n| *n == 1).and_then(|_| self.stores.near(self.home(i))) {
+            self.quiet(i);
+            self.bodies[i].goal = Goal::Walk { cell, tries: 0, then: Busy::Urge(1) };
+            return;
+        }
+        let then = match urge {
             Some(need) => {
                 // Whoever starves reaches for what they know works here, and only without that for bare hands.
                 let (home, raw) = (self.home(i), Busy::Urge(need).seeks());
                 let bare = body::BARE[need as usize] * self.ground.around(land, home, raw);
-                let place = |doing| if doing == BURNS { 1.0 } else { self.ground.around(land, home, doing) };
+                let place = |doing| {
+                    if doing == BURNS {
+                        1.0
+                    } else if doing == stores::PUTS {
+                        0.0 // That feeds nobody now.
+                    } else {
+                        self.ground.around(land, home, doing)
+                    }
+                };
                 match self.minds.rely(self.bodies[i].id, need as usize, bare, place) {
                     Some(plan) => Busy::Try(Box::new(plan)),
                     None => Busy::Urge(need),
@@ -271,9 +290,13 @@ impl People {
     /// The moment something is done: the land gives, the body feels it, the mind learns and others see.
     fn finish(&mut self, i: usize, step: u64, cell: usize, then: Busy, land: &mut Land) {
         let doing = then.doing();
-        if let Busy::Urge(_) = then {
+        if let Busy::Urge(need) = then {
             (self.bodies[i].called, self.bodies[i].with) = (None, None);
+            if need == 1 && self.eat_kept(i, step, cell) {
+                return;
+            }
         }
+        let hungry = self.bodies[i].wants[1];
         let gives = match &then {
             Busy::Try(plan) if doing == BURNS => match self.set_alight(i, step, &plan.thing, land) {
                 flame::Lit::Here(gives) => gives,
@@ -295,7 +318,7 @@ impl People {
             }
             Busy::Try(plan) => {
                 let (id, onlookers) = (self.bodies[i].id, self.onlookers(i, land));
-                let thing = plan.thing.clone();
+                let (thing, senses) = (plan.thing.clone(), plan.senses.clone());
                 let expected = plan.from.clone().filter(|_| !plan.changed());
                 let stands = land.marks.same(&thing, doing, ground::middle(cell), 1.0).is_some();
                 land.marks.tally.used += u32::from(stands);
@@ -311,7 +334,12 @@ impl People {
                 if tried.doing == BURNS && gives > 0.5 {
                     Ground::cut(land, self.home(i), &mut self.luck);
                 }
-                let went = expected.map(|k| (tried.gave.iter().sum::<f32>() - k.worth()) / k.worth().abs().max(0.3));
+                if doing == stores::PUTS {
+                    self.put_by(i, ground::middle(cell), &tried, &thing, senses);
+                }
+                let went = expected
+                    .filter(|_| doing != stores::PUTS)
+                    .map(|k| (tried.gave.iter().sum::<f32>() - k.worth()) / k.worth().abs().max(0.3));
                 self.wonder(i, step, tried.doing, went, gives, land);
                 self.talk(i, tried.doing, &onlookers);
                 if gives > 0.3 {
@@ -328,6 +356,7 @@ impl People {
                 food
             }
         };
+        self.in_hand(i, stores::rest(took, hungry));
         self.ground.take(cell, doing, took);
         Ground::leave_behind(land, cell, self.home(i), doing, took);
         self.read_stones(i, land);
@@ -403,6 +432,7 @@ impl Part for People {
             self.move_on(step, land);
             self.drift_apart(step, land);
             self.look_around(land);
+            self.spoil(land);
             self.bodies.iter_mut().for_each(Body::fray);
             for (t, tribe) in self.tribes.iter_mut().enumerate() {
                 tribe.fade();
@@ -425,6 +455,7 @@ impl Part for People {
         self.tribes.iter().for_each(|t| t.digest(digest));
         self.ground.digest(digest);
         self.speech.digest(digest);
+        self.stores.digest(digest);
         self.digest_signs(digest);
         digest.number(self.tales.len() as u64);
         digest.number(self.luck.clone().draw());
