@@ -71,7 +71,7 @@ fn spots(thing: &Thing) -> (Thing, Vec<usize>) {
 /// The empty cells that animals can get to from outside: through any gap between the cells, but not through the ground.
 fn outside(o: &Thing) -> [bool; N] {
     let mut out = [false; N];
-    let edge = |i: usize| i % S == 0 || i % S == S - 1 || i / S == S - 1;
+    let edge = |i: usize| i.is_multiple_of(S) || i % S == S - 1 || i / S == S - 1;
     let mut next: Vec<usize> = (0..N).filter(|i| edge(*i) && !o.full(*i)).collect();
     while let Some(i) = next.pop() {
         if !std::mem::replace(&mut out[i], true) {
