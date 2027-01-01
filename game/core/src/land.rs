@@ -8,7 +8,7 @@ use crate::{
     marks::{Marks, METRES},
     matter::Lump,
     meet::Meetings,
-    weather::{hours, Dials, Island, YEAR},
+    weather::{hours, Dials, Island, Nature, YEAR},
 };
 use serde::{Deserialize, Serialize};
 
@@ -51,7 +51,21 @@ fn feeds(l: &Island) -> bool {
 impl Land {
     /// An island that has already seen two years of weather, so its streams, woods and bare spots are its own.
     pub fn new(seed: u64, dials: Dials) -> Self {
-        let mut island = Island::new(seed, dials);
+        Self::on(seed, Island::new(seed, dials))
+    }
+
+    /// A land with a nature of its own. If nobody could live there even after years, it is one closer to the plain land.
+    pub fn wild(seed: u64, dials: Dials) -> Self {
+        for wild in [1.0, 0.7, 0.4] {
+            let land = Self::on(seed, Island::with(seed, Nature::of(seed, dials, wild)));
+            if feeds(&land.island) {
+                return land;
+            }
+        }
+        Self::new(seed, dials)
+    }
+
+    fn on(seed: u64, mut island: Island) -> Self {
         (0..2 * YEAR).for_each(|_| island.pass_day());
         // After a great fire or an eruption, or in a drought, nothing feeds anybody. People and animals come once it is over.
         for _ in 0..WAITS {
@@ -87,6 +101,15 @@ impl Land {
     /// How light it is, from 0 in the night to 1.
     pub fn light(&self) -> f32 {
         hours::light(self.hour)
+    }
+    /// How deep somebody stands below the water's edge here, in metres below 0. Ice that carries is as good as land.
+    pub fn footing(&self, x: f32, z: f32) -> f32 {
+        let high = self.height(x, z);
+        if high < 0.0 && self.island.ice[crate::beasts::cell(x, z)] > crate::weather::seldom::CARRIES {
+            0.0
+        } else {
+            high
+        }
     }
     /// Degrees in the open now, at the shore.
     pub fn heat(&self) -> f32 {

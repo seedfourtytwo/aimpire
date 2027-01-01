@@ -70,7 +70,7 @@ async function start() {
   let paused = false, left = 0, seen = -1, form = -1, flying = false;
   const DAY = 240 * RATE, FLY = 240; // a day a second, if the device keeps up
   const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-  const NEWS = { storm: 'A storm', flood: 'A flood', drought: 'A drought', wildfire: 'A wildfire', slide: 'Hillsides slid down', frost: 'Deep snow and hard frost', quake: 'The ground shook', lava: 'Lava runs from the mountain' };
+  const NEWS = { storm: 'A storm', flood: 'A flood', drought: 'A drought', wildfire: 'A wildfire', slide: 'Hillsides slid down', frost: 'Deep snow and hard frost', quake: 'The ground shook', lava: 'Lava runs from the mountain', blight: 'A sickness runs through the woods', seaice: 'The sea froze over', veil: 'Ash hides the sun' };
   function almanac() {
     const s = sim.sky(which), hour = sim.hour(which), wet = look.heaven.showers.length ? 'your rain' : s.rain > 0.02 ? (s.heat < 1 ? 'snow' : s.rain > 0.12 ? 'heavy rain' : 'rain') : s.cloud > 0.6 ? 'clouds' : look.day.light < 0.35 ? 'clear night' : 'sun', wind = Math.hypot(s.windX, s.windZ), d = seen % s.year;
     write('date')(`Year ${Math.floor((seen + s.year / 24) / s.year) - Math.round((seen - sim.step(which) / DAY) / s.year) + 1}, ${SEASONS[Math.floor((d + s.year / 24) / s.year * 4) % 4]}`);

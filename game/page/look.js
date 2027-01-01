@@ -72,6 +72,9 @@ export class Look {
     return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v;
   }
 
+  /** Where somebody stands: the ground, or the ice where the frozen sea carries. 0.12 is `CARRIES` in weather/seldom.rs. */
+  footing(x, z) { const y = this.height(x, z), { side, gap, half } = this, k = v => T.MathUtils.clamp(Math.round((v + half) / gap), 0, side - 1); return y < 0.1 && (this.country.goal?.ice?.[k(z) * side + k(x)] ?? 0) > 0.12 ? 0.1 : y; }
+
   addStone({ shade, corners }) {
     const points = []; for (let i = 0; i < corners.length; i += 3) points.push(new T.Vector3(corners[i], corners[i + 1], corners[i + 2]));
     const m = new T.Mesh(new ConvexGeometry(points), new T.MeshStandardMaterial({ color: new T.Color().setHSL(0.08 + shade * 0.04, 0.05 + shade * 0.04, 0.46 + shade * 0.16), roughness: 0.9, flatShading: true }));

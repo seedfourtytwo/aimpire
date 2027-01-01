@@ -116,7 +116,7 @@ impl Beasts {
         for (k, kind) in KINDS.iter().enumerate() {
             // Herds start out here and there, loners apart.
             let mut home = all.somewhere(island);
-            for n in 0..kind.start as usize {
+            for n in 0..(kind.start as f32 * island.nature.animals[k]).round() as usize {
                 if all.chance.unit() > kind.herd || n % (kind.company + 1) == 0 {
                     home = all.somewhere(island);
                 }

@@ -1,7 +1,7 @@
 // The page's only way to the simulator. Turns plain numbers and bytes into something pleasant to use.
 
 export const LIVE = 0, REPLAY = 1, STEPS_PER_SECOND = 60;
-const COVER = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow', 'sandy', 'bed', 'worn'], EVENTS = ['storm', 'flood', 'drought', 'wildfire', 'slide', 'frost', 'quake', 'lava'];
+const COVER = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow', 'sandy', 'bed', 'worn'], EVENTS = ['storm', 'flood', 'drought', 'wildfire', 'slide', 'frost', 'quake', 'lava', 'blight', 'seaice', 'veil'];
 const mm = metres => Math.round(metres * 1000);
 
 /** Its stuffs, and 121 cells that say which one is there, 0 for none. */

@@ -10,7 +10,7 @@ use crate::{
     chance::Chance,
     digest::Digest,
     land::{Land, GAP, SIDE},
-    weather::island::around,
+    weather::{island::around, Island},
 };
 use serde::{Deserialize, Serialize};
 
@@ -69,6 +69,13 @@ fn ripens(heat: f32) -> f32 {
     ((heat - HARD) / (GROWING - HARD)).clamp(0.0, 1.0)
 }
 
+/// How well a spot suits fruit, roots and small animals, 1 as usual. Fruit wants good heavy soil, roots and whoever digs them want it loose,
+/// and small animals live where grass and bushes take turns, not in thick woods.
+fn suits(l: &Island, i: usize) -> (f32, f32, f32) {
+    let (sandy, plant) = (l.sandy[i], l.plant[i]);
+    ((1.4 - 0.9 * sandy).max(0.3), 0.55 + 0.9 * sandy, 1.3 - 1.1 * (plant - 0.35).abs())
+}
+
 /// How much of what lies below can still be got at, from 1 to 0.
 fn open(thick: f32, [thin, most]: [f32; 2]) -> f32 {
     ((most - thick) / (most - thin)).clamp(0.0, 1.0)
@@ -101,7 +108,7 @@ impl Ground {
         // The sea and deep pools do not care how the land fares, so new fish come all year.
         let l = &land.island;
         for (i, t) in self.taken.iter_mut().enumerate() {
-            *t = (*t - if l.is_shore(i) || l.pool[i] > WADES { GROWS } else { grows }).max(0.0);
+            *t = (*t - if l.is_shore(i) || l.pool[i] > WADES { GROWS * l.nature.fish } else { grows }).max(0.0);
         }
         self.bloom.iter_mut().for_each(|b| *b = (*b - FADES).max(0.0));
     }
@@ -134,6 +141,7 @@ impl Ground {
         // What a god made grow bears more than its size.
         let plant = l.plant[i].max(self.bloom[i]);
         let green = (0.25 + plant).min(1.0);
+        let (orchard, loose, open_land) = suits(l, i);
         if self.shut.contains(&doing) {
             return 0.0;
         }
@@ -144,13 +152,13 @@ impl Ground {
             0 if l.pool[i] > 0.03 || l.flow[i] > 0.15 || l.snow[i] > 0.05 => 1.0,
             0 => ((l.damp[i] / l.soil[i].max(0.05) - 0.1) * 1.5).clamp(0.0, 0.8),
             // Fish are at the shore and in deep pools.
-            2 | 6 if l.is_shore(i) || l.pool[i] > 0.4 => left * iced,
+            2 | 6 if l.is_shore(i) || l.pool[i] > 0.4 => left * iced * (0.3 + 0.7 * l.nature.fish).min(1.0),
             2 | 6 => 0.0,
             // Small animals, roots and grubs are where something grows; fruit and eggs are up in the trees.
-            3 => left * green * small * bare,
-            4 => left * green * dug * bare,
-            5 => left * (plant * 1.2).min(1.0) * fruit,
-            RAW => left * ((plant * 1.2).min(1.0) * fruit).max(green * 0.8 * dug * bare),
+            3 => left * (green * open_land).min(1.0) * small * bare,
+            4 => left * (green * loose).min(1.0) * dug * bare,
+            5 => left * (plant * 1.2 * orchard).min(1.0) * fruit,
+            RAW => left * ((plant * 1.2 * orchard).min(1.0) * fruit).max((green * loose).min(1.0) * 0.8 * dug * bare),
             // In summer more lies there than anybody can eat. In winter it gets scarce, and what was eaten is gone.
             7 => (plenty + (1.0 - plenty) * left) * (0.12 * bare + 0.88 * fruit),
             _ => 1.0,

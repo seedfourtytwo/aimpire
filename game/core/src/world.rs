@@ -31,7 +31,7 @@ type Nature = (Weather, Wild, Burning, Wear);
 
 impl World {
     pub fn new(seed: u64) -> Self {
-        let land = Land::new(seed, Dials::default());
+        let land = Land::wild(seed, Dials::default());
         let things = Things::new(seed, &land);
         let people = People::new(seed, &land);
         Self {

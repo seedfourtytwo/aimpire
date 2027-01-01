@@ -1,6 +1,9 @@
 //! The land itself.
 
-use super::watch::{News, Watcher};
+use super::{
+    nature::Nature,
+    watch::{News, Watcher},
+};
 use crate::{
     chance::Chance,
     digest::Digest,
@@ -58,6 +61,9 @@ pub struct Sky {
     /// A slow drift in the warmth of the sea, and a restless swing from day to day.
     pub drift: f32,
     pub mood: f32,
+    /// How warm the far sea is this year or two, and how much ash hides the sun, 0 to 1.
+    pub sea: f32,
+    pub veil: f32,
     /// Where lightning struck.
     pub bolt: Option<u32>,
 }
@@ -86,6 +92,7 @@ pub struct Below {
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Island {
     pub dials: Dials,
+    pub nature: Nature,
     pub day: u32,
     pub chance: Chance,
     pub sky: Sky,
@@ -110,6 +117,8 @@ pub struct Island {
     /// 0 bare, about 1 forest.
     pub plant: Vec<f32>,
     pub dead: Vec<f32>,
+    /// Sick plants above 0, and below 0 those that are safe from it for now.
+    pub ill: Vec<f32>,
     pub ash: Vec<f32>,
     pub fire: Vec<f32>,
     pub lava: Vec<f32>,
@@ -162,7 +171,12 @@ pub fn around(i: usize) -> impl Iterator<Item = (usize, i32, i32)> {
 }
 
 impl Island {
+    /// The plain land with these settings.
     pub fn new(seed: u64, dials: Dials) -> Self {
+        Self::with(seed, Nature::plain(dials))
+    }
+
+    pub fn with(seed: u64, nature: Nature) -> Self {
         let mut chance = Chance::new(seed, "weather", 0);
         let none = || vec![0.0f32; SIDE * SIDE];
         let waves = Waves::new(&mut chance, 0.12, 0.05, 14);
@@ -174,16 +188,22 @@ impl Island {
         for (i, high) in rock.iter_mut().enumerate() {
             let (x, y) = ((i % SIDE) as f32, (i / SIDE) as f32);
             let (dx, dy) = ((x - half + 0.5) / half, (y - half + 0.5) / half);
-            let out = dx * dx + dy * dy;
             let (along, across) = (dx * cos(turn) + dy * sin(turn), dy * cos(turn) - dx * sin(turn));
             let ridge = (1.0 - (across - bend * along * along).abs() / 0.3).max(0.0);
-            *high = (1.0 - out * 1.35) * 5.5 + ridge * ridge * 7.0 * (1.0 - out).max(0.0) + waves.at(x, y) * 2.3 * (1.0 - out * 0.5) - 1.2;
+            // How far down it is from the nearest hump, 0 on top of it. At 1 a hump has gone below the sea.
+            let out = nature
+                .humps
+                .iter()
+                .map(|[a, b, wide]| ((dx - a) * (dx - a) + (dy - b) * (dy - b)) / (wide * wide))
+                .fold(f32::MAX, f32::min);
+            *high = (1.0 - out * 1.35) * 5.5 + ridge * ridge * 7.0 * nature.ridge * (1.0 - out).max(0.0) + waves.at(x, y) * 2.3 * (1.0 - out * 0.5) - 1.2;
             if *high > top {
                 (top, vent) = (*high, i as u32);
             }
         }
         let mut land = Self {
-            dials,
+            dials: nature.dials,
+            nature,
             day: 0,
             chance,
             sky: Sky { heat: 15.0, ..Sky::default() },
@@ -200,6 +220,7 @@ impl Island {
             flow: none(),
             plant: none(),
             dead: none(),
+            ill: none(),
             ash: none(),
             fire: none(),
             lava: none(),
@@ -208,7 +229,7 @@ impl Island {
             news: vec![],
         };
         for i in 0..SIDE * SIDE {
-            land.rock[i] *= 16.0 / top.max(6.0);
+            land.rock[i] *= land.nature.tall / top.max(6.0);
             let high = land.rock[i];
             if high > 0.0 {
                 land.soil[i] = (1.4 - high * 0.05).clamp(0.3, 1.4);
@@ -229,12 +250,13 @@ impl Island {
         // Every island has its poor and its rich stretches. One that is sand from shore to shore feeds nobody.
         let dry = || (0..SIDE * SIDE).filter(|i| self.rock[*i] > 0.0);
         let mean = dry().map(|i| soils.at(spot(i).0, spot(i).1)).sum::<f32>() / dry().count().max(1) as f32;
-        let level = mean.clamp(-LEANS, LEANS) - mean;
+        let level = mean.clamp(-LEANS, LEANS) - mean + self.nature.sandy;
+        let lean = self.nature.beds;
         for i in 0..SIDE * SIDE {
             let (x, y) = spot(i);
             let shore = (1.0 - self.rock[i] / 1.2).clamp(0.0, 1.0);
             self.sandy[i] = (0.45 + (soils.at(x, y) + level) * 0.42 + shore * 0.5).clamp(0.0, 1.0);
-            self.bed[i] = match (beds[0].at(x, y) > 0.0, beds[1].at(x, y)) {
+            self.bed[i] = match (beds[0].at(x, y) + lean[0] > 0.0, beds[1].at(x, y) + lean[1]) {
                 (true, v) if v > 0.7 => Bed::Green,
                 (true, _) => Bed::Granite,
                 (false, v) if v > 0.7 => Bed::Red,
@@ -295,7 +317,7 @@ impl Island {
         digest.number(u64::from(self.day));
         digest.number(self.chance.clone().draw());
         let (s, b) = (&self.sky, &self.below);
-        [s.way, s.drift, s.mood, s.cloud, b.strain, b.magma].iter().for_each(|v| digest.real(*v));
+        [s.way, s.drift, s.mood, s.cloud, s.sea, s.veil, b.strain, b.magma].iter().for_each(|v| digest.real(*v));
         digest.number(u64::from(b.open));
         self.bed.iter().for_each(|b| digest.number(*b as u64));
         for list in [
@@ -309,6 +331,7 @@ impl Island {
             &self.ice,
             &self.plant,
             &self.dead,
+            &self.ill,
             &self.ash,
             &self.fire,
             &self.lava,

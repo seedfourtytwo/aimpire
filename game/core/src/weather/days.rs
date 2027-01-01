@@ -1,11 +1,15 @@
 //! The laws of one day, in order.
 
-use super::island::{around, Island, SIDE, YEAR};
+use super::{
+    island::{around, Island, SIDE, YEAR},
+    seldom,
+};
 use crate::maths::{cos, pow, sin, sqrt};
 
 type Law = fn(&mut Island);
-pub const DAY: [(&str, Law); 10] = [
+pub const DAY: [(&str, Law); 13] = [
     ("sky", sky),
+    ("years", seldom::years),
     ("rain", rain),
     ("water", water),
     ("springs", springs),
@@ -15,6 +19,8 @@ pub const DAY: [(&str, Law); 10] = [
     ("below", below),
     ("cooling", cooling),
     ("ice", ice),
+    ("sea ice", seldom::sea_ice),
+    ("sickness", seldom::sickness),
 ];
 
 fn unit(v: f32) -> f32 {
@@ -298,6 +304,16 @@ const SALTY: f32 = -1.8;
 /// Water standing on the land freezes over if it is deeper than this.
 const STANDS: f32 = 0.05;
 
+/// How thick ice is a day later in this warmth. `fast` is how fast it grows, 1 where the water is shallow.
+pub(super) fn freezes(had: f32, heat: f32, salt: bool, fast: f32) -> f32 {
+    let above = heat - if salt { SALTY } else { 0.0 };
+    if above < 0.0 {
+        sqrt(had * had - STEFAN * fast * above)
+    } else {
+        (had - MELTS * above).max(0.0)
+    }
+}
+
 /// Pools freeze before the sea does, and high ones first.
 fn ice(l: &mut Island) {
     for k in 0..l.order.len() {
@@ -307,8 +323,6 @@ fn ice(l: &mut Island) {
             l.ice[i] = 0.0;
             continue;
         }
-        let above = l.sky.heat - l.rock[i] * 0.6 - if pool { 0.0 } else { SALTY };
-        let had = l.ice[i];
-        l.ice[i] = if above < 0.0 { sqrt(had * had - STEFAN * above) } else { (had - MELTS * above).max(0.0) };
+        l.ice[i] = freezes(l.ice[i], l.sky.heat - l.rock[i] * 0.6, !pool, 1.0);
     }
 }

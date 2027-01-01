@@ -47,7 +47,7 @@ impl People {
             let b = &mut self.bodies[i];
             b.at = [f.at[0], f.at[2]];
             b.goal = Goal::Think;
-            b.swims = land.height(b.at[0], b.at[1]) < -0.1;
+            b.swims = land.footing(b.at[0], b.at[1]) < -0.1;
             if f.hurt > 0.0 {
                 land.meet.flung.iter_mut().filter(|o| o.who == f.who).for_each(|o| o.hurt = 0.0);
                 self.hurt(step, i, f.hurt, How::Fell, f.god);
