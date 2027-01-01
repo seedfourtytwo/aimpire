@@ -4,6 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import { openSimulator, LIVE } from './world.js';
 import { Needs } from './need.js';
+import { calls } from './calls.js';
 import { Works } from './works.js';
 import { tradition } from './because.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -30,6 +31,12 @@ const tests = {
     const t = { first: [-1, 10], last: [-1, 20] }, at = ages => tradition(t, ages.map(age => ({ age })), 1, 60.5);
     ok('a habit has outlived them only when nobody living was there', !at([39, 40]).outlived && at([39, 12]).outlived && at([5]).days === 50.5 && !at([]).outlived && tradition(t, [], 0, 60) === null, [at([39, 40]), at([39, 12])]);
     ok('the first words are whole', /^Two peoples just woke up on this island\. They know nothing, and winter comes in \d+ days\. Tap/.test(await p.evaluate(() => document.getElementById('say').textContent)), await p.evaluate(() => document.getElementById('say').textContent));
+  },
+  async 'who needs you now'() {
+    const p = (id, tribe, age = 20, more = {}) => ({ id, tribe, age, carried: false, strength: 1, ...more }), land = (folk, day, warm = []) => ({ folk: () => folk, sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400 + 2, homes: () => [[0, 0], [9, 9]], dressed: () => warm.map(who => ({ who, warm: 0.8 })), why: () => ({ doing: 9 }) });
+    const reds = [1, 2, 3, 4, 5].map(id => p(id, 0)), said = (...a) => calls(land(...a), 0).map(c => c.text.join('')), t = (name, got, good) => ok(name, good.test(got.join('|')), got);
+    t('whoever dresses warmly before winter is pointed out', said(reds, 60, [2]), /^\w+ put something warm on. Only 1 of 5 Reds is dressed for the cold. Praise it now, and more may do it.$/); t('but not in spring, and not once most do', [...said(reds, 20, [2]), ...said(reds, 60, [1, 2, 3])], /^$/);
+    t('the last of a people are told', said([...reds, p(8, 1, 55), p(9, 1, 60)], 20), /^Only 2 of the Blues are left. All of them are too old to have children.$/); t('and why no child comes', said([...Array(27)].map((_, i) => p(i, 0)).concat(p(40, 1)), 20), /^Only 1 of the Blues is left. The island is full/);
   },
   async 'what they built'() {
     const w = Object.assign(Object.create(Works.prototype), { great: null, news: [], all: [] }), s = (id, long) => ({ id, x: 0, z: 0, doing: 1, long, since: 9, step: [1.63, 0], tribe: 0, works: 5, thing: { cells: [1], kinds: [{ from: 1 }] } }), watch = (all, t = 0) => w.watch(all, () => t !== null, () => true, 5);
