@@ -7,6 +7,7 @@
 //! - `fertile.rs`: what stays in the ground of old homes and hearths, and after a god's rain.
 //! - `mould.rs`: the god raises and lowers the ground.
 //! - `seldom.rs`: hard years, a veil of ash, a sickness of plants, a frozen sea.
+//! - `star.rs`: iron that falls from the sky.
 //! - `lies.rs`: what someone finds lying about at a spot.
 //! - `hours.rs`: day and night.
 //! - `acts.rs`: rain, lightning and growth from a god's hand.
@@ -21,6 +22,7 @@ pub mod lies;
 mod mould;
 pub mod nature;
 pub mod seldom;
+pub mod star;
 pub mod watch;
 
 pub use days::DAY;
@@ -52,6 +54,7 @@ impl Part for Weather {
         if shared.step.is_multiple_of(DAY_STEPS) {
             shared.land.pass_day();
             Self::storm(shared.land);
+            star::hits(shared.land, false);
         }
     }
     fn digest(&self, _: &mut Digest) {}

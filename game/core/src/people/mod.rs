@@ -12,6 +12,7 @@
 //! - `stores.rs`: food that is put by, and what they make of it later.
 //! - `tribe.rs`: where tribes begin, and what their land can make.
 //! - `speech.rs`: calling others, understanding calls, helping each other, and words carved by the god.
+//! - `stars.rs`: fetching what fell from the sky, and how much of it each people has.
 //! - `harm.rs`: stones, falls and the god's hand.
 //! - `hunt.rs`: blows that reach an animal.
 //! - `rites.rs`: gestures against a lack, and what people credit them with.
@@ -38,6 +39,7 @@ mod life;
 pub mod rites;
 pub mod signs;
 pub mod speech;
+pub mod stars;
 pub mod stores;
 mod stories;
 mod tribe;
@@ -181,7 +183,8 @@ impl People {
             return;
         }
         match std::mem::replace(&mut self.bodies[i].goal, Goal::Think) {
-            Goal::Think if self.finds(i) || self.answers(i, step, land) || self.begs(i, step, land) => {}
+            Goal::Think if self.sets_out(i, step, land) || self.finds(i) || self.answers(i, step, land) || self.begs(i, step, land) => {}
+            Goal::Trip { errand, since } => self.goes(i, step, errand, since, land),
             rite @ Goal::Rite { .. } => self.perform(i, step, rite, land),
             Goal::Think => self.think(i, step, land),
             Goal::Flee { cell, until } => {
@@ -486,6 +489,7 @@ impl Part for People {
                     self.sign(step, act, metres(at), None);
                 }
             }
+            Deed::Star { at } if shared.land.island.fell == Some(shared.land.island.day) => self.sign(step, Act::Starred, metres(at), None),
             Deed::Give { at, cells } => self.give(step, metres(at), cells, shared.land),
             Deed::Dream { who, doing, cells } => self.dream(step, *who, *doing as usize, cells),
             Deed::Word { x, z, sound } => self.carve_word([*x, *z].map(|v| v as f32 / 1000.0), *sound),

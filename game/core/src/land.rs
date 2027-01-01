@@ -77,6 +77,9 @@ impl Land {
             }
             (0..YEAR).for_each(|_| island.pass_day());
         }
+        // What fell before anybody came is rust by now. The first star is one they see fall.
+        island.stars.clear();
+        island.fell = None;
         let heights = tops(&island);
         let beasts = Beasts::new(seed, &island);
         let fires = Fires::new(seed);

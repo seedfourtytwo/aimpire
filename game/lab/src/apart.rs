@@ -53,10 +53,10 @@ fn live(seed: u64, days: u64) -> Story {
             }
         }
     }
-    let mut stuff = vec![0.0; 19];
+    let mut stuff = vec![0.0; 20];
     let mut add = |thing: &aimpire_core::craft::Thing| {
         for kind in (0..thing.stuff.len()).filter_map(|i| thing.at(i)) {
-            (0..19).filter(|n| kind.from >> n & 1 == 1).for_each(|n| stuff[n] += 1.0 / kind.from.count_ones() as f32);
+            (0..20).filter(|n| kind.from >> n & 1 == 1).for_each(|n| stuff[n] += 1.0 / kind.from.count_ones() as f32);
         }
     };
     let best = w

@@ -8,7 +8,7 @@ const cap = s => s[0].toUpperCase() + s.slice(1), count = (n, one, many) => `${n
 /** Newest season first, each { title, lines: [{ day, text, you, big, work, doing }], sum }. `line(work)` gives the steps of a thing, newest first;
  *  `began` is the day of the year on which the land began, `year` how many days one has. */
 export function annals(tales, line, { began, year }) {
-  const all = new Map(), told = new Set(), lit = new Set(), moved = new Map(), met = new Set(), left = new Map(), number = d => Math.floor((d + began + year / 24) / year), first = number(0);
+  const all = new Map(), told = new Set(), lit = new Set(), moved = new Map(), met = new Set(), left = new Map(), fetched = new Set(), number = d => Math.floor((d + began + year / 24) / year), first = number(0);
   const of = day => { const d = (day + began) % year, q = Math.floor((d + year / 24) / year * 4) % 4, key = `${number(day)}|${q}`; if (!all.has(key)) all.set(key, { title: `Year ${number(day) - first + 1}, ${SEASONS[q]}`, lines: [], born: 0, lost: [], hunts: 0 }); return all.get(key); };
   for (const t of tales) {
     const s = of(t.day), them = words.tribe(t.tribe), They = cap(them), add = (worth, text, more = {}) => s.lines.push({ day: t.day, worth, text: `${text}.`, big: worth > 7, ...more });
@@ -19,7 +19,7 @@ export function annals(tales, line, { began, year }) {
     else if (t.what === 3) { const pair = [t.tribe, t.with].sort().join(); if (!met.has(pair)) { met.add(pair); add(4, `${They} and ${words.tribe(t.with)} saw each other for the first time`); } }
     else if (t.what === 4) { if (t.day - (moved.get(t.tribe) ?? -99) > AWAY) add(3, words.tale(t)); moved.set(t.tribe, t.day); } // whoever looks for food moves every few days
     else if (t.what === 6) { if (!lit.has(t.tribe)) { lit.add(t.tribe); add(7, `${They} ${t.with ? 'made' : 'found'} their first fire`); } }
-    else if (t.what === 8) s.hunts++; else if (t.what === 5) add(10, words.tale(t)); else if (t.what === 9) add(9, words.tale(t)); else if (t.what === 10 || t.what === 11) add(6, words.tale(t));
+    else if (t.what === 8) s.hunts++; else if (t.what === 5) add(10, words.tale(t)); else if (t.what === 9) add(9, words.tale(t)); else if (t.what === 10 || t.what === 11) add(6, words.tale(t)); else if (t.what === 12) { const key = `${t.tribe}|${Math.floor(t.day / 20)}`; if (!fetched.has(key)) { fetched.add(key); add(6, words.tale(t)); } }
   }
   return [...all.values()].reverse().map(({ title, lines, born, lost, hunts }) => ({
     title, lines: [...lines].sort((a, b) => b.worth - a.worth).slice(0, LINES).sort((a, b) => a.day - b.day),

@@ -268,6 +268,15 @@ impl<T: Clone> Minds<T> {
         }
     }
 
+    /// They can no longer make some of what they know.
+    pub fn keep_only(&mut self, who: u32, can: impl Fn(&T) -> bool) {
+        let Some(i) = self.at(who) else { return };
+        let (person, works) = (&mut self.people[i], &self.works);
+        let may = |k: &Known| works.get(&k.work).is_none_or(|w| can(&w.thing));
+        person.known.iter_mut().for_each(|row| row.retain(may));
+        person.treasure.iter_mut().filter(|t| t.as_ref().is_some_and(|k| !may(k))).for_each(|t| *t = None);
+    }
+
     /// Drop works that nobody keeps and that no kept work grew from.
     fn forget(&mut self) {
         let (mut keep, mut tools) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new());

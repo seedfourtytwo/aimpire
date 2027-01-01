@@ -18,8 +18,9 @@ pub enum Event {
     Blight,
     SeaIce,
     Veil,
+    Star,
 }
-pub const EVENTS: usize = 11;
+pub const EVENTS: usize = 12;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct News {
@@ -83,6 +84,7 @@ pub fn watch(l: &mut Island) {
     say(Event::Veil, l.sky.veil > 0.1, l.sky.veil, 90);
     say(Event::Quake, l.below.shake > 0.0, 0.0, 0);
     say(Event::Lava, l.below.open > 0, 0.0, 40);
+    say(Event::Star, l.stars.iter().any(|s| s.day == day), 0.0, 0);
     w.usual = Some(w.usual.map_or(flood, |u| u * 0.98 + flood * 0.02));
     let extra = l.news.len().saturating_sub(KEPT);
     l.news.drain(..extra);

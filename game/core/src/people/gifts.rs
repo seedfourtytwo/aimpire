@@ -88,7 +88,7 @@ impl People {
     /// Set a shaped thing down. It can only be of what lies, or once lay, where some people lives.
     pub(super) fn give(&mut self, step: u64, at: [f32; 2], cells: &[u8], land: &Land) {
         let Some(thing) = shaped(cells) else { return };
-        let all = self.tribes.iter().fold(0, |all, t| all | t.seen);
+        let all = self.tribes.iter().fold(0, |all, t| all | t.own());
         if thing.kinds.iter().any(|k| k.from & !all != 0) || !land.island.is_land(ground::cell(at)) {
             return;
         }
@@ -121,11 +121,11 @@ impl People {
             return false;
         }
         let b = &self.bodies[i];
-        let seen = self.tribes[b.tribe as usize].seen;
+        let tribe = &self.tribes[b.tribe as usize];
         if b.urge(self.minds.person(b.id).map(|p| &p.known)).is_some() {
             return false;
         }
-        let new = |g: &&Gift| far(g.at, b.at) < DRAWS && g.uses.iter().filter(|u| u.who == b.id).count() < TRIES && g.thing.kinds.iter().all(|k| k.from & !seen == 0);
+        let new = |g: &&Gift| far(g.at, b.at) < DRAWS && g.uses.iter().filter(|u| u.who == b.id).count() < TRIES && tribe.can(&g.thing);
         let Some(g) = self.gifts.iter().filter(new).min_by(|a, c| far(a.at, b.at).total_cmp(&far(c.at, b.at))) else {
             return false;
         };

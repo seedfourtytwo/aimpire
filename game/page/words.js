@@ -26,7 +26,7 @@ const STARTS = 'bdghklmnrstw', VOWELS = 'aeiou', syllable = s => STARTS[Math.flo
 /** How one of their sounds is written, the same as `spell` in `core/src/minds/tongue.rs`. */
 export const spell = sound => syllable(Math.floor(sound / 60)) + syllable(sound % 60);
 
-export const STUFFS = ['granite', 'flint', 'sand', 'clay', 'chalk', 'shell', 'salt', 'green stone', 'black sand', 'red earth', 'wood', 'reed', 'resin', 'fat', 'meat', 'bone', 'berries', 'water', 'hide'];
+export const STUFFS = ['granite', 'flint', 'sand', 'clay', 'chalk', 'shell', 'salt', 'green stone', 'black sand', 'red earth', 'wood', 'reed', 'resin', 'fat', 'meat', 'bone', 'berries', 'water', 'hide', 'star iron'];
 const FIRST = ['O', 'Ti', 'Ma', 'Ke', 'Su', 'Lo', 'Na', 'Be', 'I', 'Ru', 'Ha', 'Do', 'Ye', 'Pa'], LAST = ['na', 'ru', 'mi', 'to', 'la', 'ki', 'sha', 'ben', 'vo', 'ra', 'lun'];
 
 /** People have no names for each other yet, so these are only for you. */
@@ -43,7 +43,7 @@ export function madeOf(thing, most = 3) {
 
 export function doing(p, thing, called) {
   if (p.carried) return 'Too small to walk. Watching from an arm.';
-  if (p.state === 3) return 'Running away!'; if (p.state === 4) return 'Going to look at what you gave them.'; if (p.state === 5) return 'Making moves that should bring what they lack.'; if (p.state === 0 || p.doing < 0) return 'Thinking.';
+  if (p.state === 3) return 'Running away!'; if (p.state === 4) return 'Going to look at what you gave them.'; if (p.state === 5) return 'Making moves that should bring what they lack.'; if (p.state === 6) return p.iron ? 'Carrying home a piece of the fallen star.' : 'Off to where a star fell.'; if (p.state === 0 || p.doing < 0) return 'Thinking.';
   const it = called ?? `a thing of ${madeOf(thing, 2)}`, { now, go } = Object.fromEntries(Object.entries(URGES[p.doing] ?? DOINGS[p.doing % 20]).map(([k, v]) => [k, v.replace('#', it)]));
   if (p.lost) return `Trying to ${go}, but this is no place for it.`;
   return p.state === 1 ? `Off to ${go}.` : `${now[0].toUpperCase()}${now.slice(1)}.`;
@@ -103,7 +103,7 @@ export const trust = t => t > 0.5 ? 'adores you' : t > 0.15 ? 'trusts you' : t >
 export const trusts = t => t > 0.4 ? 'They adore you' : t > 0.12 ? 'They trust you' : t > -0.12 ? 'They don’t know what to think of you' : t > -0.4 ? 'They are wary of you' : 'They fear you';
 
 // What you did, in the order of `Act` in `core/src/people/signs.rs`.
-const ACTS = [w => `praise ${w}`, w => `scold ${w}`, w => `pick up ${w}`, w => `heal ${w}`, w => `hurt ${w}`, w => `kill ${w}`, () => 'carve a stone', () => 'send rain', () => 'throw lightning', () => 'make plants grow', () => 'move the ground'];
+const ACTS = [w => `praise ${w}`, w => `scold ${w}`, w => `pick up ${w}`, w => `heal ${w}`, w => `hurt ${w}`, w => `kill ${w}`, () => 'carve a stone', () => 'send rain', () => 'throw lightning', () => 'make plants grow', () => 'move the ground', () => 'call down a star'];
 /** What everybody took your last act for: one short line, and the most common reading first. */
 export function sign(s) {
   const n = s.read.length, saw = `saw you ${ACTS[s.act](s.on === null ? 'somebody' : name(s.on))}`; if (!n) return '';
@@ -130,13 +130,13 @@ export const BEASTS = ['a hare', 'a deer', 'an ox', 'a wolf'];
 /** One tale in a line. */
 export function tale(t) {
   const who = name(t.who), them = tribe(t.tribe), They = them[0].toUpperCase() + them.slice(1);
-  return [() => `${name(t.with)} has a child, ${who}`, () => `${who} died ${DEATHS[t.with]}${t.god ? ', by your hand' : ''}`, () => `${who} found something better ${DOINGS[t.with].plain}`, () => `${They} saw ${tribe(t.with)} nearby`, () => `${They} ran out of ${t.with ? 'food' : 'water'} and moved their home`, () => `The last of ${them} is gone`, () => t.with ? `${who} rubbed wood until it caught fire` : `${who} brought fire home`, () => `The last fire of ${them} went out`, () => `${who} brought down ${BEASTS[t.with]}`, () => `${who} and ${t.work - 1 || 'nobody'} other${t.work === 2 ? '' : 's'} left ${tribe(t.with)} and are a people of their own now, ${them}`, () => `${who} ate from food that ${t.with === t.who ? 'they had put by themselves' : `${name(t.with)} had put by`}, the first of ${them} to do so`, () => `It became the custom of ${them} to ${moves([Math.floor(t.work / 49), Math.floor(t.work / 7) % 7, t.work % 7])}, hoping for ${['rain', 'food', 'warmth', 'your mercy'][t.with]}. ${who} began it`][t.what]();
+  return [() => `${name(t.with)} has a child, ${who}`, () => `${who} died ${DEATHS[t.with]}${t.god ? ', by your hand' : ''}`, () => `${who} found something better ${DOINGS[t.with].plain}`, () => `${They} saw ${tribe(t.with)} nearby`, () => `${They} ran out of ${t.with ? 'food' : 'water'} and moved their home`, () => `The last of ${them} is gone`, () => t.with ? `${who} rubbed wood until it caught fire` : `${who} brought fire home`, () => `The last fire of ${them} went out`, () => `${who} brought down ${BEASTS[t.with]}`, () => `${who} and ${t.work - 1 || 'nobody'} other${t.work === 2 ? '' : 's'} left ${tribe(t.with)} and are a people of their own now, ${them}`, () => `${who} ate from food that ${t.with === t.who ? 'they had put by themselves' : `${name(t.with)} had put by`}, the first of ${them} to do so`, () => `It became the custom of ${them} to ${moves([Math.floor(t.work / 49), Math.floor(t.work / 7) % 7, t.work % 7])}, hoping for ${['rain', 'food', 'warmth', 'your mercy'][t.with]}. ${who} began it`, () => `${who} fetched ${t.with ? 'a piece' : 'the last piece'} of the fallen star for ${them}`][t.what]();
 }
 
 const BLOCKS = [[190, 186, 178], [186, 160, 128], [236, 232, 220], [240, 238, 236], [200, 112, 72], [214, 216, 220], [128, 130, 136], [34, 32, 32], [214, 176, 92], [176, 96, 84]], RUST = { 4: [40, 130, 110], 5: [70, 62, 58], 6: [156, 62, 34] };
 /** The colour of a stuff, from what is in it: 0 to 255. Rust stains, char blackens. */
-export function colour({ of, cooked, foul }) {
-  const c = [0, 0, 0]; let n = 0; const add = (rgb, k) => { if (k > 0) { rgb.forEach((v, i) => { c[i] += v * k; }); n += k; } }, organic = of[7] + of[8] + of[9], metal = of[4] + of[5] + of[6], rusty = of[11] > 0.15 * metal;
+export function colour({ of, cooked, foul, from }) {
+  if (from >> 19 & 1) return [196, 206, 224]; const c = [0, 0, 0]; let n = 0; const add = (rgb, k) => { if (k > 0) { rgb.forEach((v, i) => { c[i] += v * k; }); n += k; } }, organic = of[7] + of[8] + of[9], metal = of[4] + of[5] + of[6], rusty = of[11] > 0.15 * metal;
   for (const i of [0, 1, 2, 3]) add(BLOCKS[i], of[i]); for (const i of [4, 5, 6]) add(rusty ? RUST[i] : BLOCKS[i], of[i] * (rusty ? 7 : 1.5));
   add(of[10] > 0.3 * organic ? cooked > 0.5 ? [140, 88, 56] : [168, 126, 78] : BLOCKS[7], of[7] * (of[10] > 0.3 * organic ? 1.6 : 5));
   add(BLOCKS[8], of[8] * 1.4); add(cooked > 0.5 ? [126, 78, 48] : BLOCKS[9], of[9] * 1.3); if (n < 1e-6) return [90, 140, 170];

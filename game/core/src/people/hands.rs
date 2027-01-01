@@ -42,7 +42,13 @@ impl body::Body for Hands<'_> {
         Thing::default()
     }
     fn change(&self, thing: &mut Thing, other: Option<&Thing>, who: u32, luck: &mut Chance) -> bool {
-        change::change(thing, other, &self.tribe(who).place, luck);
+        let tribe = self.tribe(who);
+        let was = thing.clone();
+        change::change(thing, other, &tribe.place, luck);
+        // Of what came from elsewhere there is only so much.
+        if !tribe.can(thing) {
+            *thing = was;
+        }
         thing.cells() > 0
     }
     fn shape(&self, thing: &mut Thing, tool: &Thing, luck: &mut Chance) -> bool {
@@ -56,8 +62,7 @@ impl body::Body for Hands<'_> {
     }
     /// They can take over what they see only if everything in it once lay on their own land.
     fn within_reach(&self, who: u32, thing: &Thing) -> bool {
-        let seen = self.tribe(who).seen;
-        thing.kinds.iter().all(|k| k.from & !seen == 0)
+        self.tribe(who).can(thing)
     }
     fn wants(&self, who: u32) -> [f32; NEEDS] {
         self.at(who).wants

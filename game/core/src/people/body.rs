@@ -1,6 +1,6 @@
 //! One body: where it is, what it lacks, how strong it is, and what it is busy with.
 
-use super::{beliefs::Belief, ground::WADES, speech::Heard};
+use super::{beliefs::Belief, ground::WADES, speech::Heard, stars::Errand};
 use crate::{
     craft::{doings::DOINGS, looks, Thing},
     digest::Digest,
@@ -95,6 +95,11 @@ pub enum Goal {
         cell: usize,
         until: u64,
     },
+    /// On the way to a star or home from there. In `stars.rs`.
+    Trip {
+        errand: Errand,
+        since: u64,
+    },
     /// Go and look at what the god set down there, with an idea what it may be good for.
     Look {
         cell: usize,
@@ -152,6 +157,8 @@ pub struct Body {
     pub called: Option<Sound>,
     /// Who does the same beside them right now.
     pub with: Option<u32>,
+    /// They have a piece of a star in their arms.
+    pub carries: bool,
     /// For each doing: how often calling others to it brought them help, 0 to 1.
     pub pays: Vec<f32>,
     /// The moves they believe in, and what they hope for.
@@ -186,6 +193,7 @@ impl Body {
             heard: None,
             called: None,
             with: None,
+            carries: false,
             pays: vec![0.5; DOINGS],
             devout: Default::default(),
         }
@@ -332,6 +340,13 @@ impl Body {
             Goal::Walk { cell, tries, then } => (1, *cell, u64::from(*tries), Some(then)),
             Goal::Do { cell, until, then } => (2, *cell, *until, Some(then)),
             Goal::Flee { cell, until } => (3, *cell, *until, None),
+            Goal::Trip { errand, since } => {
+                let to = match errand {
+                    Errand::Star { cell } => *cell as usize + 1,
+                    Errand::Home => 0,
+                };
+                (6, to, *since, None)
+            }
             Goal::Look { cell, plan } => (4, *cell, plan.doing as u64, None),
             Goal::Rite {
                 at,
@@ -361,6 +376,7 @@ impl Body {
         }
         self.tongue.digest(digest);
         self.devout.digest(digest);
+        digest.number(u64::from(self.carries));
         self.beliefs.iter().for_each(|b| b.digest(digest));
         self.pays.iter().chain(&self.usual).for_each(|p| digest.real(*p));
         digest.real(self.spare);

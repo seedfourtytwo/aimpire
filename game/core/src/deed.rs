@@ -80,6 +80,10 @@ pub enum Deed {
     Lead {
         at: Spot,
     },
+    /// Call a star down. Not again for a month after any has fallen.
+    Star {
+        at: Spot,
+    },
 }
 
 /// A deed and the step at which it happened.
