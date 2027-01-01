@@ -204,12 +204,15 @@ pub extern "C" fn stands(which: u32, id: u32) -> usize {
     })
 }
 
-/// Who wears something, two numbers each: the person, and a number that changes with what it looks like.
+/// Who wears something, three numbers each: the person, a number that changes with what it looks like, and how warm it keeps.
 #[no_mangle]
 pub extern "C" fn dressed(which: u32) -> usize {
     with(|d| {
         let all: Vec<f32> = d.world(which).map_or(vec![], |w| {
-            let worn = |b: &aimpire_core::people::Body| Some([b.id as f32, (aimpire_core::craft::looks(&b.worn.as_ref()?.thing) & 0xff_ffff) as f32]);
+            let worn = |b: &aimpire_core::people::Body| {
+                let worn = b.worn.as_ref()?;
+                Some([b.id as f32, (aimpire_core::craft::looks(&worn.thing) & 0xff_ffff) as f32, worn.warm])
+            };
             w.people.bodies.iter().filter_map(worn).flatten().collect()
         });
         d.fill(all)

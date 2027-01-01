@@ -1,4 +1,5 @@
 // The one you look at: what they do, what they tried last and why, and what you can do about it.
+import { WARM, when } from './winter.js';
 import { picture } from './things.js';
 import * as sheets from './sheets.js';
 import * as words from './words.js';
@@ -23,8 +24,9 @@ export class Card {
     const { id, look } = this; if (id === null) return; const sim = this.sim(), p = look.folk.all.find(q => q.id === id);
     if (!p) { const t = sim.tales(this.which()).find(q => q.what === 1 && q.who === id); this.leave(); return this.say(t ? `${words.tale(t)}.` : ''); }
     const w = this.why(), [tried, because = '', still = ''] = words.last(w, w && sim.made(this.which(), id)), lack = ['thirsty', 'hungry', 'cold'].filter((_, i) => p.wants[i] > 0.7).join(' and '), year = p.age === 1 ? 'day' : 'days';
+    const season = when(sim, this.which()), chilly = season.winter || season.to <= 22;
     const title = `${words.name(id)} of ${words.tribe(p.tribe)}`, about = `${p.age} ${year} old, ${words.trust(p.trust)}`; if (this.title !== title + about) { this.title = title + about; $('who').replaceChildren(title, Object.assign(document.createElement('small'), { textContent: about })); }
-    write('doing', `${this.waits ? 'Time waits for you. ' : ''}${look.folk.flung.has(id) ? 'In the air!' : words.doing(p, look.folk.things.get(id))}${lack ? ` Very ${lack}.` : ''}${p.strength < 0.5 ? ' Close to death.' : p.strength < 0.9 ? ' Hurt or weak.' : ''}`);
+    write('doing', `${this.waits ? 'Time waits for you. ' : ''}${look.folk.flung.has(id) ? 'In the air!' : words.doing(p, look.folk.things.get(id))}${lack ? ` Very ${lack}.` : ''}${chilly && !p.carried ? (warm => warm >= WARM ? ' Warmly dressed.' : ' Nothing warm on.')(sim.dressed(this.which()).find(d => d.who === id)?.warm ?? 0) : ''}${p.strength < 0.5 ? ' Close to death.' : p.strength < 0.9 ? ' Hurt or weak.' : ''}`);
     write('tried', p.carried ? 'Learns by watching.' : `Last: ${tried}`); write('because', p.carried ? '' : `${because} ${still}`); const h = sim.hears(this.which(), id); write('heard', h ? words.heard(h) : ''); $('heard').hidden = !h; const all = sim.believes(this.which(), id), b = all.find(x => x.god && Math.abs(x.how) > 0.2) ?? all[0]; write('belief', b ? `Believes ${words.belief(b)}. ${b.god ? '' : words.right(b)}` : ''); $('belief').hidden = !b; $('family').hidden = p.carried || !w?.grewFrom;
     const key = `${id}|${p.carried}|${w?.step}`; if (key !== this.shown) { if (this.shown.split('|')[0] === `${id}`) this.fresh = performance.now(); this.shown = key; const thing = p.carried ? null : sim.made(this.which(), id); $('hold').hidden = !thing?.cells.some(Boolean); picture($('hold'), thing); $('hold').setAttribute('aria-label', thing ? `What they tried last, made of ${words.madeOf(thing)}` : ''); $('carve').disabled = $('hold').hidden; }
     $('praise').disabled = $('scold').disabled = !w || p.carried || performance.now() - this.fresh < 600; $('heal').disabled = p.carried;
