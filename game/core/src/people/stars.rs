@@ -95,6 +95,10 @@ impl People {
 
     /// A turn on the way.
     pub(super) fn goes(&mut self, i: usize, step: u64, errand: Errand, since: u64, land: &mut Land) {
+        // Somebody took it from them on the way.
+        if errand == Errand::Home && !self.bodies[i].carries {
+            return;
+        }
         let to = match errand {
             Errand::Star { cell } => middle(cell as usize),
             Errand::Home => self.home(i),
@@ -143,7 +147,6 @@ impl People {
     }
 
     /// A people has a piece less, and no longer what it made of more. False if it had none.
-    #[allow(dead_code)] // until meetings use it
     pub(super) fn loses(&mut self, tribe: u8) -> bool {
         let t = &mut self.tribes[tribe as usize];
         if t.have[STAR] == 0 {

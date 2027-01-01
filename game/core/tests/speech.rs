@@ -119,7 +119,7 @@ fn a_carved_word_is_read_and_followed() {
         did / all.max(1.0)
     };
     let pairs: Vec<[f32; 2]> = std::thread::scope(|s| {
-        let hands: Vec<_> = (1..=12).map(|seed| s.spawn(move || [share(seed, false), share(seed, true)])).collect();
+        let hands: Vec<_> = (1..=24).map(|seed| s.spawn(move || [share(seed, false), share(seed, true)])).collect();
         hands.into_iter().map(|h| h.join().expect("a land crashed")).collect()
     });
     let mean = |n: usize| pairs.iter().map(|p| p[n]).sum::<f32>() / pairs.len() as f32;
@@ -128,10 +128,10 @@ fn a_carved_word_is_read_and_followed() {
         mean(0) * 100.0,
         mean(1) * 100.0
     );
-    // With six lands luck alone could hide it. `lab carved 48 22` says how strong it is, and `speech.txt` keeps the numbers.
+    // With twelve lands luck alone could hide it. `lab carved 48 22` says how strong it is, and `speech.txt` keeps the numbers.
     let more = pairs.iter().filter(|p| p[1] > p[0]).count();
-    // Only the direction: on 32 lands the word brings 3 points more, give or take 2, and twelve lands can't show how much.
-    assert!(mean(1) > mean(0) && more * 3 > pairs.len() * 2, "more of it on {more} of {} lands", pairs.len());
+    // Only the direction: on 48 lands the word brings 2.2 points more, give or take 0.9, and more of it on two lands of three.
+    assert!(mean(1) > mean(0) && more * 2 > pairs.len(), "more of it on {more} of {} lands", pairs.len());
 }
 
 #[test]

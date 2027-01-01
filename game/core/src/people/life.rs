@@ -30,6 +30,8 @@ pub enum How {
     Fell,
     /// By the teeth, hooves or horns of an animal.
     Mauled,
+    /// In a scuffle with people of another tribe.
+    Fought,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -81,6 +83,17 @@ pub enum What {
     Fetched {
         who: u32,
         left: u8,
+    },
+    /// Somebody did something to people of another tribe, as listed in `strangers.rs`, for the first time in days.
+    Dealt {
+        who: u32,
+        other: u8,
+        deed: u8,
+    },
+    /// By now two peoples are friends (1), enemies (-1) or neither again (0).
+    Mood {
+        other: u8,
+        now: i8,
     },
     /// For the first time somebody here ate what was put by, and who had left it there.
     Kept {

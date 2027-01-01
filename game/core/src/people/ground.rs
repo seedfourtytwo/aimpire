@@ -219,7 +219,8 @@ impl Ground {
 
     /// Of a few places that come to mind, the one that looks best and is not too far.
     pub fn pick(&self, land: &Land, tribe: &Tribe, at: [f32; 2], doing: usize, luck: &mut Chance) -> Option<usize> {
-        self.pick_around(land, tribe.home, &tribe.spots, at, doing, luck)
+        let spots: Vec<Spot> = tribe.spots.iter().chain(&tribe.shuns).cloned().collect();
+        self.pick_around(land, tribe.home, &spots, at, doing, luck)
     }
 
     /// The same around any spot.

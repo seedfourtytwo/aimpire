@@ -48,7 +48,7 @@ fn one(seed: u64, days: u64, show: bool, blind: bool) -> Fate {
     people.minds.habits.blind = blind;
     // What each tribe did, by quarter of the whole time.
     let mut did = vec![[[0.0f32; DOINGS]; 8]; 4];
-    let (mut born, mut died, mut told) = (0, [0; 7], 0);
+    let (mut born, mut died, mut told) = (0, [0; 8], 0);
     let (mut line, mut lit) = (String::new(), [0; 8]);
     for day in 0..days {
         for turn in 0..DAY_STEPS / people.every() {
@@ -82,6 +82,7 @@ fn one(seed: u64, days: u64, show: bool, blind: bool) -> Fate {
                             How::Struck => 4,
                             How::Fell => 5,
                             How::Mauled => 6,
+                            How::Fought => 7,
                         }] += 1
                     }
                     What::Met { .. } => told += 1,

@@ -42,6 +42,7 @@ pub mod speech;
 pub mod stars;
 pub mod stores;
 mod stories;
+pub mod strangers;
 mod tribe;
 
 pub use body::{Body, Busy, Goal};
@@ -95,10 +96,13 @@ pub struct People {
     pub speech: Speech,
     pub stores: stores::Stores,
     pub heaps: heaps::Heaps,
+    pub between: strangers::Between,
     /// Whether beliefs change what people choose. Tests turn it off to see what beliefs cost or bring.
     pub superstitious: bool,
     /// Whether people make moves against a lack. Tests turn it off to see what it costs.
     pub rites: bool,
+    /// Whether people of different peoples deal with each other. Tests turn it off to see what that costs or brings.
+    pub mingles: bool,
     /// Tests turn it on to see whether it matters who did what: then likings change as much, but towards anybody.
     pub shuffled: bool,
     /// What likings come from, in the order of `bonds::Tie`. Tests turn one off to see what it does.
@@ -127,8 +131,10 @@ impl People {
             speech: Speech::default(),
             stores: stores::Stores::default(),
             heaps: heaps::Heaps::default(),
+            between: strangers::Between::default(),
             superstitious: true,
             rites: true,
+            mingles: true,
             shuffled: false,
             ties: [true; 4],
             signs: vec![],
@@ -183,7 +189,7 @@ impl People {
             return;
         }
         match std::mem::replace(&mut self.bodies[i].goal, Goal::Think) {
-            Goal::Think if self.sets_out(i, step, land) || self.finds(i) || self.answers(i, step, land) || self.begs(i, step, land) => {}
+            Goal::Think if self.meets(i, step, land) || self.sets_out(i, step, land) || self.finds(i) || self.visits(i, step) || self.answers(i, step, land) || self.begs(i, step, land) => {}
             Goal::Trip { errand, since } => self.goes(i, step, errand, since, land),
             rite @ Goal::Rite { .. } => self.perform(i, step, rite, land),
             Goal::Think => self.think(i, step, land),
@@ -224,6 +230,14 @@ impl People {
                     self.set_out(i, step, Busy::Try(plan), land);
                 } else if self.bodies[i].walk(ground::middle(cell), land, SECONDS) {
                     self.bodies[i].goal = Goal::Look { cell, plan };
+                }
+            }
+            Goal::Visit { cell, until } => {
+                // They look whom they meet there.
+                let near = body::far(self.bodies[i].at, ground::middle(cell)) < strangers::ARRIVES;
+                if step < until && !near && self.bodies[i].wants[0] < 0.75 && self.bodies[i].walk(ground::middle(cell), land, SECONDS) {
+                    land.marks.tread(&mut land.island, self.bodies[i].at);
+                    self.bodies[i].goal = Goal::Visit { cell, until };
                 }
             }
             Goal::Do { until, cell, then } if step < until => self.bodies[i].goal = Goal::Do { until, cell, then },
@@ -415,6 +429,9 @@ impl People {
             }
         };
         self.in_hand(i, stores::rest(took, hungry));
+        if (2..=7).contains(&doing) {
+            self.begrudges(i, cell);
+        }
         self.ground.take(cell, doing, took);
         Ground::leave_behind(land, cell, self.home(i), doing, took);
         self.read_stones(i, land);
@@ -462,6 +479,7 @@ impl Part for People {
     fn deed(&mut self, deed: &Deed, shared: &mut Shared) {
         let step = shared.step;
         match deed {
+            Deed::Praise { who, much } if self.sways(step, *who, (*much).clamp(-1000, 1000) as f32 / 1000.0) => {}
             Deed::Praise { who, much } => {
                 if *much > 0 {
                     self.praised(step, *who);
@@ -505,6 +523,7 @@ impl Part for People {
             self.drift_apart(step, land);
             self.tell_stories(step, land);
             self.customs(step);
+            self.tell_of_strangers(step);
             self.look_around(land);
             self.spoil(step, land);
             self.heaps.rot(land);
@@ -538,6 +557,7 @@ impl Part for People {
         self.heaps.digest(digest);
         self.digest_signs(digest);
         self.digest_gifts(digest);
+        self.digest_strangers(digest);
         digest.number(self.tales.len() as u64);
         digest.number(self.luck.clone().draw());
     }

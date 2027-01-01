@@ -293,7 +293,7 @@ impl People {
             d.number(u64::from(c.stone) << 32 | u64::from(c.known.work));
             d.number(c.read_by.len() as u64);
         }
-        for s in self.tribes.iter().flat_map(|t| &t.spots) {
+        for s in self.tribes.iter().flat_map(|t| t.spots.iter().chain(&t.shuns)) {
             s.at.iter().chain([&s.feels]).for_each(|v| d.real(*v));
         }
     }
@@ -302,22 +302,33 @@ impl People {
 impl super::Tribe {
     /// Something happened here that the tribe will not forget soon.
     fn mark(&mut self, at: [f32; 2], feels: f32) {
-        if let Some(s) = self.spots.iter_mut().find(|s| far(s.at, at) < AROUND / 2.0) {
-            s.feels = (s.feels + feels).clamp(-1.0, 1.0);
-            return;
-        }
-        self.spots.push(Spot { at, feels });
-        if self.spots.len() > SPOTS {
-            let least = (0..self.spots.len()).min_by(|a, b| self.spots[*a].feels.abs().total_cmp(&self.spots[*b].feels.abs()));
-            least.map(|i| self.spots.remove(i));
-        }
+        mark(&mut self.spots, at, feels);
+    }
+
+    /// Strangers drove somebody off here.
+    pub(super) fn shun(&mut self, at: [f32; 2], feels: f32) {
+        mark(&mut self.shuns, at, feels);
     }
 
     /// A day passes, and memories fade.
     pub(super) fn fade(&mut self) {
         self.spent.iter_mut().for_each(|s| *s *= 0.8);
-        self.spots.iter_mut().for_each(|s| s.feels *= 0.97);
-        self.spots.retain(|s| s.feels.abs() > 0.05);
+        for (spots, left) in [(&mut self.spots, 0.97), (&mut self.shuns, 0.93)] {
+            spots.iter_mut().for_each(|s| s.feels *= left);
+            spots.retain(|s| s.feels.abs() > 0.05);
+        }
+    }
+}
+
+fn mark(spots: &mut Vec<Spot>, at: [f32; 2], feels: f32) {
+    if let Some(s) = spots.iter_mut().find(|s| far(s.at, at) < AROUND / 2.0) {
+        s.feels = (s.feels + feels).clamp(-1.0, 1.0);
+        return;
+    }
+    spots.push(Spot { at, feels });
+    if spots.len() > SPOTS {
+        let least = (0..spots.len()).min_by(|a, b| spots[*a].feels.abs().total_cmp(&spots[*b].feels.abs()));
+        least.map(|i| spots.remove(i));
     }
 }
 

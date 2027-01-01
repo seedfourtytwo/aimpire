@@ -1,6 +1,13 @@
 //! One body: where it is, what it lacks, how strong it is, and what it is busy with.
 
-use super::{beliefs::Belief, ground::WADES, speech::Heard, stars::Errand};
+use super::{
+    beliefs::Belief,
+    bonds::PEOPLES,
+    ground::WADES,
+    speech::Heard,
+    stars::Errand,
+    strangers::{Dealt, Toward},
+};
 use crate::{
     craft::{doings::DOINGS, looks, Thing},
     digest::Digest,
@@ -116,6 +123,11 @@ pub enum Goal {
         faith: f32,
         led: bool,
     },
+    /// Walk to where others live.
+    Visit {
+        cell: usize,
+        until: u64,
+    },
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -159,6 +171,9 @@ pub struct Body {
     pub with: Option<u32>,
     /// They have a piece of a star in their arms.
     pub carries: bool,
+    /// How they stand to each other people, and what they last did to one of them.
+    pub toward: [Toward; PEOPLES],
+    pub dealt: Option<Dealt>,
     /// For each doing: how often calling others to it brought them help, 0 to 1.
     pub pays: Vec<f32>,
     /// The moves they believe in, and what they hope for.
@@ -194,6 +209,8 @@ impl Body {
             called: None,
             with: None,
             carries: false,
+            toward: Default::default(),
+            dealt: None,
             pays: vec![0.5; DOINGS],
             devout: Default::default(),
         }
@@ -362,6 +379,7 @@ impl Body {
                 digest.number(*began);
                 (5, *lack as usize, *until, None)
             }
+            Goal::Visit { cell, until } => (7, *cell, *until, None),
         };
         [kind, cell as u64, until].iter().for_each(|n| digest.number(*n));
         if let Some(then) = then {
