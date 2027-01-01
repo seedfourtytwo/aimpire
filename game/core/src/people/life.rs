@@ -24,6 +24,8 @@ pub enum How {
     /// Hit by a stone or by lightning.
     Struck,
     Fell,
+    /// By the teeth, hooves or horns of an animal.
+    Mauled,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

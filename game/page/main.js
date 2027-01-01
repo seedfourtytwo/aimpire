@@ -68,7 +68,7 @@ async function start() {
   const NEWS = { storm: 'A storm', flood: 'A flood', drought: 'A drought', wildfire: 'A wildfire', slide: 'Hillsides slid down', frost: 'Deep snow and hard frost', quake: 'The ground shook', lava: 'Lava runs from the mountain' };
   function almanac() {
     const s = sim.sky(which), hour = sim.hour(which), wet = look.heaven.showers.length ? 'your rain' : s.rain > 0.02 ? (s.heat < 1 ? 'snow' : s.rain > 0.12 ? 'heavy rain' : 'rain') : s.cloud > 0.6 ? 'clouds' : look.day.light < 0.35 ? 'clear night' : 'sun', wind = Math.hypot(s.windX, s.windZ), d = seen % s.year;
-    write('date')(`Year ${Math.floor((sim.step(which) - 1) / DAY / s.year) + 1}, ${SEASONS[Math.floor((d + s.year / 24) / s.year * 4) % 4]}`);
+    write('date')(`Year ${Math.floor(((sim.step(which) - 1) / DAY + s.year / 24) / s.year) + 1}, ${SEASONS[Math.floor((d + s.year / 24) / s.year * 4) % 4]}`);
     const n = sim.news(which).findLast(n => seen - n.day < 2 && NEWS[n.what]); const near = winter.sign(sim, which); write('day')(`${Math.round(hour.heat)}°, ${n ? NEWS[n.what].toLowerCase() : near || `${wet}${wind > 1.35 ? ', strong wind' : ''}`}`);
   }
 
@@ -162,7 +162,7 @@ async function start() {
   /** How many people there are. A tap goes to them. */
   function counts() {
     const all = look.folk.all, homes = sim.homes(which), many = homes.map((_, t) => all.filter(p => p.tribe === t).length), poor = winter.danger(sim, which), key = `${many}|${poor}`;
-    if (key !== counts.key) { counts.key = key; if (homes.length && !all.length && which === LIVE) idle(); $('tribes').replaceChildren(...many.map(String).map((n, t) => { const b = document.createElement('button'), dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = words.COLOURS[t]; b.append(dot, homes.length > 2 && innerWidth < 700 ? n : `${words.tribe(t).slice(4)} ${n === '0' ? 'gone' : n}`); b.hidden = homes.length > 2 && n === '0'; b.classList.toggle('danger', poor.includes(t)); b.setAttribute('aria-label', `Go to ${words.tribe(t)}, ${n} people${poor.includes(t) ? ', in danger this winter' : ''}`); b.onclick = () => home(t); return b; })); }
+    if (key !== counts.key) { counts.key = key; if (homes.length && !all.length && which === LIVE) idle(); $('tribes').replaceChildren(...many.map(String).map((n, t) => { const b = document.createElement('button'), dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = words.COLOURS[t]; b.append(dot, `${words.tribe(t).slice(4)} ${n === '0' ? 'gone' : n}`); b.hidden = homes.length > 2 && n === '0'; b.classList.toggle('danger', poor.includes(t)); b.setAttribute('aria-label', `Go to ${words.tribe(t)}, ${n} people${poor.includes(t) ? ', in danger this winter' : ''}`); b.onclick = () => home(t); return b; })); }
     // A people that moves takes your eyes along, if they were on its home.
     homes.forEach((h, t) => { const was = counts.homes?.[t]; if (was && which === LIVE && Math.hypot(h[0] - was[0], h[1] - was[1]) > 3 && Math.hypot(look.focus.x - was[0], look.focus.z - was[1]) < 9 && !hand.holding && look.folk.chosen === null && all.some(p => p.tribe === t)) look.goTo(h[0], h[1], look.away); }); counts.homes = homes;
     look.folk.keep(homes.map((h, t) => !many[t] ? [1e9, 1e9] : h), (t, d) => sim.best(which, t, d));

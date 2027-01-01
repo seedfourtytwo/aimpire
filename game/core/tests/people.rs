@@ -9,7 +9,7 @@ use aimpire_core::{
     marks::Wear,
     minds::person::{Liking, Source},
     part::{Part, Shared},
-    people::{People, What},
+    people::{How, People, What},
     save,
     weather::{Dials, Weather, DAY_STEPS},
     world::Replay,
@@ -158,4 +158,14 @@ fn a_god_who_praises_all_day_never_breaks_a_life() {
         people.turn(shared);
     }
     assert!(touched > 300 && people.minds.people.iter().any(|p| p.treasure.iter().any(Option::is_some)));
+}
+
+/// Parched and starving at once, people once kept climbing a tree that was long picked bare, with water in sight.
+#[test]
+fn nobody_dies_of_thirst_at_a_bare_tree() {
+    let parched = |t: &&aimpire_core::people::Tale| matches!(t.what, What::Died { how: How::Thirst, .. });
+    let lost = move |seed: u64| alone(seed, 22, |_, _| ()).tales.iter().filter(parched).count();
+    let lost: Vec<usize> = std::thread::scope(|s| [4, 6, 9, 12].map(|seed| s.spawn(move || lost(seed))).map(|h| h.join().unwrap()).to_vec());
+    println!("died of thirst: {lost:?}");
+    assert!(lost.iter().sum::<usize>() < 8, "{lost:?}");
 }

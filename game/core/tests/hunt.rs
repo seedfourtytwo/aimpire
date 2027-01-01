@@ -5,7 +5,7 @@ use aimpire_core::{
     land::Land,
     matter::{nature, Lump, Ways},
     part::{Part, Shared},
-    people::{hunt::falls, People},
+    people::{hunt::falls, How, People},
     weather::{Dials, DAY_STEPS},
 };
 
@@ -59,4 +59,28 @@ fn people_who_know_nothing_bring_down_animals_and_eat_their_meat() {
     }
     println!("{hunted} fell in nine days, and {eaten:.1} kilograms were eaten on the spot");
     assert!(hunted > 0);
+}
+
+#[test]
+fn big_animals_strike_back_and_hares_never_do() {
+    let hurt = |kind: usize| {
+        let mut hurt = 0;
+        for seed in 1..=4 {
+            let mut land = Land::new(seed, Dials::default());
+            let mut people = People::new(seed, &land);
+            for step in (0..DAY_STEPS * 3).step_by(people.every() as usize) {
+                if step % DAY_STEPS == 0 {
+                    land.beasts.all.clear();
+                    let home = people.tribes[0].home;
+                    (0..6).for_each(|_| land.beasts.put(kind, aimpire_core::people::ground::cell([home[0] + 4.0, home[1]]), 300.0));
+                }
+                people.turn(&mut Shared { step, land: &mut land });
+                hurt += people.bodies.iter_mut().filter_map(|b| b.harmed.take()).filter(|h| h.0 == How::Mauled).count();
+            }
+        }
+        hurt
+    };
+    let (hares, oxen) = (hurt(0), hurt(2));
+    println!("hurt by hares {hares}, by oxen {oxen}");
+    assert!(hares == 0 && oxen > 0);
 }
