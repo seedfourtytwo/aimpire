@@ -195,6 +195,14 @@ pub extern "C" fn land_cover(which: u32) -> usize {
         d.fill(all)
     })
 }
+/// How thick the ice is in metres, one number a cell: on pools, and on the sea along the shore. Above 0.1 nobody fishes there.
+#[no_mangle]
+pub extern "C" fn land_ice(which: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).map_or(vec![], |w| w.land.island.ice.clone());
+        d.fill(all)
+    })
+}
 /// Warmth in degrees, cloud from 0 to 1, rain, wind along x and z, the cell lightning struck or -1, how hard the ground shook, days in a year.
 #[no_mangle]
 pub extern "C" fn sky(which: u32) -> usize {

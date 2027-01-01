@@ -103,6 +103,8 @@ pub struct Island {
     /// Water that sank below the roots. It creeps downhill and comes out again as springs.
     pub deep: Vec<f32>,
     pub snow: Vec<f32>,
+    /// How thick the ice is on a pool, or on the sea along the shore.
+    pub ice: Vec<f32>,
     /// Water that ran off today: where the streams are.
     pub flow: Vec<f32>,
     /// 0 bare, about 1 forest.
@@ -194,6 +196,7 @@ impl Island {
             pool: none(),
             deep: none(),
             snow: none(),
+            ice: none(),
             flow: none(),
             plant: none(),
             dead: none(),
@@ -303,6 +306,7 @@ impl Island {
             &self.pool,
             &self.deep,
             &self.snow,
+            &self.ice,
             &self.plant,
             &self.dead,
             &self.ash,
