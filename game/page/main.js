@@ -232,7 +232,9 @@ async function start() {
     if (thrown?.person !== undefined && !hand.holding && !look.folk.flung.has(thrown.person)) { const p = look.folk.all.find(q => q.id === thrown.person); thrown = null; if (p) say(`${words.name(p.id)} is ${p.strength < 0.7 ? 'hurt' : look.height(p.x, p.z) < 0 ? 'in the water' : 'back on their feet'}, and ${words.trust(p.trust)}.`); }
   }
   /** While your land is lived again, its big events are told as they come. */
-  const chronicle = new Chronicle(); function caption() { const text = chronicle.next(sim.tales(REPLAY), work => sim.line(REPLAY, work), performance.now()); if (text) say(text, true); }
+  const chronicle = new Chronicle(); function caption() { const text = chronicle.next(sim.tales(REPLAY), work => sim.line(REPLAY, work), performance.now()); if (!text) return; say(text, true);
+    // Look where it happened: at whoever did it if they are still there, and at the home of their people if not.
+    const { who, tribe } = chronicle.told, p = look.folk.all.find(p => p.id === who), h = sim.homes(REPLAY)[tribe]; if (p) look.goTo(p.x, p.z, 26); else if (h) look.goTo(h[0], h[1], 30); }
   /** Tell what everybody made of your last act, as soon as somebody saw it. */
   const signKey = s => `${s.step}|${s.act}|${s.on}`, lastSign = () => { const s = sim.signs(which).at(-1); return s ? signKey(s) : ''; };
   function signs() {

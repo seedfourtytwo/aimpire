@@ -180,9 +180,9 @@ impl People {
             let around = n as f32 / many as f32 * std::f32::consts::TAU;
             let wide = if many > 1 { APART.max(many as f32 * 0.35) } else { 0.0 };
             let stands = [middle[0] + crate::maths::cos(around) * wide, middle[1] + crate::maths::sin(around) * wide];
-            self.quiet(j);
             let b = &mut self.bodies[j];
             b.devout.last = Some(step);
+            let back = std::mem::replace(&mut b.goal, Goal::Think);
             b.goal = Goal::Rite {
                 at: stands,
                 moves,
@@ -191,6 +191,7 @@ impl People {
                 until,
                 faith,
                 led: n == 0,
+                back: Box::new(back),
             };
         }
         self.tribes[tribe].custom(moves, lack, who, step).times += 1;
@@ -256,6 +257,7 @@ impl People {
             until,
             faith,
             led,
+            back,
         } = goal
         else {
             return;
@@ -268,9 +270,26 @@ impl People {
                 // Feet that stamp in the same place wear it bare.
                 land.marks.tread(&mut land.island, b.at);
             }
-            b.goal = goal;
+            b.goal = Goal::Rite {
+                at,
+                moves,
+                lack,
+                began,
+                until,
+                faith,
+                led,
+                back,
+            };
             return;
         }
+        self.bodies[i].goal = match *back {
+            Goal::Do { cell, until, then } => Goal::Do {
+                cell,
+                until: step + until.saturating_sub(began),
+                then,
+            },
+            goal => goal,
+        };
         let heat = land.heat();
         self.bodies[i].devout.hope = Some(Hope {
             moves,
