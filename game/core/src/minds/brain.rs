@@ -19,6 +19,12 @@ impl Brain {
     pub fn guess(&self, doing: usize, senses: &[f32]) -> f32 {
         self.0[doing].think(senses).1
     }
+    /// What they expect, and how far off that may be.
+    pub fn weigh(&self, doing: usize, senses: &[f32]) -> (f32, f32) {
+        let part = &self.0[doing];
+        let (cells, guess) = part.think(senses);
+        (guess, part.doubt(&cells))
+    }
     /// Learn that these senses should have led to `truth`. Returns how surprising that was.
     pub fn learn(&mut self, doing: usize, senses: &[f32], truth: f32) -> f32 {
         self.0[doing].learn(senses, truth)
@@ -35,6 +41,9 @@ struct Part {
     rest: [f32; CELLS],
     to_guess: [f32; CELLS],
     base: f32,
+    /// From the same cells: how far off the guess may be.
+    to_doubt: [f32; CELLS],
+    doubts: f32,
 }
 
 impl Part {
@@ -45,6 +54,8 @@ impl Part {
             rest: [0.0; CELLS],
             to_guess: [0.0; CELLS],
             base: 0.0,
+            to_doubt: [0.0; CELLS],
+            doubts: 0.5,
         }
     }
 
@@ -65,9 +76,16 @@ impl Part {
         (cells, guess)
     }
 
+    fn doubt(&self, cells: &[f32; CELLS]) -> f32 {
+        (self.doubts + cells.iter().zip(&self.to_doubt).map(|(c, w)| c * w).sum::<f32>()).max(0.0)
+    }
+
     fn learn(&mut self, senses: &[f32], truth: f32) -> f32 {
         let (cells, guess) = self.think(senses);
         let wrong = truth - guess;
+        let off = PACE * (wrong.abs() - self.doubt(&cells));
+        self.doubts += off;
+        self.to_doubt.iter_mut().zip(&cells).for_each(|(w, c)| *w += off * c);
         let mut push = [0.0; CELLS];
         for j in 0..CELLS {
             push[j] = PACE * wrong * self.to_guess[j] * (1.0 - cells[j] * cells[j]);
@@ -86,7 +104,7 @@ impl Part {
     }
 
     fn digest(&self, digest: &mut Digest) {
-        for x in self.from_senses.iter().flatten().chain(&self.rest).chain(&self.to_guess).chain([&self.base]) {
+        for x in self.from_senses.iter().flatten().chain(&self.rest).chain(&self.to_guess).chain(&self.to_doubt).chain([&self.base, &self.doubts]) {
             digest.real(*x);
         }
     }

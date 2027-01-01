@@ -16,9 +16,6 @@ pub const IDEAS: usize = 24;
 /// How often somebody goes on from what the god praised, if there is such a thing.
 const GO_ON: f32 = 0.8;
 
-/// How far doubt sways a choice among changes.
-const DOUBTS: f32 = 0.3;
-
 /// Why somebody chose this doing. The shares let the game show the reason.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Why {
@@ -179,9 +176,10 @@ pub fn change<B: Body>(person: &mut Person, doing: usize, body: &B, works: &BTre
             continue;
         }
         idea.feel(from, body);
-        idea.hope = idea.had + person.brain.guess(doing, &idea.senses) / UNIT - best;
-        // The less they trust their own judgement of this doing, the more they leave to chance.
-        let hope = idea.hope + person.luck.between(-1.0, 1.0) * DOUBTS * person.puzzled[doing] - if again { 0.3 } else { 0.0 };
+        let (gain, doubt) = person.brain.weigh(doing, &idea.senses);
+        idea.hope = idea.had + gain / UNIT - best;
+        // What they cannot be sure of might turn out a leap, and that is worth more than a small gain they can count on.
+        let hope = idea.hope + doubt / UNIT - if again { 0.3 } else { 0.0 };
         if pick.is_none_or(|(_, most)| hope > most) {
             pick = Some((i, hope));
         }
