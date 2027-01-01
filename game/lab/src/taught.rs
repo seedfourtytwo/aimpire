@@ -145,6 +145,10 @@ pub fn run(many: u64, from: u64, skill: &[usize], hard: std::ops::Range<u64>, op
         let mut other = copy();
         other.people.minds.people[0].luck.unit();
         came.push(winter(other, God::Nothing, skill, hard.clone(), open));
+        // Said at once, so that a long run that is cut off is not lost: land, god, people before and after, dead of want, % who can, warm.
+        for (n, c) in came.iter().enumerate() {
+            eprintln!("land {seed} {n} {} {} {} {:.0} {:.3} {}", c.before, c.after, c.want, c.can, c.worn[0], c.acts);
+        }
         came
     });
     println!("only {open:?} give food on days {hard:?}; taught: {}", skill.iter().map(|d| NAMES[*d]).collect::<Vec<_>>().join(" or "));
