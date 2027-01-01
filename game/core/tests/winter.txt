@@ -1,12 +1,31 @@
+Herds that last beside people (RULES 22, 1 January 2027)
+
+RULES 21 was balanced without people, and that misled. Beside people 8 of 22 deer starved within 80 days, because people wear the land too
+short for them to bite and they ran away too often. It was also wrong to say here that deer were gone from all lands before: under RULES 18
+they were there on 10 of 12 lands on day 240 and on day 360. What did shrink then was the plants.
+
+With people (`lab hunted LANDS 360`), deer on average (and on how many lands), and plants:
+               RULES 18, 12 lands      RULES 22, 24 lands     no animals, 8 lands
+  day 80       17.4 (12)  plants 347   17.1 (24)  plants 367  plants 378
+  day 160      25.9 (11)         287   27.3 (24)         342         364
+  day 240      18.1 (10)         186   22.6 (24)         278         317
+  day 280      29.2 (10)         230   42.9 (23)         328         365
+  day 360      21.3 (10)         155   37.8 (22)         269
+Hares are the weak ones: still on 16 of 24 lands on day 360, because people hunt them. Plants still fall by about 4 of 100 a year.
+Animals only (`lab grazing 24 5`): plants 455 at first, 419 after three years, 391 after five, and each kind on 23 lands or more.
+Tried and dropped: making short grass harder to bite (deer starve beside people), fewer young for thin animals (changes little, and hares go).
+
+Dead of want in the first winter without a god (`lab warm 24 200 one`, and 400): 150 of 667 and 170 of 669, so 24 of 100.
+Three winters in a row, 16 lands: 13, 32 and 18 of 100 lost, 1 land empty at the end.
+
+
 Herds, spells of frost and a way across the bay (RULES 21, 1 January 2027)
 
 Later winters were worse because animals ate the land bare. With animals only (`lab grazing 24 5`), plants at the same time of year: 461 at
 first, 409 after three years and 390 after five; before, 446 to 174 in three years on 16 lands. All four kinds live on 21 lands or more.
 What did it: what is cropped short cannot be bitten, thin grass feeds little, thin animals have fewer young, and wolves are no longer held
 to a few for the whole land. More wolves alone ate everything.
-With people (`lab hunted 8 140`) deer are still there on day 140 on 4 of 8 lands, mostly the greener ones. Before, they were gone from all
-four lands looked at. They had starved: they ran from every passer-by. Now they learn whom to fear (`wary`). Without any fear of people not one
-deer starved, but people killed nearly all hares in a month.
+Beside people it starved the deer, though: see RULES 22 above. Animals learn whom to fear now (`wary`).
 
 A trap: whoever had the sea between them and home stood at the shore until they died, mostly since people walk further for fish. Now they
 swim. Dead of thirst in the first winter on 24 lands: 76, then 5.
