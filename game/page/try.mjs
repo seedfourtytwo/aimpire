@@ -157,6 +157,7 @@ const tests = {
     await p.close(); const silent = await open(await fresh(), () => { IDBFactory.prototype.open = () => ({}); }); ok('storage that never answers does not stop the land', await stones(silent) === 16 && /won’t keep/.test(await text(silent, 'warn')), await text(silent, 'warn'));
   },
 };
-// Name a test to run only that one: node try.mjs storage
-for (const [name, test] of Object.entries(tests)) if (name.includes(process.argv[2] ?? '')) try { await test(); } catch (e) { ok(name, false, e.message); } finally { for (const c of browser.contexts()) await c.close(); }
+// Name a test to run only that one: node try.mjs storage. Every test stands alone, so two processes can share the work: node try.mjs 1/2 and 2/2.
+const part = /^(\d)\/(\d)$/.exec(process.argv[2] ?? ''), runs = (name, i) => part ? i % +part[2] === +part[1] - 1 : name.includes(process.argv[2] ?? '');
+for (const [i, [name, test]] of Object.entries(tests).entries()) if (runs(name, i)) try { await test(); } catch (e) { ok(name, false, e.message); } finally { for (const c of browser.contexts()) await c.close(); }
 await browser.close(); server.close(); process.exit(bad ? 1 : 0);

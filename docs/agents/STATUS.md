@@ -19,8 +19,12 @@ The project is now a god game, built in [`game/`](https://github.com/seedfourtyt
 - **Lasting influence (RULES 23):** `Liking::due` follows the god's share of a taste from elder to child; `Tribe::taught` holds the first and last praise. The golden sign gains feathers; a habit that outlived everybody is told.
 - **Buildings (RULES 24):** standing things get longer while people build at them (`core/src/marks`, `core/tests/building.txt`).
 - **Direction, C, 1 Jan 2027:** go on alone for some days; innovative, organic, unpredictable, never scripted; more direct god powers welcome.
-- **Next:** stack thread: shape a thing and give it to them, dreams. Minds thread: see into heads, knowledge that outlives people, tools that open others (RULES 26). World thread: trails (25), lands and events that lead peoples different ways (27).
-- **Last checks:** 2027-01-01: `game/check.sh` passed (25 test groups), `page/try.mjs` 53 of 53. First land runs RULES 24.
+- **Gifts (RULES 28):** the player shapes a thing cell by cell and sets it down; people guess uses for it themselves (`core/src/people/gifts.rs`, `page/shape.js`). Needs the land to have its stuffs, and the thing to hang together.
+- **Trails and heaps (world thread):** worn paths and scraps of meals that outlast a home.
+- **Away:** a day passes for every hour away, ten at most, never into winter or while a people is dying (`page/away.js`).
+- **Tree of ideas:** a people's inventions growing out of each other; things are named after their inventor (`page/ideas.js`, `tree.js`, `words.inventor`). Read only, nothing in the rules.
+- **Next:** minds thread merges this branch with its new brain, heads, tools and dreams (RULES 29), survival measured first. World thread: lands and events that lead peoples different ways, raising and lowering ground. Stack thread: the page for dreams, then a cold tester.
+- **Last checks:** 2027-01-01: `game/check.sh` passed on 8cf4f08 (only page and web exports changed since), `page/try.mjs` 76 of 76. First land runs RULES 28.
 
 ## Current state
 - **Goal:** emergence. See what civilizations, political orders and beliefs arise when the models decide for themselves (ADR-0019).
