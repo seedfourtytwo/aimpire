@@ -14,6 +14,10 @@ use crate::{
 /// Metres around the spot that a shower wets, and how much falls in the middle: as much as on a very wet day.
 const SHOWER: f32 = 9.0;
 const FALLS: f32 = 0.35;
+/// Metres a storm in the hand wets with each step, and how much falls. And how much of a stroke of lightning each step gathers.
+const LED: f32 = 6.0;
+const LETS: f32 = 0.035;
+const GATHERS: f32 = 0.05;
 /// Metres around the spot in which plants spring up.
 const GROVE: f32 = 6.0;
 /// Metres around a bolt in which it hurts.
@@ -33,11 +37,14 @@ fn round(l: &Island, [x, z]: [f32; 2], wide: f32) -> Vec<(usize, f32)> {
     (0..SIDE * SIDE).filter(|i| l.is_land(*i)).map(|i| (i, near(i))).filter(|c| c.1 > 0.0).collect()
 }
 
-/// The water comes out of the clouds that are there, so after a shower the next days are drier everywhere.
-fn shower(land: &mut Land, at: [f32; 2]) {
+/// The water comes out of the clouds that are there, so after a shower the next days are drier everywhere. `most` falls in the middle.
+fn shower(land: &mut Land, at: [f32; 2], wide: f32, most: f32) {
     let l = &mut land.island;
-    for (i, near) in round(l, at, SHOWER) {
-        let falls = FALLS * (near * 2.0).min(1.0);
+    for (i, near) in round(l, at, wide) {
+        let falls = most * (near * 2.0).min(1.0);
+        // Rain out of a god's hand does the more the drier it was.
+        let dry = 1.0 - (l.damp[i] / l.soil[i].max(0.05)).min(1.0);
+        l.fresh[i] = l.fresh[i].max((near * 2.0).min(1.0) * (0.4 + 0.6 * dry));
         if l.sky.heat - l.rock[i] * 0.6 < 0.0 {
             l.snow[i] += falls;
         } else {
@@ -50,15 +57,31 @@ fn shower(land: &mut Land, at: [f32; 2]) {
             l.fire[i] = 0.0;
         }
     }
-    l.sky.cloud = (l.sky.cloud - 0.25).max(0.0);
-    l.sky.mood -= 0.25;
+    // How much of a whole shower this was.
+    let part = most / FALLS;
+    l.sky.cloud = (l.sky.cloud - 0.25 * part).max(0.0);
+    l.sky.mood -= 0.25 * part;
     for f in &mut land.fires.all {
-        let near = 1.0 - f.near(at[0], at[1]) / SHOWER;
+        let near = 1.0 - f.near(at[0], at[1]) / wide;
         if near > 0.0 {
             // About as many kilograms of water as fall on a hearth.
-            f.bed.wet += 6.0 * f64::from(near);
-            f.fuel.wet += 4.0 * f64::from(near);
+            f.bed.wet += 6.0 * f64::from(near * part);
+            f.fuel.wet += 4.0 * f64::from(near * part);
         }
+    }
+}
+
+/// A storm in the god's hand. It cannot be held for ever: what it gathers strikes, somewhere under it.
+fn lead(land: &mut Land, at: [f32; 2]) {
+    shower(land, at, LED, LETS);
+    let sky = &mut land.island.sky;
+    sky.charge += GATHERS;
+    if sky.charge >= 1.0 {
+        sky.charge = 0.0;
+        let c = &mut land.island.chance;
+        let edge = Land::reach();
+        let spot = at.map(|v| (v + c.between(-LED, LED) * 0.7).clamp(-edge, edge));
+        bolt(land, spot);
     }
 }
 
@@ -114,7 +137,8 @@ impl Weather {
     }
     pub(super) fn act(deed: &Deed, shared: &mut Shared) {
         match deed {
-            Deed::Rain { at } => shower(shared.land, metres(at)),
+            Deed::Rain { at } => shower(shared.land, metres(at), SHOWER, FALLS),
+            Deed::Lead { at } => lead(shared.land, metres(at)),
             Deed::Bolt { at } => bolt(shared.land, metres(at)),
             Deed::Grow { at } => grove(shared.land, metres(at)),
             Deed::Mould { at, up } => super::mould::mould(shared.land, metres(at), *up),

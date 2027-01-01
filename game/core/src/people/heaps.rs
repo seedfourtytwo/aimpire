@@ -92,14 +92,16 @@ impl Heaps {
         None
     }
 
-    /// A day of rot. Lava buries a heap, and a flood carries it off.
-    pub fn rot(&mut self, land: &Land) {
-        let l = &land.island;
+    /// A day of rot, and it goes into the ground. Lava buries a heap, and a flood carries it off.
+    pub fn rot(&mut self, land: &mut Land) {
+        let l = &mut land.island;
         // Hardly anything rots in frost.
         let warm = (l.sky.heat / 15.0).clamp(0.1, 1.5);
         for h in &mut self.all {
             let outside = crate::maths::pow(h.much, 2.0 / 3.0);
-            h.much -= ROTS[h.kind as usize] * warm * outside;
+            let rots = (ROTS[h.kind as usize] * warm * outside).min(h.much);
+            h.much -= rots;
+            l.feed(cell(h.at), rots);
         }
         self.all.retain(|h| {
             let i = cell(h.at);

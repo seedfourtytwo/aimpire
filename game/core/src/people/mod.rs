@@ -478,11 +478,12 @@ impl Part for People {
                 self.ground.bless(metres(at));
                 self.sign(step, Act::Grown, metres(at), None)
             }
-            Deed::Mould { at, .. } => {
+            Deed::Mould { at, .. } | Deed::Lead { at } => {
+                let act = if matches!(deed, Deed::Lead { .. }) { Act::Rained } else { Act::Moulded };
                 // One long pull is one act to whoever watches.
-                let still = |s: &signs::Sign| s.act == Act::Moulded && step < s.step + 15 * STEPS_PER_SECOND;
+                let still = |s: &signs::Sign| s.act == act && step < s.step + 15 * STEPS_PER_SECOND;
                 if !self.signs.iter().any(still) {
-                    self.sign(step, Act::Moulded, metres(at), None);
+                    self.sign(step, act, metres(at), None);
                 }
             }
             Deed::Give { at, cells } => self.give(step, metres(at), cells, shared.land),

@@ -1,0 +1,15 @@
+Why fewer lands kept two peoples, and what keeps them (RULES 33, 1 January 2027)
+
+A land holds 28 people. Until now whoever had a child first took the free place, so chance alone let one people fill the land and the
+others could never grow again. Now a people has fewer children the larger it is next to the others (`room` in people/life.rs).
+
+Lands that rise differently (RULES 31), after 240 days, no god; 18 seeds finished in both runs:
+                               before    now
+  two peoples or more             11     13
+  peoples left, all lands         33     46
+Of the 20 lands in the longer run 15 have two or more, 8 of them four, and 18 have somebody. What ends a people now is mostly hunger in a
+hard winter, and then it is often everybody. The strait was not at fault by itself: only 3 of the 20 have one.
+The new run also had gardens, so this is not a clean test of `room` alone.
+
+Gardens, `lab gardens 4 360`: cells with a goodness above 0.3 went from 38 to 66 on day 60 to 60 to 109 on day 180. On 3 of 4 lands more
+grew on them than elsewhere, at most looks. Hardly any ground was baked (at most 4 cells), since hearths move.

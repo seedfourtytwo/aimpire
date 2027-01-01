@@ -34,6 +34,9 @@ The build plan C reads is [Aimpire build plan](https://claude.ai/artifact/VitV9K
 - **Praise**: `Minds::praise`. It weighs most when it singles a doing out (`Person::heed`). `lab praise 60 30` compares gods; run it after every change to praise, because whatever people do most is easily praised most.
 - **Rites**: `core/src/people/rites.rs`: moves against a lack, drawn by chance and kept by what happened to follow. None of them does anything to the world, and the rules give none a meaning. `lab rites 4 60 11` shows which lasted, and with `god` what answering does.
 - **What people make of the god**: `core/src/people/signs.rs`: every act is a sign, and `read` is the one place that decides what somebody takes it to be about. `harm.rs` is blows, falls and fear; `core/src/flight.rs` bodies in the air. `core/tests/hand.rs`.
+- **What stays in the ground**: `core/src/weather/fertile.rs`: goodness where heaps rotted, clay baked hard under fires, freshness after a god's rain. So later years differ from the first: old homes are the best gardens. `lab gardens 4 360` measures it, `core/tests/ground.rs` holds it, `page/blooms.js` shows it.
+- **A storm in the hand**: `Deed::Lead`, a small shower with each step; it gathers until it strikes (`lead` in `weather/acts.rs`).
+- **Why several peoples last**: `room` in `core/src/people/life.rs`: crowded peoples have fewer children. Without it chance alone fills a land with one.
 - **Raising and lowering the ground**: `core/src/weather/mould.rs`, one `Deed::Mould` for each touch while the finger is held (`hold` in `page/hand.js`). Water runs on at once, the sea comes in below 0, and each touch leaves strain that can end in an earthquake. `core/tests/mould.rs`.
 - **Something new a god can do**: one line at the end of `Deed`, and the part that understands it.
 - **Keeping saves elsewhere**, such as a database: a new object with `claim`, `keep` and `fetch` in `keeper.js`.

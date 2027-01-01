@@ -3,21 +3,22 @@ import * as T from 'three';
 import { Ice } from './ice.js';
 import { Waters } from './waters.js';
 import { chart } from './trails.js';
+import { Blooms } from './blooms.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const FINE = 2, TREES = 3, FLAMES = 240, SMOKE = 260, DROPS = 900, CLOUDS = 26, { clamp, lerp, smoothstep } = T.MathUtils;
-const C = Object.fromEntries(Object.entries({ grass: '#8fbf55', lush: '#6fae48', dry: '#d6c070', soil: '#b08c5c', sand: '#ecdcae', bed: '#79c4bd', snow: '#f4f6f4', ash: '#3a3633', mud: '#6b5a3d', leaf: '#5fae48', pine: '#2f8a4a', gold: '#e2a63e', bare: '#7a6248' }).map(([k, v]) => [k, new T.Color(v)]));
+const C = Object.fromEntries(Object.entries({ grass: '#8fbf55', lush: '#6fae48', garden: '#4f9433', fed: '#84d650', brick: '#b4623c', dry: '#d6c070', soil: '#b08c5c', sand: '#ecdcae', bed: '#79c4bd', snow: '#f4f6f4', ash: '#3a3633', mud: '#6b5a3d', leaf: '#5fae48', pine: '#2f8a4a', gold: '#e2a63e', bare: '#7a6248' }).map(([k, v]) => [k, new T.Color(v)]));
 C.snow.setRGB(1.1, 1.18, 1.28); // brighter and bluer than paint, or the sun turns it to sand
 const MOON = new T.Color('#9dbbff'), NIGHT = new T.Color('#8fb0e8');
 const BEDS = ['#a3a19a', '#dcd8c8', '#8aa48a', '#b07352'].map(c => new T.Color(c)); // granite, chalk, green ore, rust
-const EASED = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow', 'worn'];
+const EASED = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow', 'worn', 'rich', 'baked', 'fresh'];
 /** The same number for the same place every time, 0 to 1. */
 const chance = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 export class Country {
   constructor(scene, look) {
     this.scene = scene; this.look = look; this.time = 0; this.idle = true; this.at = new T.Object3D(); this.c = new T.Color(); this.c2 = new T.Color(); this.smoke = []; this.flash = 0;
-    this.waters = new Waters(); this.ice = new Ice(scene); this.sea = new T.Mesh(new T.CircleGeometry(560, 64).rotateX(-Math.PI / 2), this.waters.sea());
+    this.waters = new Waters(); this.ice = new Ice(scene); this.blooms = new Blooms(scene); this.sea = new T.Mesh(new T.CircleGeometry(560, 64).rotateX(-Math.PI / 2), this.waters.sea());
     const deep = new T.Mesh(new T.CircleGeometry(560, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#2f8ea6' })); deep.position.y = -7; scene.add(this.sea, deep);
     const paint = (g, colour) => { const c = new T.Color(colour), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) c.toArray(a, i); g.setAttribute('color', new T.BufferAttribute(a, 3)); return g.index ? g.toNonIndexed() : g; };
     const tree = mergeGeometries([paint(new T.CylinderGeometry(0.09, 0.13, 0.7, 5).translate(0, 0.35, 0), '#8a7a66'), paint(new T.ConeGeometry(0.72, 1.3, 6).translate(0, 1.2, 0), '#e8e8e8'), paint(new T.ConeGeometry(0.5, 1.1, 6).translate(0, 1.95, 0), '#ffffff')]);
@@ -76,6 +77,7 @@ export class Country {
       else {
         c.copy(C.soil).lerp(BEDS[this.goal.bed[this.cell(x, z)]], clamp(steep * 2.6 + (y - 5.5) * 0.25, 0, 1));
         c.lerp(this.c2.copy(C.dry).lerp(C.grass, clamp(damp * 2.4 - at('sandy', x, z) * 0.7, 0, 1)).lerp(C.lush, clamp(plant - 0.4, 0, 0.6)), clamp(plant * 2.4, 0, 1)).lerp(C.sand, clamp(1 - y / 0.7, 0, 1));
+        c.lerp(C.garden, clamp(at('rich', x, z) * 0.9, 0, 0.75) * clamp(plant * 3, 0.25, 1)).lerp(C.fed, clamp(at('fresh', x, z) * 1.0, 0, 0.85)).lerp(C.brick, clamp(at('baked', x, z) * 1.1, 0, 0.85));
         c.lerp(C.ash, clamp(soft('ash', x + Math.sin(z * 1.7) * 0.5, z + Math.sin(x * 1.9) * 0.5) * 0.75, 0, 0.8));
       }
       c.offsetHSL(0, 0, grain * 0.045);
@@ -84,6 +86,7 @@ export class Country {
       wp.setY(i, this.between(this.waters.level, x, z) + 0.03);
     }
     colour.needsUpdate = wp.needsUpdate = true; this.plant();
+    this.blooms.show(now, look, this.air.heat, chance);
     this.ice.show(this.goal.ice, look, (x, z) => look.height(x, z), (x, z) => this.between(this.waters.level, x, z));
   }
 
