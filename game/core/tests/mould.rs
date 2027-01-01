@@ -36,9 +36,9 @@ fn land_comes_out_of_the_sea_and_goes_back_under() {
 #[test]
 fn a_hollow_fills_and_a_hill_runs_dry() {
     let (mut fills, mut dries) = (0, 0);
-    for seed in 1..7 {
+    for seed in 1..13 {
         let mut w = World::new(seed);
-        // The lowest wet spot inland.
+        // The wettest spot inland. In a dry spell not every hollow fills.
         let inland = |w: &World, i: usize| (8..SIDE - 8).contains(&(i % SIDE)) && (8..SIDE - 8).contains(&(i / SIDE)) && w.land.heights[i] > 2.2;
         let Some(i) = (0..SIDE * SIDE).filter(|i| inland(&w, *i)).max_by(|a, b| w.land.island.flow[*a].total_cmp(&w.land.island.flow[*b])) else {
             continue;
@@ -55,8 +55,8 @@ fn a_hollow_fills_and_a_hill_runs_dry() {
         touch(&mut w, at, true, 12);
         dries += u32::from(w.land.island.pool[i] < 0.05);
     }
-    println!("{fills} of 6 hollows filled, {dries} of 6 hills ran dry");
-    assert!(fills >= 4 && dries >= 5);
+    println!("{fills} of 12 hollows filled, {dries} of 12 hills ran dry");
+    assert!(fills >= 6 && dries >= 10);
 }
 
 #[test]

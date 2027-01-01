@@ -173,7 +173,8 @@ impl Things {
             land.meet.blows.push(Blow {
                 at: [at.x, at.z],
                 wide: t.wide + 0.25,
-                force: (fast - 2.5) / 4.0,
+                // A big one reaches them sooner, so slower, yet has far more weight behind it.
+                force: (fast * t.wide.max(1.0) - 2.5) / 4.0,
                 speed: [v.x, v.y, v.z],
                 god: held || t.let_go.is_some_and(|s| shared.step < s + 15 * STEPS_PER_SECOND),
             });

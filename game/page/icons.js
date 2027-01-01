@@ -31,3 +31,11 @@ export const DOING = [
   svg('<path d="M4 10h16l-2 10H6z"/><path d="M8 10a4 4 0 0 1 8 0M9 14v3M12 14v3M15 14v3"/>'),
 ];
 export const SPOT = svg('<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>');
+/** What one did to a stranger, in the order of `core/src/people/strangers.rs`: let be, show, hand over food, take food, drive off. */
+export const DEALS = [
+  '',
+  svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>'),
+  svg('<path d="M3 15h5l3 2h6a2 2 0 0 0 0-4h-4"/><path d="M8 9.5a4 4 0 0 1 8 0z"/><path d="M12 5.5V3"/>'),
+  svg('<path d="M7 4v6M11 3v7M15 4v6"/><path d="M5 11c0 6 3 9 7 9s6-3 6-7l2-3"/><path d="M19 3v4M17 5h4"/>'),
+  svg('<path d="M5 5l14 14M19 5 5 19"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2"/>'),
+];

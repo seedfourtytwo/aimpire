@@ -23,8 +23,8 @@ pub extern "C" fn folk(which: u32) -> usize {
                     Goal::Flee { .. } => (3.0, None),
                     Goal::Look { .. } => (4.0, None),
                     Goal::Rite { .. } => (5.0, None),
-                    Goal::Trip { .. } => (6.0, None),
-                    Goal::Visit { .. } => (7.0, None),
+                    Goal::Trip { .. } => (7.0, None),
+                    Goal::Visit { .. } => (6.0, None),
                 };
                 // Whoever is hungry goes to what was put by, if there is some. The page shows that as a doing of its own, 30.
                 let eats = matches!(&b.goal, Goal::Walk { cell, then: Busy::Urge(1), .. } | Goal::Do { cell, then: Busy::Urge(1), .. } if w.people.stores.at(*cell).is_some());
@@ -187,10 +187,10 @@ pub extern "C" fn tales(which: u32) -> usize {
                 What::Caught { who, kind } => (8, who, u32::from(kind)),
                 What::Left { from, who, .. } => (9, who, u32::from(from)),
                 What::Kept { who, maker } => (10, who, maker),
-                What::Custom { who, lack, .. } => (11, who, u32::from(lack)),
-                What::Fetched { who, left } => (12, who, u32::from(left)),
-                What::Mood { other, now } => (14, 0, u32::from(other) * 8 + (now + 1) as u32),
-                What::Dealt { who, other, deed } => (13, who, u32::from(other) * 8 + u32::from(deed)),
+                What::Mood { other, now } => (12, 0, u32::from(other) * 8 + (now + 1) as u32),
+                What::Dealt { who, other, deed } => (11, who, u32::from(other) * 8 + u32::from(deed)),
+                What::Custom { who, lack, .. } => (13, who, u32::from(lack)),
+                What::Fetched { who, left } => (14, who, u32::from(left)),
             };
             let work = match t.what {
                 What::Better { work, .. } => work,

@@ -88,6 +88,8 @@ export class Folk {
   /** Puts somebody where the simulator says their body is, eased, with their feet on the ground they fall to. */
   hang(s, f, size) { s.fly ??= new T.Vector3(...f.at); s.fly.lerp(v.set(...f.at), 0.5); s.x = s.fly.x; s.z = s.fly.z; q.set(...f.turn); (s.spin ??= q.clone()).slerp(q, 0.4); at.quaternion.copy(s.spin); at.position.set(0, -0.85 * size, 0).applyQuaternion(s.spin).add(s.fly); at.updateMatrix(); }
 
+  /** Turn two towards each other. */
+  faces(a, b) { const p = this.places.get(a), q = this.places.get(b); if (!p || !q) return; p.turn = Math.atan2(q.x - p.x, q.z - p.z); q.turn = p.turn + Math.PI; }
   /** The moves of a rite, in the order of `rites.js`. Everybody in it keeps the same time. */
   dance(s, move, size) {
     const t = this.time * 5, beat = Math.abs(Math.sin(t)), y = at.position.y; at.rotation.set(0, s.turn, 0);

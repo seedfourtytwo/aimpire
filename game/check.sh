@@ -4,7 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 cargo fmt --check
 cargo clippy -q --release --workspace -- -D warnings
-cargo test -q --no-fail-fast -p aimpire-core
+# Every group of tests is a program of its own, and three run side by side. One that fails prints what it said.
+cargo test -q --release -p aimpire-core --no-run --message-format=json 2> /dev/null | grep -o '"executable":"[^"]*"' | cut -d'"' -f4 | sort -u \
+  | xargs -P 3 -I{} sh -c 'said=$({} -q 2>&1) && echo "ok $(basename {})" || { echo "$said"; echo "FAILED {}"; exit 1; }'
 cargo build -q --release -p aimpire-lab & cargo build -q --release -p aimpire-web --target wasm32-unknown-unknown --target-dir target & wait
 # The last one lives through three days, so people try, learn and take from each other.
 for run in "1 3000" "2 3000" "3 45000"; do

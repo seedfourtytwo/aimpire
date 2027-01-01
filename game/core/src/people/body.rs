@@ -364,7 +364,7 @@ impl Body {
                     Errand::Star { cell } => *cell as usize + 1,
                     Errand::Home => 0,
                 };
-                (6, to, *since, None)
+                (7, to, *since, None)
             }
             Goal::Look { cell, plan } => (4, *cell, plan.doing as u64, None),
             Goal::Rite {
@@ -383,7 +383,7 @@ impl Body {
                 digest.number(matches!(**back, Goal::Think).into());
                 (5, *lack as usize, *until, None)
             }
-            Goal::Visit { cell, until } => (7, *cell, *until, None),
+            Goal::Visit { cell, until } => (6, *cell, *until, None),
         };
         [kind, cell as u64, until].iter().for_each(|n| digest.number(*n));
         if let Some(then) = then {
