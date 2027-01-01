@@ -1,5 +1,6 @@
 // Draws the living land: ground, sea, streams, woods, snow, fire, clouds and rain. It eases from one day to the next and decides nothing.
 import * as T from 'three';
+import { Waters } from './waters.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const FINE = 2, TREES = 3, FLAMES = 240, SMOKE = 260, DROPS = 900, CLOUDS = 26, { clamp, lerp, smoothstep } = T.MathUtils;
@@ -14,7 +15,7 @@ const chance = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.545
 export class Country {
   constructor(scene, look) {
     this.scene = scene; this.look = look; this.time = 0; this.idle = true; this.at = new T.Object3D(); this.c = new T.Color(); this.c2 = new T.Color(); this.smoke = []; this.flash = 0;
-    this.sea = new T.Mesh(new T.CircleGeometry(560, 64).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: '#3fa9bd', roughness: 0.4, metalness: 0, transparent: true, opacity: 0.72 }));
+    this.waters = new Waters(); this.sea = new T.Mesh(new T.CircleGeometry(560, 64).rotateX(-Math.PI / 2), this.waters.sea());
     const deep = new T.Mesh(new T.CircleGeometry(560, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#2f8ea6' })); deep.position.y = -7; scene.add(this.sea, deep);
     const paint = (g, colour) => { const c = new T.Color(colour), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) c.toArray(a, i); g.setAttribute('color', new T.BufferAttribute(a, 3)); return g.index ? g.toNonIndexed() : g; };
     const tree = mergeGeometries([paint(new T.CylinderGeometry(0.09, 0.13, 0.7, 5).translate(0, 0.35, 0), '#8a7a66'), paint(new T.ConeGeometry(0.72, 1.3, 6).translate(0, 1.2, 0), '#e8e8e8'), paint(new T.ConeGeometry(0.5, 1.1, 6).translate(0, 1.95, 0), '#ffffff')]);
@@ -42,9 +43,9 @@ export class Country {
     const { side, half, look } = { side: this.look.side, half: this.look.half, look: this.look }, n = (side - 1) * FINE;
     if (!this.top) {
       const g = new T.PlaneGeometry(half * 2, half * 2, n, n).rotateX(-Math.PI / 2), w = g.clone();
-      g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3)); w.setAttribute('color', new T.BufferAttribute(new Float32Array(w.attributes.position.count * 4), 4));
-      this.top = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 })); this.top.receiveShadow = this.top.castShadow = true;
-      this.water = new T.Mesh(w, new T.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.2, metalness: 0.1, depthWrite: false })); this.water.receiveShadow = true; this.water.frustumCulled = false;
+      g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3));
+      this.top = new T.Mesh(g, this.waters.ground()); this.top.receiveShadow = this.top.castShadow = true;
+      this.water = new T.Mesh(w, this.waters.pool()); this.water.receiveShadow = true; this.water.frustumCulled = false;
       this.scene.add(this.top, this.water);
     }
     const p = this.top.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, look.height(p.getX(i), p.getZ(i)));
@@ -63,7 +64,7 @@ export class Country {
   between(list, x, z) { const { side, gap, half } = this.look, k = v => clamp((v + half) / gap, 0, side - 1.001), gx = k(x), gz = k(z), i = gx | 0, j = gz | 0, u = gx - i, v = gz - j, o = j * side + i; return (list[o] * (1 - u) + list[o + 1] * u) * (1 - v) + (list[o + side] * (1 - u) + list[o + side + 1] * u) * v; }
 
   paint() {
-    const { now, look, c, top, water } = this, p = top.geometry.attributes.position, n = top.geometry.attributes.normal, colour = top.geometry.attributes.color, wp = water.geometry.attributes.position, wc = water.geometry.attributes.color;
+    const { now, look, c, top, water } = this, p = top.geometry.attributes.position, n = top.geometry.attributes.normal, colour = top.geometry.attributes.color, wp = water.geometry.attributes.position; this.waters.chart(look, now);
     const at = (k, x, z) => this.between(now[k] ?? this.goal[k], x, z);
     // The mean of four places around, so that an edge runs softly over the land instead of along the cells.
     const soft = (k, x, z) => (at(k, x - 0.9, z - 0.9) + at(k, x + 0.9, z - 0.9) + at(k, x - 0.9, z + 0.9) + at(k, x + 0.9, z + 0.9)) / 4;
@@ -76,13 +77,12 @@ export class Country {
         c.lerp(this.c2.set('#c2a877'), clamp(at('worn', x, z) * 0.95, 0, 0.8));
         c.lerp(C.ash, clamp(soft('ash', x + Math.sin(z * 1.7) * 0.5, z + Math.sin(x * 1.9) * 0.5) * 0.75, 0, 0.8));
       }
-      c.offsetHSL(0, 0, grain * 0.045); if (y > 0) c.lerp(C.snow, 0.95 * smoothstep(soft('snow', x + Math.sin(z * 0.9) * 0.7, z + Math.sin(x * 1.1) * 0.7), 0.015, 0.13));
+      c.offsetHSL(0, 0, grain * 0.045);
       const lava = at('lava', x, z); if (lava > 0.03) { c.lerp(this.c2.setRGB(1.0, 0.25 * lava, 0.03), clamp(lava * 1.6, 0, 1)); if (lava > 0.5) c.multiplyScalar(1 + lava * 2); }
       colour.setXYZ(i, c.r, c.g, c.b);
-      const pool = y > 0 ? at('pool', x, z) : 0, flow = y > 0 ? at('flow', x, z) : 0, wet = 0.85 * smoothstep(pool, 0.1, 0.2) + 0.7 * smoothstep(flow, 1.2, 2); // damp ground is no pond, so nothing shows until there is water to stand in
-      wp.setXYZ(i, x, y + (wet > 0.02 ? Math.min(pool, 0.45) + 0.05 : -0.4), z); wc.setXYZW(i, 0.16, 0.42, 0.46, clamp(wet, 0, 0.88));
+      wp.setY(i, this.between(this.waters.level, x, z) + 0.03);
     }
-    colour.needsUpdate = wp.needsUpdate = wc.needsUpdate = true; water.geometry.computeVertexNormals(); this.plant();
+    colour.needsUpdate = wp.needsUpdate = true; this.plant();
   }
 
   /** Trees stand where plants are thick. Each has its own spot and comes up at its own time. */
@@ -109,7 +109,7 @@ export class Country {
   }
 
   draw(dt) {
-    if (!this.now) return; this.time += dt; this.since = (this.since ?? 1) + dt;
+    if (!this.now) return; this.time += dt; this.waters.shared.time.value = this.time; this.since = (this.since ?? 1) + dt;
     for (const k of ['heat', 'cloud', 'rain', 'windX', 'windZ']) this.air[k] = lerp(this.air[k], this.sky[k], 1 - Math.exp(-dt * 2.5));
     if (!this.idle && this.since > 0.05) { this.idle = this.ease(this.since) < 0.002; this.since = 0; this.paint(); }
     this.weather(dt); this.fires(dt);
