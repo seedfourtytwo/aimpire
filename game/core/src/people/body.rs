@@ -17,6 +17,11 @@ use serde::{Deserialize, Serialize};
 
 /// Half the height of a body in the air, in metres. A little more than life, like the people on the page, so a hand can take hold of them.
 pub const HALF: f32 = 1.35;
+/// How many metres ahead somebody looks for the easiest ground, and how much they prefer well-trodden ground to none.
+const LOOKS: f32 = 1.5;
+const EASY: f32 = 4.0;
+/// Straight on, and turns of 20, 40 and 55 degrees to either side, as cosine and sine.
+const ASIDE: [(f32, f32); 7] = [(1.0, 0.0), (0.9397, 0.342), (0.9397, -0.342), (0.766, 0.6428), (0.766, -0.6428), (0.5736, 0.8192), (0.5736, -0.8192)];
 /// Metres a second on flat ground.
 const PACE: f32 = 1.6;
 /// How much thirst and hunger grow in a second, and cold at freezing point.
@@ -176,6 +181,24 @@ impl Body {
         far(self.at, spot) < 0.5
     }
 
+    /// Which way to go for a spot this far off: straight, or a little aside where others have trodden the ground. Nobody plans a way, and
+    /// every step still brings them nearer. Trails come of it because those who follow tread them further.
+    fn steer(&self, to: [f32; 2], left: f32, land: &Land) -> [f32; 2] {
+        let way = [0, 1].map(|k| (to[k] - self.at[k]) / left);
+        if left < LOOKS * 1.5 || self.swims {
+            return way;
+        }
+        let mut best = (0.0, way);
+        for (c, s) in ASIDE {
+            let to = [way[0] * c - way[1] * s, way[0] * s + way[1] * c];
+            let good = c * (1.0 + EASY * land.worn(self.at[0] + to[0] * LOOKS, self.at[1] + to[1] * LOOKS));
+            if good > best.0 + 1e-4 {
+                best = (good, to);
+            }
+        }
+        best.1
+    }
+
     /// One turn towards a spot. False if the sea is in the way.
     pub fn walk(&mut self, to: [f32; 2], land: &Land, seconds: f32) -> bool {
         let left = far(self.at, to);
@@ -183,11 +206,17 @@ impl Body {
             return true;
         }
         let here = land.height(self.at[0], self.at[1]);
-        let ahead = |stride: f32| [0, 1].map(|k| self.at[k] + (to[k] - self.at[k]) / left * stride);
+        // Where a trail leads into the water they go straight.
+        let straight = [0, 1].map(|k| (to[k] - self.at[k]) / left);
+        let mut way = self.steer(to, left, land);
+        if way != straight && land.height(self.at[0] + way[0], self.at[1] + way[1]) < 0.0 {
+            way = straight;
+        }
+        let ahead = |stride: f32| [0, 1].map(|k| self.at[k] + way[k] * stride);
         let near = ahead(0.5);
         let slope = (land.height(near[0], near[1]) - here).abs() * 2.0;
         // A trodden path is quicker than thicket.
-        let path = 1.0 + 0.3 * land.marks.worn[super::ground::cell(self.at)];
+        let path = 1.0 + 0.3 * land.worn(self.at[0], self.at[1]);
         let path = if self.swims || land.island.pool[super::ground::cell(self.at)] > WADES { path * 0.5 } else { path };
         let next = ahead((PACE * path * seconds / (1.0 + slope)).min(left));
         let deep = land.height(next[0], next[1]);

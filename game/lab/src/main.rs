@@ -8,6 +8,7 @@
 //! `lab grows WORLDS DAYS` says what builds up inside a people: trust, agreement, opposite beliefs, and habits that last.
 //! `lab splits WORLDS DAYS [HOW]` says whether peoples split, when and over what, against lands where likings fall on anybody.
 //! `lab winter LANDS` says what winter costs, how much Grow saves, and whether the warning was right.
+//! `lab traces LANDS DAYS` says how trails and heaps grow, and draws the worn ground of the first land.
 //! `lab grazing LANDS YEARS` is the quick count of the same without people, `lab hunted LANDS DAYS` shows the herds beside people.
 //! `lab herds LANDS FROM` says whether animals and plants keep a balance over three years.
 //! `lab keep WORLDS FROM` says whether peoples come upon keeping food, and whether it feeds them in winter.
@@ -34,6 +35,7 @@ mod speech;
 mod splits;
 mod taught;
 mod teacher;
+mod traces;
 mod tribes;
 mod warm;
 mod winter;
@@ -169,6 +171,7 @@ fn main() {
         Some("carved") => carved::run(number(1), number(2), args.get(3).and_then(|t| t.parse().ok())),
         Some("herds") => herds::run(number(1)),
         Some("hunted") => herds::hunted(number(1), number(2)),
+        Some("traces") => traces::run(number(1), number(2)),
         Some("grazing") => herds::alone(number(1), number(2) as u32),
         Some("causes") => causes::run(number(1)),
         Some("winter") => winter::run(number(1)),
@@ -195,5 +198,5 @@ fn fail(why: &str) -> ! {
     exit(1)
 }
 fn usage() -> ! {
-    fail("Use: lab replay FILE | lab script SEED STEPS | lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS | lab praise WORLDS DAYS | lab carved WORLDS DAYS | lab grows WORLDS DAYS | lab splits WORLDS DAYS | lab keep WORLDS FROM | lab skills LANDS FROM [few] | lab lively LANDS FROM | lab curve LANDS FROM SKILLS | lab taught LANDS FROM SKILLS DAY DAY OPEN | lab warm WORLDS FROM | lab years WORLDS YEARS | lab herds LANDS FROM | lab grazing LANDS YEARS | lab hunted LANDS DAYS")
+    fail("Use: lab replay FILE | lab script SEED STEPS | lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS | lab praise WORLDS DAYS | lab carved WORLDS DAYS | lab grows WORLDS DAYS | lab splits WORLDS DAYS | lab keep WORLDS FROM | lab skills LANDS FROM [few] | lab lively LANDS FROM | lab curve LANDS FROM SKILLS | lab taught LANDS FROM SKILLS DAY DAY OPEN | lab warm WORLDS FROM | lab years WORLDS YEARS | lab herds LANDS FROM | lab traces LANDS DAYS | lab grazing LANDS YEARS | lab hunted LANDS DAYS")
 }

@@ -189,9 +189,28 @@ pub extern "C" fn land_cover(which: u32) -> usize {
                 .chain(rest.into_iter().flatten().copied())
                 .chain(l.sandy.iter().copied())
                 .chain(bed)
-                .chain(w.land.marks.worn.iter().copied())
+                .chain((0..land::SIDE * land::SIDE).map(|i| w.land.marks.worn_in(i)))
                 .collect()
         });
+        d.fill(all)
+    })
+}
+/// How worn the ground is by feet, 0 to 1, finer than the cells: one number for every square metre, row by row. Trails show in it.
+#[no_mangle]
+pub extern "C" fn land_trails(which: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).map_or(vec![], |w| w.land.marks.worn.clone());
+        d.fill(all)
+    })
+}
+/// The heaps that meals left behind, four numbers each: x and z in metres, the kind (0 fishbones, 1 bones, 2 root tops, 3 fruit, 4 husks),
+/// and how much was eaten for what is left of it, in units of food.
+#[no_mangle]
+pub extern "C" fn heaps(which: u32) -> usize {
+    with(|d| {
+        let all = d
+            .world(which)
+            .map_or(vec![], |w| w.people.heaps.all.iter().flat_map(|h| [h.at[0], h.at[1], f32::from(h.kind), h.much]).collect());
         d.fill(all)
     })
 }

@@ -8,7 +8,7 @@ use crate::{
     chance::Chance,
     craft::{doings, kindle, looks, Kind, Thing},
     digest::Digest,
-    land::{Land, SIDE},
+    land::{Land, GAP, SIDE},
     matter::{
         laws::{pass, Air},
         Ways,
@@ -28,6 +28,14 @@ const APART: f32 = 1.9;
 const ALIKE: f32 = 6.0;
 /// A thing that gives less than this in all has fallen to rubbish.
 const RUBBISH: f32 = 0.25;
+/// How far feet wear the ground in one turn, a tenth of a second, and how much of it grows over in a day. Grass takes a few feet a day and
+/// stands up again. Where it is thin already it gives way sooner (`GRASS` is how soon where nothing is worn), so a way that many go turns
+/// into a trail and the ground beside it heals.
+const WEARS: f32 = 0.006;
+const GRASS: f32 = 0.01;
+const HEALS: f32 = 0.1;
+/// How many metres the land is wide, for the ground that feet wear.
+pub const METRES: usize = SIDE * GAP as usize;
 /// Steps between two looks at what hit something: as often as people move, and before they do.
 const LOOK: u64 = 6;
 
@@ -54,7 +62,7 @@ pub struct Tally {
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Marks {
     pub standing: Vec<Standing>,
-    /// How worn the ground of each cell is by feet, 0 to 1.
+    /// How worn the ground is by feet, 0 to 1, metre by metre: `worn[z * METRES + x]`. Cells of the island are too wide for a trail.
     pub worn: Vec<f32>,
     pub tally: Tally,
     chance: Chance,
@@ -63,11 +71,17 @@ pub struct Marks {
     ways: Ways,
 }
 
+/// Where in [`Marks::worn`] a spot is.
+pub fn metre(at: [f32; 2]) -> usize {
+    let [x, z] = at.map(|v| (v + METRES as f32 / 2.0).clamp(0.0, METRES as f32 - 1.0) as usize);
+    z * METRES + x
+}
+
 impl Marks {
     pub fn new(seed: u64) -> Self {
         Self {
             standing: vec![],
-            worn: vec![0.0; SIDE * SIDE],
+            worn: vec![0.0; METRES * METRES],
             tally: Tally::default(),
             chance: Chance::new(seed, "marks", 0),
             next: 0,
@@ -126,9 +140,17 @@ impl Marks {
     }
 
     /// Feet on the ground: the plants suffer and a path shows.
-    pub fn tread(&mut self, l: &mut Island, i: usize) {
-        self.worn[i] += (1.0 - self.worn[i]) * 0.0012;
-        l.plant[i] *= 0.99995;
+    pub fn tread(&mut self, l: &mut Island, at: [f32; 2]) {
+        let w = &mut self.worn[metre(at)];
+        *w += (GRASS + *w) * (1.0 - *w) * WEARS;
+        l.plant[cell(at[0], at[1])] *= 0.99995;
+    }
+
+    /// How worn a whole cell of the island is.
+    pub fn worn_in(&self, i: usize) -> f32 {
+        let wide = GAP as usize;
+        let (x, z) = (i % SIDE * wide, i / SIDE * wide);
+        (0..wide * wide).map(|k| self.worn[(z + k / wide) * METRES + x + k % wide]).sum::<f32>() / (wide * wide) as f32
     }
 
     /// Whatever stands here loses these cells, and what no longer holds comes down with them.
@@ -149,7 +171,7 @@ impl Marks {
 
     /// One day of weather on everything that stands.
     fn day(&mut self, l: &Island) {
-        self.worn.iter_mut().for_each(|w| *w *= 0.985);
+        self.worn.iter_mut().for_each(|w| *w *= 1.0 - HEALS);
         let (gust, rain, shake) = (l.sky.gust(), l.sky.rain, l.below.shake);
         let air = Air {
             heat: f64::from(l.sky.heat),

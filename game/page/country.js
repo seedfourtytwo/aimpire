@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { Ice } from './ice.js';
 import { Waters } from './waters.js';
+import { chart } from './trails.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const FINE = 2, TREES = 3, FLAMES = 240, SMOKE = 260, DROPS = 900, CLOUDS = 26, { clamp, lerp, smoothstep } = T.MathUtils;
@@ -65,7 +66,7 @@ export class Country {
   between(list, x, z) { const { side, gap, half } = this.look, k = v => clamp((v + half) / gap, 0, side - 1.001), gx = k(x), gz = k(z), i = gx | 0, j = gz | 0, u = gx - i, v = gz - j, o = j * side + i; return (list[o] * (1 - u) + list[o + 1] * u) * (1 - v) + (list[o + side] * (1 - u) + list[o + side + 1] * u) * v; }
 
   paint() {
-    const { now, look, c, top, water } = this, p = top.geometry.attributes.position, n = top.geometry.attributes.normal, colour = top.geometry.attributes.color, wp = water.geometry.attributes.position; this.waters.chart(look, now);
+    const { now, look, c, top, water } = this, p = top.geometry.attributes.position, n = top.geometry.attributes.normal, colour = top.geometry.attributes.color, wp = water.geometry.attributes.position; this.waters.chart(look, now); chart(this.waters.shared.feet, this.goal.trails);
     const at = (k, x, z) => this.between(now[k] ?? this.goal[k], x, z);
     // The mean of four places around, so that an edge runs softly over the land instead of along the cells.
     const soft = (k, x, z) => (at(k, x - 0.9, z - 0.9) + at(k, x + 0.9, z - 0.9) + at(k, x - 0.9, z + 0.9) + at(k, x + 0.9, z + 0.9)) / 4;
@@ -75,7 +76,6 @@ export class Country {
       else {
         c.copy(C.soil).lerp(BEDS[this.goal.bed[this.cell(x, z)]], clamp(steep * 2.6 + (y - 5.5) * 0.25, 0, 1));
         c.lerp(this.c2.copy(C.dry).lerp(C.grass, clamp(damp * 2.4 - at('sandy', x, z) * 0.7, 0, 1)).lerp(C.lush, clamp(plant - 0.4, 0, 0.6)), clamp(plant * 2.4, 0, 1)).lerp(C.sand, clamp(1 - y / 0.7, 0, 1));
-        c.lerp(this.c2.set('#c2a877'), clamp(at('worn', x, z) * 0.95, 0, 0.8));
         c.lerp(C.ash, clamp(soft('ash', x + Math.sin(z * 1.7) * 0.5, z + Math.sin(x * 1.9) * 0.5) * 0.75, 0, 0.8));
       }
       c.offsetHSL(0, 0, grain * 0.045);
