@@ -9,6 +9,7 @@ import { when } from './winter.js';
 import { Chronicle, idea, place, since } from './chronicle.js';
 import { annals, complete } from './annals.js';
 import { Dreams } from './dreams.js';
+import { Rites, held, now, tally } from './rites.js';
 import { verdict } from './verdict.js';
 import { calls } from './calls.js';
 import { Works } from './works.js';
@@ -34,6 +35,15 @@ const text_ = p => text(p, 'say'), fresh = () => browser.newContext({ viewport: 
 const meet = async p => { for (let i = 0; i < 30 && !await p.isVisible('#card'); i++) { const at = await p.evaluate(() => land.people.map(land.where).find(q => q && q[0] > 30 && q[0] < innerWidth - 30 && q[1] > 150 && q[1] < 560)); if (at) await p.mouse.click(at[0], at[1] + 20); await wait(150); } };
 
 const tests = {
+  async 'moves against a lack'() {
+    const c = { lack: 0, moves: [1, 1, 3], by: 1, first: 2, last: 9, times: 9, came: 4, god: 2, holds: 5 }, r = { who: 1, lack: 0, led: true, moves: [1, 1, 3], left: 13 }, folk = [1, 2, 3].map(id => ({ id, tribe: 0, x: id, z: 0 }));
+    ok('the tally is counted, and says what came from you', tally(c) === 'Done 9 times. It rained after 4 of them, twice because of you.' && tally({ ...c, times: 1, came: 0 }) === 'Done once. Nothing came of it yet.', tally(c));
+    ok('a people does one thing for each lack', held([c, { ...c, holds: 6, by: 2 }, { ...c, lack: 2, holds: 0 }]).map(o => o.by).join() === '2');
+    ok('first they walk there, then each move has its time', now(r) === null && now({ ...r, left: 11.5 }).move === 1 && now({ ...r, left: 1 }).move === 3);
+    let god = 2, on = [1, 2, 3].map(who => ({ ...r, who, led: who === 1 })); const sim = { rites: () => on, customs: () => [{ ...c, god }] }, w = new Rites(); w.watch(sim, 0, folk, 5);
+    ok('three who beg are worth a look', w.asks.length === 1 && /^3 of the Reds bow twice and turn round\./.test(w.asks[0].text.join('')) && /They want rain/.test(w.asks[0].text[1]) && !w.news.length, w.asks[0]?.text); on = []; w.watch(sim, 0, folk, 5.1); ok('also shortly after', w.asks.length === 1);
+    god = 3; w.watch(sim, 0, folk, 5.2); ok('your answer is told, and nobody asks for it any more', w.news.length === 1 && /You answered the Reds/.test(w.news[0].text[0]) && !w.asks.length, w.news[0]?.text);
+  },
   async 'a dream you send'() {
     const sim = all => ({ dreamt: () => all.map((a, i) => ({ number: i + 1, who: 3, doing: 1, end: 1, better: 0, ...a })) }), d = new Dreams(), text = () => d.news.map(n => n.text.join('')).join();
     d.watch(sim([{}]), 0, 1); ok('what ended before you came is no news', !d.news.length); d.watch(sim([{}, { better: 0.4 }, { end: 0 }, { better: -0.5 }, { end: 2, doing: 10 }]), 0, 1);
