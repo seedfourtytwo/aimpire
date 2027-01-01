@@ -10,6 +10,8 @@ pub const GROWN: i64 = 10;
 pub const OLD: i64 = 50;
 /// The most people a land can have, whatever people they belong to. Every mind costs time, and a phone has to keep up.
 const MOST: usize = 28;
+/// How many degrees colder it feels to stand in deep water.
+const CHILLS: f32 = 10.0;
 /// A strong grown-up has a child about once in this many days, if nothing is lacking.
 const BETWEEN: f32 = 14.0;
 /// How many tales are kept.
@@ -116,7 +118,8 @@ impl People {
         let mut parents: Vec<usize> = vec![];
         for (i, b) in self.bodies.iter_mut().enumerate() {
             let struck = b.strength <= 0.0; // by a blow or a fall, just now
-            b.wear(heat + land.fires.warmth(b.at[0], b.at[1]), SECONDS);
+            let chill = if land.island.pool[super::ground::cell(b.at)] > super::ground::WADES { CHILLS } else { 0.0 };
+            b.wear(heat - chill + land.fires.warmth(b.at[0], b.at[1]), SECONDS);
             let days = b.days(step);
             if b.strength <= 0.0 {
                 let worst = (0..3).fold(0, |w, n| if b.wants[n] > b.wants[w] { n } else { w });
