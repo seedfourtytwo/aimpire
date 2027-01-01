@@ -273,6 +273,7 @@ impl Body {
     pub fn digest(&self, digest: &mut Digest) {
         digest.number(u64::from(self.id));
         digest.number(self.born as u64);
+        digest.number(u64::from(self.swims));
         digest.number(u64::from(self.parent.map_or(0, |p| p + 1)));
         self.at.iter().chain(&self.wants).chain([&self.strength, &self.trust]).for_each(|x| digest.real(*x));
         let (kind, cell, until, then) = match &self.goal {

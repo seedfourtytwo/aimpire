@@ -21,6 +21,11 @@ const fresh = () => browser.newContext({ viewport: { width: 390, height: 800 }, 
 const meet = async p => { for (let i = 0; i < 30 && !await p.isVisible('#card'); i++) { const at = await p.evaluate(() => land.people.map(land.where).find(q => q && q[0] > 30 && q[0] < innerWidth - 30 && q[1] > 150 && q[1] < 560)); if (at) await p.mouse.click(at[0], at[1] + 20); await wait(150); } };
 
 const tests = {
+  async 'what a people is known for'() {
+    const p = await open(await fresh()), got = await p.evaluate(() => land.knownFor([{ spent: [50, 20, 20, 5, 5], yours: [0, 0, 0.3, 0, 0] }, { spent: [50, 20, 5, 5, 20], yours: [0, 0, 0, 0, 0] }, null]).map(k => k && [k.doing, k.yours]));
+    ok('each sign shows what sets a people apart, golden if it is yours', JSON.stringify(got) === '[[2,true],[4,false],null]', got);
+    const none = await p.evaluate(() => land.knownFor([{ spent: [5, 5, 5, 5, 5], yours: [0, 0, 0, 0, 0] }, { spent: [5, 5, 5, 5, 5], yours: [0, 0, 0, 0, 0] }])); ok('peoples who live alike have no sign', none.every(k => k === null), none);
+  },
   async 'news of who came through'() {
     const body = (strength, n, lack = 1, tribe = 0) => Array.from({ length: n }, (_, id) => ({ id, tribe, strength, wants: [0, 1, 2].map(k => strength < 0.6 && k === lack ? 1 : 0.1) })), home = [[0, 0]], act = (act, x = 4) => [{ act, step: 2 * 14400, x, z: 0, on: null }], dead = n => Array(n).fill({ what: 1, tribe: 0, with: 1, god: false, day: 5 });
     const after = ({ signs = [], tales = [], left = 8, homes = home, more = [] }) => { const n = new Needs(); n.watch(body(0.4, 8).concat(more), homes, [], [], 4); n.watch([...body(0.4, 2, 2), ...body(1, 5)], homes, [], [], 5); n.watch(body(1, left).concat(more), homes, signs, tales, 6); return n.news.map(x => x.text.join('')).join(); };
