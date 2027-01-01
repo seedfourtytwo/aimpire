@@ -26,7 +26,7 @@ export class Middens {
   show(homes, spent) {
     const parts = homes.map((h, t) => { const s = h && spent(t); if (!s) return null; const many = KINDS.map(k => k.doings.reduce((n, d) => n + s[d], 0)), all = many.reduce((a, b) => a + b, 0); return all > 3 ? many.map(n => Math.round(n / all * EACH)) : null; });
     const key = homes.map((h, t) => `${h}|${parts[t]}`).join() + this.look.formed; if (key === this.key) return; this.key = key; const n = KINDS.map(() => 0);
-    homes.forEach(([x, z] = [], t) => parts[t]?.forEach((many, k) => {
+    homes.forEach((home, t) => parts[t]?.forEach((many, k) => { const [x, z] = home;
       const way = 0.9 + k * 0.62, mx = x + Math.cos(way) * FAR, mz = z + Math.sin(way) * FAR, wide = 0.15 + Math.sqrt(many) * 0.21;
       for (let i = 0; i < many && n[k] < MOST; i++) {
         const a = i * 2.4, r = Math.sqrt((i + 0.5) / many) * wide, px = mx + Math.cos(a) * r, pz = mz + Math.sin(a) * r, ground = this.look.height(px, pz); if (ground <= 0) continue;

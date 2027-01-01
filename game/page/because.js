@@ -4,6 +4,13 @@ import * as words from './words.js';
 const cap = s => s[0].toUpperCase() + s.slice(1), ago = n => n < 1 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;
 const part = v => v > 0.45 ? 'half their days' : v > 0.28 ? 'a third of their days' : v > 0.18 ? 'a fifth of their days' : v > 0.08 ? 'a tenth of their days' : 'hardly any time';
 
+/** What you did that made a people feel as it does about a place: the newest act there that one of them took to be about the spot, with the
+ * same feeling. Acts that were taken otherwise, or by another people only, don't count. Null if there is none. */
+export function behind(signs, folk, t, spot) {
+  const from = id => folk.find(p => p.id === id)?.tribe ?? t;
+  return signs.findLast(s => s.act > 1 && Math.hypot(s.x - spot.x, s.z - spot.z) < 2.5 && s.read.some(r => r.about === 2 && r.feels > 0 === spot.feels > 0 && from(r.who) === t)) ?? null;
+}
+
 /** Lines about what followed from your acts, the most striking first: { key, text, worth, tribe, who, work, doing, good }. */
 export function because(sim, which, today, DAY) {
   const out = [], signs = sim.signs(which), folk = sim.folk(which), tales = sim.tales(which), all = sim.homes(which).map((_, t) => sim.tribe(which, t)), day = s => Math.floor(s.step / DAY);
@@ -19,7 +26,7 @@ export function because(sim, which, today, DAY) {
     const dead = signs.filter(s => s.act === 5 && s.tribe === t && s.on !== null), last = dead.at(-1);
     if (last) { const kids = tales.filter(o => o.what === 0 && o.with === last.on).map(o => o.who).filter(id => folk.some(p => p.id === id)), feel = all[t].trust; out.push({ key: `killed${last.on}`, tribe: t, good: false, act: 5, worth: 9.5, text: `You killed ${dead.length > 1 ? `${dead.length} of ${them}, the last was ${words.name(last.on)},` : words.name(last.on)} ${ago(today - day(last))}. ${feel < -0.4 ? `${cap(them)} fear you` : feel < -0.12 ? `${cap(them)} are wary of you` : `${cap(them)} seem to have forgiven you`}${kids.length ? `, and ${words.name(kids[0])} grows up without a parent` : ''}.` }); }
     const hurt = signs.findLast(s => s.act === 4 && s.tribe === t && s.on !== null); if (hurt && !last && all[t].trust < -0.12) out.push({ key: `hurt${t}`, tribe: t, good: false, act: 5, worth: 6, text: `You hurt ${words.name(hurt.on)} ${ago(today - day(hurt))}. ${cap(them)} ${all[t].trust < -0.4 ? 'fear you' : 'are wary of you'} now.` });
-    for (const p of sim.spots(which, t)) { const s = signs.findLast(q => Math.hypot(q.x - p.x, q.z - p.z) < 2.5 && q.act > 1); if (s && Math.abs(p.feels) > 0.2) out.push({ key: `spot${t}|${Math.round(p.x)}|${Math.round(p.z)}`, tribe: t, spot: p, good: p.feels > 0, worth: 4 + Math.abs(p.feels), text: `${cap(them)} ${p.feels > 0 ? 'are drawn to' : 'shun'} the place where you ${words.past(s)} ${ago(today - day(s))}.` }); }
+    for (const p of sim.spots(which, t)) { const s = behind(signs, folk, t, p); if (s && Math.abs(p.feels) > 0.2) out.push({ key: `spot${t}|${Math.round(p.x)}|${Math.round(p.z)}`, tribe: t, spot: p, good: p.feels > 0, worth: 4 + Math.abs(p.feels), text: `${cap(them)} ${p.feels > 0 ? 'are drawn to' : 'shun'} the place where you ${words.past(s)} ${ago(today - day(s))}.` }); }
   }
   // Inventions that go back to something you praised or carved. Several may; the count is of everybody and every step in between.
   const from = new Map();
