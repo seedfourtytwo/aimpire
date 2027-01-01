@@ -23,7 +23,7 @@ const EASY: f32 = 4.0;
 /// Straight on, and turns of 20, 40 and 55 degrees to either side, as cosine and sine.
 const ASIDE: [(f32, f32); 7] = [(1.0, 0.0), (0.9397, 0.342), (0.9397, -0.342), (0.766, 0.6428), (0.766, -0.6428), (0.5736, 0.8192), (0.5736, -0.8192)];
 /// Metres a second on flat ground.
-const PACE: f32 = 1.6;
+const PACE: f32 = 1.8;
 /// How much thirst and hunger grow in a second, and cold at freezing point.
 const DRIES: f32 = 0.0035;
 const HUNGERS: f32 = 0.004;
