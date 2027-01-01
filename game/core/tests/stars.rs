@@ -5,7 +5,7 @@ use aimpire_core::{
     craft::{change::change, outcome, thing::spot, Kind, Place, Thing},
     deed::Deed,
     matter::{nature, Ways},
-    people::{gifts, stars::STAR},
+    people::{body::far, gifts, stars::STAR},
     weather::{star::waits, Dials, Island, DAY_STEPS, YEAR},
     world::World,
 };
@@ -119,6 +119,13 @@ fn people_fetch_the_pieces_and_none_is_made_up() {
             }
             assert!(all(&w) <= began);
         }
+        let who = w.people.bodies.len();
+        println!(
+            "land {seed}: {began} pieces {:.0} m from home; day {}, {who} people, {:?}",
+            far(home, [x, z]),
+            w.step / DAY_STEPS,
+            w.land.island.stars
+        );
         fetched += w.people.tribes.iter().map(|t| u32::from(t.have[STAR])).sum::<u32>();
     }
     assert!(fetched >= 4, "{fetched}");

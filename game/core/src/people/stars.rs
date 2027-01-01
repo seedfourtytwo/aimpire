@@ -23,6 +23,9 @@ pub const STAR: usize = 19;
 const FETCHES: f32 = 0.05;
 /// Nobody goes who lacks more than this of anything, or is weaker than this. Above `SPENT` they give up on the way.
 const LACKS: f32 = 0.5;
+/// Beside it they lack so much more and go all the same: people seldom lack nothing. It is a short way for `DETOUR` metres.
+const EAGER: f32 = 0.25;
+const DETOUR: f32 = 30.0;
 const STRONG: f32 = 0.7;
 const SPENT: f32 = 0.8;
 /// How near is there, in metres, and how long a way may take, in steps.
@@ -60,9 +63,10 @@ impl Tribe {
 }
 
 impl Body {
-    /// Somebody free to go far: grown, strong, and lacking little.
-    fn free(&self, step: u64) -> bool {
-        self.days(step) >= GROWN && self.strength > STRONG && !self.swims && self.wants.iter().all(|w| *w < LACKS)
+    /// Somebody free to go so far, in metres: grown, strong, and lacking little, or not much if it is near.
+    fn free(&self, step: u64, way: f32) -> bool {
+        let lacks = LACKS + EAGER * (1.0 - way / DETOUR).max(0.0);
+        self.days(step) >= GROWN && self.strength > STRONG && !self.swims && self.wants.iter().all(|w| *w < lacks)
     }
 }
 
@@ -73,11 +77,7 @@ impl People {
             self.bodies[i].goal = Goal::Trip { errand: Errand::Home, since: step };
             return true;
         }
-        if land.island.stars.is_empty() || land.light() < 0.5 || !self.bodies[i].free(step) {
-            return false;
-        }
-        let bold = self.minds.person(self.bodies[i].id).map_or(1.0, |p| crate::maths::exp(p.nature.curious * 0.7));
-        if self.luck.unit() > FETCHES * bold {
+        if land.island.stars.is_empty() || land.light() < 0.5 {
             return false;
         }
         let at = self.bodies[i].at;
@@ -85,6 +85,13 @@ impl People {
         let Some(s) = land.island.stars.iter().min_by(|a, b| away(a).total_cmp(&away(b))) else {
             return false;
         };
+        if !self.bodies[i].free(step, away(&s)) {
+            return false;
+        }
+        let bold = self.minds.person(self.bodies[i].id).map_or(1.0, |p| crate::maths::exp(p.nature.curious * 0.7));
+        if self.luck.unit() > FETCHES * bold {
+            return false;
+        }
         self.quiet(i);
         self.bodies[i].goal = Goal::Trip {
             errand: Errand::Star { cell: s.cell },
