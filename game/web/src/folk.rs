@@ -156,7 +156,7 @@ pub extern "C" fn why(which: u32, who: u32) -> usize {
 }
 
 /// What was worth telling, oldest first, seven numbers each: the day since the first, the tribe, what (0 born, 1 died, 2 did better, 3 met,
-/// 4 moved, 5 gone, 6 lit a fire, 7 the last fire went out, 8 brought down an animal, 9 left another people, 10 ate what was put by for the first time, 11 took on a custom, 12 stands otherwise to another people than before, 13 did something to a stranger), who, with what (the parent, the cause of death, the doing, 1 for rubbed, the people they left, or who had put it there), the work or how many left, and 1 if the god's hand was behind it.
+/// 4 moved, 5 gone, 6 lit a fire, 7 the last fire went out, 8 brought down an animal, 9 left another people, 10 ate what was put by for the first time, 11 took on a custom, 12 stands otherwise to another people than before, 13 did something to a stranger, 14 took on a word of others), who, with what (the parent, the cause of death, the doing, 1 for rubbed, the people they left, or who had put it there), the work or how many left, and 1 if the god's hand was behind it.
 #[no_mangle]
 pub extern "C" fn tales(which: u32) -> usize {
     with(|d| {
@@ -186,12 +186,14 @@ pub extern "C" fn tales(which: u32) -> usize {
                 What::Caught { who, kind } => (8, who, u32::from(kind)),
                 What::Left { from, who, .. } => (9, who, u32::from(from)),
                 What::Kept { who, maker } => (10, who, maker),
+                What::Loan { other, doing, .. } => (14, 0, u32::from(other) * 32 + u32::from(doing)),
                 What::Mood { other, now } => (12, 0, u32::from(other) * 8 + (now + 1) as u32),
                 What::Dealt { who, other, deed } => (13, who, u32::from(other) * 8 + u32::from(deed)),
                 What::Custom { who, lack, .. } => (11, who, u32::from(lack)),
             };
             let work = match t.what {
                 What::Better { work, .. } => work,
+                What::Loan { sound, .. } => u32::from(sound),
                 What::Left { many, .. } => u32::from(many),
                 What::Custom { moves, .. } => moves.iter().fold(0, |all, m| all * 7 + u32::from(*m)),
                 _ => 0,

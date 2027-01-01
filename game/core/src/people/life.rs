@@ -85,6 +85,12 @@ pub enum What {
         other: u8,
         deed: u8,
     },
+    /// Most of a people now say what another people said first.
+    Loan {
+        other: u8,
+        doing: u8,
+        sound: crate::minds::tongue::Sound,
+    },
     /// By now two peoples are friends (1), enemies (-1) or neither again (0).
     Mood {
         other: u8,

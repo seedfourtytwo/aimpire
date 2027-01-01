@@ -14,6 +14,7 @@
 //! - `speech.rs`: calling others, understanding calls, helping each other, and words carved by the god.
 //! - `harm.rs`: stones, falls and the god's hand.
 //! - `hunt.rs`: blows that reach an animal.
+//! - `loans.rs`: a hand with the work and words, between peoples on good terms.
 //! - `rites.rs`: gestures against a lack, and what people credit them with.
 //! - `signs.rs`: what people make of what the god does.
 //! - `life.rs`: birth, growing up, and death.
@@ -35,6 +36,7 @@ pub mod heaps;
 pub mod hunt;
 pub mod insight;
 mod life;
+pub mod loans;
 pub mod rites;
 pub mod signs;
 pub mod speech;
@@ -519,6 +521,7 @@ impl Part for People {
             self.drift_apart(step, land);
             self.tell_stories(step, land);
             self.tell_of_strangers(step);
+            self.borrows(step);
             self.customs(step);
             self.look_around(land);
             self.spoil(step, land);

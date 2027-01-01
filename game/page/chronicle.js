@@ -25,7 +25,7 @@ export class Chronicle {
     const out = [], lost = new Map();
     for (const t of tales) {
       const them = words.tribe(t.tribe), add = (worth, kind, text) => out.push({ worth, kind, day: t.day, who: t.who, tribe: t.tribe, text });
-      if (t.what === 5) add(10, 'gone', `The last of ${them} died`); else if (t.what === 9) add(9, 'split', words.tale(t)); else if (t.what === 12) add(8, 'mood', words.tale(t)); else if (t.what === 13) add(3, 'dealt', words.tale(t));
+      if (t.what === 5) add(10, 'gone', `The last of ${them} died`); else if (t.what === 9) add(9, 'split', words.tale(t)); else if (t.what === 14) add(5, 'loan', words.tale(t)); else if (t.what === 12) add(8, 'mood', words.tale(t)); else if (t.what === 13) add(3, 'dealt', words.tale(t));
       else if (t.what === 6 && !this.fires.has(t.tribe)) { this.fires.add(t.tribe); add(7, 'fire', `${cap(them)} ${t.with ? 'made' : 'found'} their first fire`); }
       else if (t.what === 1) lost.set(t.tribe, [...lost.get(t.tribe) ?? [], t]);
       else if (t.what === 11) add(6, 'custom', words.tale(t));

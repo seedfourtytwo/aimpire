@@ -23,3 +23,8 @@ LIVES, 20 lands, day 240, before places were avoided
 THE GOD, tests/strangers.rs, 6 lands, 30 days: praise for gifts and scolding for fights leaves them at +0.5 on average, the opposite at -0.75.
 
 A CARVED WORD, `lab carved 48 22`: 2.2 +- 0.9 points more of what it says, before strangers met 3.5 +- 0.7.
+
+WITH MOVES AGAINST A LACK AND ROOM FOR SEVERAL PEOPLES (the merge of 1 January, evening), day 120, two runs of 12 lands (from 500 and 600)
+  meeting   14.4 and 23.0 people (18.7), 2.9 peoples, 0.3 and 0.2 killed by strangers; pairs 19 fond, 32 hostile, 31 neither
+  apart     16.3 and 19.8 people (18.0), 3.0 peoples
+  So meeting costs no lives that 24 lands could show, and peoples last as long.

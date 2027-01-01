@@ -16,6 +16,9 @@ struct End {
     fought: usize,
     /// Per pair that both still live: how they feel, both ways, and the share of each deed lately.
     pairs: Vec<(f32, f32, [f32; DEEDS])>,
+    /// For each of them: for how many doings they say the same, and for how many both have a word.
+    alike: Vec<(usize, usize)>,
+    beside: u32,
     ever: [u32; DEEDS],
 }
 
@@ -57,7 +60,7 @@ fn live(seed: u64, days: u64, apart: bool) -> End {
     }
     let p = &w.people;
     let many = |t: u8| p.bodies.iter().filter(|b| b.tribe == t).count();
-    let (mut pairs, mut text, mut ever) = (vec![], format!("land {seed}:"), [0; DEEDS]);
+    let (mut pairs, mut alike, mut text, mut ever) = (vec![], vec![], format!("land {seed}:"), [0; DEEDS]);
     for a in 0..p.tribes.len() as u8 {
         for b in 0..p.tribes.len() as u8 {
             p.between.of(a, b).1.iter().zip(&mut ever).for_each(|(n, e)| *e += n);
@@ -67,6 +70,10 @@ fn live(seed: u64, days: u64, apart: bool) -> End {
                 let did: [f32; DEEDS] = std::array::from_fn(|d| one[d] + two[d]);
                 let all: Vec<String> = did.iter().zip(NAMES).filter(|d| *d.0 > 0.5).map(|(n, name)| format!("{name} {n:.0}")).collect();
                 text += &format!(" {a}({})-{b}({}) feel {x:+.2} {y:+.2}, lately {};", many(a), many(b), all.join(" "));
+                // Peoples that parted share their words from before, so they say nothing about this.
+                let same = if p.root(a) == p.root(b) { (0, 0) } else { p.alike(a, b) };
+                text += &format!(" same words {} of {};", same.0, same.1);
+                alike.push(same);
                 pairs.push((x, y, did));
             }
         }
@@ -78,6 +85,8 @@ fn live(seed: u64, days: u64, apart: bool) -> End {
         peoples: (0..p.tribes.len()).filter(|t| many(*t as u8) > 0).count(),
         fought,
         pairs,
+        alike,
+        beside: p.between.beside,
         ever,
     }
 }
@@ -127,4 +136,10 @@ pub fn run(lands: u64, days: u64, from: u64, apart: bool) {
         count(&|m| m.abs() <= 0.25),
         pairs.iter().filter(|p| p.0.max(p.1) > 0.25 && p.0.min(p.1) < -0.25).count()
     );
+    for (name, fits) in [("fond", (|m| m > 0.25) as fn(f32) -> bool), ("neither", |m| m.abs() <= 0.25), ("hostile", |m| m < -0.25)] {
+        let of = all.iter().flat_map(|e| e.pairs.iter().zip(&e.alike)).filter(|(p, a)| a.1 > 0 && fits((p.0 + p.1) / 2.0));
+        let (same, both) = of.fold((0, 0), |sum, (_, a)| (sum.0 + a.0, sum.1 + a.1));
+        println!("{name}: say the same for {same} of {both} doings");
+    }
+    println!("worked side by side {}", mean(&|e| e.beside as f32));
 }
