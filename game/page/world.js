@@ -24,6 +24,13 @@ export async function openSimulator(bytes) {
     heal: who => sim.act(6, who, 0, 0),
     /** Carve into a stone what somebody made last. */
     carve: (stone, who) => sim.act(7, stone, who, 0),
+    /** Set down a thing shaped from 121 cells, each 0 or one more than the place of its stuff in `stuffs`. */
+    give([x, z], cells) { const at = sim.room(cells.length); new Uint8Array(sim.memory.buffer, at, cells.length).set(cells); sim.give(mm(x), mm(z)); },
+    /** One cell of every stuff there is, as a thing each, and for each people a number with a bit for every stuff its land ever had. */
+    stuffs() { const a = reals(sim.stuffs()), size = 1 + 15 + 121; return Array.from({ length: a.length / size }, (_, i) => thing(a.slice(i * size, (i + 1) * size))); },
+    lands: which => [...reals(sim.lands(which))],
+    /** Gifts that lie there: { work, x, z, day, uses }, each use { who, tribe, doing, gave, better, day }. */
+    gifts(which) { const a = reals(sim.gifts(which)), out = []; for (let i = 0; i < a.length;) { const g = { work: a[i], x: a[i + 1], z: a[i + 2], day: a[i + 3], uses: [] }, n = a[i + 4]; i += 5; for (let k = 0; k < n; k++, i += 8) g.uses.push({ who: a[i], tribe: a[i + 1], doing: a[i + 2], gave: a.slice(i + 3, i + 6), better: a[i + 6], day: a[i + 7] }); out.push(g); } return out; },
     holding: () => sim.holding() === 1,
     drop: () => sim.act(2, 0, 0, 0),
     stone: ([x, y, z]) => sim.act(3, mm(x), mm(y), mm(z)),
@@ -45,7 +52,7 @@ export async function openSimulator(bytes) {
     shaped: which => sim.land_shaped(which),
     day: which => sim.day(which),
     /** One list a kind, one number a cell. */
-    cover(which) { const all = reals(sim.land_cover(which)), n = all.length / COVER.length; return { ...Object.fromEntries(COVER.map((k, i) => [k, all.subarray(i * n, i * n + n)])), ice: reals(sim.land_ice(which)) }; },
+    cover(which) { const all = reals(sim.land_cover(which)), n = all.length / COVER.length; return { ...Object.fromEntries(COVER.map((k, i) => [k, all.subarray(i * n, i * n + n)])), ice: reals(sim.land_ice(which)), trails: reals(sim.land_trails(which)) }; },
     sky(which) { const [heat, cloud, rain, windX, windZ, bolt, shake, year] = reals(sim.sky(which)); return { heat, cloud, rain, windX, windZ, bolt, shake, year }; },
     /** How far today has come and how light it is, 0 to 1, and how warm. */
     hour(which) { const [hour, light, heat] = reals(sim.hour(which)); return { hour, light, heat }; },
@@ -56,6 +63,8 @@ export async function openSimulator(bytes) {
     beasts(which) { const a = reals(sim.beasts(which)), out = []; for (let i = 0; i < a.length; i += 6) out.push({ id: a[i], kind: a[i + 1], x: a[i + 2], z: a[i + 3], way: a[i + 4], size: a[i + 5] }); return out; },
     remains(which) { const a = reals(sim.remains(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ x: a[i], z: a[i + 1], flesh: a[i + 2], bone: a[i + 3] }); return out; },
     /** Everybody alive. `doing` is -1 for nothing and 20 more for an urge; `state` is 0 thinking, 1 walking, 2 doing, 3 running away. `trust` in you, from -1 to 1. */
+    /** What meals left behind: fishbones, bones, root tops, fruit and husks are kinds 0 to 4, `much` is the food they are from. */
+    heaps(which) { const a = reals(sim.heaps(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ x: a[i], z: a[i + 1], kind: a[i + 2], much: a[i + 3] }); return out; },
     folk(which) { const a = reals(sim.folk(which)), out = []; for (let i = 0; i < a.length; i += 14) out.push({ id: a[i], tribe: a[i + 1], x: a[i + 2], z: a[i + 3], age: a[i + 4], state: a[i + 5], doing: a[i + 6], strength: a[i + 7], wants: a.slice(i + 8, i + 11), carried: a[i + 11] === 1, lost: a[i + 12] === 1, trust: a[i + 13] }); return out; },
     /** What somebody tried last, also when it failed: praise and scolding land on this. */
     made: (which, who) => thing(reals(sim.made(which, who))),
@@ -90,7 +99,7 @@ export async function openSimulator(bytes) {
     signs(which) { const a = reals(sim.signs(which)), out = []; for (let i = 0; i < a.length;) { const s = { step: a[i], act: a[i + 1], x: a[i + 2], z: a[i + 3], on: a[i + 4] ? a[i + 4] - 1 : null, tribe: a[i + 5], doing: a[i + 6] - 1, read: [] }; let n = a[i + 7]; i += 8; for (; n > 0; n--, i += 4) s.read.push({ who: a[i], about: a[i + 1], doing: a[i + 2], feels: a[i + 3] }); out.push(s); } return out; },
     carvings(which) { const a = reals(sim.carvings(which)), out = []; for (let i = 0; i < a.length; i += 6) out.push({ stone: a[i], doing: a[i + 1], work: a[i + 2], maker: a[i + 3], day: a[i + 4], read: a[i + 5] }); return out; },
     /** A thing and everything it grew from, newest first. */
-    line(which, work) { const a = reals(sim.line(which, work)), out = []; for (let i = 0; i < a.length; i += 8) out.push({ work: a[i], maker: a[i + 1], doing: a[i + 2], day: a[i + 3], gave: a.slice(i + 4, i + 7), praised: !!(a[i + 7] & 1), scolded: !!(a[i + 7] & 2), carved: !!(a[i + 7] & 4) }); return out; },
+    line(which, work) { const a = reals(sim.line(which, work)), out = []; for (let i = 0; i < a.length; i += 9) out.push({ work: a[i], maker: a[i + 1], doing: a[i + 2], day: a[i + 3], gave: a.slice(i + 4, i + 7), praised: !!(a[i + 7] & 1), scolded: !!(a[i + 7] & 2), carved: !!(a[i + 7] & 4), given: !!(a[i + 7] & 8), dreamt: !!(a[i + 7] & 16), tool: a[i + 8] }); return out; },
     work: (which, work) => thing(reals(sim.work(which, work))),
     /** How a tribe lives: `spent` and `likes` have one number a doing, `yours` is the part of the likes that goes back to you, `first` and `last` the days you praised it, or -1. */
     /** Two groups in a people that keep apart: how deep the rift is, 1 when they leave, and who the smaller group is. */

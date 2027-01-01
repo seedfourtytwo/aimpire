@@ -57,7 +57,7 @@ pub struct Tribe {
 }
 
 /// All stuffs that can lie on the ground, worked out once.
-fn kinds() -> &'static [Kind] {
+pub(super) fn kinds() -> &'static [Kind] {
     static KINDS: OnceLock<Vec<Kind>> = OnceLock::new();
     KINDS.get_or_init(|| {
         let ways = Ways::earth();

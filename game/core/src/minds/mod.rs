@@ -60,6 +60,9 @@ pub struct Dream<T> {
 
 /// How often a dream comes back before it fades.
 const COMES_BACK: u8 = 4;
+pub const GIVEN: u8 = 8;
+/// The maker of what the god shaped.
+pub const GOD: u32 = u32::MAX;
 
 /// A note of one try, for the log, the drawings and the "why" view.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -102,13 +105,15 @@ pub struct Plan<T> {
     pub dreamt: bool,
     /// What they shaped it with.
     pub with: Option<u32>,
-    /// How the change felt. Empty if they use something as it is.
+    /// How the change felt, or what they see in a thing they found. Empty if they use something they know.
     pub senses: Vec<f32>,
+    /// They found it as it is and wonder what it is good for.
+    pub found: bool,
 }
 
 impl<T> Plan<T> {
     pub fn changed(&self) -> bool {
-        !self.senses.is_empty()
+        !self.senses.is_empty() && !self.found
     }
 }
 
@@ -137,6 +142,8 @@ impl Default for Habits {
 const FAIR: f32 = 0.7;
 /// On ground worse than this nobody can tell anything.
 const POOR: f32 = 0.3;
+/// How much chance there is in what somebody takes an unknown thing to be for.
+const WILD: f32 = 0.3;
 /// How likely one look is enough to do as somebody else does. At 1 a whole people knows whatever one of them found within days, and nobody
 /// needs a teacher.
 const COPIES: f32 = 0.02;
@@ -309,6 +316,7 @@ impl<T: Clone> Minds<T> {
             treasured: person.treasures(doing, Some(&used)),
             from: Some(used),
             senses: vec![],
+            found: false,
             had: 0.0,
             dreamt: false,
             with: None,
@@ -364,6 +372,7 @@ impl<T: Clone> Minds<T> {
             had: idea.had,
             dreamt,
             with: idea.with,
+            found: false,
         })
     }
 
@@ -456,6 +465,11 @@ impl<T: Clone> Minds<T> {
                 }
             }
             last.known = used.clone();
+            // A thing they made nothing of before is a lesson, whoever shaped it: what it gives, against having nothing.
+            if !plan.senses.is_empty() && !body.waits(doing) && body.place() > POOR {
+                last.truth = person.learn(&plan.senses, doing, note.gave.iter().sum::<f32>() / body.place(), (who, step), 10);
+                last.senses.clone_from(&plan.senses);
+            }
             person.last = Some(last);
             let had = self.works.get(&used.work).cloned().unwrap_or_else(|| work(&plan.thing, None));
             self.last_had.insert(who, had);
@@ -689,6 +703,70 @@ impl<T: Clone> Minds<T> {
         if let Some(i) = self.at(who).filter(|_| could_make) {
             self.people[i].treasure(doing, known, 1.0, 1.0);
         }
+    }
+
+    /// The god made this. It belongs to nobody until somebody finds out what it is good for.
+    pub fn given(&mut self, step: u64, thing: T) -> u32 {
+        let number = self.next_work;
+        self.next_work += 1;
+        self.works.insert(
+            number,
+            Work {
+                thing,
+                doing: 0,
+                maker: GOD,
+                from: None,
+                gave: [0.0; NEEDS],
+                step,
+                touched: GIVEN,
+                with: None,
+            },
+        );
+        number
+    }
+
+    /// Somebody found what it does.
+    pub fn found_use(&mut self, number: u32, doing: usize, gave: [f32; NEEDS]) {
+        if let Some(w) = self.works.get_mut(&number) {
+            (w.doing, w.gave) = (doing, gave);
+        }
+    }
+
+    /// Somebody looks at a thing nobody explained, and asks their brain what it could be good for. Blank brains guess wildly.
+    /// What they need and like comes to mind more easily. Nothing if they have tried everything that `may` be tried.
+    pub fn wonder<B: Body<Thing = T>>(&mut self, who: u32, number: u32, may: impl Fn(usize) -> bool, body: &B) -> Option<Plan<T>> {
+        let i = self.at(who)?;
+        let thing = &self.works.get(&number)?.thing;
+        let (looks, wants, doings) = (body.looks(thing), body.wants(who), body.doings());
+        let person = &mut self.people[i];
+        let mut senses = vec![0.0; body.senses() + 1];
+        body.sense(&body.nothing(), thing, &mut senses[..body.senses()]);
+        senses[body.senses()] = 1.0;
+        let mut best: Option<(f32, usize)> = None;
+        for doing in (0..doings).filter(|d| may(*d)) {
+            if person.tried.contains(&(doing as u8, looks)) {
+                continue;
+            }
+            let (gain, doubt) = person.brain.weigh(doing, &senses);
+            let hope = (gain + doubt) / thought::UNIT + choose::why(person, &wants, doing).pull() + person.luck.unit() * WILD;
+            if best.is_none_or(|b| hope > b.0) {
+                best = Some((hope, doing));
+            }
+        }
+        let (_, doing) = best?;
+        person.tried.insert((doing as u8, looks));
+        let known = Known {
+            work: number,
+            gave: [0.0; NEEDS],
+            shown_by: None,
+        };
+        let why = choose::why(person, &wants, doing);
+        // What they see in it goes along, so that trying it teaches them something.
+        Some(Plan {
+            senses,
+            found: true,
+            ..self.with(i, doing, why, known)
+        })
     }
 
     /// Everything that makes these minds what they are, for the world's fingerprint.

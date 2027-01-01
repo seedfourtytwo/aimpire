@@ -71,7 +71,7 @@ fn good_now(gave: &[f32; NEEDS], wants: &[f32; NEEDS]) -> f32 {
 }
 
 /// What draws them to one doing.
-fn why(person: &Person, wants: &[f32; NEEDS], d: usize) -> Why {
+pub(super) fn why(person: &Person, wants: &[f32; NEEDS], d: usize) -> Why {
     Why {
         whim: false,
         need: person.known[d].first().filter(|_| !person.later[d]).map_or(0.05, |k| good_now(&got(k.gave, person.skill[d]), wants)),

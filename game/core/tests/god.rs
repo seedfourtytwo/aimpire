@@ -78,7 +78,7 @@ fn tribe(seed: u64, god: God, taste: usize) -> Vec<f32> {
             if praise {
                 most = good;
                 rest = step + REST;
-                minds.praise(who, 1.0);
+                minds.praise(step, who, 1.0);
             } else {
                 // It slowly forgets how good the best was, so it never falls silent.
                 most *= 0.995;

@@ -17,8 +17,10 @@ The project is now a god game, built in [`game/`](https://github.com/seedfourtyt
 - **Done since:** real frost that closes the shore and buries roots, ice, herds in balance beside people, skills that spread slowly, cold bodies that need more food, signs of hunger on people, a sign at each home for what its people is known for.
 - **Teaching and winter:** with the softer frost, praising warm clothes prevents about one winter death in five (4.8 +- 1.7 of 100, 96 lands, `game/core/tests/teaching.txt`). On one land luck is larger, so the page does not promise it.
 - **Lasting influence (RULES 23):** `Liking::due` follows the god's share of a taste from elder to child; `Tribe::taught` holds the first and last praise. The golden sign gains feathers; a habit that outlived everybody is told.
-- **Next:** what a people learns must visibly build up on the island, so year 3 looks unlike year 1 (cold tester 9, AI: tomorrow yes, next week probably not).
-- **Last checks:** 2027-01-01: `game/check.sh` passed (25 test groups), `page/try.mjs` 45 of 45. First land runs RULES 23.
+- **Buildings (RULES 24):** standing things get longer while people build at them (`core/src/marks`, `core/tests/building.txt`).
+- **Direction, C, 1 Jan 2027:** go on alone for some days; innovative, organic, unpredictable, never scripted; more direct god powers welcome.
+- **Next:** stack thread: shape a thing and give it to them, dreams. Minds thread: see into heads, knowledge that outlives people, tools that open others (RULES 26). World thread: trails (25), lands and events that lead peoples different ways (27).
+- **Last checks:** 2027-01-01: `game/check.sh` passed (25 test groups), `page/try.mjs` 53 of 53. First land runs RULES 24.
 
 ## Current state
 - **Goal:** emergence. See what civilizations, political orders and beliefs arise when the models decide for themselves (ADR-0019).
