@@ -222,6 +222,7 @@ impl People {
             tribes: &self.tribes,
             gives: 0.0,
             stands: false,
+            skill: 0.0,
         };
         let id = hands.bodies[i].id;
         let Some(plan) = self.minds.answer(id, doing, eager, &hands) else { return false };

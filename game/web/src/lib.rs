@@ -8,6 +8,7 @@ mod beliefs;
 mod bonds;
 mod folk;
 mod gifts;
+mod mind;
 mod speech;
 mod stores;
 mod story;
@@ -69,6 +70,20 @@ pub extern "C" fn give(x: i32, z: i32) {
         let cells = std::mem::take(&mut d.buffer);
         if let Some(w) = &mut d.played {
             w.act(Deed::Give { at: [x, 0, z], cells });
+        }
+    });
+}
+/// Let somebody dream of a shaped thing, for a doing. The page has written its cells into `room`.
+#[no_mangle]
+pub extern "C" fn dream(who: u32, doing: u32) {
+    with(|d| {
+        let cells = std::mem::take(&mut d.buffer);
+        if let Some(w) = &mut d.played {
+            w.act(Deed::Dream {
+                who,
+                doing: doing.min(255) as u8,
+                cells,
+            });
         }
     });
 }

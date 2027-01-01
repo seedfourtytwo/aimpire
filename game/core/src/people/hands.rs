@@ -3,8 +3,11 @@
 use super::{Body, Tribe};
 use crate::{
     chance::Chance,
-    craft::{change, doings::DOINGS, haul, looks, outcome, sense, Thing},
-    minds::body::{self, NEEDS},
+    craft::{change, doings::DOINGS, haul, looks, outcome, sense, tool, Thing},
+    minds::{
+        body::{self, NEEDS},
+        nature::got,
+    },
 };
 
 pub struct Hands<'a> {
@@ -14,6 +17,8 @@ pub struct Hands<'a> {
     pub gives: f32,
     /// Whether the very thing stands there already, so nobody has to haul it.
     pub stands: bool,
+    /// How practised whoever does it is, 0 to 1.
+    pub skill: f32,
 }
 
 impl Hands<'_> {
@@ -39,6 +44,9 @@ impl body::Body for Hands<'_> {
     fn change(&self, thing: &mut Thing, other: Option<&Thing>, who: u32, luck: &mut Chance) -> bool {
         change::change(thing, other, &self.tribe(who).place, luck);
         thing.cells() > 0
+    }
+    fn shape(&self, thing: &mut Thing, tool: &Thing, luck: &mut Chance) -> bool {
+        tool::shape(thing, tool, luck)
     }
     fn sense(&self, from: &Thing, to: &Thing, out: &mut [f32]) {
         sense::sense(from, to, out);
@@ -67,7 +75,7 @@ impl body::Body for Hands<'_> {
             gave[1] += haul(thing);
         }
         let i = self.bodies.binary_search_by_key(&who, |b| b.id).expect("every mind has a body");
-        self.bodies[i].feel(gave);
+        self.bodies[i].feel(got(gave, self.skill));
         gave
     }
 }

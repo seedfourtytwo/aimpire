@@ -100,6 +100,21 @@ impl People {
         self.keep_carved();
     }
 
+    /// Somebody dreams of a shaped thing. Whoever is still carried has no ideas of their own yet, and nobody dreams of stuffs they do not know.
+    pub(super) fn dream(&mut self, step: u64, who: u32, doing: usize, cells: &[u8]) {
+        let (Some(thing), Some(_)) = (shaped(cells), self.body(who).filter(|b| !Self::is_carried(b, step))) else {
+            return;
+        };
+        let hands = Hands {
+            bodies: &mut self.bodies,
+            tribes: &self.tribes,
+            gives: 0.0,
+            stands: false,
+            skill: 0.0,
+        };
+        self.minds.inspire(who, doing, &thing, &hands);
+    }
+
     /// Somebody with time on their hands sees a gift they have not yet made sense of, and goes there. Only what their own land could make.
     pub(super) fn finds(&mut self, i: usize) -> bool {
         if self.gifts.is_empty() {
@@ -120,6 +135,7 @@ impl People {
             tribes: &self.tribes,
             gives: 0.0,
             stands: false,
+            skill: 0.0,
         };
         let id = hands.bodies[i].id;
         let Some(plan) = self.minds.wonder(id, work, |d| d != PUTS, &hands) else { return false };

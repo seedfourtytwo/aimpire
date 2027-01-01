@@ -1,6 +1,12 @@
 //! One person: a blank brain at birth, and everything they learn in their life.
 
-use super::{body::NEEDS, brain::Brain, memory::Memory};
+use super::{
+    body::NEEDS,
+    brain::Brain,
+    memory::{Lived, Memory},
+    nature::{self, Nature},
+    thought::UNIT,
+};
 use crate::{chance::Chance, digest::Digest};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -11,6 +17,9 @@ const AT_HAND: usize = 2;
 const PATIENCE: u8 = 30;
 /// Anything that does less good than this is not worth remembering.
 const WORTH_KEEPING: f32 = 0.2;
+
+/// How much being wrong by one unit puzzles them.
+const PUZZLES: f32 = 1.5;
 
 /// Where a liking or an idea came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -49,6 +58,15 @@ impl Liking {
     /// Nobody can owe the god more of a taste than they have.
     fn settle(&mut self) {
         self.due = self.due.clamp(self.much.min(0.0), self.much.max(0.0));
+    }
+
+    /// They came to like it by themselves.
+    pub fn delight(&mut self, to: f32, share: f32) {
+        if to > self.much {
+            self.much += (to - self.much) * share;
+            self.from = None;
+            self.settle();
+        }
     }
 
     /// It hurt. Nobody taught them that.
@@ -99,6 +117,9 @@ pub struct Last {
 pub struct Person {
     pub id: u32,
     pub born: u64,
+    pub nature: Nature,
+    /// For each doing: how practised they are, 0 to 1. What they get out of a thing grows with it.
+    pub skill: Vec<f32>,
     pub brain: Brain,
     pub memory: Memory,
     /// For each doing: how badly their guesses have been off lately. What puzzles them attracts them.
@@ -130,7 +151,9 @@ impl Person {
         Self {
             id,
             born,
-            brain: Brain::new(doings + senses, &mut luck),
+            nature: Nature::default(),
+            skill: vec![0.0; doings],
+            brain: Brain::new(doings, senses + 1, &mut luck),
             memory: Memory::new(remembers),
             puzzled: vec![0.6; doings],
             likes: vec![Liking::default(); doings],
@@ -161,18 +184,24 @@ impl Person {
         self.known.iter().flatten().nth(i).map(|k| k.work)
     }
 
-    /// Learn from one try, their own or one they watched. What they learn is how much it beat the best they had.
-    /// A failure counts as nothing gained, not as a punishment: brains that fear failure stop inventing.
-    /// A big leap counts for much more than a small gain, because leaps are what is rare.
+    /// Learn from one try, their own or one they watched: how much more, or less, the thing gave than what it was changed from.
+    /// That stays true for a whole life. What they learned before, how much it beat the best they had, turned false whenever they got better,
+    /// and after a life of that they judged changes hardly better than a newborn.
     /// Returns what they took it for.
-    pub fn learn(&mut self, senses: &[f32], doing: usize, worth: f32, go_over: usize) -> f32 {
-        let better = worth - self.best(doing);
-        let truth = (better * 5.0).clamp(0.0, 10.0);
-        let surprise = self.brain.learn(senses, truth);
-        self.puzzled[doing] += (surprise - self.puzzled[doing]) * 0.1;
-        self.memory.add(senses, truth);
+    pub fn learn(&mut self, senses: &[f32], doing: usize, gained: f32, lived: Lived, go_over: usize) -> f32 {
+        let truth = (gained * UNIT).clamp(-2.0 * UNIT, 2.0 * UNIT);
+        let surprise = self.brain.learn(doing, senses, truth);
+        self.puzzled[doing] += (surprise * PUZZLES - self.puzzled[doing]) * 0.1;
+        self.memory.add(doing, senses, truth, lived);
         self.memory.go_over(go_over, &mut self.brain, &mut self.luck);
         truth
+    }
+
+    /// They hear how a try went that somebody else lived through, and take it in as if they had watched.
+    pub fn hears(&mut self, doing: usize, senses: &[f32], truth: f32, lived: Lived) {
+        self.brain.learn(doing, senses, truth);
+        self.memory.add(doing, senses, truth, lived);
+        self.memory.go_over(3, &mut self.brain, &mut self.luck);
     }
 
     /// Keep it at hand if it is among the best they know for this doing.
@@ -229,6 +258,7 @@ impl Person {
     pub fn has_done(&mut self, doing: usize) {
         self.did.iter_mut().for_each(|d| *d *= 0.98);
         self.did[doing] += 1.0;
+        nature::practise(&mut self.skill, doing);
     }
 
     /// The god praised this thing, or scolded it.
@@ -259,6 +289,8 @@ impl Person {
         digest.number(self.born);
         self.brain.digest(digest);
         self.memory.digest(digest);
+        self.nature.digest(digest);
+        self.skill.iter().for_each(|s| digest.real(*s));
         self.puzzled.iter().chain(self.likes.iter().map(|l| &l.much)).for_each(|x| digest.real(*x));
         for (doing, row) in self.known.iter().enumerate() {
             for k in row {

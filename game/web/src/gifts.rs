@@ -3,6 +3,7 @@
 use crate::{folk::picture, with};
 use aimpire_core::{
     craft::{thing::spot, Thing},
+    minds::End,
     people::gifts,
     weather::DAY_STEPS,
 };
@@ -47,6 +48,39 @@ pub extern "C" fn gifts(which: u32) -> usize {
                 head.into_iter().chain(uses).collect::<Vec<_>>()
             };
             w.people.gifts.iter().flat_map(one).collect()
+        });
+        d.fill(all)
+    })
+}
+
+/// Dreams that wait to come to mind: who has one, and for which doing.
+#[no_mangle]
+pub extern "C" fn dreams(which: u32) -> usize {
+    with(|d| {
+        let all = d
+            .world(which)
+            .map_or(vec![], |w| w.people.minds.dreams.iter().flat_map(|(who, o)| [*who as f32, o.doing as f32]).collect());
+        d.fill(all)
+    })
+}
+
+/// How the last dreams ended: a number that counts up, who, the doing, 0 let go, 1 tried or 2 tried and still to be judged, and how much more it
+/// gave than the best they had.
+#[no_mangle]
+pub extern "C" fn dreamt(which: u32) -> usize {
+    with(|d| {
+        let end = |e: End| match e {
+            End::Faded => [0.0, 0.0],
+            End::Tried(better) => [1.0, better],
+            End::Waits => [2.0, 0.0],
+        };
+        let all = d.world(which).map_or(vec![], |w| {
+            w.people
+                .minds
+                .dreamt
+                .iter()
+                .flat_map(|o| [o.number as f32, o.who as f32, o.doing as f32, end(o.end)[0], end(o.end)[1]])
+                .collect()
         });
         d.fill(all)
     })

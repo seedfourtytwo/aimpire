@@ -8,11 +8,12 @@ const key = t => `${t.what}|${t.day}|${t.who}|${t.tribe}|${t.with}|${t.work}`;
 export const place = tales => tales.length ? key(tales.at(-1)) : '';
 export const since = (tales, mark) => tales.slice(mark ? tales.findLastIndex(t => key(t) === mark) + 1 : 0);
 
-/** A new idea in words, with what it came from, or nothing if it is only a small step or was told. `all` has the steps of the thing, oldest first. */
-export function idea(t, all, told) {
-  const by = all.length && words.inventor(all, t.with), name = `${t.tribe}|${t.with}|${by?.maker}`; if (!by || by.maker !== t.who || told.has(name)) return ''; told.add(name);
+/** A new idea in words, with what it came from, or nothing if it is only a small step or was told. `all` has the steps of the thing, oldest first, and `line(work)` those of another, newest first. */
+export function idea(t, all, told, line = () => []) {
+  const by = all.length && words.inventor(all, t.with), name = `${t.with}|${by?.maker}`; if (!by || by.maker !== t.who || told.has(name)) return ''; told.add(name);
   const before = all.slice(0, all.indexOf(by)), from = before.at(-1), plain = words.CALLED[t.with], thing = plain === 'fuel' ? plain : `a ${plain}`, old = from && words.owned(words.inventor(before, from.doing), from.doing, t.who);
-  return `${words.name(t.who)} of ${words.tribe(t.tribe)} ${!from ? `thought of ${thing}` : from.doing === t.with ? `made something much better out of ${old}` : `turned ${old} into ${thing}`}`;
+  const made = by.tool > 0 ? line(by.tool).reverse() : [], tool = made.length ? words.owned(words.inventor(made, made.at(-1).doing), made.at(-1).doing, t.who) : '', shaped = tool && `, shaping it with ${tool === old ? 'another one' : tool}`;
+  return `${words.name(t.who)} of ${words.tribe(t.tribe)} ${by.dreamt ? `made the ${plain} you sent in a dream` : !from ? `thought of ${thing}` : from.doing === t.with ? `made something much better out of ${old}` : `turned ${old} into ${thing}`}${shaped}`;
 }
 
 export class Chronicle {
@@ -28,9 +29,9 @@ export class Chronicle {
       else if (t.what === 6 && !this.fires.has(t.tribe)) { this.fires.add(t.tribe); add(7, 'fire', `${cap(them)} ${t.with ? 'made' : 'found'} their first fire`); }
       else if (t.what === 1) lost.set(t.tribe, [...lost.get(t.tribe) ?? [], t]);
       else if (t.what === 4) { if (t.day - (this.moved.get(t.tribe) ?? -99) > 20) add(2, 'moved', words.tale(t)); this.moved.set(t.tribe, t.day); }
-      else if (t.what === 2) { const all = line(t.work).reverse(), text = idea(t, all, this.ways); if (text) add(4 + Math.min(2, all.length / 10), 'idea', text); }
+      else if (t.what === 2) { const all = line(t.work).reverse(), text = idea(t, all, this.ways, line); if (text) add(4 + Math.min(2, all.length / 10), 'idea', text); }
     }
-    for (const [t, all] of lost) if (all.length > 2) out.push({ worth: 5 + all.length / 2, kind: 'lost', day: all.at(-1).day, text: `${cap(words.tribe(t))} lost ${all.length}, most ${words.cause(all)}` });
+    for (const [t, all] of lost) if (all.length > 2) out.push({ worth: 5 + all.length / 2, kind: 'lost', day: all.at(-1).day, text: `${cap(words.tribe(t))} lost ${all.length}${words.causes(all)}` });
     return out;
   }
 

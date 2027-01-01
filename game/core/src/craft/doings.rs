@@ -34,13 +34,20 @@ pub fn outcome(o: &Thing, doing: usize) -> [f32; 3] {
             [(plenty(left.keeps(false).0, 3.8, 8.0) + soaked - left.weight() * 0.03).max(0.05), 0.0, 0.0]
         }
         1 => [0.0, 0.0, cover(&o.stand(0.0).upright())],
-        2 => match o.held(g, 0.9, true).floats(4.0) {
-            None => [0.0, 0.0, -0.3],
-            Some((deep, wide, dry)) => {
-                let fish = if wide < 3 { 0.1 } else { 0.8 + 0.22 * wide.min(8) as f32 - 0.12 * deep as f32 };
-                [0.0, fish, if dry > 0 { 0.0 } else { -0.15 }]
+        2 => {
+            let left = o.held(g, 0.9, true);
+            match left.floats(4.0) {
+                None => [0.0, 0.0, -0.3],
+                Some((deep, wide, dry)) => {
+                    // Floating only brings you to the fish. From a steady raft two hands catch some; more takes something on it that lets water
+                    // through and keeps fish in.
+                    let steady = (wide.saturating_sub(2) as f32 / 4.0).min(1.0);
+                    let (kept, open) = left.keeps(true);
+                    let fish = 0.1 + 0.9 * steady + steady * plenty(kept.min(open), 2.4, 4.0) - 0.05 * deep as f32;
+                    [0.0, fish, if dry > 0 { 0.0 } else { -0.15 }]
+                }
             }
-        },
+        }
         3 | 4 => {
             let hand = (g % S) as f32;
             let swing = |l: &Thing| (0..N).filter(|i| l.full(*i)).map(|i| l.weigh(i) * ((i % S) as f32 - hand + 0.5)).sum::<f32>();

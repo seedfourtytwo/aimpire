@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 /// The days on which everything is counted.
 const DAYS: [u64; 4] = [30, 60, 118, 240];
-const NAMES: [&str; 15] = [
+const NAMES: [&str; 17] = [
     "people alive",
     "peoples alive",
     "different things ever tried",
@@ -22,9 +22,11 @@ const NAMES: [&str; 15] = [
     "% of days spent differently",
     "% dressed now",
     "stores with food",
+    "% of best things shaped with another",
+    "different works used as tools",
 ];
 
-fn land(seed: u64) -> Vec<[f32; 15]> {
+fn land(seed: u64) -> Vec<[f32; 17]> {
     let mut w = World::new(seed * 7919 + 1);
     let (mut out, mut things, mut better) = (vec![], BTreeSet::new(), 0.0);
     let mut did = vec![[0.0f32; DOINGS]; 8];
@@ -51,7 +53,7 @@ fn land(seed: u64) -> Vec<[f32; 15]> {
     out
 }
 
-fn count(w: &World, things: f32, better: f32, did: &[[f32; DOINGS]]) -> [f32; 15] {
+fn count(w: &World, things: f32, better: f32, did: &[[f32; DOINGS]]) -> [f32; 17] {
     let minds = &w.people.minds;
     let many = minds.people.len().max(1) as f32;
     let of: Vec<usize> = (0..w.people.tribes.len()).filter(|t| w.people.bodies.iter().any(|b| b.tribe as usize == *t)).collect();
@@ -59,14 +61,17 @@ fn count(w: &World, things: f32, better: f32, did: &[[f32; DOINGS]]) -> [f32; 15
         let can = |p: &&aimpire_core::minds::person::Person| ds.iter().any(|d| p.best(*d) >= 0.8);
         100.0 * minds.people.iter().filter(can).count() as f32 / many
     };
-    let (mut lines, mut best) = (vec![], 0.0);
+    let (mut lines, mut best, mut shaped, mut tools) = (vec![], 0.0, 0.0, BTreeSet::new());
     for t in &of {
         let own: Vec<_> = w.people.bodies.iter().filter(|b| b.tribe as usize == *t).filter_map(|b| minds.person(b.id)).collect();
         for d in 0..DOINGS {
             let most = own.iter().filter_map(|p| p.known[d].first()).max_by(|a, b| a.worth().total_cmp(&b.worth()));
             if let Some(k) = most {
                 best += k.worth() / of.len() as f32;
-                lines.push(minds.line(k.work).len() as f32);
+                let line = minds.line(k.work);
+                shaped += f32::from(u8::from(line.iter().any(|w| w.1.with.is_some())));
+                tools.extend(line.iter().filter_map(|w| w.1.with));
+                lines.push(line.len() as f32);
             }
         }
     }
@@ -96,6 +101,8 @@ fn count(w: &World, things: f32, better: f32, did: &[[f32; DOINGS]]) -> [f32; 15
         mean(&pairs),
         100.0 * w.people.bodies.iter().filter(|b| b.worn.is_some()).count() as f32 / many,
         w.people.stores.all.iter().filter(|s| s.food > 0.3).count() as f32,
+        100.0 * shaped / lines.len().max(1) as f32,
+        tools.len() as f32,
     ]
 }
 
@@ -106,7 +113,7 @@ pub fn run(lands: u64, from: u64) {
         seeds.map(|k| land(k + from)).collect::<Vec<_>>()
     };
     let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
-    let all: Vec<Vec<[f32; 15]>> = std::thread::scope(|s| {
+    let all: Vec<Vec<[f32; 17]>> = std::thread::scope(|s| {
         let hands: Vec<_> = (0..cores).map(|_| s.spawn(work)).collect();
         hands.into_iter().flat_map(|h| h.join().expect("a land crashed")).collect()
     });

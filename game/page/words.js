@@ -56,7 +56,7 @@ export function last(w, thing, line = () => []) {
   const cost = gave.filter(g => g[1] < -0.15).map(([n]) => n === 'water' ? 'left them thirstier' : n === 'warmth' ? 'left them colder' : w.doing === 7 ? 'made them ill' : 'tired them more than it fed them');
   const got = `It ${list([...(good.length ? [`gave ${list(good)}`] : []), ...cost]) || 'gave nothing'}`, how = w.changed ? w.better > 0.05 && good.length ? ', better than anything they had' : '' : '';
   // What you had a hand in goes on from version to version, so look back to where that began.
-  const yours = w.treasured && line(w.grewFrom).find(o => o.given || o.praised || o.carved), act = yours && (yours.given ? 'gave them' : yours.praised ? 'praised' : 'carved');
+  const yours = w.treasured && line(w.grewFrom).find(o => o.given || o.dreamt || o.praised || o.carved), act = yours && (yours.given ? 'gave them' : yours.dreamt ? 'sent in a dream' : yours.praised ? 'praised' : 'carved');
   const what = w.changed ? w.grewFrom ? yours ? `a new version of what you ${act}` : w.shownBy !== null ? `their own version of what ${name(w.shownBy)} showed them` : 'a new version of what they had' : 'something entirely new' : line(w.work)[0]?.given ? 'what you gave them' : w.shownBy !== null ? `what ${name(w.shownBy)} showed them` : 'the same thing as before';
   // Food put by gives nothing on the day. What it is worth shows when somebody eats from it.
   const out = [`${DOINGS[w.doing].did} ${what}, made of ${madeOf(thing)}. ${w.doing === 10 && !good.length ? 'Only time will tell if that works.' : `${got}${how}.`}`];
@@ -94,6 +94,8 @@ export const belief = b => b.god ? `you ${b.how > 0 ? 'like' : 'hate'} ${DOINGS[
 export const right = b => ({ 1: 'True.', '-1': 'It is the other way round.', 0: 'It makes no difference.' })[b.so] ?? '';
 
 /** Why people were lost: "of hunger", from the most common cause. */
+/** The same where there may be several: " of hunger", ", most of hunger", or nothing if no cause stands out. */
+export function causes(deaths) { const top = cause(deaths), n = deaths.filter(t => DEATHS[t.with] === top).length; return n === deaths.length ? ` ${top}` : n * 2 > deaths.length ? `, most ${top}` : ''; }
 export function cause(deaths) { const n = {}; for (const t of deaths) n[t.with] = (n[t.with] ?? 0) + 1; const top = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; return top ? DEATHS[top[0]] : ''; }
 
 /** What they expect of you. */
