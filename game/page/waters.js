@@ -19,19 +19,19 @@ float grain(vec2 p) { return rough(p) * .6 + rough(p * 2.7 + 9.) * .4; }
 const RIPPLES = `{ float a = at.x * 1.3 + at.y * .7 + time * .9, b = at.y * 1.7 - at.x * .6 - time * .7; normal = normalize((viewMatrix * vec4(.035 * cos(a) + .02 * cos(b * 1.9), 1., .035 * cos(b) + .02 * cos(a * 2.3), 0.)).xyz); }`;
 const WET = { side: `
   vec4 here = land(at); float off = max(abs(at.x), abs(at.y)), deep = mix(-here.r, 9., smoothstep(grid.y - 9., grid.y - 2., off));
-  deep += (grain(at * .9) - .5) * .25 * smoothstep(0., .6, deep);
+  float line = 0.;
   vec3 tint = mix(vec3(.24, .62, .62), vec3(.05, .33, .43), smoothstep(.2, 5., deep));
-  float line = smoothstep(.55, 1., sin(deep * 9. + time * .9 + grain(at * .5 + time * .05) * 5.)) * smoothstep(.02, .12, deep) * (1. - smoothstep(.25, .9, deep));
+  if (deep < 1.) line = smoothstep(.55, 1., sin(deep * 9. + time * .9 + grain(at * .5 + time * .05) * 5.)) * smoothstep(.02, .12, deep) * (1. - smoothstep(.25, .9, deep));
   diffuseColor = vec4(mix(tint, vec3(.95), line * .55), max(smoothstep(0., .7, deep) * .62 + smoothstep(1., 5., deep) * .38, line * .5));`,
 pool: `
-  vec4 here = land(at); float deep = here.g - here.r, edge = deep + (grain(at * 1.6) - .5) * .09, show = smoothstep(.03, .2, edge) * smoothstep(-.1, .25, here.r);
+  vec4 here = land(at); float deep = here.g - here.r; if (deep < -.03) discard; float edge = deep + (grain(at * 1.6) - .5) * .09, show = smoothstep(.03, .2, edge) * smoothstep(-.1, .25, here.r);
   if (show < .01) discard;
   float line = smoothstep(.03, .08, edge) * (1. - smoothstep(.1, .17, edge));
   line += .8 * smoothstep(.4, 2., here.a) * smoothstep(.62, .8, grain(vec2(at.x * 1.1, at.y * 1.1) + vec2(here.r * 1.7 + time * 1.4, here.r * 1.1)));
   diffuseColor = vec4(mix(mix(vec3(.2, .46, .45), vec3(.07, .29, .34), smoothstep(.1, .6, deep)), vec3(.8, .9, .88), line * .3), show * mix(.6, .86, smoothstep(.1, .6, deep)));` };
 const SNOW = `
-  vec2 stray = vec2(grain(at * .55), grain(at * .55 + 31.)) - .5; vec4 here = land(at); float much = land(at + stray * 4.5).b * (.3 + 1.4 * grain(at * 1.6)) * (1. - .75 * smoothstep(.22, .5, 1. - up)) * smoothstep(0., .5, here.r);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.1, 1.18, 1.28), .96 * smoothstep(.015, .06, much));`;
+  vec4 here = land(at); if (here.b > .0004 && here.r > 0.) { vec2 stray = vec2(rough(at * .55), rough(at * .55 + 31.)) - .5; float much = land(at + stray * 4.5).b * (.3 + 1.4 * grain(at * 1.6)) * (1. - .75 * smoothstep(.22, .5, 1. - up)) * smoothstep(0., .5, here.r);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.1, 1.18, 1.28), .96 * smoothstep(.015, .06, much)); }`;
 
 export class Waters {
   constructor() { this.shared = { map: { value: null }, grid: { value: new T.Vector3() }, time: { value: 0 } }; }
