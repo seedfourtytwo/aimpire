@@ -13,6 +13,8 @@ two metres were too wide, so worn ground is kept metre by metre.
   260     124        4106     692     612
 They are fewer at the end of winter and with fewer people. Bones get fewer because game does.
 
-Winter: `lab winter 16`, no god: 131 of 444 dead of want, against 141 of 446 without trails and heaps on the same lands. Before the buildings
-that grow, on 48 lands (`lab warm 24 200 one` and 400): 349 of 1325, against 284 of 1333 without. Walking faster changed nothing (373 of 1328).
-The same rules cost 27 of 100 on 96 other lands, so 284 was likely a lucky set; a small cost of the detours is not ruled out.
+Winter: `lab winter 16`, no god: 111 of 446 dead of want, and 125 fewer people at its end.
+
+Pace: worn ground is quicker to walk on, and before, nearly all ground near a home counted as worn. With trails only, people were slower and
+put by less food: 1489 in 12 days on 48 lands, against 1925. So they walk 1.8 metres a second now instead of 1.6, and put by 1828. The
+difference in winter between the two paces was within chance (349 of 1325 dead of want at 1.6, 373 of 1328 at 1.8, 48 lands).
