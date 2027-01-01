@@ -8,6 +8,7 @@
 //! `lab grows WORLDS DAYS` says what builds up inside a people: trust, agreement, opposite beliefs, and habits that last.
 //! `lab splits WORLDS DAYS [HOW]` says whether peoples split, when and over what, against lands where likings fall on anybody.
 //! `lab winter LANDS` says what winter costs, how much Grow saves, and whether the warning was right.
+//! `lab herds LANDS FROM` says whether animals and plants keep a balance over three years.
 //! `lab keep WORLDS FROM` says whether peoples come upon keeping food, and whether it feeds them in winter.
 //! `lab causes LANDS FROM` changes one thing on day 80 of the same lands and says what would have saved people.
 //! `lab warm WORLDS FROM [one]` says the same of clothes and fire, and with `one` only what winter costs.
@@ -19,6 +20,7 @@ mod beliefs;
 mod carved;
 mod causes;
 mod grows;
+mod herds;
 mod keep;
 mod praise;
 mod speech;
@@ -156,6 +158,7 @@ fn main() {
         Some("praise") => praise::run(number(1), number(2), args.get(3).map(String::as_str)),
         Some("speech") => speech::run(number(1), number(2)),
         Some("carved") => carved::run(number(1), number(2), args.get(3).and_then(|t| t.parse().ok())),
+        Some("herds") => herds::run(number(1)),
         Some("causes") => causes::run(number(1)),
         Some("winter") => winter::run(number(1)),
         Some("keep") => keep::run(number(1), number(2)),
