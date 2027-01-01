@@ -104,6 +104,14 @@ pub enum What {
         lack: u8,
         moves: [u8; 3],
     },
+    /// The sun went dark, and this is what they say it was about: `many` of the `of` grown ones. `who` said it first.
+    Omen {
+        who: u32,
+        cause: super::omens::Cause,
+        good: bool,
+        many: u8,
+        of: u8,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

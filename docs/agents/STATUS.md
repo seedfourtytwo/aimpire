@@ -27,6 +27,7 @@ The project is now a god game, built in [`game/`](https://github.com/seedfourtyt
 - **Lands that differ, seldom events, Raise and Dig (world thread), `science()` in Compare (minds thread).**
 - **Rites (RULES 32):** whoever lacks something makes three moves drawn by chance and credits them with what follows; those near join and copy. The god can answer (`core/src/people/rites.rs`, `page/rites.js`, `lab rites 4 60 11 [god]`). On 4 lands 27 people alive with rites and 26 without.
 - **Peoples who meet (RULES 34, minds thread):** let be, show, hand over food, take it, drive off; what came of it and hearsay make them friends or enemies (`core/src/people/strangers.rs`, `lab meet`). A deed that failed is kept apart (`Dealt::won`). Praise right after a meeting is about that meeting, and the card says so.
+- **The dark sun (RULES 36):** once a third of the people are born here and love or fear the god, the sun can go dark, once in 30 days. Everybody stops; the surest of each people says what it was about (a doing of theirs, or another people) and most follow (`core/src/people/omens.rs`, `page/omen.js`). Awakens around day 20 to 40.
 - **Next:** world thread: falling stars with iron that peoples want from each other (RULES 35). Then something new for later years, and a cold try over several years.
 - **Last checks:** see the newest commit.
 

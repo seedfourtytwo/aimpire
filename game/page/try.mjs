@@ -9,6 +9,7 @@ import { when } from './winter.js';
 import { Chronicle, idea, place, since } from './chronicle.js';
 import { annals, complete } from './annals.js';
 import { Dreams } from './dreams.js';
+import { Dark, meaning } from './omen.js';
 import { Rites, held, meetings, now, tally } from './rites.js';
 import { verdict } from './verdict.js';
 import { calls } from './calls.js';
@@ -44,6 +45,13 @@ const tests = {
     ok('three who beg are worth a look', w.asks.length === 1 && /^3 of the Reds bow twice and turn round\./.test(w.asks[0].text.join('')) && /They want rain/.test(w.asks[0].text[1]) && !w.news.length, w.asks[0]?.text); on = on.map(r => ({ ...r, left: -1 })); w.watch(sim, 0, folk, 5.1); ok('also shortly after', w.asks.length === 1);
     god = 3; w.watch(sim, 0, folk, 5.2); ok('your answer is told, and nobody asks for it any more', w.news.length === 1 && /You answered the Reds/.test(w.news[0].text[0]) && !w.asks.length, w.news[0]?.text);
     w.news = []; w.watch(sim, 0, [...folk, { id: 9, tribe: 2, x: 0, z: 0 }], 5.3); ok('a people that splits off brings no old news', !w.news.length, w.news);
+  },
+  async 'the dark sun'() {
+    const t = (w, many, of) => meaning({ with: w, work: many * 256 + of }), b = { classList: { add() {}, remove() {}, toggle() {} }, hidden: true }, said = [], did = [];
+    ok('a blessing and a blame are told apart', /to bless the Blues/.test(t(16 + 1 + 32, 3, 5).said) && /because of the Blues/.test(t(16 + 1, 3, 5).said) && /3 of 5/.test(t(1, 3, 5).who) && /Nobody else/.test(t(1, 1, 5).who), t(17, 3, 5));
+    const d = new Dark({ button: b, veil: { style: {} }, look: {}, say: x => said.push(x), act: () => did.push(1) }), now = { strong: 0.1, takes: 0.33, left: 0, dark: 0, can: false };
+    d.watch(now, true); ok('no button while few care', b.hidden); d.watch({ ...now, strong: 0.5, can: true }, true); ok('it awakens and says so', !b.hidden && said.length === 1, said);
+    d.press(9000); ok('the first tap only asks', !did.length); d.press(9500); ok('the second does it', did.length === 1 && b.hidden); d.watch({ ...now, strong: 0.5, can: true }, false); ok('never in a replay', b.hidden);
   },
   async 'two who meet'() {
     const folk = [{ id: 1, tribe: 0, x: 0, z: 0 }, { id: 2, tribe: 1, x: 9, z: 0 }, { id: 3, tribe: 1, x: 2, z: 0 }], seen = new Map(), all = [{ who: 1, other: 1, deed: 3, step: 60 }, { who: 2, other: 0, deed: 0, step: 60 }], once = meetings(all, folk, seen);

@@ -1,4 +1,5 @@
 // Picks the one moment worth your attention, instead of a list to work through. Most of what happens is never shown: people live on without you.
+import { meaning } from './omen.js';
 import { picture } from './things.js';
 import * as words from './words.js';
 import * as winter from './winter.js';
@@ -52,6 +53,7 @@ export class Moments {
       if (t.what === 9) out.push({ key, tribe: t.tribe, worth: 40, text: [`${cap(words.tribe(t.with))} have split.`, ` ${words.name(t.who)} and ${t.work - 1} others grew apart from the rest and left. They are ${words.tribe(t.tribe)} now, with a home of their own.`] });
       if (t.what === 13) out.push({ key, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, worth: 9.5, text: [cap(words.tribe(t.tribe)), ` have a custom: ${words.tale(t).replace(/^It became the custom of the \w+ to /, 'they ')}.`] });
       if (t.what === 11) out.push({ key, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, worth: 6, text: [words.name(t.who), ` of ${words.tribe(t.tribe)} ${words.DEALT[t.with & 7]} ${words.tribe(t.with >> 3)}.`] });
+      if (t.what === 14) { const m = meaning(t); out.push({ key, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, worth: 45, text: [words.name(t.who), ` of ${words.tribe(t.tribe)} says that ${m.said}.${m.who}${m.then}`] }); }
       if (t.what === 12) out.push({ key, tribe: t.tribe, worth: 20, text: [`${cap(words.tribe(t.tribe))} and ${words.tribe(t.with >> 3)}`, ` ${words.MOODS[t.with & 7]}.`] });
       if (t.what === 10) out.push({ key, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, worth: 9, text: [words.name(t.who), t.with === t.who ? ` ate from food they had put by themselves. Nobody of ${words.tribe(t.tribe)} did that before.` : ` ate from food that ${words.name(t.with)} had put by. Nobody of ${words.tribe(t.tribe)} did that before.`] });
       if (t.what === 4) out.push({ key, tribe: t.tribe, worth: 4, text: [cap(words.tribe(t.tribe)), ` ran out of ${t.with ? 'food' : 'water'} and moved their home.`] });

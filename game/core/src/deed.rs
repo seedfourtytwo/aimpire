@@ -80,6 +80,8 @@ pub enum Deed {
     Lead {
         at: Spot,
     },
+    /// Let the sun go dark for a while, for the whole land to see. In `people/omens.rs`.
+    Darken,
 }
 
 /// A deed and the step at which it happened.

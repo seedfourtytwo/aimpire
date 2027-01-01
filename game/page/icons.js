@@ -30,6 +30,8 @@ export const DOING = [
   svg('<path d="M4 10h16l-2 10H6z"/><path d="M8 10a4 4 0 0 1 8 0M9 14v3M12 14v3M15 14v3"/>'),
 ];
 export const SPOT = svg('<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>');
+/** The sun, with something dark before it. */
+export const SUN = svg('<circle cx="12" cy="12" r="4.6" fill="currentColor"/><circle cx="12" cy="12" r="7"/><path d="M12 1.5v1.8M12 20.7v1.8M1.5 12h1.8M20.7 12h1.8M4.6 4.6l1.2 1.2M18.2 18.2l1.2 1.2M4.6 19.4l1.2-1.2M18.2 5.8l1.2-1.2"/>');
 /** What one did to a stranger, in the order of `core/src/people/strangers.rs`: let be, show, hand over food, take food, drive off; then the last two in vain. */
 export const DEALS = [
   '',

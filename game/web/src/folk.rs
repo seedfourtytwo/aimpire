@@ -189,12 +189,15 @@ pub extern "C" fn tales(which: u32) -> usize {
                 // Friends who cool off are another story than enemies who do.
                 What::Mood { other, was, now } => (12, 0, u32::from(other) * 8 + if now == 0 && was > 0 { 3 } else { (now + 1) as u32 }),
                 What::Dealt { who, other, deed, won } => (11, who, u32::from(other) * 8 + crate::bonds::told(deed, won)),
+                // A doing, or 16 and up for another people; 32 more if it was a blessing.
+                What::Omen { who, cause, good, .. } => (14, who, crate::omens::cause(cause) + if good { 32 } else { 0 }),
                 What::Custom { who, lack, .. } => (13, who, u32::from(lack)),
             };
             let work = match t.what {
                 What::Better { work, .. } => work,
                 What::Left { many, .. } => u32::from(many),
                 What::Custom { moves, .. } => moves.iter().fold(0, |all, m| all * 7 + u32::from(*m)),
+                What::Omen { many, of, .. } => u32::from(many) * 256 + u32::from(of),
                 _ => 0,
             };
             let god = matches!(t.what, What::Died { god: true, .. });

@@ -29,6 +29,7 @@ export class Sound {
       heal: () => [0, 1, 3, 5].forEach((n, i) => this.tone(note(n) * 2, note(n) * 2.01, 0.9, 0.06, 'sine', i * 0.1)), grow: () => [0, 1, 2, 3, 4, 5].forEach((n, i) => this.tone(note(n), note(n) * 1.02, 0.35, 0.05, 'triangle', i * 0.06)),
       bolt: () => { this.burst(6000, 200, 0.35, 0.7); this.burst(300, 50, 2.2, 0.5, 'lowpass', 0.12); }, shower: () => this.burst(2400, 900, 1.6, 0.08, 'bandpass'),
       carve: () => [0, 0.16, 0.3, 0.5].forEach(t => { this.burst(5200, 2600, 0.05, 0.3, 'bandpass', t); this.tone(1900, 1500, 0.06, 0.05, 'square', t); }),
+      dark: () => { this.tone(98, 49, 5, 0.3, 'triangle'); this.tone(147, 73, 6, 0.16, 'sine', 0.3); this.burst(300, 60, 5, 0.25); },
       rumble: () => this.burst(140, 60, 0.35, 0.32),
       moment: () => { this.tone(note(2) * 2, note(2) * 2, 0.5, 0.05); this.tone(note(4) * 2, note(4) * 2, 0.7, 0.05, 'sine', 0.12); }, death: () => { this.tone(note(0), note(0) * 0.98, 1.4, 0.09, 'triangle'); this.tone(note(0) * 0.8, note(0) * 0.75, 1.8, 0.09, 'triangle', 0.3); },
       ouch: () => this.tone(520, 300, 0.18, 0.1, 'triangle'),

@@ -132,7 +132,7 @@ impl Between {
 
 impl Toward {
     /// The more they like or dislike somebody already, the less one more meeting of that kind adds.
-    fn feel(&mut self, much: f32) {
+    pub(super) fn feel(&mut self, much: f32) {
         self.knows = true;
         self.warm = (self.warm + much * if much * self.warm > 0.0 { 1.0 - self.warm.abs() } else { 1.0 }).clamp(-1.0, 1.0);
     }
