@@ -45,7 +45,7 @@ pub const PRAISED: u8 = 1;
 pub const SCOLDED: u8 = 2;
 pub const CARVED: u8 = 4;
 /// It came to its maker in a dream.
-pub const DREAMT: u8 = 8;
+pub const DREAMT: u8 = 16;
 
 /// A thing the god put before somebody's mind.
 #[derive(Clone, Serialize, Deserialize)]
