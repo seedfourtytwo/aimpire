@@ -33,7 +33,8 @@ fn lift(w: &mut World, who: u32, high: f32) {
 #[test]
 fn a_gentle_hand_sets_people_down_unharmed_and_they_go_on() {
     let mut w = busy(5);
-    let who = w.people.bodies[0].id;
+    // An animal may have hurt them earlier.
+    let (who, before) = (w.people.bodies[0].id, w.people.bodies[0].strength);
     lift(&mut w, who, 3.0);
     let up = w.land.meet.flung(Being::Person(who)).expect("in the hand").at[1];
     let at = w.people.body(who).expect("alive").at;
@@ -41,7 +42,7 @@ fn a_gentle_hand_sets_people_down_unharmed_and_they_go_on() {
     w.act(Deed::Drop);
     pass(&mut w, 240);
     assert!(w.land.meet.flung(Being::Person(who)).is_none(), "back on their feet");
-    assert!(w.people.body(who).expect("alive").strength > 0.95);
+    assert!(w.people.body(who).expect("alive").strength > before - 0.05);
 }
 
 #[test]

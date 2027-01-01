@@ -52,7 +52,7 @@ export async function openSimulator(bytes) {
     shaped: which => sim.land_shaped(which),
     day: which => sim.day(which),
     /** One list a kind, one number a cell. */
-    cover(which) { const all = reals(sim.land_cover(which)), n = all.length / COVER.length; return { ...Object.fromEntries(COVER.map((k, i) => [k, all.subarray(i * n, i * n + n)])), ice: reals(sim.land_ice(which)) }; },
+    cover(which) { const all = reals(sim.land_cover(which)), n = all.length / COVER.length; return { ...Object.fromEntries(COVER.map((k, i) => [k, all.subarray(i * n, i * n + n)])), ice: reals(sim.land_ice(which)), trails: reals(sim.land_trails(which)) }; },
     sky(which) { const [heat, cloud, rain, windX, windZ, bolt, shake, year] = reals(sim.sky(which)); return { heat, cloud, rain, windX, windZ, bolt, shake, year }; },
     /** How far today has come and how light it is, 0 to 1, and how warm. */
     hour(which) { const [hour, light, heat] = reals(sim.hour(which)); return { hour, light, heat }; },
@@ -63,6 +63,8 @@ export async function openSimulator(bytes) {
     beasts(which) { const a = reals(sim.beasts(which)), out = []; for (let i = 0; i < a.length; i += 6) out.push({ id: a[i], kind: a[i + 1], x: a[i + 2], z: a[i + 3], way: a[i + 4], size: a[i + 5] }); return out; },
     remains(which) { const a = reals(sim.remains(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ x: a[i], z: a[i + 1], flesh: a[i + 2], bone: a[i + 3] }); return out; },
     /** Everybody alive. `doing` is -1 for nothing and 20 more for an urge; `state` is 0 thinking, 1 walking, 2 doing, 3 running away. `trust` in you, from -1 to 1. */
+    /** What meals left behind: fishbones, bones, root tops, fruit and husks are kinds 0 to 4, `much` is the food they are from. */
+    heaps(which) { const a = reals(sim.heaps(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ x: a[i], z: a[i + 1], kind: a[i + 2], much: a[i + 3] }); return out; },
     folk(which) { const a = reals(sim.folk(which)), out = []; for (let i = 0; i < a.length; i += 14) out.push({ id: a[i], tribe: a[i + 1], x: a[i + 2], z: a[i + 3], age: a[i + 4], state: a[i + 5], doing: a[i + 6], strength: a[i + 7], wants: a.slice(i + 8, i + 11), carried: a[i + 11] === 1, lost: a[i + 12] === 1, trust: a[i + 13] }); return out; },
     /** What somebody tried last, also when it failed: praise and scolding land on this. */
     made: (which, who) => thing(reals(sim.made(which, who))),

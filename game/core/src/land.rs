@@ -5,7 +5,7 @@ use crate::{
     beasts::{self, Beasts},
     digest::Digest,
     fires::Fires,
-    marks::Marks,
+    marks::{Marks, METRES},
     matter::Lump,
     meet::Meetings,
     weather::{hours, Dials, Island, YEAR},
@@ -125,6 +125,15 @@ impl Land {
             all.extend(r.of.iter().filter(|t| t.mass() > 0.05));
         }
         all
+    }
+
+    /// How worn by feet the ground is at a spot in metres, 0 to 1, and even between two measured spots.
+    pub fn worn(&self, x: f32, z: f32) -> f32 {
+        let at = |v: f32| (v + METRES as f32 / 2.0 - 0.5).clamp(0.0, METRES as f32 - 1.001);
+        let (x, z) = (at(x), at(z));
+        let (i, j, u, v) = (x as usize, z as usize, x.fract(), z.fract());
+        let w = |a: usize, b: usize| self.marks.worn[b * METRES + a];
+        (w(i, j) * (1.0 - u) + w(i + 1, j) * u) * (1.0 - v) + (w(i, j + 1) * (1.0 - u) + w(i + 1, j + 1) * u) * v
     }
 
     pub fn digest(&self, digest: &mut Digest) {

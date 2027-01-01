@@ -1,11 +1,12 @@
 // Where sea, pools and snow begin and end, worked out for every dot of the picture, so that no edge follows the grid below it.
 import * as T from 'three';
+import { TRAILS } from './trails.js';
 
 /** How deep a pool is drawn at most, in metres: whoever stands in a flood still shows. */
 const DEEPEST = 0.75;
 
 const LOOKS_UP = `
-uniform sampler2D map; uniform vec3 grid; uniform float time; varying vec2 at;
+uniform sampler2D map, feet; uniform vec3 grid; uniform float time; varying vec2 at;
 // Height of the ground, height of the water on it, snow, and how much water runs by. A smooth curve through the cells, from four looks at the map.
 vec4 land(vec2 p) {
   p = (p + grid.y) / grid.z; vec2 i = floor(p), f = p - i, g = 1. - f;
@@ -34,7 +35,7 @@ const SNOW = `
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.1, 1.18, 1.28), .96 * smoothstep(.015, .06, much)); }`;
 
 export class Waters {
-  constructor() { this.shared = { map: { value: null }, grid: { value: new T.Vector3() }, time: { value: 0 } }; }
+  constructor() { this.shared = { map: { value: null }, feet: { value: null }, grid: { value: new T.Vector3() }, time: { value: 0 } }; }
 
   /** Teach a material to look at the map. `says` colours a dot; `flat` gives it the small waves of water. */
   teach(material, says, flat) {
@@ -49,7 +50,7 @@ export class Waters {
   }
   sea() { return this.teach(new T.MeshStandardMaterial({ roughness: 0.75, transparent: true, depthWrite: false }), WET.side, true); }
   pool() { return this.teach(new T.MeshStandardMaterial({ roughness: 0.7, transparent: true, depthWrite: false }), WET.pool, true); }
-  ground() { return this.teach(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), SNOW); }
+  ground() { return this.teach(new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), TRAILS + SNOW); }
 
   /** Draw the map anew: how high the ground is, where the water on it stands, and how much snow lies. */
   chart({ side, half, gap, heights }, { pool, flow, snow }) {

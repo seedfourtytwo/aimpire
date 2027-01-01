@@ -1,0 +1,20 @@
+Trails and heaps (RULES 25, 1 January 2027)
+
+Trails: nobody plans a way. Whoever walks looks 1.5 metres ahead, straight and up to 55 degrees aside, and prefers ground that others have
+trodden (`EASY` in people/body.rs). Grass stands up again where few go and gives way sooner where it is thin (`WEARS`, `GRASS`, `HEALS` in
+marks/mod.rs). Lines need all three: with everybody walking straight, or with grass that heals slowly, the whole land wears evenly. Cells of
+two metres were too wide, so worn ground is kept metre by metre.
+
+`lab traces 8 260`, before the buildings that grow; square metres further than 6 metres from any home, and food behind what is left in heaps:
+  day   trail   fishbones   bones   husks
+   20      37         131     345      11
+   60     184         984     560     502
+  140     174        3076    1068     580
+  260     124        4106     692     612
+They are fewer at the end of winter and with fewer people. Bones get fewer because game does.
+
+Winter: `lab winter 16`, no god: 111 of 446 dead of want, and 125 fewer people at its end.
+
+Pace: worn ground is quicker to walk on, and before, nearly all ground near a home counted as worn. With trails only, people were slower and
+put by less food: 1489 in 12 days on 48 lands, against 1925. So they walk 1.8 metres a second now instead of 1.6, and put by 1828. The
+difference in winter between the two paces was within chance (349 of 1325 dead of want at 1.6, 373 of 1328 at 1.8, 48 lands).

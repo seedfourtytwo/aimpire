@@ -8,6 +8,7 @@
 //! - `flame.rs`: getting something to burn: on a fire, from a fire far off, or by rubbing.
 //! - `ground.rs`: what a stretch of land offers: what lies there, and where a doing can be done.
 //! - `hands.rs`: the world's side of the minds' door.
+//! - `heaps.rs`: what is left of meals, in heaps that grow and stay.
 //! - `stores.rs`: food that is put by, and what they make of it later.
 //! - `tribe.rs`: where tribes begin, and what their land can make.
 //! - `speech.rs`: calling others, understanding calls, helping each other, and words carved by the god.
@@ -16,7 +17,7 @@
 //! - `signs.rs`: what people make of what the god does.
 //! - `life.rs`: birth, growing up, and death.
 //!
-//! They change the land they live on: feet wear a clearing around a home, fires take wood, food runs out where it is taken.
+//! They change the land they live on: feet wear a clearing around a home and trails to where they often go, fires take wood, food runs out where it is taken.
 //!
 //! What is simple here on purpose: nobody sleeps, a thing is used where it was made up and never
 //! wears out, and food is a share of what grows in a cell.
@@ -29,6 +30,7 @@ pub mod gifts;
 pub mod ground;
 mod hands;
 mod harm;
+pub mod heaps;
 pub mod hunt;
 mod life;
 pub mod signs;
@@ -86,6 +88,7 @@ pub struct People {
     pub tales: Vec<Tale>,
     pub speech: Speech,
     pub stores: stores::Stores,
+    pub heaps: heaps::Heaps,
     /// Whether beliefs change what people choose. Tests turn it off to see what beliefs cost or bring.
     pub superstitious: bool,
     /// Tests turn it on to see whether it matters who did what: then likings change as much, but towards anybody.
@@ -115,6 +118,7 @@ impl People {
             tales: vec![],
             speech: Speech::default(),
             stores: stores::Stores::default(),
+            heaps: heaps::Heaps::default(),
             superstitious: true,
             shuffled: false,
             ties: [true; 4],
@@ -180,7 +184,7 @@ impl People {
             Goal::Walk { cell, tries, then } => {
                 let stuck = !self.bodies[i].walk(ground::middle(cell), land, SECONDS);
                 let b = &self.bodies[i];
-                land.marks.tread(&mut land.island, ground::cell(b.at));
+                land.marks.tread(&mut land.island, b.at);
                 if let Some(f) = land.fires.held(b.id) {
                     [f.x, f.z] = b.at;
                 }
@@ -340,7 +344,15 @@ impl People {
                 let stands = land.marks.best(n, at, 1.0).map_or(0.0, |s| s.gives(n) * self.ground.gives(land, cell, s.doing as usize));
                 let own = body::BARE[n] * gives;
                 land.marks.tally.used += u32::from(stands > own);
-                self.bodies[i].bare(need, own.max(stands))
+                let took = self.bodies[i].bare(need, own.max(stands));
+                // Bare hands bring fruit, or roots when none hangs.
+                let kind = if need == 1 {
+                    heaps::scraps(if self.ground.gives(land, cell, 5) > 0.3 { 5 } else { 4 })
+                } else {
+                    None
+                };
+                self.throw_away(i, land, cell, kind, took);
+                took
             }
             Busy::Try(plan) => {
                 let (id, onlookers) = (self.bodies[i].id, self.onlookers(i, land));
@@ -382,6 +394,7 @@ impl People {
                 if hunt::strikes(tried.doing) {
                     self.hit(i, step, &thing, tried.doing, land);
                 }
+                self.throw_away(i, land, cell, heaps::scraps(tried.doing), tried.gave[1]);
                 self.remember(i, &tried);
                 self.bodies[i].last = Some((tried, thing));
                 food
@@ -468,6 +481,7 @@ impl Part for People {
             self.drift_apart(step, land);
             self.look_around(land);
             self.spoil(land);
+            self.heaps.rot(land);
             self.bodies.iter_mut().for_each(Body::fray);
             for (t, tribe) in self.tribes.iter_mut().enumerate() {
                 tribe.fade();
@@ -491,6 +505,7 @@ impl Part for People {
         self.ground.digest(digest);
         self.speech.digest(digest);
         self.stores.digest(digest);
+        self.heaps.digest(digest);
         self.digest_signs(digest);
         self.digest_gifts(digest);
         digest.number(self.tales.len() as u64);

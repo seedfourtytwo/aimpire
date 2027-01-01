@@ -5,6 +5,7 @@
 
 use super::{
     body::{far, STILLS},
+    ground, heaps,
     life::How,
     Goal, People, What,
 };
@@ -87,6 +88,7 @@ impl People {
         let tribe = self.bodies[i].tribe;
         let mut there: Vec<usize> = (0..self.bodies.len()).filter(|j| self.bodies[*j].tribe == tribe && far(self.bodies[*j].at, spot) < SHARES).collect();
         there.sort_by(|a, b| self.bodies[*b].wants[1].total_cmp(&self.bodies[*a].wants[1]).then(a.cmp(b)));
+        let mut bones = 0.0;
         for j in there {
             let kg = dead.kg(MEAT);
             let food = (kg / MEAL).min(FULL).min(self.bodies[j].wants[1] / STILLS);
@@ -95,7 +97,9 @@ impl People {
             }
             dead.of[MEAT] = dead.of[MEAT].scale(f64::from(1.0 - food * MEAL / kg));
             self.bodies[j].feel([0.0, food, 0.0]);
+            bones += food;
             self.bond(i, j, super::bonds::Tie::Help, super::bonds::FED);
         }
+        self.throw_away(i, land, ground::cell(spot), Some(heaps::BONES), bones);
     }
 }
