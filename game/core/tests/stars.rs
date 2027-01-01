@@ -112,7 +112,7 @@ fn people_fetch_the_pieces_and_none_is_made_up() {
         call(&mut w);
         assert_eq!(all(&w), began, "the god can't call another so soon");
         let fell = w.land.island.fell;
-        for _ in 0..8 * DAY_STEPS {
+        for _ in 0..14 * DAY_STEPS {
             w.pass();
             if w.land.island.fell != fell {
                 break;

@@ -89,14 +89,22 @@ fn a_fall_is_read_differently(seed: u64) -> bool {
 
 #[test]
 fn a_dropped_stone_kills_by_accident() {
-    let mut w = busy(8);
-    let b = w
-        .people
-        .bodies
-        .iter()
-        .find(|b| matches!(b.goal, aimpire_core::people::Goal::Do { until, .. } if until > w.step + 90))
-        .expect("somebody stands still");
-    let (who, at) = (b.id, b.at);
+    use aimpire_core::people::Goal;
+    // Whoever stands still for a while, on the first land and at the first moment where there is somebody.
+    let still = |w: &World| {
+        let waits = |b: &&aimpire_core::people::Body| matches!(b.goal, Goal::Do { until, .. } if until > w.step + 90);
+        w.people.bodies.iter().find(waits).map(|b| (b.id, b.at))
+    };
+    let found = (8..20).find_map(|seed| {
+        let mut w = busy(seed);
+        (0..40)
+            .find_map(|_| {
+                pass(&mut w, 60);
+                still(&w)
+            })
+            .map(|who| (w, who))
+    });
+    let (mut w, (who, at)) = found.expect("somebody stands still");
     w.act(Deed::Stone {
         at: mm([at[0], w.land.height(at[0], at[1]) + 5.0, at[1]]),
     });

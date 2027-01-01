@@ -122,6 +122,8 @@ pub enum Goal {
         /// How much the one who began believes in it.
         faith: f32,
         led: bool,
+        /// What they were at, to go on with afterwards.
+        back: Box<Goal>,
     },
     /// Walk to where others live.
     Visit {
@@ -373,10 +375,12 @@ impl Body {
                 until,
                 faith,
                 led,
+                back,
             } => {
                 at.iter().chain([faith]).for_each(|x| digest.real(*x));
                 digest.number(super::rites::number(*moves, *lack) * 2 + u64::from(*led));
                 digest.number(*began);
+                digest.number(matches!(**back, Goal::Think).into());
                 (5, *lack as usize, *until, None)
             }
             Goal::Visit { cell, until } => (7, *cell, *until, None),

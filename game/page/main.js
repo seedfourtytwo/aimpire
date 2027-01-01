@@ -111,13 +111,13 @@ async function start() {
         else if (name === 'heal') { if (t?.person === undefined) return say(paused ? 'Nobody there. Tap right on somebody.' : 'Nobody there. Tap closer to somebody, or stop time first.'); sim.heal(t.person); look.folk.touch(t.person, true); sound.play('heal'); }
         else if (name === 'word') { if (!p || p.y <= 0.05 || Math.max(Math.abs(p.x), Math.abs(p.z)) > look.half) return say('Tap a place on dry land.', true); sim.carveWord([p.x, p.z], hand.word); sound.play('carve'); say(`“${words.spell(hand.word)}” is carved here. Whoever knows the word may take it as a hint.`); wield('hand'); }
         else if (p && name === 'stone') { if (sim.things(LIVE) >= 300) return say('The land is full: 300 stones is the most it holds.'); const r = look.half - 1.5; if (Math.abs(p.x) > r || Math.abs(p.z) > r) return; sim.stone([p.x, Math.max(0, p.y) + 14, p.z]); say('A stone falls from the sky.'); fell = { stone: sim.things(LIVE) - 1, at: performance.now() + 3200 }; }
-        else if (p && name === 'rain' && held) { const r = look.half - 1.5, at = [p.x, p.z].map(v => Math.max(-r, Math.min(r, v))), was = sim.sky(LIVE).bolt; sim.lead(at); const sky = sim.sky(LIVE), side = look.side; look.heaven.lead(...at); if (sky.bolt >= 0 && sky.bolt !== was) { look.heaven.bolt(sky.bolt % side * look.gap - look.half, Math.floor(sky.bolt / side) * look.gap - look.half); sound.play('bolt'); } else if (!look.heaven.heard || performance.now() - look.heaven.heard > 1400) { look.heaven.heard = performance.now(); sound.play('shower'); } look.country.show(sim.cover(LIVE), { ...sky, bolt: -1 }); const flew = flying || resume > 0; if (flying) fly(false); if (flew) resume = performance.now() + 7000; return keeping.save(); }
-        else if (p && (name === 'raise' || name === 'dig')) { if (Math.max(Math.abs(p.x), Math.abs(p.z)) > look.half - 1) return say('That is too far out.'); sim[name]([p.x, p.z]); form = sim.shaped(LIVE); look.shape(sim.land(LIVE), true); look.country.show(sim.cover(LIVE), sim.sky(LIVE)); look.rumble(p.x, p.z); const flew = flying || resume > 0; if (flying) fly(false); if (flew) resume = performance.now() + 7000; return keeping.save(); }
+        else if (p && name === 'rain' && held) { const r = look.half - 1.5, at = [p.x, p.z].map(v => Math.max(-r, Math.min(r, v))), was = sim.sky(LIVE).bolt; sim.lead(at); const sky = sim.sky(LIVE), side = look.side; look.heaven.lead(...at); if (sky.bolt >= 0 && sky.bolt !== was) { look.heaven.bolt(sky.bolt % side * look.gap - look.half, Math.floor(sky.bolt / side) * look.gap - look.half); sound.play('bolt'); } else if (!look.heaven.heard || performance.now() - look.heaven.heard > 1400) { look.heaven.heard = performance.now(); sound.play('shower'); } look.country.show(sim.cover(LIVE), { ...sky, bolt: -1 }); slows(); return keeping.save(); }
+        else if (p && (name === 'raise' || name === 'dig')) { if (Math.max(Math.abs(p.x), Math.abs(p.z)) > look.half - 1) return say('That is too far out.'); sim[name]([p.x, p.z]); form = sim.shaped(LIVE); look.shape(sim.land(LIVE), true); look.country.show(sim.cover(LIVE), sim.sky(LIVE)); look.rumble(p.x, p.z); slows(); return keeping.save(); }
         else if (p && name === 'star') { const waits = sim.starWaits(LIVE); if (waits) return say(`No star will come for another ${waits} day${waits > 1 ? 's' : ''}.`); if (p.y <= 0.05 || Math.max(Math.abs(p.x), Math.abs(p.z)) > look.half - 2) return say('Tap dry land, or the sea swallows it.'); sim.star([p.x, p.z]); starry(); form = sim.shaped(LIVE); setTimeout(() => { if (which === LIVE) { look.shape(sim.land(LIVE), true); look.country.show(sim.cover(LIVE), sim.sky(LIVE)); } }, 1100); say('A star falls. What lies there is hard, and there is not much of it.'); }
         else if (!p && name !== 'heal') return say('Tap the land itself.');
         else if (name === 'grow' && p.y <= 0.02) return say('Nothing grows in the sea. Tap dry land.');
         else if (p && WEATHER[name]) { const at = [p.x, p.z].map(v => Math.max(1.5 - look.half, Math.min(look.half - 1.5, v))); sim[name](at); look.heaven[WEATHER[name]](...at); sound.play(WEATHER[name] === 'grove' ? 'grow' : WEATHER[name]); look.country.show(sim.cover(LIVE), sim.sky(LIVE)); }
-        else return; const flew = flying || resume > 0; fly(false); if (flew) resume = performance.now() + 7000; if (paused && name !== 'heal' && name !== 'word' && name !== 'give') say('Time stands still. This happens as soon as you let it go on.', true); keeping.save();
+        else return; slows(); if (paused && name !== 'heal' && name !== 'word' && name !== 'give') say('Time stands still. This happens as soon as you let it go on.', true); keeping.save();
       },
     },
   });
@@ -145,6 +145,8 @@ async function start() {
 
   const starry = () => look.stars.show(sim.stars(which), sim.iron(which), sim.homes(which), sim.day(which));
   let resume = 0; /** Time slows down so you see how they take what you did, and then goes on as fast as before. */
+/** After an act of yours days stop flying for a moment, and then go on. */
+  const slows = () => { const flew = flying || resume > 0; if (flying) fly(false); if (flew) resume = performance.now() + 7000; };
   const fly = on => { flying = on; resume = 0; if (on) { pause(false); card.waits = false; } $('fly').setAttribute('aria-label', on ? 'Slower' : 'Faster'); $('fly').setAttribute('aria-pressed', on); };
   press('fly', () => { hand.letGo(); fly(!flying); if (flying) { left = today(); say('About a day a second.'); } else say(words.meanwhile(sim.tales(LIVE).filter(t => t.day >= left), today() - left)); }, false);
   const tell = () => { card.leave(); story(sim, which, today(), yours(), o => { if (o.who !== undefined) card.meet(o.who); else if (o.spot) look.goTo(o.spot.x, o.spot.z, 26); else home(o.tribe); }); }; press('state', tell, false); press('tale', tell, false);
@@ -236,7 +238,9 @@ async function start() {
     if (thrown?.person !== undefined && !hand.holding && !look.folk.flung.has(thrown.person)) { const p = look.folk.all.find(q => q.id === thrown.person); thrown = null; if (p) say(`${words.name(p.id)} is ${p.strength < 0.7 ? 'hurt' : look.height(p.x, p.z) < 0 ? 'in the water' : 'back on their feet'}, and ${words.trust(p.trust)}.`); }
   }
   /** While your land is lived again, its big events are told as they come. */
-  const chronicle = new Chronicle(); function caption() { const text = chronicle.next(sim.tales(REPLAY), work => sim.line(REPLAY, work), performance.now()); if (text) say(text, true); }
+  const chronicle = new Chronicle(); function caption() { const text = chronicle.next(sim.tales(REPLAY), work => sim.line(REPLAY, work), performance.now()); if (!text) return; say(text, true);
+    // Look where it happened: at whoever did it if they are still there, and at the home of their people if not.
+    const { who, tribe } = chronicle.told, p = look.folk.all.find(p => p.id === who), h = sim.homes(REPLAY)[tribe]; if (p) look.goTo(p.x, p.z, 26); else if (h) look.goTo(h[0], h[1], 30); }
   /** Tell what everybody made of your last act, as soon as somebody saw it. */
   const signKey = s => `${s.step}|${s.act}|${s.on}`, lastSign = () => { const s = sim.signs(which).at(-1); return s ? signKey(s) : ''; };
   function signs() {

@@ -24,21 +24,22 @@ export class Chronicle {
   weigh(tales, line) {
     const out = [], lost = new Map();
     for (const t of tales) {
-      const them = words.tribe(t.tribe), add = (worth, kind, text) => out.push({ worth, kind, day: t.day, text });
+      const them = words.tribe(t.tribe), add = (worth, kind, text) => out.push({ worth, kind, day: t.day, who: t.who, tribe: t.tribe, text });
       if (t.what === 12 && !this.ways.has(`star${t.tribe}|${Math.floor(t.day / 20)}`)) { this.ways.add(`star${t.tribe}|${Math.floor(t.day / 20)}`); add(5, 'star', words.tale(t)); }
       if (t.what === 5) add(10, 'gone', `The last of ${them} died`); else if (t.what === 9) add(9, 'split', words.tale(t)); else if (t.what === 14) add(8, 'mood', words.tale(t)); else if (t.what === 13) add((t.with & 7) > 4 ? 6 : 3, 'dealt', words.tale(t));
       else if (t.what === 6 && !this.fires.has(t.tribe)) { this.fires.add(t.tribe); add(7, 'fire', `${cap(them)} ${t.with ? 'made' : 'found'} their first fire`); }
       else if (t.what === 1) lost.set(t.tribe, [...lost.get(t.tribe) ?? [], t]);
+      else if (t.what === 11) add(6, 'custom', words.tale(t));
       else if (t.what === 4) { if (t.day - (this.moved.get(t.tribe) ?? -99) > 20) add(2, 'moved', words.tale(t)); this.moved.set(t.tribe, t.day); }
       else if (t.what === 2) { const all = line(t.work).reverse(), text = idea(t, all, this.ways, line); if (text) add(4 + Math.min(2, all.length / 10), 'idea', text); }
     }
-    for (const [t, all] of lost) if (all.length > 2) out.push({ worth: 5 + all.length / 2, kind: 'lost', day: all.at(-1).day, text: `${cap(words.tribe(t))} lost ${all.length}${words.causes(all)}` });
+    for (const [t, all] of lost) if (all.length > 2) out.push({ worth: 5 + all.length / 2, kind: 'lost', tribe: t, day: all.at(-1).day, text: `${cap(words.tribe(t))} lost ${all.length}${words.causes(all)}` });
     return out;
   }
 
   /** The next line, or nothing while the last one is still being read. */
   next(tales, line, now) {
     if (now < this.until) return ''; const fresh = this.weigh(since(tales, this.mark), line); this.mark = place(tales);
-    const best = fresh.sort((a, b) => b.worth - (b.kind === this.before) * 3 - a.worth + (a.kind === this.before) * 3)[0]; if (!best) return ''; this.before = best.kind; this.until = now + STAYS; return `Day ${best.day + 1}: ${best.text}.`;
+    const best = fresh.sort((a, b) => b.worth - (b.kind === this.before) * 3 - a.worth + (a.kind === this.before) * 3)[0]; if (!best) return ''; this.before = best.kind; this.told = best; this.until = now + STAYS; return `Day ${best.day + 1}: ${best.text}.`;
   }
 }
