@@ -147,10 +147,10 @@ async function start() {
   /** People move ten times a second, so more often would show nothing new. */
   function people(now = performance.now()) { if (now < people.next) return; people.next = now + 90; look.folk.show(sim.folk(which), id => sim.holds(which, id)); needs.show(look.folk.all); }
   people.next = 0;
-  const show = w => { which = w; hand.gift = null; if (hand.power === 'give') wield('hand'); alarm.fill(-99); counts.homes = null; moment = -1; people.next = 0; quiet(); bubbles.clear(); needs.clear(); moments.clear(); seen = sim.day(w); form = sim.shaped(w); look.show(sim.land(w), sim.cover(w), sim.sky(w)); refresh(); almanac(); counts(); told = lastSign(); const alive = sim.folk(w)[0]?.tribe ?? 0, h = sim.homes(w)[alive]; if (h && w === LIVE) { look.goTo(h[0], h[1], 34); look.aim.copy(look.focus); } };
+  const show = (w, same) => { which = w; if (!same) { hand.gift = null; if (hand.power === 'give') wield('hand'); } alarm.fill(-99); counts.homes = null; moment = -1; people.next = 0; quiet(); bubbles.clear(); needs.clear(); moments.clear(); seen = sim.day(w); form = sim.shaped(w); look.show(sim.land(w), sim.cover(w), sim.sky(w)); refresh(); almanac(); counts(); told = lastSign(); const alive = sim.folk(w)[0]?.tribe ?? 0, h = sim.homes(w)[alive]; if (h && w === LIVE) { look.goTo(h[0], h[1], 34); look.aim.copy(look.focus); } };
 
   /** What they lived through while nobody watched. */
-  const meantime = async () => { const days = away.due(); if (!days) return ''; say(`${days > 1 ? `${days} days` : 'A day'} went by without you…`, true); return away.live(sim, days); };
+  const meantime = async () => { const days = away.due(); if (!days) return ''; say('Catching up with your land…', true); const text = await away.live(sim, days); away.note(); return text; };
   /** Open the last land, or begin one. */
   async function wake() {
     mood.add('waking'); mood.remove('elsewhere', 'replay'); $('bar').hidden = true; stopped = true;
@@ -171,7 +171,7 @@ async function start() {
     if (!stopped && !document.hidden && (!large || ++kept % 4 === 0)) keeping.save(); }, 4000);
   addEventListener('visibilitychange', () => { if (document.hidden) { if (!stopped) { hand.letGo(); keeping.save(); away.note(); } return; }
     if (stopped || which !== LIVE || paused || !away.due()) return;
-    quiet(); stopped = true; mood.add('waking'); meantime().then(text => { mood.remove('waking'); stopped = false; show(LIVE); if (text) say(text); else idle(); keeping.save(); }, e => { console.error(e); stopped = broken = true; keeping.ready = false; mood.remove('waking'); mood.add('broken'); say('The world stopped by mistake.', true); }); });
+    quiet(); stopped = true; mood.add('waking'); meantime().then(text => { mood.remove('waking'); stopped = false; show(LIVE, true); if (text) say(text); else idle(); keeping.save(); }, e => { console.error(e); stopped = broken = true; keeping.ready = false; mood.remove('waking'); mood.add('broken'); say('The world stopped by mistake.', true); }); });
 
   // A new land. Until you touch it, the same button brings the old one back, so a slip costs nothing.
   const untouched = () => before && sim.deeds(LIVE) === 0;

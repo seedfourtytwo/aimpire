@@ -17,7 +17,7 @@ $('shut').onclick = close; $('shade').addEventListener('pointerdown', e => { if 
 addEventListener('keydown', e => { if (e.key === 'Escape') close(); if (e.key === 'Tab' && isOpen()) { const all = [...$('sheet').querySelectorAll('button:not(:disabled), [tabindex="0"]')], at = all.indexOf(document.activeElement); if (all.length && (e.shiftKey ? at <= 0 : at === all.length - 1)) { e.preventDefault(); all.at(e.shiftKey ? -1 : 0).focus(); } } });
 
 /** Where a thing came from: the first try at the top, what it is now at the end. */
-export function family(sim, which, work, today, as) {
+export function family(sim, which, work, today, as, back) {
   const all = sim.line(which, work).reverse(); if (!all.length) return false; const first = all[0], last = all.at(-1);
   // Long lines keep their beginning, their end, and every step you touched.
   const keep = all.filter((w, i) => all.length < 9 || i < 2 || i >= all.length - 4 || w.praised || w.scolded || w.carved || w.given), rows = []; let before = -1;
@@ -28,7 +28,7 @@ export function family(sim, which, work, today, as) {
     rows.push(el('li', {}, pic(made, `Made of ${words.madeOf(made)}`), el('div', {}, el('b', {}, `${cap(words.name(w.maker))} ${i === 0 ? 'made the first one' : other ? `changed what ${words.name(all[i - 1].maker)} had made` : 'changed it again'}`), el('p', { cls: 'soft' }, `Made of ${words.madeOf(made)}, ${words.DOINGS[w.doing].plain}. ${words.gave(w.gave, w.doing)}. ${ago < 1 ? 'Today' : ago === 1 ? 'Yesterday' : `${ago} days ago`}.`), ...you)));
   }
   const makers = new Set(all.map(w => w.maker)).size, yours = all.some(w => w.praised || w.carved || w.given);
-  open(cap(words.owned(words.inventor(all, as ?? last.doing), as ?? last.doing)), [el('p', {}, all.length === 1 ? first.given ? 'You shaped this yourself. They had nothing to do with it.' : `Nobody showed ${words.name(first.maker)} this. It started from nothing.` : `${all.length} steps by ${makers === 1 ? 'one person' : `${makers} people`}, from ${words.madeOf(sim.work(which, first.work))} to this. ${yours ? 'You had a hand in it.' : 'You never touched any of these steps.'}`), el('ol', { cls: 'line' }, ...rows)]); return last;
+  open(cap(words.owned(words.inventor(all, as ?? last.doing), as ?? last.doing)), [el('p', {}, all.length === 1 ? first.given ? 'You shaped this yourself. They had nothing to do with it.' : `Nobody showed ${words.name(first.maker)} this. It started from nothing.` : `${all.length} steps by ${makers === 1 ? 'one person' : `${makers} people`}, from ${words.madeOf(sim.work(which, first.work))} to this. ${yours ? 'You had a hand in it.' : 'You never touched any of these steps.'}`), el('ol', { cls: 'line' }, ...rows), back && el('button', { cls: 'edge', style: { width: '100%', marginTop: '10px' }, onclick: back }, 'Back to the tree')]); return last;
 }
 
 /** Side by side: who they are, how they spend their days, and the best thing each has for it. */

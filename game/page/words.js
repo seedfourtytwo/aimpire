@@ -77,10 +77,15 @@ export function heard(h) {
 }
 /** What happened while the days flew by, the most important first. */
 export function meanwhile(tales, days) {
-  const out = [], of = (what, t) => tales.filter(o => o.what === what && o.tribe === t);
-  for (const t of TRIBES.keys()) { const left = of(9, t)[0]; if (left) out.push(tale(left) + '.'); const died = of(1, t), born = of(0, t).length, They = tribe(t).replace('the', 'The'); if (of(5, t).length) out.push(`${They} are gone, ${cause(died)}.`); else if (died.length) out.push(`${They} lost ${died.length}${died.length > 1 ? '; the most common cause was' : ', who died'} ${died.length > 1 ? cause(died).replace(/^(of|from) /, '') : cause(died)}.`); if (of(6, t).length) out.push(`${They} made fire.`); if (born > 1) out.push(`${They} had ${born} children.`); }
-  const better = tales.filter(o => o.what === 2).length; if (better) out.push(`${better} better way${better > 1 ? 's' : ''} to do things were found.`.replace('way to do things were', 'way to do things was'));
-  return `${days < 2 ? 'Meanwhile' : `In ${days} days`}: ${out.slice(0, 3).join(' ') || 'nothing much happened.'}${out.length > 3 ? ' Story has the rest.' : ''}`;
+  const out = [], of = (what, t) => tales.filter(o => o.what === what && o.tribe === t), say = (worth, text) => out.push([worth, text]);
+  for (const t of TRIBES.keys()) {
+    const left = of(9, t)[0], died = of(1, t), born = of(0, t).length, fire = of(6, t), They = tribe(t).replace('the', 'The'); if (left) say(8, tale(left) + '.');
+    if (of(5, t).length) say(9, `${They} are gone${died.length ? `, ${cause(died)}` : ''}.`); else if (died.length) say(3 + died.length, `${They} lost ${died.length}${died.length > 1 ? '; the most common cause was' : ', who died'} ${died.length > 1 ? cause(died).replace(/^(of|from) /, '') : cause(died)}.`);
+    if (fire.length) say(2, `${They} ${fire.some(o => o.with) ? 'made fire' : 'brought fire home'}.`); if (born > 1) say(1, `${They} had ${born} children.`);
+  }
+  const better = tales.filter(o => o.what === 2).length; if (better) say(0, `${better} better way${better > 1 ? 's' : ''} to do things ${better > 1 ? 'were' : 'was'} found.`);
+  const first = out.sort((a, b) => b[0] - a[0]).slice(0, 3).map(o => o[1]); // the gravest first
+  return `${days < 2 ? 'Meanwhile' : `In ${days} days`}: ${first.join(' ') || 'nothing much happened.'}${out.length > 3 ? ' Story has the rest.' : ''}`;
 }
 const CUES = ['', 'when it rains', 'when it is cold', 'when it is hot', 'in strong wind', 'when nobody is near', 'in a crowd', 'when strangers are near', 'after you did something'];
 /** What a belief says: "you hate climbing for fruit". */

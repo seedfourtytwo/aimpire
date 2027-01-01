@@ -18,7 +18,8 @@ export class Card {
   /** What they have in their hands, by the name of whoever found it. A thing nobody kept yet has none. */
   called(p) {
     const u = p.doing >= 0 && p.doing < 11 ? this.sim().uses(this.which(), p.id) : null, line = u ? this.sim().line(this.which(), u.work).reverse() : []; if (!line.length) return undefined;
-    const by = words.inventor(line, p.doing), own = words.owned(by, p.doing, p.id); return u.changed ? `a new version of ${own}` : own;
+    // Something made for another use keeps the name of that one: they fish from somebody's ladder.
+    const as = line.some(o => o.doing === p.doing) ? p.doing : line.at(-1).doing, own = words.owned(words.inventor(line, as), as, p.id); return u.changed ? `a new version of ${own}` : own;
   }
   why() { return this.id === null ? null : this.sim().why(this.which(), this.id); }
 

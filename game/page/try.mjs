@@ -10,7 +10,7 @@ import { calls } from './calls.js';
 import { Works } from './works.js';
 import { between, cellsOf, knowing, usable, whole } from './cells.js';
 import { Gifts, use } from './gifts.js';
-import { inventor, last, owned } from './words.js';
+import { inventor, last, meanwhile, owned } from './words.js';
 import { grow } from './tree.js';
 import { tradition } from './because.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -41,10 +41,13 @@ const tests = {
     const H = 3600e3; ok('a day for every hour, ten at most', due(9 * H, 5.5 * H) === 3 && due(99 * H, H) === 10 && due(H, 2 * H) === 0 && due(H, 0) === 0 && due(H, NaN) === 0);
     const at = (day, folk) => ({ folk: () => folk, homes: () => [[0, 0], [9, 9]], sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400 + 2 }), p = (tribe, strength) => ({ tribe, strength, carried: false }), well = [p(0, 1), p(0, 1), p(1, 1)];
     ok('time waits for winter, and for a people in danger', waits(at(20, well)) === null && waits(at(20, [...well, p(0, 0.3), p(0, 0.3)])) === 'danger' && waits(at(20, [])) === 'gone', waits(at(20, well)));
+    ok('the last one of a people is worth waiting for', waits(at(20, [...well.slice(0, 2), p(1, 0.3)])) === 'danger');
+    const gone = meanwhile([{ what: 6, tribe: 0, with: 0 }, { what: 0, tribe: 0 }, { what: 0, tribe: 0 }, { what: 6, tribe: 1, with: 1 }, { what: 1, tribe: 2, with: 1, day: 3 }, { what: 5, tribe: 2 }], 4); ok('the gravest news comes first', /^In 4 days: The Golds are gone, of hunger. The Reds brought fire home. The Blues made fire. Story/.test(gone), gone);
     const sim = await openSimulator(fs.readFileSync(new URL('../target/wasm32-unknown-unknown/release/aimpire_web.wasm', import.meta.url))); sim.begin(5); while (when(sim, LIVE).to > 5) sim.pass(14400); const was = sim.day(LIVE), told = await live(sim, 10, async () => {}, 60000), why = waits(sim);
     ok('they never go into winter alone', why !== null && sim.day(LIVE) - was < 6 && /While you were away/.test(told), why, was, sim.day(LIVE), told);
     const q = await open(await fresh(), () => { if (!sessionStorage.away) { sessionStorage.away = 1; return; } if (!sessionStorage.back) { sessionStorage.back = 1; localStorage.setItem('first-land-left', Date.now() - 3.1 * 3600e3); } }); await wait(4600); const step = await q.evaluate(() => land.step);
     await reload(q); await q.waitForFunction(() => /While you were away/.test(document.getElementById('say').textContent), null, { timeout: 30000 }); ok('three hours are three days', Math.abs((await q.evaluate(() => land.step) - step) / 14400 - 3) < 0.1, await text(q, 'say'));
+    ok('and they are counted once', await q.evaluate(() => Date.now() - +localStorage.getItem('first-land-left')) < 60000);
   },
   async 'a thing you shape and give'() {
     const many = cells => { const a = new Uint8Array(121); for (const [x, y, s] of cells) a[y * 11 + x] = s; return a; };

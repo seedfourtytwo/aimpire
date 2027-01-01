@@ -84,9 +84,7 @@ pub extern "C" fn holds(which: u32, who: u32) -> usize {
 pub extern "C" fn uses(which: u32, who: u32) -> usize {
     with(|d| {
         let all = d.world(which).and_then(|w| w.people.body(who)).map_or(vec![], |b| match &b.goal {
-            Goal::Walk { then: Busy::Try(plan), .. } | Goal::Do { then: Busy::Try(plan), .. } => {
-                plan.from.as_ref().map_or(vec![], |k| vec![k.work as f32, f32::from(u8::from(plan.changed()))])
-            }
+            Goal::Walk { then: Busy::Try(plan), .. } | Goal::Do { then: Busy::Try(plan), .. } => plan.from.as_ref().map_or(vec![], |k| vec![k.work as f32, f32::from(u8::from(plan.changed()))]),
             _ => vec![],
         });
         d.fill(all)
