@@ -66,6 +66,31 @@ fn the_better_one_stays_and_rubbish_does_not() {
 }
 
 #[test]
+fn what_many_keep_building_at_grows_and_what_is_given_up_falls() {
+    let (mut land, at) = land();
+    let mut poor = shelter(nature::wood());
+    (0..4).for_each(|y| poor.set(spot(8, y), 0, 0));
+    land.marks.leave(at, &shelter(nature::wood()), 1);
+    let alone = land.marks.standing[0].gives(2);
+    // Whoever builds something worse there still adds to it, and a better one takes the length over.
+    (0..200).for_each(|_| land.marks.leave([at[0] + 1.0, at[1]], &poor, 1));
+    let some = land.marks.standing[0].long;
+    (0..200).for_each(|_| land.marks.leave(at, &shelter(nature::wood()), 1));
+    let all = &land.marks.standing;
+    assert!(all.len() == 1 && some > 1.5 && all[0].long > some && all[0].long <= 8.0 && all[0].gives(2) > alone);
+    let (long, before) = (all[0].long, all[0].thing.cells());
+    let day = |land: &mut Land, d: u64| {
+        land.island.sky.wind = [1.5, 0.0];
+        Wear.turn(&mut Shared { step: d * DAY_STEPS, land });
+    };
+    (1..60).for_each(|d| day(&mut land, d));
+    let old = &land.marks.standing[0];
+    assert!(old.long < long && (old.long < 1.01 || old.thing.cells() == before), "it gets shorter before it breaks");
+    (60..4000).for_each(|d| day(&mut land, d));
+    assert!(land.marks.standing.is_empty(), "nobody kept it up");
+}
+
+#[test]
 fn fire_and_stones_take_it_down() {
     let (mut land, at) = land();
     land.marks.leave(at, &shelter(nature::wood()), 1);

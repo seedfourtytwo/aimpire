@@ -275,7 +275,7 @@ impl People {
                     }
                     Busy::Urge(need) => land.marks.best(*need as usize, tribe.home, ground::RANGE).filter(|s| {
                         let left = self.ground.gives(land, ground::cell(s.at), s.doing as usize);
-                        s.gives[*need as usize] * left > body::BARE[*need as usize]
+                        s.gives(*need as usize) * left > body::BARE[*need as usize]
                     }),
                 };
                 stands.map(|s| ground::cell(s.at)).or_else(|| self.ground.pick(land, tribe, at, then.seeks(), &mut self.luck))
@@ -321,7 +321,7 @@ impl People {
             Busy::Urge(need) => {
                 // Bare hands, or something that stands here and does better.
                 let (n, at) = (need as usize, ground::middle(cell));
-                let stands = land.marks.best(n, at, 1.0).map_or(0.0, |s| s.gives[n] * self.ground.gives(land, cell, s.doing as usize));
+                let stands = land.marks.best(n, at, 1.0).map_or(0.0, |s| s.gives(n) * self.ground.gives(land, cell, s.doing as usize));
                 let own = body::BARE[n] * gives;
                 land.marks.tally.used += u32::from(stands > own);
                 self.bodies[i].bare(need, own.max(stands))

@@ -184,13 +184,19 @@ pub extern "C" fn tales(which: u32) -> usize {
     })
 }
 
-/// What stands on the land, four numbers each: its number, its place along x and z, and the doing it was left from.
+/// What stands on the land, six numbers each: its number, its place along x and z, the doing it was left from, how long it has become,
+/// and its age in days.
 #[no_mangle]
 pub extern "C" fn standing(which: u32) -> usize {
     with(|d| {
-        let all: Vec<f32> = d
-            .world(which)
-            .map_or(vec![], |w| w.land.marks.standing.iter().flat_map(|s| [s.id as f32, s.at[0], s.at[1], f32::from(s.doing)]).collect());
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| {
+            w.land
+                .marks
+                .standing
+                .iter()
+                .flat_map(|s| [s.id as f32, s.at[0], s.at[1], f32::from(s.doing), s.long, s.age as f32])
+                .collect()
+        });
         d.fill(all)
     })
 }
