@@ -1,13 +1,22 @@
 // What you left on the land: pictures on carved stones, and places a people is drawn to or shuns.
 import * as T from 'three';
 import { picture } from './things.js';
+import { POWERS } from './icons.js';
 
-const RINGS = 12;
+const RINGS = 12, ACTS = { 2: 'hand', 3: 'heal', 4: 'hand', 5: 'hand', 6: 'stone', 7: 'rain', 8: 'bolt', 9: 'grow' }; // what you did, as `Act` counts it, and its picture
+/** A round sign with the picture of what you did: gold where they like to be, dark where they don't dare to go. */
+const signs = new Map();
+function sign(act, good) {
+  const key = `${ACTS[act]}|${good}`; if (signs.has(key)) return signs.get(key);
+  const face = document.createElement('canvas'); face.width = face.height = 128; const c = face.getContext('2d'), map = new T.CanvasTexture(face); map.colorSpace = T.SRGBColorSpace;
+  c.fillStyle = good ? '#ffd65c' : '#46262e'; c.beginPath(); c.arc(64, 64, 60, 0, 7); c.fill(); const pen = new Image(); pen.onload = () => { c.drawImage(pen, 24, 24, 80, 80); map.needsUpdate = true; };
+  pen.src = `data:image/svg+xml,${encodeURIComponent(POWERS[ACTS[act]].replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"').replaceAll('currentColor', good ? '#46320a' : '#ffe9e2'))}`; signs.set(key, map); return map;
+}
 
 export class Marks {
   constructor(scene, look) {
     this.scene = scene; this.look = look; this.stones = new Map();
-    this.rings = Array.from({ length: RINGS }, () => { const m = new T.Mesh(new T.RingGeometry(1.5, 1.72, 40, 1, 0, Math.PI * 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false })); m.visible = false; scene.add(m); return m; });
+    this.rings = Array.from({ length: RINGS }, () => { const m = new T.Mesh(new T.RingGeometry(1.5, 1.72, 40, 1, 0, Math.PI * 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false })); m.visible = false; m.sign = new T.Sprite(new T.SpriteMaterial({ transparent: true })); m.sign.visible = false; m.sign.scale.setScalar(1.3); scene.add(m, m.sign); return m; });
   }
 
   /** `carvings` from the simulator; `thing` gives what one looks like. */
@@ -31,7 +40,7 @@ export class Marks {
   }
 
   /** Warm rings where a people likes to be, dark ones where it doesn't dare to go. */
-  spots(all) { this.rings.forEach((m, i) => { const s = all[i]; m.visible = !!s; if (!s) return; m.position.set(s.x, Math.max(0, this.look.height(s.x, s.z)) + 0.12, s.z); m.material.color.set(s.feels > 0 ? '#ffd65c' : '#46262e'); m.material.opacity = Math.min(0.75, 0.2 + Math.abs(s.feels)); }); }
+  spots(all) { this.rings.forEach((m, i) => { const s = all[i], tells = !!ACTS[s?.sign?.act]; m.visible = !!s; m.sign.visible = tells; if (!s) return; if (tells) { const map = sign(s.sign.act, s.feels > 0); if (m.sign.material.map !== map) { m.sign.material.map = map; m.sign.material.needsUpdate = true; } m.sign.position.set(s.x, Math.max(0, this.look.height(s.x, s.z)) + 1.3, s.z); } m.position.set(s.x, Math.max(0, this.look.height(s.x, s.z)) + 0.12, s.z); m.material.color.set(s.feels > 0 ? '#ffd65c' : '#46262e'); m.material.opacity = Math.min(0.75, 0.2 + Math.abs(s.feels)); }); }
 
   draw() { for (const [i, s] of this.stones) { const m = this.look.stones[i]; if (m) s.sprite.position.set(m.position.x, m.position.y + m.geometry.boundingSphere.radius * 0.45, m.position.z); } }
   clear() { this.carved([]); this.spots([]); this.words([]); }
