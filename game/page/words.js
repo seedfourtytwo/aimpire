@@ -72,7 +72,7 @@ export function heard(h) {
 /** What happened while the days flew by, the most important first. */
 export function meanwhile(tales, days) {
   const out = [], of = (what, t) => tales.filter(o => o.what === what && o.tribe === t);
-  for (const t of TRIBES.keys()) { const left = of(9, t)[0]; if (left) out.push(tale(left) + '.'); const died = of(1, t), born = of(0, t).length, They = tribe(t).replace('the', 'The'); if (of(5, t).length) out.push(`${They} are gone, ${cause(died)}.`); else if (died.length) out.push(`${They} lost ${died.length}, most ${cause(died)}.`); if (of(6, t).length) out.push(`${They} made fire.`); if (born > 1) out.push(`${They} had ${born} children.`); }
+  for (const t of TRIBES.keys()) { const left = of(9, t)[0]; if (left) out.push(tale(left) + '.'); const died = of(1, t), born = of(0, t).length, They = tribe(t).replace('the', 'The'); if (of(5, t).length) out.push(`${They} are gone, ${cause(died)}.`); else if (died.length) out.push(`${They} lost ${died.length}${died.length > 1 ? '; the most common cause was' : ', who died'} ${died.length > 1 ? cause(died).replace(/^(of|from) /, '') : cause(died)}.`); if (of(6, t).length) out.push(`${They} made fire.`); if (born > 1) out.push(`${They} had ${born} children.`); }
   const better = tales.filter(o => o.what === 2).length; if (better) out.push(`${better} better way${better > 1 ? 's' : ''} to do things were found.`.replace('way to do things were', 'way to do things was'));
   return `${days < 2 ? 'Meanwhile' : `In ${days} days`}: ${out.slice(0, 3).join(' ') || 'nothing much happened.'}${out.length > 3 ? ' Story has the rest.' : ''}`;
 }

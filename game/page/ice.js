@@ -1,7 +1,7 @@
 // Ice on pools and along the shore, as floes that grow together while the frost lasts. It decides nothing.
 import * as T from 'three';
 
-const EACH = 4, MOST = 1600; // floes for each cell, and for the whole land
+const EACH = 4, MOST = 2600; // floes for each cell, and for the whole land
 const SHUT = 0.1; // metres from which nobody gets through to the fish; the same as `ICE` in people/ground.rs
 const at = new T.Object3D(), c = new T.Color(), THIN = new T.Color('#bfe0e6'), THICK = new T.Color('#f3f9fb');
 const chance = (i, n) => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); };
