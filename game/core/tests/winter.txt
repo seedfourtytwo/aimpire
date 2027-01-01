@@ -5,6 +5,15 @@ no god                                       444         401           73
 Grow beside each home once a week            447         441           12
 praise for food that lasts, day 60 to 85     445         392           66
 
+The same command after people judged what lies beside their home, and not what lies up to ten metres away, for food they only eat at home:
+
+no god                                       446         400           61
+Grow beside each home once a week            446         425           13
+praise for food that lasts, day 60 to 85     446         408           38
+
+The three numbers above and these come from one run each, and one or two hard-hit lands make most of the difference.
+
+What follows is from before that.
 Two lands of 16 were hit hard without a god (28 to 4, 27 to 17), most hardly at all.
 Praising the right food did not help: 66 against 73 can be chance. So the page does not advise it.
 
@@ -17,4 +26,6 @@ How it got there, for whoever changes hunger or memory next:
 - Then nearly everybody died, for two reasons that had little to do with winter. In dire need people dropped what they knew and used
   bare hands, 20 to 50 times a day for almost nothing. And one poor try on frozen ground made them forget a good thing for good.
 - Then a third of the dead died of thirst beside water. With hunger and thirst both at their limit they always chose food.
+- Then starving people spent most of their winter eating strange things at home, 24505 of 38132 tries on 16 lands, for a hundredth of a meal
+  each. They took the plenty further away for what lay at home.
 - Hunger in summer has a price elsewhere: peoples split less and listen less. So in summer there is more lying around than anybody eats.
