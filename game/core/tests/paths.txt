@@ -38,3 +38,11 @@ THE YOUNG, `lab heads 8 160`, RULES 30: born after day 60, in their first ten da
   A small gain. Whoever is born late still starts no further than the first ones did.
 
 SCIENCE OF A PEOPLE, `lab science 8 60`: 71 rules are shared by two peoples of a land, 3 are held the other way round, 530 only one of them holds.
+
+HOW MUCH A PEOPLE UNDERSTANDS, `lab science 16`, rules that most of those asked hold, a people:
+  day 10   2.3 true, 0.6 wrong, 2.4 that make no difference, 5.3 kinds of things they know anything about
+  day 30   6.4       0.5        3.5                          7.5
+  day 60   7.7       0.6        3.5                          8.2
+  day 120  6.9       0.5        2.8                          8.7
+  day 240  6.5       0.2        2.2                          8.7
+  It grows for two months and then stands still. What the old worked out is not built on yet.
