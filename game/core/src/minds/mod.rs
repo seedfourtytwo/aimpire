@@ -16,7 +16,8 @@ pub mod tongue;
 use crate::digest::Digest;
 use body::{Body, NEEDS};
 use choose::{Ideas, Why};
-use person::{Known, Last, Person, Source};
+pub use person::Known;
+use person::{Last, Person, Source};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 

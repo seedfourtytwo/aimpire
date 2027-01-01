@@ -1,0 +1,29 @@
+Which learned skill decides who lives through winter? Measured on 1 January 2027, RULES 18.
+
+`lab skills 32 600` (35 minutes) and `lab skills 32 700 few` (10 minutes). Each land lives to day 75 once, then goes on in copies until day
+118. "Taken" means that nobody can keep that way of doing it in mind from day 75 on; bare hands stay. "Taught" means that the best thing
+anybody on that land has is shown to everybody who could make it. "Other luck" differs from "as it is" by one roll of the dice.
+
+                                      before   after   dead of want
+lands 600 to 631   as it is              889     725     139
+                   other luck            890     769     116
+                   hunting taken         890     655     238
+                   another one taken (fishing, digging, climbing, sweeping, eating strange things, keeping food)    125 to 147 dead
+                   one taught            124 to 143 dead
+                   all food taught       885     776      94
+lands 700 to 731   as it is              893     645     200
+                   other luck            891     670     173
+                   hunting taken         893     635     237
+                   all food taken        846     188     599
+                   all food taught       892     746     136
+
+What holds:
+- Skill as a whole decides. Without any, 14.7 +- 1.6 fewer a land live.
+- No single skill does, taken or taught: people turn to the next one. Hunting cost 2.8 +- 1.0 a land on the first 32 lands and 0.7 +- 1.5 on
+  the next 32, so it may matter most, but that is not shown.
+- Teaching every food skill at once, more than a player can do, saves about 2 a land (0.9 on the first lands, 2.8 +- 1.4 on the next).
+- What a people knows when winter starts goes with its dead only weakly (by rank -0.37 to 0.23, and not for the same skills on both sets).
+  Larger peoples lose a larger share (0.39 and 0.35).
+
+Why, probably (read from the rules, not measured): ways to get food stand in for each other, and what a better tool brings home is also
+gone from the ground sooner (`take` in `people/ground.rs`).
