@@ -94,7 +94,6 @@ export async function openSimulator(bytes) {
     /** Two groups in a people that keep apart: how deep the rift is, 1 when they leave, and who the smaller group is. */
     rift(which, t) { const a = reals(sim.rift(which, t)); return a.length ? { deep: a[0], group: [...a.slice(1)] } : null; },
     likings(which, who) { const a = reals(sim.likings(which, who)), out = []; for (let i = 0; i < a.length; i += 2) out.push({ who: a[i], much: a[i + 1] }); return out; },
-    outlook: (which, t) => [...reals(sim.outlook(which, t))],
     tribe(which, t) { const a = reals(sim.tribe(which, t)); if (!a.length) return null; const n = a[0]; return { people: a[1], trust: a[2], spent: a.slice(3, 3 + n), likes: a.slice(3 + n, 3 + 2 * n), yours: a.slice(3 + 2 * n, 3 + 3 * n) }; },
     spots(which, t) { const a = reals(sim.spots(which, t)), out = []; for (let i = 0; i < a.length; i += 3) out.push({ x: a[i], z: a[i + 1], feels: a[i + 2] }); return out; },
     /** What was called out in the last seconds: how many heard it, took it for what was meant, or for something else. */

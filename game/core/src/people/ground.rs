@@ -34,8 +34,7 @@ const FOLLOWS: f32 = 0.12;
 /// How far around it a god's growing reaches, in metres, and how much of it fades in a day.
 const BLESSED: f32 = 7.0;
 const FADES: f32 = 0.08;
-/// How much is ripe in an ordinary winter, and how many spots a people lives off then.
-const DEEP: f32 = 0.45;
+/// How many spots around a home a people lives off.
 const SPOTS: usize = 40;
 
 #[derive(Serialize, Deserialize)]
@@ -89,11 +88,6 @@ impl Ground {
 
     /// How much a doing gives in this cell, 0 to 1. The doings are listed in `craft/doings.rs`.
     pub fn gives(&self, land: &Land, i: usize, doing: usize) -> f32 {
-        self.gives_when(land, i, doing, self.ripe)
-    }
-
-    /// The same if this much were ripe.
-    fn gives_when(&self, land: &Land, i: usize, doing: usize, ripe: f32) -> f32 {
         let l = &land.island;
         if doing == 8 {
             return super::flame::at(land, i);
@@ -102,9 +96,9 @@ impl Ground {
             return 0.0;
         }
         let left = 1.0 - self.taken[i];
-        let ripe = ripe.max(self.bloom[i]);
+        let ripe = self.ripe.max(self.bloom[i]);
         // In winter no fruit hangs, roots sit in hard ground and small animals sleep. Fish do not mind, nor do the herds.
-        let (fruit, dug, small) = (ripe, 0.30 + 0.70 * ripe, 0.45 + 0.55 * ripe);
+        let (fruit, dug, small) = (ripe, 0.22 + 0.78 * ripe, 0.38 + 0.62 * ripe);
         let plenty = (2.0 * ripe - 1.0).max(0.0);
         // What a god made grow bears more than its size.
         let plant = l.plant[i].max(self.bloom[i]);
@@ -122,30 +116,19 @@ impl Ground {
             5 => left * (plant * 1.2).min(1.0) * fruit,
             RAW => left * ((plant * 1.2).min(1.0) * fruit).max(green * 0.8 * dug),
             // In summer more lies there than anybody can eat. In winter it gets scarce, and what was eaten is gone.
-            7 => (plenty + (1.0 - plenty) * left) * (0.20 + 0.80 * fruit),
+            7 => (plenty + (1.0 - plenty) * left) * (0.12 + 0.88 * fruit),
             _ => 1.0,
         }
     }
 
     /// How much a doing gives in the better spots around a home now, 0 to 1.
     pub fn around(&self, land: &Land, home: [f32; 2], doing: usize) -> f32 {
-        self.better(land, home, doing, self.ripe)
-    }
-
-    fn better(&self, land: &Land, home: [f32; 2], doing: usize, ripe: f32) -> f32 {
         let (reach, middle_cell) = ((RANGE / GAP) as usize, cell(home));
         let near = |at: usize| at.saturating_sub(reach)..=(at + reach).min(SIDE - 1);
         let (x, z) = (middle_cell % SIDE, middle_cell / SIDE);
-        let mut spots: Vec<f32> = near(z).flat_map(|z| near(x).map(move |x| z * SIDE + x)).map(|i| self.gives_when(land, i, doing, ripe)).collect();
+        let mut spots: Vec<f32> = near(z).flat_map(|z| near(x).map(move |x| z * SIDE + x)).map(|i| self.gives(land, i, doing)).collect();
         spots.sort_by(|a, b| b.total_cmp(a));
         spots.iter().take(SPOTS).sum::<f32>() / SPOTS as f32
-    }
-
-    /// What each way to get food would bring around this home in the middle of winter, with the best things they have. Only for the
-    /// player to see. On 16 lands, 10 of the 19 peoples with less than 1.1 in all ten days before winter lost a quarter or more to want,
-    /// and 3 of the 27 with more. (The line was drawn on an earlier winter.)
-    pub fn winter(&self, land: &Land, tribe: &Tribe) -> [f32; 5] {
-        [2, 3, 4, 5, 6].map(|doing| tribe.best[doing] * self.better(land, tribe.home, doing, DEEP))
     }
 
     /// What living somewhere does to the plants: feet wear a clearing around a home.

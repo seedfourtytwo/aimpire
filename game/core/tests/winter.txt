@@ -1,13 +1,20 @@
-What winter costs, and what helps (16 lands, day 74 to 118, 31 December 2026)
+What winter costs, and what helps: `lab winter 16` (31 December 2026)
 
-                                  people before   lowest   dead of want
-no god                                 441          294        155
-Grow beside each home once a week      441          405         13
+                                        people before   after   dead of thirst, hunger, cold
+no god                                       444         401           73
+Grow beside each home once a week            447         441           12
+praise for food that lasts, day 60 to 85     445         392           66
 
-Lands differ a lot without a god: from 28 people, between 5 and 27 are left.
+Two lands of 16 were hit hard without a god (28 to 4, 27 to 17), most hardly at all.
+Praising the right food did not help: 66 against 73 can be chance. So the page does not advise it.
+
+Who is hit: of the peoples that lived mostly off fruit and strange food 4 of 9 lost a quarter or more, of the others 7 of 34. The page says
+what a people lives off and promises nothing. An earlier forecast, from what could be found around the home, was hardly better than
+guessing (8 of 28 against 3 of 15) and is gone.
 
 How it got there, for whoever changes hunger or memory next:
 - At first winter cost nothing: food grew back overnight, and what can be eaten as it lies never ran out.
 - Then nearly everybody died, for two reasons that had little to do with winter. In dire need people dropped what they knew and used
   bare hands, 20 to 50 times a day for almost nothing. And one poor try on frozen ground made them forget a good thing for good.
+- Then a third of the dead died of thirst beside water. With hunger and thirst both at their limit they always chose food.
 - Hunger in summer has a price elsewhere: peoples split less and listen less. So in summer there is more lying around than anybody eats.

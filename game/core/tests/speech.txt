@@ -37,3 +37,7 @@ What the tribe gets out of its days may fall a little (8 ± 5 of 150), as they d
 
 With winters, and people who keep what works (12 lands, days as in the test): 32% -> 37%, 5 points more on 10 of 12 lands, as large as before.
 Without a word they already do the named thing twice as often as they used to. Heeding it more often (HEEDS 0.7) gave the same 5 points.
+
+Measured once more after the winters and the thirst were set right, `lab carved 32 50`: 21.8% -> 25.0%, 3.2 points more (± 1.8), on 23 of
+32 lands. So the 5 points above were luck of twelve lands, and a carved word works weakly at best. The test had asked for a fifth more, then
+for 4 points; now it only asks that it goes up, on more than two thirds of its lands.

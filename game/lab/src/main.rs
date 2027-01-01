@@ -7,6 +7,7 @@
 //! `lab carved WORLDS DAYS [TRUST]` says how much more of a doing a tribe does once the god carved its word for it by its home.
 //! `lab grows WORLDS DAYS` says what builds up inside a people: trust, agreement, opposite beliefs, and habits that last.
 //! `lab splits WORLDS DAYS [HOW]` says whether peoples split, when and over what, against lands where likings fall on anybody.
+//! `lab winter LANDS` says what winter costs, how much Grow saves, and whether the warning was right.
 //! `lab praise WORLDS DAYS` compares gods who praise nothing, everything, what is useful, or one thing, and one who scolds.
 //! `lab speech WORLDS DAYS` compares lands with words, with one sound for everything, and without calls.
 
@@ -17,6 +18,7 @@ mod praise;
 mod speech;
 mod splits;
 mod tribes;
+mod winter;
 
 use aimpire_core::{save, world::Replay, Deed, World, STEPS_PER_SECOND};
 use std::{process::exit, time::Instant};
@@ -147,6 +149,7 @@ fn main() {
         Some("praise") => praise::run(number(1), number(2), args.get(3).map(String::as_str)),
         Some("speech") => speech::run(number(1), number(2)),
         Some("carved") => carved::run(number(1), number(2), args.get(3).and_then(|t| t.parse().ok())),
+        Some("winter") => winter::run(number(1)),
         Some("splits") => splits::run(number(1), number(2), args.get(3).and_then(|h| h.parse().ok())),
         Some("grows") => grows::run(number(1), number(2)),
         _ => usage(),
