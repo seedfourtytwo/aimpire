@@ -23,6 +23,8 @@ const PACE: f32 = 1.6;
 const DRIES: f32 = 0.0035;
 const HUNGERS: f32 = 0.004;
 const COOLS: f32 = 0.008;
+/// How much more food a naked body needs at freezing point, against a mild day: it burns food to stay warm.
+const BURNS_MORE: f32 = 1.0;
 /// A body feels no cold above this many degrees.
 const MILD: f32 = 16.0;
 /// How much of a need one unit of good stills.
@@ -249,8 +251,9 @@ impl Body {
             return;
         }
         // What they wear keeps the cold out wherever they go.
-        let cold = COOLS * ((MILD - heat) / MILD).clamp(0.0, 1.5) / (1.0 + self.worn.as_ref().map_or(0.0, |w| w.warm));
-        for (want, grows) in self.wants.iter_mut().zip([DRIES, HUNGERS, cold - if heat > MILD { COOLS } else { 0.0 }]) {
+        let chill = ((MILD - heat) / MILD).clamp(0.0, 1.5) / (1.0 + self.worn.as_ref().map_or(0.0, |w| w.warm));
+        let (cold, hungers) = (COOLS * chill, HUNGERS * (1.0 + BURNS_MORE * chill));
+        for (want, grows) in self.wants.iter_mut().zip([DRIES, hungers, cold - if heat > MILD { COOLS } else { 0.0 }]) {
             *want = (*want + grows * seconds).clamp(0.0, 1.0);
         }
         let worst = self.wants.iter().copied().fold(0.0, f32::max);
