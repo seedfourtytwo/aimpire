@@ -74,8 +74,8 @@ export async function openSimulator(bytes) {
     readings(which) { const a = reals(sim.readings(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ who: a[i], sound: a[i + 1], took: a[i + 2], went: a[i + 3] === 1 }); return out; },
     /** `what`: 0 born, 1 died, 2 did better, 3 met, 4 moved on, 5 the last one is gone. `day` counts from the first. */
     tales(which) { const a = reals(sim.tales(which)), out = []; for (let i = 0; i < a.length; i += 7) out.push({ day: a[i], tribe: a[i + 1], what: a[i + 2], who: a[i + 3], with: a[i + 4], work: a[i + 5], god: a[i + 6] === 1 }); return out; },
-    /** Who wears something: { who, look }, where `look` changes with what it looks like. */
-    dressed(which) { const a = reals(sim.dressed(which)), out = []; for (let i = 0; i < a.length; i += 2) out.push({ who: a[i], look: a[i + 1] }); return out; },
+    /** Who wears something: { who, look, warm }, where `look` changes with what it looks like and `warm` is how much it helps. */
+    dressed(which) { const a = reals(sim.dressed(which)), out = []; for (let i = 0; i < a.length; i += 3) out.push({ who: a[i], look: a[i + 1], warm: a[i + 2] }); return out; },
     wears: (which, who) => thing(reals(sim.wears(which, who))),
     /** Things that stay where they were used: { id, x, z, doing, thing }. */
     stores(which) { const a = reals(sim.stores(which)), out = []; for (let i = 0; i < a.length; i += 7) out.push({ id: a[i], x: a[i + 1], z: a[i + 2], food: a[i + 3], age: a[i + 4], work: a[i + 5], maker: a[i + 6] }); return out; },

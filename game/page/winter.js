@@ -10,11 +10,11 @@ export function when(sim, which) {
   return { day, year, winter: day >= STARTS && day < ENDS, to: (STARTS - day + year) % year, left: ENDS - day, since: ((day - ENDS + year) % year) < NEAR && lived > 30 ? (day - ENDS + year) % year : null, lived };
 }
 
-/** What a people lives off: { doing, lean }: where most of its time for food goes, and whether it leans on fruit and strange food, which run out.
+/** What a people lives off: { doing, lean }: where most of its time for food goes (if it does not lean, of the ways that last), and whether it leans on fruit and strange food, which run out.
  * On 16 lands without a god, 4 of 9 of those who lean lost a quarter or more in winter, and 7 of 34 of the others. */
 export function diet(sim, which, t) {
   const spent = sim.tribe(which, t)?.spent; if (!spent) return null; const all = [2, 3, 4, 5, 6, 7], sum = all.reduce((s, d) => s + spent[d], 0);
-  return sum ? { doing: all.sort((a, b) => spent[b] - spent[a])[0], lean: (spent[5] + spent[7]) / sum >= LEAN } : null;
+  return sum ? { doing: (all.sort((a, b) => spent[b] - spent[a]), (spent[5] + spent[7]) / sum >= LEAN ? all[0] : all.find(d => d !== 5 && d !== 7)), lean: (spent[5] + spent[7]) / sum >= LEAN } : null;
 }
 const LEAN = 0.4; // the same as in lab/src/winter.rs
 /** Those of a people that are starving, freezing or parched right now. */
@@ -23,11 +23,18 @@ const worn = (sim, which, t) => sim.folk(which).filter(p => p.tribe === t && !p.
 /** Is a people badly off: before winter by what it lives off, in winter by how many are failing. */
 const poorly = (sim, which, t, w) => w.winter ? worn(sim, which, t) * 3 >= sim.folk(which).filter(p => p.tribe === t).length : !!diet(sim, which, t)?.lean;
 
+export const WARM = 0.5; // from here on clothes take a third or more off the cold
+/** How many of these peoples have warm clothes on. It counts: a cold body needs more food (RULES 20, core/tests/teaching.txt). */
+export function clad(sim, which, tribes) {
+  const own = sim.folk(which).filter(p => tribes.includes(p.tribe) && !p.carried), warm = new Set(sim.dressed(which).filter(d => d.warm >= WARM).map(d => d.who)), n = own.filter(p => warm.has(p.id)).length;
+  return { n, of: own.length, text: !own.length ? '' : n * 5 >= own.length * 4 ? 'Most have warm clothes on.' : `${n ? `Only ${n} of ${own.length} ${n > 1 ? 'have' : 'has'}` : own.length > 1 ? `None of ${own.length} has` : 'They have no'} warm clothes on, and a cold body needs more food.` };
+}
+
 /** A line on how a people stands before winter, or in it. Nothing here is a promise. */
 export function outlook(sim, which, t) {
   const w = when(sim, which), them = cap(words.tribe(t)), d = diet(sim, which, t), weak = worn(sim, which, t);
   if (w.winter) return weak ? `${weak} of ${words.tribe(t)} ${weak > 1 ? 'are' : 'is'} failing. Grow puts food on the ground, even in snow.` : `${them} are holding out.`;
-  return !d ? '' : d.lean ? `${them} live mostly off fruit and odd things, and those run out. Grow makes food grow near their home, even in snow.` : `${them} live mostly off ${words.DOINGS[d.doing].like}, which gets scarcer in winter but does not run out.`;
+  return !d ? '' : d.lean ? `${them} live mostly off fruit and odd things, and those run out. Grow makes food grow near their home, even in snow.` : `${them} get much of their food by ${words.DOINGS[d.doing].like}, which gets scarcer in winter but does not run out.`;
 }
 
 /** The peoples still there, and those of them in danger while winter is near or here. */
@@ -38,8 +45,9 @@ export function danger(sim, which) { const w = when(sim, which); return w.winter
 export function outlooks(sim, which) {
   const w = when(sim, which), all = alive(sim, which), poor = all.filter(t => poorly(sim, which, t, w)), good = all.filter(t => !poor.includes(t)), names = ts => cap(words.list(ts.map(words.tribe)));
   if (all.length < 2) return all.map(t => outlook(sim, which, t)).join('');
-  if (w.winter) return `${poor.map(t => outlook(sim, which, t)).join(' ')}${good.length ? ` ${names(good)} are holding out.` : ''}`.trim();
-  return `${poor.length ? `${names(poor)} live mostly off fruit and odd things. That runs out, but Grow makes food grow near their home, even in snow.` : ''}${good.length ? ` ${names(good)} ${poor.length ? 'eat what does not run out' : 'live mostly off food that gets scarcer in winter but does not run out'}.` : ''}`.trim();
+  if (w.winter) return `${poor.map(t => outlook(sim, which, t)).join(' ')}${good.length ? ` ${names(good)} are holding out.` : ''} ${clad(sim, which, all).text}`.trim();
+  const few = clad(sim, which, all), hint = ` ${few.text}${few.n * 5 < few.of * 4 ? ' Praise whoever hangs something warm around their shoulders, and more will.' : ''}`;
+  return `${poor.length ? `${names(poor)} live mostly off fruit and odd things. That runs out, but Grow makes food grow near their home, even in snow.` : ''}${good.length ? ` ${names(good)} ${poor.length ? 'eat what does not run out' : 'live mostly off food that gets scarcer in winter but does not run out'}.` : ''}${hint}`.trim();
 }
 
 /** What a people lived on in the last days, and whether that goes back to you. */
