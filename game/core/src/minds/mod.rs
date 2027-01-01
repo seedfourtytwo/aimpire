@@ -10,6 +10,7 @@ pub mod body;
 pub mod brain;
 pub mod choose;
 pub mod memory;
+pub mod nature;
 pub mod person;
 pub mod tongue;
 
@@ -107,6 +108,8 @@ const FAIR: f32 = 0.7;
 /// How likely one look is enough to do as somebody else does. At 1 a whole people knows whatever one of them found within days, and nobody
 /// needs a teacher.
 const COPIES: f32 = 0.02;
+/// How far a leap makes somebody like what led to it.
+const DELIGHTS: f32 = 0.15;
 
 #[derive(Serialize, Deserialize)]
 #[serde(bound(serialize = "T: Serialize", deserialize = "T: serde::de::DeserializeOwned"))]
@@ -156,6 +159,7 @@ impl<T: Clone> Minds<T> {
         self.next_person += 1;
         let mut child = Person::new(self.seed, id, step, body.doings(), body.senses(), self.habits.remembers);
         child.later = (0..body.doings()).map(|d| body.waits(d)).collect();
+        child.nature = raised_by.and_then(|e| self.person(e)).map_or(child.nature, |e| e.nature.child(&mut child.luck));
         if let Some(elder) = raised_by.and_then(|e| self.person(e)) {
             for (doing, row) in elder.known.iter().enumerate() {
                 if let Some(best) = row.first().filter(|_| child.luck.unit() < 0.6) {
@@ -234,9 +238,10 @@ impl<T: Clone> Minds<T> {
         let mut best: Option<(f32, usize, &Known)> = None;
         for (doing, known) in self.people[i].known.iter().enumerate() {
             let Some(k) = known.iter().max_by(|a, b| a.gave[need].total_cmp(&b.gave[need])) else { continue };
+            let gets = nature::gets(self.people[i].skill[doing]);
             let least = best.map_or(bare, |b| b.0);
             // Looking around takes a while, so only for what could be better at all.
-            let good = if k.gave[need] > least { k.gave[need] * place(doing) } else { 0.0 };
+            let good = if k.gave[need] * gets > least { k.gave[need] * gets * place(doing) } else { 0.0 };
             if good > least {
                 best = Some((good, doing, k));
             }
@@ -286,6 +291,7 @@ impl<T: Clone> Minds<T> {
         // Often what they have is good enough, and they just use it.
         // What they only get back later they gamble with less, the better what they have has proved.
         let sure = if person.later[doing] { 0.2 + 0.7 * (person.best(doing) / 2.0).min(1.0) } else { 0.2 };
+        let sure = person.nature.sure(sure);
         if !person.known[doing].is_empty() && person.luck.unit() < sure {
             return self.proven(i, doing, why);
         }
@@ -381,6 +387,9 @@ impl<T: Clone> Minds<T> {
             shown_by: None,
         };
         note.better = made.worth() - person.best(doing);
+        if note.better > 0.25 {
+            person.likes[doing].delight(TASTE, DELIGHTS * note.better.min(1.0));
+        }
         if !body.waits(doing) {
             last.truth = person.learn(&plan.senses, doing, made.worth(), 10);
         }
@@ -414,7 +423,7 @@ impl<T: Clone> Minds<T> {
                 watcher.learn(senses, doing, known.worth(), 3);
             }
             if watcher.born > born {
-                watcher.likes[doing].take_on(taste, 0.1, who);
+                watcher.likes[doing].take_on(taste, watcher.nature.takes_after(), who);
             }
             if body.within_reach(*w, thing) && watcher.luck.unit() < COPIES {
                 watcher.keep(doing, Known { shown_by: Some(who), ..known.clone() });

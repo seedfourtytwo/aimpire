@@ -150,6 +150,7 @@ impl People {
                 tribes: &self.tribes,
                 gives: 0.0,
                 stands: false,
+                skill: 0.0,
             };
             let who = self.minds.birth(step, Some(parent), &hands);
             self.bodies.push(Body::new(who, tribe, step as i64, Some(parent), at));

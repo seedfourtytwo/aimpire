@@ -1,6 +1,11 @@
 //! One person: a blank brain at birth, and everything they learn in their life.
 
-use super::{body::NEEDS, brain::Brain, memory::Memory};
+use super::{
+    body::NEEDS,
+    brain::Brain,
+    memory::Memory,
+    nature::{self, Nature},
+};
 use crate::{chance::Chance, digest::Digest};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -51,6 +56,15 @@ impl Liking {
         self.due = self.due.clamp(self.much.min(0.0), self.much.max(0.0));
     }
 
+    /// They came to like it by themselves.
+    pub fn delight(&mut self, to: f32, share: f32) {
+        if to > self.much {
+            self.much += (to - self.much) * share;
+            self.from = None;
+            self.settle();
+        }
+    }
+
     /// It hurt. Nobody taught them that.
     pub fn sour(&mut self, to: f32, share: f32) {
         self.much += (to - self.much) * share;
@@ -99,6 +113,9 @@ pub struct Last {
 pub struct Person {
     pub id: u32,
     pub born: u64,
+    pub nature: Nature,
+    /// For each doing: how practised they are, 0 to 1. What they get out of a thing grows with it.
+    pub skill: Vec<f32>,
     pub brain: Brain,
     pub memory: Memory,
     /// For each doing: how badly their guesses have been off lately. What puzzles them attracts them.
@@ -130,6 +147,8 @@ impl Person {
         Self {
             id,
             born,
+            nature: Nature::default(),
+            skill: vec![0.0; doings],
             brain: Brain::new(doings + senses, &mut luck),
             memory: Memory::new(remembers),
             puzzled: vec![0.6; doings],
@@ -229,6 +248,7 @@ impl Person {
     pub fn has_done(&mut self, doing: usize) {
         self.did.iter_mut().for_each(|d| *d *= 0.98);
         self.did[doing] += 1.0;
+        nature::practise(&mut self.skill, doing);
     }
 
     /// The god praised this thing, or scolded it.
@@ -259,6 +279,8 @@ impl Person {
         digest.number(self.born);
         self.brain.digest(digest);
         self.memory.digest(digest);
+        self.nature.digest(digest);
+        self.skill.iter().for_each(|s| digest.real(*s));
         self.puzzled.iter().chain(self.likes.iter().map(|l| &l.much)).for_each(|x| digest.real(*x));
         for (doing, row) in self.known.iter().enumerate() {
             for k in row {

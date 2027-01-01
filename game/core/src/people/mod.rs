@@ -48,7 +48,7 @@ use crate::{
     land::Land,
     marks::Standing,
     meet::Being,
-    minds::{Habits, Minds, Tried, Work},
+    minds::{nature, Habits, Minds, Tried, Work},
     part::{Part, Shared},
     STEPS_PER_SECOND,
 };
@@ -253,6 +253,7 @@ impl People {
                     tribes: &self.tribes,
                     gives: 0.0,
                     stands: false,
+                    skill: 0.0,
                 };
                 let id = hands.bodies[i].id;
                 match self.minds.plan(id, &hands) {
@@ -332,14 +333,16 @@ impl People {
                 let expected = plan.from.clone().filter(|_| !plan.changed());
                 let stands = land.marks.same(&thing, doing, ground::middle(cell), 1.0).is_some();
                 land.marks.tally.used += u32::from(stands);
+                let skill = self.minds.person(id).map_or(0.0, |p| p.skill[doing]);
                 let mut hands = Hands {
                     bodies: &mut self.bodies,
                     tribes: &self.tribes,
                     gives,
                     stands,
+                    skill,
                 };
                 let Some(tried) = self.minds.carry_out(step, id, *plan, &onlookers, &mut hands) else { return };
-                let food = tried.gave[1] + self.helped(i, tried.doing, tried.gave);
+                let food = nature::got(tried.gave, skill)[1] + self.helped(i, tried.doing, tried.gave);
                 self.tribes[self.bodies[i].tribe as usize].spent[tried.doing] += 1.0;
                 if tried.doing == BURNS && gives > 0.5 {
                     Ground::cut(land, self.home(i), &mut self.luck);

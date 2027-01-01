@@ -2,6 +2,7 @@
 
 use super::{
     body::{Body, NEEDS},
+    nature::got,
     person::{Known, Person},
     Work,
 };
@@ -60,8 +61,8 @@ fn good_now(gave: &[f32; NEEDS], wants: &[f32; NEEDS]) -> f32 {
 fn why(person: &Person, wants: &[f32; NEEDS], d: usize) -> Why {
     Why {
         whim: false,
-        need: person.known[d].first().filter(|_| !person.later[d]).map_or(0.05, |k| good_now(&k.gave, wants)),
-        puzzled: 0.15 * person.puzzled[d].min(1.0),
+        need: person.known[d].first().filter(|_| !person.later[d]).map_or(0.05, |k| good_now(&got(k.gave, person.skill[d]), wants)),
+        puzzled: person.nature.puzzles() * person.puzzled[d].min(1.0),
         liking: person.likes[d].much.clamp(-0.6, 0.6),
         belief: person.leans[d],
         called: false,
@@ -82,7 +83,7 @@ pub fn tempted(person: &Person, wants: &[f32; NEEDS], doing: usize, eager: f32) 
 /// Pick a doing: what the body needs and they have something for, what puzzles them, and what they like.
 pub fn doing(person: &mut Person, wants: &[f32; NEEDS]) -> (usize, Why) {
     let doings = person.known.len();
-    if person.luck.unit() < 0.15 {
+    if person.luck.unit() < person.nature.whims() {
         let why = Why { whim: true, ..Why::default() };
         return (person.luck.below(doings), why);
     }
@@ -90,7 +91,8 @@ pub fn doing(person: &mut Person, wants: &[f32; NEEDS]) -> (usize, Why) {
     let why = |d: usize| why(person, wants, d);
     let pull = |d: usize| why(d).pull();
     let top = (0..doings).map(pull).fold(f32::MIN, f32::max);
-    let weight = |d: usize| maths::exp((pull(d) - top) / 0.15);
+    let sways = person.nature.sways();
+    let weight = |d: usize| maths::exp((pull(d) - top) / sways);
     let mut left = roll * (0..doings).map(weight).sum::<f32>();
     let mut pick = doings - 1;
     for d in 0..doings {
