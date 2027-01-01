@@ -6,6 +6,7 @@
 //! - `doings.rs`: what a body can do with a thing and what it gets from that.
 //! - `keep.rs`: how long food lasts that is put in or on a thing.
 //! - `kindle.rs`: what of a thing burns, and how hot its pieces get when they are rubbed together.
+//! - `tool.rs`: working on one thing with another.
 //! - `sense.rs`: what a person sees and feels of a change.
 
 pub mod change;
@@ -15,6 +16,7 @@ pub mod kind;
 pub mod kindle;
 pub mod sense;
 pub mod thing;
+pub mod tool;
 
 pub use kind::Kind;
 pub use thing::Thing;
@@ -110,6 +112,9 @@ impl Body for Bodies {
     fn change(&self, thing: &mut Thing, other: Option<&Thing>, _who: u32, luck: &mut Chance) -> bool {
         change::change(thing, other, &self.place, luck);
         thing.cells() > 0
+    }
+    fn shape(&self, thing: &mut Thing, tool: &Thing, luck: &mut Chance) -> bool {
+        tool::shape(thing, tool, luck)
     }
     fn sense(&self, from: &Thing, to: &Thing, out: &mut [f32]) {
         sense::sense(from, to, out);

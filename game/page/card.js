@@ -1,6 +1,7 @@
 // The one you look at: what they do, what they tried last and why, and what you can do about it.
 import { WARM, when } from './winter.js';
 import { picture } from './things.js';
+import { bench } from './shape.js';
 import * as sheets from './sheets.js';
 import * as words from './words.js';
 import { DOING } from './icons.js';
@@ -11,7 +12,7 @@ const feels = v => v > 0.5 ? 'loves' : v > 0.05 ? 'likes' : v < -0.5 ? 'hates' :
 export class Card {
   constructor(o) {
     Object.assign(this, o); this.shown = '';
-    this.press('praise', () => this.touch(900), false); this.press('scold', () => this.touch(-900), false); this.press('heal', () => this.heal(), false); this.press('carve', () => this.carve()); this.press('leave', () => { this.leave(); this.idle(); });
+    this.press('praise', () => this.touch(900), false); this.press('scold', () => this.touch(-900), false); this.press('heal', () => this.heal(), false); this.press('carve', () => this.carve()); this.press('dream', () => this.dream(), false); this.press('leave', () => { this.leave(); this.idle(); });
     this.press('family', () => { const w = this.why(); if (w?.grewFrom) sheets.family(this.sim(), this.which(), w.grewFrom, this.today(), w.doing); }, false);
   }
   get id() { return this.look.folk.chosen; }
@@ -35,7 +36,7 @@ export class Card {
     write('doing', `${this.waits ? 'Time waits for you. ' : ''}${look.folk.flung.has(id) ? 'In the air!' : words.doing(p, look.folk.things.get(id), this.called(p))}${lack ? ` Very ${lack}.` : ''}${chilly && !p.carried ? (warm => warm >= WARM ? ' Warmly dressed.' : ' Nothing warm on.')(sim.dressed(this.which()).find(d => d.who === id)?.warm ?? 0) : ''}${p.strength < 0.5 ? ' Close to death.' : p.strength < 0.9 ? ' Hurt or weak.' : ''}`);
     write('tried', p.carried ? 'Learns by watching.' : `Last: ${tried}`); write('because', p.carried ? '' : `${because} ${still}`); const h = sim.hears(this.which(), id); write('heard', h ? words.heard(h) : ''); $('heard').hidden = !h; const all = sim.believes(this.which(), id), b = all.find(x => x.god && Math.abs(x.how) > 0.2) ?? all[0]; write('belief', b ? `Believes ${words.belief(b)}. ${b.god ? '' : words.right(b)}` : ''); $('belief').hidden = !b; $('family').hidden = p.carried || !w?.grewFrom;
     const key = `${id}|${p.carried}|${w?.step}`; if (key !== this.shown) { if (this.shown.split('|')[0] === `${id}`) this.fresh = performance.now(); this.shown = key; const thing = p.carried ? null : sim.made(this.which(), id); $('hold').hidden = !thing?.cells.some(Boolean); picture($('hold'), thing); $('hold').setAttribute('aria-label', thing ? `What they tried last, made of ${words.madeOf(thing)}` : ''); $('carve').disabled = $('hold').hidden; }
-    $('praise').disabled = $('scold').disabled = !w || p.carried || performance.now() - this.fresh < 600; $('heal').disabled = p.carried;
+    $('praise').disabled = $('scold').disabled = !w || p.carried || performance.now() - this.fresh < 600; $('heal').disabled = $('dream').disabled = p.carried;
   }
 
   touch(much) {
@@ -44,6 +45,15 @@ export class Card {
     this.say(`${who} now ${feels(now.likes)} ${words.DOINGS[w.doing].like}${much > 0 && w.changed ? ' and will build on this one' : ''}.${them}${much > 0 && clear < 0.2 && sim.signs(0).filter(s => s.act === 0).length > 5 ? ' But you praise so much that it says little by now.' : ''}`);
   }
   heal() { const { id } = this; this.waits = false; this.sim().heal(id); this.sound.play('heal'); this.look.folk.touch(id, true); this.changed(); }
+
+  /** Shape what they shall see in their sleep. Whether they try it is for their own brain to weigh. */
+  dream() {
+    const { id } = this, sim = this.sim(), p = this.look.folk.all.find(q => q.id === id), w = this.why(), who = words.name(id); if (!p || p.carried) return; const doing = w?.doing ?? 1, b = sim.best(0, p.tribe, doing);
+    bench(sim, 0, [p.tribe], b.thing ? [{ thing: b.thing, label: `Start from what ${words.tribe(p.tribe)} use ${words.DOINGS[doing].plain}` }] : [], (cells, d) => {
+      const had = sim.deeds(0); sim.dream(id, d, cells); if (sim.deeds(0) === had || !sim.dreams(0).some(o => o.who === id)) return this.say(`${who} could make nothing of that dream.`); this.waits = false; this.sound.play('heal'); this.look.folk.touch(id, true); this.changed();
+      this.say(`${who} will see it in their mind. When they next want something better ${words.DOINGS[d].plain}, they weigh it against their own ideas.`);
+    }, { title: `A dream for ${who}`, about: 'Draw what they shall see, from the side, and pick what it is for.', doing });
+  }
 
   /** Into the nearest stone that carries nothing yet, or into a new one beside them. */
   carve() {

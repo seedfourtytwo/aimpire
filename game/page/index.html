@@ -47,7 +47,7 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 #doing{margin:2px 0 8px}
 #past{display:flex;gap:12px;align-items:start}#hold{width:84px;height:84px}
 #because{color:var(--soft)}
-#touch{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:11px}#touch button{padding:0 4px}
+#touch{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:11px}#touch button{padding:0 4px}
 #family{padding:0;min-height:34px;color:#1d5f6e;text-decoration:underline;text-underline-offset:3px;background:none!important}
 #shade{position:fixed;inset:0;background:#15333b66;display:grid;place-items:center;padding:12px}
 #sheet{width:min(640px,100%);max-height:100%;overflow:auto;padding:16px 18px 18px;background:#fff;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -59,7 +59,7 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 .board{display:block;width:min(100%,44dvh);margin:10px auto;aspect-ratio:1;border-radius:12px;background:#bcd3cd;touch-action:none;cursor:crosshair}
 .stuffs{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:5px;margin-top:10px}.stuffs button{display:flex;align-items:center;gap:5px;padding:0 7px;min-height:38px;font-size:13.5px;line-height:1;text-align:left}.stuffs .dot{width:16px;height:16px;border-radius:5px}.stuffs .dot{flex:none}.stuffs .none{box-shadow:inset 0 0 0 2px currentColor}.stuffs [aria-pressed=true]{background:#15333b;color:#fff}
 #inside .acts{display:flex;gap:8px;justify-content:center;position:sticky;bottom:-18px;background:#fff;padding:8px 0 12px}.acts .main{background:#15333b;color:#fff}.acts button:disabled{opacity:.4}.starts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px}.starts button{padding:0}.starts span{width:100%}
-.line li{display:flex;gap:14px;padding:10px 0;border-top:1px solid var(--line);align-items:center}.line li:first-child{border:0}.line .pic{width:72px;height:72px}
+.line li{display:flex;gap:14px;padding:10px 0;border-top:1px solid var(--line);align-items:center}.line li:first-child{border:0}.line .pic{width:72px;height:72px}.line .tool{display:flex;gap:8px;align-items:center;margin:6px 0 2px}.line .tool .pic{width:36px;height:36px}
 .you{display:inline-block;background:var(--gold);border-radius:6px;padding:1px 8px;font-weight:600;font-size:14px;margin-top:3px}.you.bad{background:#7d3b33;color:#fff}
 #inside h3{font-size:18px;margin-bottom:4px}
 #ahead{margin-bottom:16px}#because-you button{display:flex;gap:12px;align-items:center;width:calc(100% + 16px);margin:0 -8px;padding:8px;text-align:left;font-weight:400;line-height:1.3}
@@ -80,6 +80,15 @@ th{width:104px;text-align:center;font-size:15px;line-height:1.2;padding:5px 8px}
 .toll{margin:0 0 6px}.danger::after{content:'!';margin-left:4px;color:#b3261e;font-weight:800}.word{min-height:44px;padding:0 4px;font-size:15px;color:#1d5f6e;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}span.word{text-decoration:none;display:inline-block}td.b:nth-child(2){text-align:right}
 #heard,#belief{color:var(--soft)}
 .think svg{width:24px;height:24px}.think.good{background:#ffe08a}.think.bad{background:#4b3030;color:#ffd9cf}
+#look{width:100%;margin-top:7px}
+#mind{position:fixed;right:12px;top:76px;bottom:max(12px,env(safe-area-inset-bottom));width:392px;overflow:auto;padding:12px 16px 14px;background:#fff;overscroll-behavior:contain;outline:0}
+#mind header{display:flex;align-items:start;gap:8px;position:sticky;top:-12px;margin:-12px -16px 0;padding:14px 16px 4px;background:#fff;z-index:1}#mind h2{flex:1;font-size:20px;line-height:1.2}#mind h3{font-size:17px;line-height:1.2;margin:14px 0 4px}
+.ideas{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:9px 0 6px}.ideas li{display:grid;gap:6px;justify-items:center;align-content:start;font-size:13px;padding:5px;border-radius:12px}.ideas .tries{background:#ffe9b0}.ideas .pic{width:100%;height:auto;aspect-ratio:1}
+.scale{position:relative;width:100%;height:13px;background:linear-gradient(#15333b66,#15333b66) center/1.5px 100% no-repeat}.scale i{position:absolute;height:5px;border-radius:2px;top:0}i.hope{background:#7fa3ad}i.came{background:var(--ink)}.scale i.came{top:8px}
+.key{font-size:13px;color:var(--soft)}.key i{display:inline-block;width:14px;height:6px;border-radius:2px;vertical-align:middle}.key span{display:block}.so{margin-top:6px;font-weight:600}.so.soft{font-weight:400}
+.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:6px 0}.tabs button{padding:6px 4px 8px;min-width:0;position:relative;display:grid;place-items:center}.tabs svg{width:24px;height:24px}.tabs .on,.tabs .on:hover:not(:disabled){background:#e3edef;color:var(--ink)}.tabs i{position:absolute;left:0;bottom:3px;height:3px;border-radius:2px;background:var(--gold)}
+.rules li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);line-height:1.25}.rules small{flex:none;max-width:45%;text-align:right;font-size:14px;color:#8a3a2c}.rules .right{color:#2c6b45}
+@media(max-width:700px){#mind{left:8px;right:8px;width:auto;top:auto;bottom:max(8px,env(safe-area-inset-bottom));max-height:64vh}.inside #low{display:none}}.inside #look{display:none}
 [hidden],.waking .live,.waking #card,.replay .live,body:not(.replay) .past,.elsewhere .live,.elsewhere .past,body:not(.elsewhere) .away{display:none!important}
 .meet #tools,.meet #moment{display:none}
 @media(max-width:430px){#peoples{gap:2px}#peoples #tribes button{padding:0 4px;font-size:14px}#peoples>button{padding:0 7px;font-size:14px}#tools button{width:calc((100vw - 32px)/7);font-size:11px;padding-inline:0}#touch button{font-size:15px}.two{gap:4px 10px}th{width:84px;font-size:14px;padding:5px 4px}}
@@ -103,12 +112,14 @@ th{width:104px;text-align:center;font-size:15px;line-height:1.2;padding:5px 8px}
 <header><h2 id="who"></h2><button id="leave" aria-label="Look away">✕</button></header>
 <p id="doing"></p>
 <div id="past"><canvas id="hold" class="pic" width="165" height="165" role="img"></canvas><div><p id="tried"></p><p id="because"></p><p id="heard" hidden></p><p id="belief" hidden></p><button id="family">Where it came from</button></div></div>
-<div id="touch" class="live"><button id="praise" class="gold">Praise</button><button id="scold" class="edge">Scold</button><button id="heal" class="edge">Heal</button><button id="carve" class="edge">Carve</button></div>
+<div id="touch" class="live"><button id="praise" class="gold">Praise</button><button id="scold" class="edge">Scold</button><button id="heal" class="edge">Heal</button><button id="carve" class="edge">Carve</button><button id="dream" class="edge">Dream</button></div>
+<button id="look" class="edge">Look inside their head</button>
 </section>
 <div id="bar" hidden><div id="fill"></div></div>
 <nav id="tools" class="panel live" aria-label="What your hand does"></nav>
 <button id="here" class="away panel gold">Play here instead</button>
 </div>
+<aside id="mind" class="panel" aria-labelledby="mname" tabindex="-1" hidden><header><h2 id="mname"></h2><button class="shut" aria-label="Close">✕</button></header><p id="mlike" class="soft"></p><div id="mnow"></div><div id="mknow"></div></aside>
 <div id="shade" hidden><section id="sheet" class="panel" role="dialog" aria-modal="true" aria-labelledby="stitle" tabindex="-1"><header><h2 id="stitle"></h2><button class="shut" id="shut" aria-label="Close">✕</button></header><div id="inside"></div></section></div>
 <script id="sim" type="text/plain">SIMULATOR</script>
 <script>PAGE</script>

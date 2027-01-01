@@ -31,8 +31,11 @@ const WAYS: [(u32, Way); 12] = [
         full.iter().filter(|i| o.piece[**i] == piece).copied().collect::<Vec<_>>().into_iter().for_each(|i| o.set(i, 0, 0));
     }),
     (10, |o, full, _, _, luck| {
-        // Break a cell out.
+        // Break a cell out, if it is soft enough for hands. For the rest see `tool.rs`.
         let i = pick(full, luck);
+        if o.at(i).is_none_or(|k| k.hard > super::tool::HANDS) {
+            return;
+        }
         let piece = o.piece[i];
         o.set(i, 0, 0);
         split(o, piece);
@@ -254,7 +257,7 @@ fn put_on(o: &mut Thing, full: &[usize], _: Option<&Thing>, place: &Place, luck:
 }
 
 /// A piece broken in the middle becomes two pieces. Otherwise its halves would hold each other up through thin air.
-fn split(o: &mut Thing, piece: u8) {
+pub(super) fn split(o: &mut Thing, piece: u8) {
     let mut left: Vec<usize> = (0..N).filter(|i| o.full(*i) && o.piece[*i] == piece).collect();
     let mut name = piece;
     while let Some(start) = left.pop() {

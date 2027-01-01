@@ -25,6 +25,11 @@ pub trait Body {
     /// Returns false if the result is nothing at all.
     fn change(&self, thing: &mut Self::Thing, other: Option<&Self::Thing>, who: u32, luck: &mut Chance) -> bool;
 
+    /// Work on `thing` with something else this person has. Returns false if that does nothing to it.
+    fn shape(&self, _thing: &mut Self::Thing, _tool: &Self::Thing, _luck: &mut Chance) -> bool {
+        false
+    }
+
     /// What a person sees and feels of the change from one thing to another: where, how much, what stuff, what it touches.
     /// Each number should stay roughly between -2 and 2. This is called for every imagined change, so it must be quick.
     fn sense(&self, from: &Self::Thing, to: &Self::Thing, out: &mut [f32]);

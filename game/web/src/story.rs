@@ -73,15 +73,26 @@ pub extern "C" fn carvings(which: u32) -> usize {
     })
 }
 
-/// A piece of work and everything it grew from, newest first, eight numbers each: its number, its maker, the doing, the day since the first,
-/// what it gave in water, food and warmth, and what the god did with it: 1 praised, 2 scolded, 4 carved, added up.
+/// A piece of work and everything it grew from, newest first, nine numbers each: its number, its maker, the doing, the day since the first,
+/// what it gave in water, food and warmth, and what the god did with it: 1 praised, 2 scolded, 4 carved, 8 shaped by the god, 16 dreamt, added up; and the
+/// number of the thing it was shaped with, 0 for bare hands.
 #[no_mangle]
 pub extern "C" fn line(which: u32, work: u32) -> usize {
     with(|d| {
         let all: Vec<f32> = d.world(which).map_or(vec![], |w| {
             let one = |(n, w): (u32, &aimpire_core::minds::Work<_>)| {
                 let day = (w.step / DAY_STEPS) as f32;
-                [n as f32, w.maker as f32, w.doing as f32, day, w.gave[0], w.gave[1], w.gave[2], f32::from(w.touched)]
+                [
+                    n as f32,
+                    w.maker as f32,
+                    w.doing as f32,
+                    day,
+                    w.gave[0],
+                    w.gave[1],
+                    w.gave[2],
+                    f32::from(w.touched),
+                    w.with.unwrap_or(0) as f32,
+                ]
             };
             w.people.minds.line(work).into_iter().flat_map(one).collect()
         });

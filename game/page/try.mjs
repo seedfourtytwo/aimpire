@@ -8,6 +8,7 @@ import { due, live, waits } from './away.js';
 import { when } from './winter.js';
 import { Chronicle, place, since } from './chronicle.js';
 import { annals, complete } from './annals.js';
+import { Dreams } from './dreams.js';
 import { calls } from './calls.js';
 import { Works } from './works.js';
 import { between, cellsOf, knowing, usable, whole } from './cells.js';
@@ -26,12 +27,18 @@ const awake = async p => { await p.waitForFunction(() => !document.body.classLis
 const add = async (p, n) => { await p.click('[data-power=stone]'); for (let i = 0; i < n; i++) await p.mouse.click(120 + i * 25, 420); await p.click('[data-power=hand]'); await wait(400); }, menu = async (p, name) => { await p.click('#more'); await p.locator('#menu button', { hasText: name }).click(); }, going = p => p.evaluate(() => document.getElementById('say').textContent), reload = async p => { await p.reload(); await awake(p); };
 const grab = async p => { for (let i = 0; i < 60; i++) { const [x, y] = await p.evaluate(() => land.people.map(land.where).find(q => q && q[0] > 40 && q[0] < 350 && q[1] > 140 && q[1] < 580)?.map(Math.round) ?? [0, 0]).then(q => [q[0], q[1] + 20]); if (!x) { await wait(200); continue; } await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 12, y); if (/go while moving/.test(await text(p, 'say'))) return [x, y]; await p.mouse.up(); } throw Error('nothing to hold'); };
 const db = (p, f, arg) => p.evaluate(`new Promise((yes, no) => { const r = indexedDB.open('aimpire', 1); r.onsuccess = () => { const t = r.result.transaction('worlds', 'readwrite'), s = t.objectStore('worlds'); const q = (${f})(s, ${JSON.stringify(arg ?? null)}); t.oncomplete = () => { r.result.close(); yes(q?.result); }; t.onerror = () => no(t.error); }; })`);
-const fresh = () => browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true });
+const text_ = p => text(p, 'say'), fresh = () => browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true });
 
 /** Meet the first one who is in sight. */
 const meet = async p => { for (let i = 0; i < 30 && !await p.isVisible('#card'); i++) { const at = await p.evaluate(() => land.people.map(land.where).find(q => q && q[0] > 30 && q[0] < innerWidth - 30 && q[1] > 150 && q[1] < 560)); if (at) await p.mouse.click(at[0], at[1] + 20); await wait(150); } };
 
 const tests = {
+  async 'a dream you send'() {
+    const head = (more = {}) => ({ doing: 1, count: 4, came: null, lost: false, ideas: [{ dreamt: true }], ...more }), sim = (dreams, h) => ({ dreams: () => dreams, head: () => h }), d = new Dreams(), one = [{ who: 3, doing: 1 }], text = () => d.news.map(n => n.text.join('')).join();
+    d.watch(sim([], head()), 0, 1); d.watch(sim(one, head()), 0, 1); d.watch(sim([], head()), 0, 1.1); const early = d.news.length; d.watch(sim([], head({ came: 0.4 })), 0, 1.2); ok('a dream they try is told once it is known what came of it', early === 0 && /tried what you sent in a dream. Lying under cover with it works better/.test(text()), text());
+    d.clear(); d.watch(sim(one, head()), 0, 1); d.watch(sim([], head({ ideas: [{ dreamt: false }] })), 0, 2); ok('and one they let go too', /let your dream go/.test(text()) && d.news.length === 1, text());
+    const p = await open(await fresh()); await meet(p); await p.click('#dream'); await p.click('#sheet .acts button:nth-child(2)'); await p.focus('.board'); await p.keyboard.press(' '); const was = await p.evaluate(() => land.deeds); await p.click('#sheet .main'); await wait(200); ok('it is sent from the card', await p.evaluate(() => land.deeds) === was + 1 && /will see it in their mind/.test(await text_(p)), await text_(p));
+  },
   async 'the history of a land'() {
     const t = (what, day, who = 1, more = {}) => ({ what, day, who, tribe: 0, with: 0, work: 0, ...more }), c = new Chronicle(), all = [t(6, 1), t(0, 2), t(4, 3)], none = () => [];
     ok('the gravest comes first, one at a time', /first fire/.test(c.next(all, none, 0)) && c.next([...all, t(5, 9)], none, 100) === '' && /Day 10: The last of the Reds/.test(c.next([...all, t(5, 9)], none, 9000)) && c.next([...all, t(5, 9)], none, 19000) === '');

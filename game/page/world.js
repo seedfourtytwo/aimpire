@@ -26,6 +26,10 @@ export async function openSimulator(bytes) {
     carve: (stone, who) => sim.act(7, stone, who, 0),
     /** Set down a thing shaped from 121 cells, each 0 or one more than the place of its stuff in `stuffs`. */
     give([x, z], cells) { const at = sim.room(cells.length); new Uint8Array(sim.memory.buffer, at, cells.length).set(cells); sim.give(mm(x), mm(z)); },
+    /** Let somebody dream of a shaped thing, for a doing. */
+    dream(who, doing, cells) { const at = sim.room(cells.length); new Uint8Array(sim.memory.buffer, at, cells.length).set(cells); sim.dream(who, doing); },
+    /** Dreams that have not come to mind yet: { who, doing }. */
+    dreams(which) { const a = reals(sim.dreams(which)), out = []; for (let i = 0; i < a.length; i += 2) out.push({ who: a[i], doing: a[i + 1] }); return out; },
     /** One cell of every stuff there is, as a thing each, and for each people a number with a bit for every stuff its land ever had. */
     stuffs() { const a = reals(sim.stuffs()), size = 1 + 15 + 121; return Array.from({ length: a.length / size }, (_, i) => thing(a.slice(i * size, (i + 1) * size))); },
     lands: which => [...reals(sim.lands(which))],
@@ -101,7 +105,7 @@ export async function openSimulator(bytes) {
     signs(which) { const a = reals(sim.signs(which)), out = []; for (let i = 0; i < a.length;) { const s = { step: a[i], act: a[i + 1], x: a[i + 2], z: a[i + 3], on: a[i + 4] ? a[i + 4] - 1 : null, tribe: a[i + 5], doing: a[i + 6] - 1, read: [] }; let n = a[i + 7]; i += 8; for (; n > 0; n--, i += 4) s.read.push({ who: a[i], about: a[i + 1], doing: a[i + 2], feels: a[i + 3] }); out.push(s); } return out; },
     carvings(which) { const a = reals(sim.carvings(which)), out = []; for (let i = 0; i < a.length; i += 6) out.push({ stone: a[i], doing: a[i + 1], work: a[i + 2], maker: a[i + 3], day: a[i + 4], read: a[i + 5] }); return out; },
     /** A thing and everything it grew from, newest first. */
-    line(which, work) { const a = reals(sim.line(which, work)), out = []; for (let i = 0; i < a.length; i += 8) out.push({ work: a[i], maker: a[i + 1], doing: a[i + 2], day: a[i + 3], gave: a.slice(i + 4, i + 7), praised: !!(a[i + 7] & 1), scolded: !!(a[i + 7] & 2), carved: !!(a[i + 7] & 4), given: !!(a[i + 7] & 8) }); return out; },
+    line(which, work) { const a = reals(sim.line(which, work)), out = []; for (let i = 0; i < a.length; i += 9) out.push({ work: a[i], maker: a[i + 1], doing: a[i + 2], day: a[i + 3], gave: a.slice(i + 4, i + 7), praised: !!(a[i + 7] & 1), scolded: !!(a[i + 7] & 2), carved: !!(a[i + 7] & 4), given: !!(a[i + 7] & 8), dreamt: !!(a[i + 7] & 16), tool: a[i + 8] }); return out; },
     work: (which, work) => thing(reals(sim.work(which, work))),
     /** How a tribe lives: `spent` and `likes` have one number a doing, `yours` is the part of the likes that goes back to you, `first` and `last` the days you praised it, or -1. */
     /** Two groups in a people that keep apart: how deep the rift is, 1 when they leave, and who the smaller group is. */
@@ -117,6 +121,12 @@ export async function openSimulator(bytes) {
     hears(which, who) { const a = reals(sim.hears(which, who)); return a.length ? { sound: a[0], from: a[1] ? a[1] - 1 : null, doing: a[2], sure: a[3] } : null; },
     carvedWords(which) { const a = reals(sim.carved_words(which)), out = []; for (let i = 0; i < a.length; i += 3) out.push({ x: a[i], z: a[i + 1], sound: a[i + 2] }); return out; },
     carveWord: ([x, z], sound) => sim.carve_word(x, z, sound),
+    /** What somebody imagines: `hope` and `now` are how much better than their best they expected each change to be, then and today. */
+    head(which, who) { const a = reals(sim.head(which, who)); return a.length ? { count: a[0], doing: a[1], many: a[2], blind: a[3] === 1, from: a[4] === 1, came: a[5] === 1 ? a[6] : null, lost: a[5] === 2, ideas: Array.from({ length: (a.length - 7) / 3 }, (_, i) => ({ hope: a[7 + i * 3], now: a[8 + i * 3], dreamt: a[9 + i * 3] === 1 })) } : null; },
+    imagined: (which, who, n) => thing(reals(sim.imagined(which, who, n))),
+    /** What they have understood about a doing: `thinks` is how much more they expect of such a change, `is` how much more it gives. */
+    insight(which, who, doing) { const a = reals(sim.insight(which, who, doing)); return a.length ? { judges: a[0] < 0 ? null : a[0], rules: Array.from({ length: (a.length - 1) / 3 }, (_, i) => ({ about: a[1 + i * 3], thinks: a[2 + i * 3], is: a[3 + i * 3] })) } : null; },
+    nature(which, who) { const a = reals(sim.nature(which, who)); return a.length ? { curious: a[0], playful: a[1], stubborn: a[2], daring: a[3], follows: a[4], skill: a.slice(5) } : null; },
     poses: which => reals(sim.poses(which)),
   };
 }

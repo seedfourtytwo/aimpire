@@ -65,6 +65,12 @@ pub enum Deed {
         at: Spot,
         cells: Vec<u8>,
     },
+    /// Let somebody dream of a shaped thing, for one doing. Their own brain weighs it among their own ideas.
+    Dream {
+        who: u32,
+        doing: u8,
+        cells: Vec<u8>,
+    },
 }
 
 /// A deed and the step at which it happened.

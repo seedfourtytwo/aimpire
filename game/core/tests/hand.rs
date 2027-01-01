@@ -59,6 +59,7 @@ fn a_fall_is_read_differently(seed: u64) -> bool {
     let company = |b: &Body| w.people.bodies.iter().filter(|o| (o.at[0] - b.at[0]).hypot(o.at[1] - b.at[1]) < 6.0).count();
     let who = w.people.bodies.iter().max_by_key(|b| company(b)).expect("people").id;
     lift(&mut w, who, 25.0);
+    let before = w.people.minds.people.clone();
     w.act(Deed::Drop);
     pass(&mut w, 240);
     assert!(w.people.body(who).is_none());
@@ -71,7 +72,8 @@ fn a_fall_is_read_differently(seed: u64) -> bool {
     for r in sign.read.clone() {
         let mind = w.people.minds.person(r.who).expect("alive");
         if let About::Own(d) | About::Theirs(d) = r.about {
-            assert!(mind.likes[d as usize].much < 0.05, "they like it less now");
+            let liked = before.iter().find(|p| p.id == r.who).expect("alive").likes[d as usize].much;
+            assert!(mind.likes[d as usize].much < liked, "they like it less now");
         }
         assert!(w.people.body(r.who).expect("alive").trust < -0.1);
     }

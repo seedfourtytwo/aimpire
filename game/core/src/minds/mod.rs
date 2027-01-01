@@ -10,7 +10,9 @@ pub mod body;
 pub mod brain;
 pub mod choose;
 pub mod memory;
+pub mod nature;
 pub mod person;
+pub mod thought;
 pub mod tongue;
 
 use crate::digest::Digest;
@@ -20,6 +22,7 @@ pub use person::Known;
 use person::{Last, Person, Source};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use thought::{Head, Thought};
 
 /// How far praise and scolding pull a liking, for praise of size one.
 const TASTE: f32 = 2.0;
@@ -32,6 +35,8 @@ pub struct Work<T> {
     pub maker: u32,
     /// The earlier work it was changed from.
     pub from: Option<u32>,
+    /// The work it was shaped with.
+    pub with: Option<u32>,
     pub gave: [f32; NEEDS],
     pub step: u64,
     /// What the god did with it: any of `PRAISED`, `SCOLDED` and `CARVED` added up. For whoever follows a thing back to its beginnings.
@@ -41,6 +46,20 @@ pub struct Work<T> {
 pub const PRAISED: u8 = 1;
 pub const SCOLDED: u8 = 2;
 pub const CARVED: u8 = 4;
+/// It came to its maker in a dream.
+pub const DREAMT: u8 = 16;
+
+/// A thing the god put before somebody's mind.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Dream<T> {
+    pub doing: usize,
+    pub thing: T,
+    /// How many more times it comes to mind when they look for something better for that doing.
+    pub left: u8,
+}
+
+/// How often a dream comes back before it fades.
+const COMES_BACK: u8 = 4;
 pub const GIVEN: u8 = 8;
 /// The maker of what the god shaped.
 pub const GOD: u32 = u32::MAX;
@@ -80,13 +99,21 @@ pub struct Plan<T> {
     pub from: Option<Known>,
     /// The god had praised that thing before they planned this.
     pub treasured: bool,
-    /// How the change felt. Empty if they use something as it is.
+    /// What the thing they changed gave before.
+    pub had: f32,
+    /// The god sent it in a dream.
+    pub dreamt: bool,
+    /// What they shaped it with.
+    pub with: Option<u32>,
+    /// How the change felt, or what they see in a thing they found. Empty if they use something they know.
     pub senses: Vec<f32>,
+    /// They found it as it is and wonder what it is good for.
+    pub found: bool,
 }
 
 impl<T> Plan<T> {
     pub fn changed(&self) -> bool {
-        !self.senses.is_empty()
+        !self.senses.is_empty() && !self.found
     }
 }
 
@@ -97,21 +124,31 @@ pub struct Habits {
     pub blind: bool,
     /// How many tries somebody remembers.
     pub remembers: usize,
+    /// Elders tell others what they lived through.
+    pub tells: bool,
 }
 
 impl Default for Habits {
     fn default() -> Self {
-        Self { blind: false, remembers: 1500 }
+        Self {
+            blind: false,
+            remembers: 1000,
+            tells: true,
+        }
     }
 }
 
 /// On ground worse than this, a poor result says nothing about the thing in their hands.
 const FAIR: f32 = 0.7;
+/// On ground worse than this nobody can tell anything.
+const POOR: f32 = 0.3;
 /// How much chance there is in what somebody takes an unknown thing to be for.
-const WILD: f32 = 1.0;
+const WILD: f32 = 0.3;
 /// How likely one look is enough to do as somebody else does. At 1 a whole people knows whatever one of them found within days, and nobody
 /// needs a teacher.
 const COPIES: f32 = 0.02;
+/// How far a leap makes somebody like what led to it.
+const DELIGHTS: f32 = 0.15;
 
 #[derive(Serialize, Deserialize)]
 #[serde(bound(serialize = "T: Serialize", deserialize = "T: serde::de::DeserializeOwned"))]
@@ -126,10 +163,15 @@ pub struct Minds<T> {
     pub last_had: BTreeMap<u32, Work<T>>,
     /// Works that are carved in stone. They are never forgotten.
     pub carved: Vec<u32>,
+    /// What the god sent them in a dream and they have not tried yet, by person.
+    pub dreams: BTreeMap<u32, Dream<T>>,
     next_person: u32,
     next_work: u32,
     #[serde(skip)]
     ideas: Ideas<T>,
+    /// What went through each head lately, for whoever looks in.
+    #[serde(skip)]
+    pub heads: BTreeMap<u32, Head<T>>,
 }
 
 impl<T: Clone> Minds<T> {
@@ -141,9 +183,11 @@ impl<T: Clone> Minds<T> {
             works: BTreeMap::new(),
             last_had: BTreeMap::new(),
             carved: vec![],
+            dreams: BTreeMap::new(),
             next_person: 0,
             next_work: 1,
             ideas: Ideas::default(),
+            heads: BTreeMap::new(),
         }
     }
 
@@ -161,6 +205,7 @@ impl<T: Clone> Minds<T> {
         self.next_person += 1;
         let mut child = Person::new(self.seed, id, step, body.doings(), body.senses(), self.habits.remembers);
         child.later = (0..body.doings()).map(|d| body.waits(d)).collect();
+        child.nature = raised_by.and_then(|e| self.person(e)).map_or(child.nature, |e| e.nature.child(&mut child.luck));
         if let Some(elder) = raised_by.and_then(|e| self.person(e)) {
             for (doing, row) in elder.known.iter().enumerate() {
                 if let Some(best) = row.first().filter(|_| child.luck.unit() < 0.6) {
@@ -191,13 +236,15 @@ impl<T: Clone> Minds<T> {
         if let Some(i) = self.at(id) {
             self.people.remove(i);
             self.last_had.remove(&id);
+            self.heads.remove(&id);
+            self.dreams.remove(&id);
             self.forget();
         }
     }
 
     /// Drop works that nobody keeps and that no kept work grew from.
     fn forget(&mut self) {
-        let mut keep = std::collections::BTreeSet::new();
+        let (mut keep, mut tools) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
         // Whoever praises somebody's last thing should still be able to see what it grew from.
         let last = self.last_had.values().filter_map(|w| w.from);
         let have = self.people.iter().flat_map(|p| p.known.iter().flatten().chain(p.treasure.iter().flatten())).map(|k| k.work);
@@ -205,9 +252,11 @@ impl<T: Clone> Minds<T> {
             let mut next = Some(work);
             while let Some(work) = next.filter(|w| keep.insert(*w)) {
                 next = self.works[&work].from;
+                // What it was shaped with is kept too, but not where that came from.
+                tools.extend(self.works[&work].with);
             }
         }
-        self.works.retain(|work, _| keep.contains(work));
+        self.works.retain(|work, _| keep.contains(work) || tools.contains(work));
     }
 
     /// One person decides, does it, feels it and learns, all at once. Those who watch learn too.
@@ -239,9 +288,10 @@ impl<T: Clone> Minds<T> {
         let mut best: Option<(f32, usize, &Known)> = None;
         for (doing, known) in self.people[i].known.iter().enumerate() {
             let Some(k) = known.iter().max_by(|a, b| a.gave[need].total_cmp(&b.gave[need])) else { continue };
+            let gets = nature::gets(self.people[i].skill[doing]);
             let least = best.map_or(bare, |b| b.0);
             // Looking around takes a while, so only for what could be better at all.
-            let good = if k.gave[need] > least { k.gave[need] * place(doing) } else { 0.0 };
+            let good = if k.gave[need] * gets > least { k.gave[need] * gets * place(doing) } else { 0.0 };
             if good > least {
                 best = Some((good, doing, k));
             }
@@ -266,6 +316,10 @@ impl<T: Clone> Minds<T> {
             treasured: person.treasures(doing, Some(&used)),
             from: Some(used),
             senses: vec![],
+            found: false,
+            had: 0.0,
+            dreamt: false,
+            with: None,
         }
     }
 
@@ -287,15 +341,26 @@ impl<T: Clone> Minds<T> {
             return Some(plan);
         }
         let person = &mut self.people[i];
+        let who = person.id;
         let liking_from = person.likes[doing].from.filter(|_| why.liking != 0.0);
         // Often what they have is good enough, and they just use it.
         // What they only get back later they gamble with less, the better what they have has proved.
         let sure = if person.later[doing] { 0.2 + 0.7 * (person.best(doing) / 2.0).min(1.0) } else { 0.2 };
+        let sure = person.nature.sure(sure);
         if !person.known[doing].is_empty() && person.luck.unit() < sure {
             return self.proven(i, doing, why);
         }
-        let at = choose::change(person, doing, body, &self.works, &mut self.ideas, self.habits.blind)?;
+        let dream = self.dreams.get(&person.id).filter(|d| d.doing == doing).map(|d| d.thing.clone());
+        let at = choose::change(person, doing, body, &self.works, &mut self.ideas, dream.as_ref(), self.habits.blind)?;
+        let dreamt = self.ideas.0[at].dreamt;
+        if dream.is_some() {
+            self.fade(who, dreamt);
+        }
+        let person = &self.people[i];
         let idea = &self.ideas.0[at];
+        let from = idea.from.as_ref().and_then(|k| Some(self.works.get(&k.work)?.thing.clone()));
+        let thought = Thought::new(doing, from, &self.ideas, at, person.best(doing));
+        self.heads.entry(person.id).or_default().thinks(thought);
         Some(Plan {
             doing,
             why,
@@ -304,7 +369,38 @@ impl<T: Clone> Minds<T> {
             treasured: person.treasures(doing, idea.from.as_ref()),
             from: idea.from.clone(),
             senses: idea.senses.clone(),
+            had: idea.had,
+            dreamt,
+            with: idea.with,
+            found: false,
         })
+    }
+
+    /// A dream came to mind: it fades a little, or is done with once they try it.
+    fn fade(&mut self, who: u32, tried: bool) {
+        if let Some(d) = self.dreams.get_mut(&who) {
+            d.left -= 1;
+            if tried || d.left == 0 {
+                self.dreams.remove(&who);
+            }
+        }
+    }
+
+    /// The god puts a thing before somebody's mind, for some doing. It becomes one of the changes they imagine the next few times they look for
+    /// something better for it, and their own brain decides whether to try. False if nobody hears, or if they have no such stuff where they live.
+    pub fn inspire<B: Body<Thing = T>>(&mut self, who: u32, doing: usize, thing: &T, body: &B) -> bool {
+        if self.at(who).is_none() || doing >= body.doings() || !body.within_reach(who, thing) {
+            return false;
+        }
+        self.dreams.insert(
+            who,
+            Dream {
+                doing,
+                thing: thing.clone(),
+                left: COMES_BACK,
+            },
+        );
+        true
     }
 
     /// They do what they planned, feel it and learn. Those who watch learn too.
@@ -345,6 +441,7 @@ impl<T: Clone> Minds<T> {
             doing,
             maker: who,
             from,
+            with: plan.with.filter(|_| changed),
             gave,
             step,
             touched: 0,
@@ -368,12 +465,17 @@ impl<T: Clone> Minds<T> {
                 }
             }
             last.known = used.clone();
+            // A thing they made nothing of before is a lesson, whoever shaped it: what it gives, against having nothing.
+            if !plan.senses.is_empty() && !body.waits(doing) && body.place() > POOR {
+                last.truth = person.learn(&plan.senses, doing, note.gave.iter().sum::<f32>() / body.place(), (who, step), 10);
+                last.senses.clone_from(&plan.senses);
+            }
             person.last = Some(last);
             let had = self.works.get(&used.work).cloned().unwrap_or_else(|| work(&plan.thing, None));
             self.last_had.insert(who, had);
             // Somebody may have died since they planned it, and the last memory of it with them.
             if self.works.contains_key(&used.work) {
-                self.show(who, watchers, doing, &used, &plan.thing, &[], body);
+                self.show((who, step), watchers, doing, &used, &plan.thing, None, body);
             }
             return Some(note);
         }
@@ -386,8 +488,16 @@ impl<T: Clone> Minds<T> {
             shown_by: None,
         };
         note.better = made.worth() - person.best(doing);
+        // They allow for the ground: what gives little on bare ground may be a good thing. Where there is nearly nothing they learn nothing.
+        let gained = (body.place() > POOR).then(|| made.worth() / body.place() - plan.had);
         if !body.waits(doing) {
-            last.truth = person.learn(&plan.senses, doing, made.worth(), 10);
+            self.heads.entry(who).or_default().learns(doing, &plan.senses, gained);
+        }
+        if note.better > 0.25 {
+            person.likes[doing].delight(TASTE, DELIGHTS * note.better.min(1.0));
+        }
+        if !body.waits(doing) {
+            last.truth = gained.map_or(0.0, |g| person.learn(&plan.senses, doing, g, (who, step), 10));
         }
         last.senses.clone_from(&plan.senses);
         last.known = made.clone();
@@ -397,9 +507,10 @@ impl<T: Clone> Minds<T> {
         if plan.treasured && !body.waits(doing) {
             person.went_on(doing, &made);
         }
-        let senses: &[f32] = if body.waits(doing) { &[] } else { &plan.senses };
-        self.show(who, watchers, doing, &made, &plan.thing, senses, body);
-        let made_now = work(&plan.thing, note.from);
+        let lesson = gained.filter(|_| !body.waits(doing)).map(|g| (&plan.senses[..], g));
+        self.show((who, step), watchers, doing, &made, &plan.thing, lesson, body);
+        let mut made_now = work(&plan.thing, note.from);
+        made_now.touched |= if plan.dreamt { DREAMT } else { 0 };
         if self.people.iter().any(|p| p.known[doing].iter().chain(&p.treasure[doing]).any(|k| k.work == note.work)) {
             self.works.insert(note.work, made_now.clone());
         }
@@ -409,17 +520,18 @@ impl<T: Clone> Minds<T> {
 
     /// Others watch: they learn from it, may take it over, and the younger ones pick up the elder's taste.
     #[allow(clippy::too_many_arguments)]
-    fn show<B: Body<Thing = T>>(&mut self, who: u32, watchers: &[u32], doing: usize, known: &Known, thing: &T, senses: &[f32], body: &B) {
+    fn show<B: Body<Thing = T>>(&mut self, lived: (u32, u64), watchers: &[u32], doing: usize, known: &Known, thing: &T, lesson: Option<(&[f32], f32)>, body: &B) {
+        let who = lived.0;
         let Some(i) = self.at(who) else { return };
         let (born, taste) = (self.people[i].born, self.people[i].likes[doing]);
         for w in watchers.iter().filter(|w| **w != who) {
             let Some(j) = self.at(*w) else { continue };
             let watcher = &mut self.people[j];
-            if !senses.is_empty() {
-                watcher.learn(senses, doing, known.worth(), 3);
+            if let Some((senses, gained)) = lesson {
+                watcher.learn(senses, doing, gained, lived, 3);
             }
             if watcher.born > born {
-                watcher.likes[doing].take_on(taste, 0.1, who);
+                watcher.likes[doing].take_on(taste, watcher.nature.takes_after(), who);
             }
             if body.within_reach(*w, thing) && watcher.luck.unit() < COPIES {
                 watcher.keep(doing, Known { shown_by: Some(who), ..known.clone() });
@@ -434,15 +546,15 @@ impl<T: Clone> Minds<T> {
     ///
     /// Praise only says something if it singles something out (see [`Person::heed`]). Without that, whatever people do most is
     /// praised most, they do it even more, and they forget the rest.
-    pub fn praise(&mut self, who: u32, much: f32) {
+    pub fn praise(&mut self, step: u64, who: u32, much: f32) {
         let Some(i) = self.at(who) else { return };
         let person = &mut self.people[i];
         let Some(last) = person.last.clone() else { return };
         let clear = person.heed(last.doing, much);
         person.likes[last.doing].drift(much * TASTE * clear, 0.2, Source::God);
         if !last.senses.is_empty() {
-            person.brain.learn(&last.senses, last.truth + much * clear);
-            person.memory.add(&last.senses, last.truth + much * clear);
+            person.brain.learn(last.doing, &last.senses, last.truth + much * clear);
+            person.memory.add(last.doing, &last.senses, last.truth + much * clear, (who, step));
         }
         person.treasure(last.doing, &last.known, much, clear);
         for w in last.watched_by.iter().filter(|w| **w != who) {
@@ -526,6 +638,7 @@ impl<T: Clone> Minds<T> {
                     doing,
                     maker,
                     from,
+                    with: None,
                     gave,
                     step,
                     touched: 0,
@@ -534,10 +647,28 @@ impl<T: Clone> Minds<T> {
         }
     }
 
+    /// Somebody tells another of so many tries that stuck in their mind, their own or ones they were told of themselves. What is understood
+    /// can outlive whoever understood it.
+    pub fn tell(&mut self, teller: u32, listener: u32, many: usize) {
+        let (Some(t), Some(l)) = (self.at(teller), self.at(listener)) else { return };
+        if t == l || !self.habits.tells {
+            return;
+        }
+        for _ in 0..many {
+            let luck = &mut self.people[l].luck.clone();
+            let Some((doing, senses, truth, lived)) = self.people[t].memory.story(luck) else { return };
+            let senses = senses.to_vec();
+            self.people[l].luck = luck.clone();
+            self.people[l].hears(doing, &senses, truth, lived);
+        }
+    }
+
     /// All that will ever come of something they once tried has come of it.
-    pub fn came_of(&mut self, who: u32, doing: usize, senses: &[f32], worth: f32) {
+    pub fn came_of(&mut self, step: u64, who: u32, doing: usize, senses: &[f32], worth: f32) {
         if let Some(i) = self.at(who) {
-            self.people[i].learn(senses, doing, worth, 10);
+            let better = worth - self.people[i].best(doing);
+            self.heads.entry(who).or_default().learns(doing, senses, Some(better));
+            self.people[i].learn(senses, doing, better, (who, step), 10);
         }
     }
 
@@ -588,6 +719,7 @@ impl<T: Clone> Minds<T> {
                 gave: [0.0; NEEDS],
                 step,
                 touched: GIVEN,
+                with: None,
             },
         );
         number
@@ -607,16 +739,16 @@ impl<T: Clone> Minds<T> {
         let thing = &self.works.get(&number)?.thing;
         let (looks, wants, doings) = (body.looks(thing), body.wants(who), body.doings());
         let person = &mut self.people[i];
-        let mut senses = vec![0.0; doings + body.senses()];
-        body.sense(&body.nothing(), thing, &mut senses[doings..]);
+        let mut senses = vec![0.0; body.senses() + 1];
+        body.sense(&body.nothing(), thing, &mut senses[..body.senses()]);
+        senses[body.senses()] = 1.0;
         let mut best: Option<(f32, usize)> = None;
         for doing in (0..doings).filter(|d| may(*d)) {
             if person.tried.contains(&(doing as u8, looks)) {
                 continue;
             }
-            senses[..doings].fill(0.0);
-            senses[doing] = choose::MINDED;
-            let hope = person.brain.guess(&senses) + choose::why(person, &wants, doing).pull() + person.luck.unit() * WILD;
+            let (gain, doubt) = person.brain.weigh(doing, &senses);
+            let hope = (gain + doubt) / thought::UNIT + choose::why(person, &wants, doing).pull() + person.luck.unit() * WILD;
             if best.is_none_or(|b| hope > b.0) {
                 best = Some((hope, doing));
             }
@@ -629,7 +761,12 @@ impl<T: Clone> Minds<T> {
             shown_by: None,
         };
         let why = choose::why(person, &wants, doing);
-        Some(self.with(i, doing, why, known))
+        // What they see in it goes along, so that trying it teaches them something.
+        Some(Plan {
+            senses,
+            found: true,
+            ..self.with(i, doing, why, known)
+        })
     }
 
     /// Everything that makes these minds what they are, for the world's fingerprint.
@@ -637,6 +774,9 @@ impl<T: Clone> Minds<T> {
         digest.number(u64::from(self.next_work));
         for person in &self.people {
             person.digest(digest);
+        }
+        for (who, d) in &self.dreams {
+            digest.number(u64::from(*who) << 16 | (d.doing as u64) << 8 | u64::from(d.left));
         }
         for (number, work) in &self.works {
             digest.number(u64::from(*number));

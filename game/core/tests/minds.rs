@@ -91,7 +91,7 @@ fn praise_leaves_a_mark_that_can_be_traced() {
             for step in 0..9000 {
                 let Some(tried) = tribe.pass() else { continue };
                 if praised && step < 3000 && tried.doing == climb {
-                    tribe.minds.praise(tried.who, 0.6);
+                    tribe.minds.praise(tried.step, tried.who, 0.6);
                 }
                 if step >= 7000 && tried.doing == climb {
                     late += 1;
@@ -115,7 +115,7 @@ fn they_go_on_from_what_was_praised() {
     let mut tribe = Tribe::new(5, Habits::default());
     let useless = (0..2000).find_map(|_| tribe.pass().filter(|t| t.changed && t.gave.iter().sum::<f32>() <= 0.0)).unwrap();
     assert!(!tribe.minds.works.contains_key(&useless.work));
-    tribe.minds.praise(useless.who, 1.0);
+    tribe.minds.praise(useless.step, useless.who, 1.0);
     assert!(tribe.minds.works.contains_key(&useless.work));
     let grew = (0..400).filter_map(|_| tribe.pass()).filter(|t| t.from == Some(useless.work)).count();
     println!("a praised thing that does no good was changed further {grew} times");
@@ -125,11 +125,11 @@ fn they_go_on_from_what_was_praised() {
     let treasured = |tribe: &Tribe, last: &Tried| tribe.minds.person(last.who).unwrap().treasure[last.doing].as_ref().is_some_and(|k| k.work == last.work);
     let last = (0..20).find_map(|_| {
         let last = (0..2000).find_map(|_| tribe.pass().filter(|t| t.changed)).unwrap();
-        tribe.minds.praise(last.who, 1.0);
+        tribe.minds.praise(last.step, last.who, 1.0);
         treasured(&tribe, &last).then_some(last)
     });
     let last = last.expect("one praise in twenty should be heard");
-    tribe.minds.praise(last.who, -1.0);
+    tribe.minds.praise(last.step, last.who, -1.0);
     assert!(!treasured(&tribe, &last));
 }
 
@@ -176,7 +176,7 @@ fn scolding_puts_them_off() {
             if tried.doing == 3 {
                 swings += 1;
                 if scold {
-                    tribe.minds.praise(tried.who, -0.6);
+                    tribe.minds.praise(tried.step, tried.who, -0.6);
                 }
             }
         }

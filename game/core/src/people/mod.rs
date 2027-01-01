@@ -32,10 +32,12 @@ mod hands;
 mod harm;
 pub mod heaps;
 pub mod hunt;
+pub mod insight;
 mod life;
 pub mod signs;
 pub mod speech;
 pub mod stores;
+mod stories;
 mod tribe;
 
 pub use body::{Body, Busy, Goal};
@@ -52,7 +54,7 @@ use crate::{
     land::Land,
     marks::Standing,
     meet::Being,
-    minds::{Habits, Minds, Tried, Work},
+    minds::{nature, Habits, Minds, Tried, Work},
     part::{Part, Shared},
     STEPS_PER_SECOND,
 };
@@ -268,6 +270,7 @@ impl People {
                     tribes: &self.tribes,
                     gives: 0.0,
                     stands: false,
+                    skill: 0.0,
                 };
                 let id = hands.bodies[i].id;
                 match self.minds.plan(id, &hands) {
@@ -361,17 +364,19 @@ impl People {
                 let best = self.minds.person(id).map_or(0.0, |p| p.best(doing));
                 let stands = land.marks.same(&thing, doing, ground::middle(cell), 1.0).is_some();
                 land.marks.tally.used += u32::from(stands);
+                let skill = self.minds.person(id).map_or(0.0, |p| p.skill[doing]);
                 let mut hands = Hands {
                     bodies: &mut self.bodies,
                     tribes: &self.tribes,
                     gives,
                     stands,
+                    skill,
                 };
                 let Some(tried) = self.minds.carry_out(step, id, *plan, &onlookers, &mut hands) else { return };
                 if !tried.changed {
                     self.used_gift(i, step, doing, tried.work, tried.gave, best);
                 }
-                let food = tried.gave[1] + self.helped(i, tried.doing, tried.gave);
+                let food = nature::got(tried.gave, skill)[1] + self.helped(i, tried.doing, tried.gave);
                 self.tribes[self.bodies[i].tribe as usize].spent[tried.doing] += 1.0;
                 if tried.doing == BURNS && gives > 0.5 {
                     Ground::cut(land, self.home(i), &mut self.luck);
@@ -452,7 +457,7 @@ impl Part for People {
                 if *much > 0 {
                     self.praised(step, *who);
                 }
-                self.minds.praise(*who, (*much).clamp(-1000, 1000) as f32 / 1000.0);
+                self.minds.praise(step, *who, (*much).clamp(-1000, 1000) as f32 / 1000.0);
                 if let Some(at) = self.body(*who).map(|b| b.at) {
                     self.sign(step, if *much > 0 { Act::Praised } else { Act::Scolded }, at, Some(*who));
                 }
@@ -468,6 +473,7 @@ impl Part for People {
                 self.sign(step, Act::Grown, metres(at), None)
             }
             Deed::Give { at, cells } => self.give(step, metres(at), cells, shared.land),
+            Deed::Dream { who, doing, cells } => self.dream(step, *who, *doing as usize, cells),
             Deed::Word { x, z, sound } => self.carve_word([*x, *z].map(|v| v as f32 / 1000.0), *sound),
             _ => {}
         }
@@ -479,8 +485,9 @@ impl Part for People {
             self.ground.new_day(land);
             self.move_on(step, land);
             self.drift_apart(step, land);
+            self.tell_stories(land);
             self.look_around(land);
-            self.spoil(land);
+            self.spoil(step, land);
             self.heaps.rot(land);
             self.bodies.iter_mut().for_each(Body::fray);
             for (t, tribe) in self.tribes.iter_mut().enumerate() {

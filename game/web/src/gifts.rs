@@ -51,3 +51,14 @@ pub extern "C" fn gifts(which: u32) -> usize {
         d.fill(all)
     })
 }
+
+/// Dreams that wait to come to mind: who has one, and for which doing.
+#[no_mangle]
+pub extern "C" fn dreams(which: u32) -> usize {
+    with(|d| {
+        let all = d
+            .world(which)
+            .map_or(vec![], |w| w.people.minds.dreams.iter().flat_map(|(who, o)| [*who as f32, o.doing as f32]).collect());
+        d.fill(all)
+    })
+}

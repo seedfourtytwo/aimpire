@@ -1,7 +1,7 @@
 // The shape of a tree of ideas, apart from how it is drawn.
 
 /** Whether you had a hand in this step. */
-export const yours = o => !!(o.given || o.praised || o.carved);
+export const yours = o => !!(o.given || o.dreamt || o.praised || o.carved);
 
 /** Joins lines that share their beginnings. Gives rows in an order where no branches cross, and nodes { o, kids, rows, y }, y counted in rows. */
 export function grow(lines) {

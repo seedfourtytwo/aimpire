@@ -35,10 +35,10 @@ export class Moments {
     for (const t of this.later) {
       const key = this.id(t);
       if (t.what === 2 && folk.places.has(t.who)) {
-        const line = sim.line(which, t.work), yours = line.slice(1).find(w => w.praised || w.carved || w.given);
+        const line = sim.line(which, t.work), yours = line.slice(1).find(w => w.praised || w.carved || w.given || w.dreamt);
         const by = line.length && words.inventor([...line].reverse(), t.with), theirs = by && by.maker !== t.who && by.maker < 4e9 && words.owned(by, t.with);
         const much = o => o.gave[0] + o.gave[1] + o.gave[2], best = line.length && line.every(o => o.doing !== t.with || much(o) <= much(line[0]));
-        out.push({ key, who: t.who, work: t.work, thing: line.length ? sim.work(which, t.work) : null, worth: yours ? 6 : 4 + Math.min(2, line.length / 4), text: ((got, by) => yours ? [words.name(t.who), ` gets more ${got} than anybody before by ${by}, thanks to what you ${yours.given ? 'gave them' : yours.carved ? 'carved' : 'praised'}.`] : theirs ? [words.name(t.who), best ? ` made ${theirs} better. It gives more ${got} than ever.` : ` changed ${theirs}, and gets more ${got} with it than before.`] : [words.name(t.who), ` found a better way to get ${got}: ${by}.`])(line.length && words.gets(line[0].gave) || 'something', words.DOINGS[t.with].like) });
+        out.push({ key, who: t.who, work: t.work, thing: line.length ? sim.work(which, t.work) : null, worth: yours ? 6 : 4 + Math.min(2, line.length / 4), text: ((got, by) => yours ? [words.name(t.who), ` gets more ${got} than anybody before by ${by}, thanks to what you ${yours.given ? 'gave them' : yours.dreamt ? 'sent in a dream' : yours.carved ? 'carved' : 'praised'}.`] : theirs ? [words.name(t.who), best ? ` made ${theirs} better. It gives more ${got} than ever.` : ` changed ${theirs}, and gets more ${got} with it than before.`] : [words.name(t.who), ` found a better way to get ${got}: ${by}.`])(line.length && words.gets(line[0].gave) || 'something', words.DOINGS[t.with].like) });
       }
       if (t.what === 1) {
         const same = this.later.filter(o => o.what === 1 && o.tribe === t.tribe && o.with === t.with && !o.god && t.day - o.day < 3), n = same.length;

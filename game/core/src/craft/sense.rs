@@ -2,7 +2,9 @@
 
 use super::thing::{near, Thing, N, S};
 
-pub const SENSES: usize = 30;
+pub const SENSES: usize = CHANGE + 2 * FACTS;
+/// What they feel of the change itself. After it comes how the facts about the thing change, and how they were before.
+const CHANGE: usize = 30;
 
 /// Where the change was made, how big it was, what the stuff is like, what it touches, and the size before and after.
 pub fn sense(from: &Thing, to: &Thing, out: &mut [f32]) {
@@ -60,7 +62,12 @@ pub fn sense(from: &Thing, to: &Thing, out: &mut [f32]) {
     let mean = |v: f32| if touch > 0.0 { v / touch } else { 0.0 };
     let some = a.cells > 0.0;
     let s = S as f32;
-    out.copy_from_slice(&[
+    let (now, was) = (facts(to), facts(from));
+    for k in 0..FACTS {
+        out[CHANGE + k] = (now[k] - was[k]) * 3.0;
+        out[CHANGE + FACTS + k] = was[k];
+    }
+    out[..CHANGE].copy_from_slice(&[
         added / 5.0,
         gone / 5.0,
         if some { (x - a.left) / w * 2.0 - 1.0 } else { 0.0 },
@@ -121,4 +128,48 @@ fn size(o: &Thing) -> Size {
         };
     }
     z
+}
+
+/// How many facts [`facts`] tells.
+pub const FACTS: usize = 11;
+
+/// What anybody can tell about a thing by looking at it, shaking it, standing it up and pouring water in. None of them says what it is good for.
+pub fn facts(o: &Thing) -> [f32; FACTS] {
+    let cells = o.cells() as f32;
+    if cells == 0.0 {
+        return [0.0; FACTS];
+    }
+    let hand = o.handle();
+    let full = |x: usize, y: usize| o.full(x + y * S);
+    let tops: [usize; S] = std::array::from_fn(|x| (0..S).rev().find(|y| full(x, *y)).map_or(0, |y| y + 1));
+    let tip = (0..S).rev().find(|x| tops[*x] > 0).unwrap_or(0);
+    let end: Vec<&super::Kind> = (0..S).filter_map(|y| o.at(tip + y * S)).collect();
+    let under = (0..S).filter(|x| (3..S).any(|y| full(*x, y)) && (0..3).all(|y| !full(*x, y))).count() as f32;
+    let climb = |all: &mut dyn Iterator<Item = &usize>| {
+        let mut here = 0;
+        all.take_while(|t| {
+            let on = **t <= here + 2;
+            here = if on { **t } else { here };
+            on
+        })
+        .max()
+        .copied()
+        .unwrap_or(0)
+    };
+    let steps = climb(&mut tops.iter()).max(climb(&mut tops.iter().rev())) as f32;
+    let inner = (0..N).filter(|i| o.full(*i) && near(*i).filter(|j| o.full(*j)).count() == 4).count() as f32;
+    let lost = |left: Thing| 1.0 - left.cells() as f32 / cells;
+    [
+        o.keeps(true).0 as f32 / 8.0,
+        o.keeps(false).0 as f32 / 8.0,
+        (tip as f32 - (hand % S) as f32) / 6.0,
+        end.iter().map(|k| k.hard).fold(f32::MAX, f32::min) / 8.0,
+        end.len() as f32 / 5.0,
+        under / 5.0,
+        lost(o.held(hand, 0.6, false)),
+        lost(o.stand(0.0)),
+        steps / 5.0,
+        inner / 10.0,
+        o.weight() / cells,
+    ]
 }
