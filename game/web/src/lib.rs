@@ -7,6 +7,7 @@
 mod beliefs;
 mod bonds;
 mod folk;
+mod gifts;
 mod speech;
 mod stores;
 mod story;
@@ -60,6 +61,16 @@ pub extern "C" fn room(length: usize) -> *mut u8 {
         d.buffer = vec![0; length];
         d.buffer.as_mut_ptr()
     })
+}
+/// Set down a shaped thing at a place in millimetres. The page has written its cells into `room`.
+#[no_mangle]
+pub extern "C" fn give(x: i32, z: i32) {
+    with(|d| {
+        let cells = std::mem::take(&mut d.buffer);
+        if let Some(w) = &mut d.played {
+            w.act(Deed::Give { at: [x, 0, z], cells });
+        }
+    });
 }
 #[no_mangle]
 pub extern "C" fn begin(seed: u32) {

@@ -61,7 +61,7 @@ export class Folk {
     for (const p of this.all) {
       if (n >= MOST) break; const s = this.places.get(p.id), dx = p.x - s.x, dz = p.z - s.z, far = Math.hypot(dx, dz);
       s.x += dx * k; s.z += dz * k; if (far > 0.03) s.turn += Math.atan2(Math.sin(Math.atan2(dx, dz) - s.turn), Math.cos(Math.atan2(dx, dz) - s.turn)) * k;
-      const walks = (p.state === 1 || p.state === 3) && far > 0.03, busy = p.state === 2, d = p.doing === 30 ? 5 : p.doing % 20 /* 30 is eating what was put by */, beat = Math.sin(this.time * (busy ? 5 : 11) + p.id * 2);
+      const walks = (p.state === 1 || p.state > 2) && far > 0.03, busy = p.state === 2, d = p.doing === 30 ? 5 : p.doing % 20 /* 30 is eating what was put by */, beat = Math.sin(this.time * (busy ? 5 : 11) + p.id * 2);
       const size = LARGE * (p.carried ? 0.32 : Math.min(1, 0.45 + p.age * 0.055)), lies = (s.size = size, busy && d === 1), y = Math.max(look.footing(s.x, s.z), -0.25) + (p.carried ? LARGE * 0.9 : walks ? Math.abs(beat) * (p.state === 3 ? 0.16 : 0.07) : 0);
       const side = p.carried ? 0.35 : 0; at.position.set(s.x + Math.cos(s.turn) * side, y + (lies ? 0.25 : 0), s.z - Math.sin(s.turn) * side); at.rotation.set(lies ? -Math.PI / 2 : busy ? 0.15 + beat * 0.12 : walks ? 0.08 : 0, s.turn, walks ? beat * 0.05 : 0, 'YXZ'); at.scale.set(...BUILDS[p.tribe]).multiplyScalar(size);
       // Hunger and cold show on the body: thin and bent, and shaking.

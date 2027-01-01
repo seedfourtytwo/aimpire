@@ -8,7 +8,7 @@ use aimpire_core::{
     people::{Busy, Goal, How, People, What},
 };
 
-/// Fourteen numbers a person: number, tribe, x and z in metres, age in days, 0 thinking 1 walking 2 doing 3 running away, the doing (20 more if it is an
+/// Fourteen numbers a person: number, tribe, x and z in metres, age in days, 0 thinking 1 walking 2 doing 3 running away 4 going to look at a gift, the doing (20 more if it is an
 /// urge, -1 for none), strength, the lack of water, food and warmth, 1 if it is carried,
 /// 1 if they are doing it where the land gives nothing for it, such as fishing on dry ground, and their trust in the god from -1 to 1.
 #[no_mangle]
@@ -21,6 +21,7 @@ pub extern "C" fn folk(which: u32) -> usize {
                     Goal::Walk { then, .. } => (1.0, Some(then)),
                     Goal::Do { then, .. } => (2.0, Some(then)),
                     Goal::Flee { .. } => (3.0, None),
+                    Goal::Look { .. } => (4.0, None),
                 };
                 // Whoever is hungry goes to what was put by, if there is some. The page shows that as a doing of its own, 30.
                 let eats = matches!(&b.goal, Goal::Walk { cell, then: Busy::Urge(1), .. } | Goal::Do { cell, then: Busy::Urge(1), .. } if w.people.stores.at(*cell).is_some());
@@ -72,7 +73,19 @@ pub extern "C" fn holds(which: u32, who: u32) -> usize {
         let all = d.world(which).and_then(|w| w.people.body(who)).map_or(vec![], |b| match &b.goal {
             Goal::Walk { then: Busy::Try(plan), .. } | Goal::Do { then: Busy::Try(plan), .. } => picture(&plan.thing),
             Goal::Walk { .. } | Goal::Do { .. } => vec![],
-            Goal::Think | Goal::Flee { .. } => b.last.as_ref().map_or(vec![], |l| picture(&l.1)),
+            Goal::Think | Goal::Flee { .. } | Goal::Look { .. } => b.last.as_ref().map_or(vec![], |l| picture(&l.1)),
+        });
+        d.fill(all)
+    })
+}
+
+/// Which work somebody uses right now or is changing, and 1 if they change it. Nothing if they begin from nothing.
+#[no_mangle]
+pub extern "C" fn uses(which: u32, who: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).and_then(|w| w.people.body(who)).map_or(vec![], |b| match &b.goal {
+            Goal::Walk { then: Busy::Try(plan), .. } | Goal::Do { then: Busy::Try(plan), .. } => plan.from.as_ref().map_or(vec![], |k| vec![k.work as f32, f32::from(u8::from(plan.changed()))]),
+            _ => vec![],
         });
         d.fill(all)
     })

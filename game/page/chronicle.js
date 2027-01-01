@@ -1,0 +1,42 @@
+// The history of a land while it is lived again: one line at a time, the gravest of what just happened, and never the same kind over and over.
+import * as words from './words.js';
+
+const STAYS = 3200, cap = s => s[0].toUpperCase() + s.slice(1); // milliseconds one line can be read
+
+const key = t => `${t.what}|${t.day}|${t.who}|${t.tribe}|${t.with}|${t.work}`;
+/** Where you are in the tales, and all that came after such a place. The simulator forgets the oldest, so counting would go wrong. */
+export const place = tales => tales.length ? key(tales.at(-1)) : '';
+export const since = (tales, mark) => tales.slice(mark ? tales.findLastIndex(t => key(t) === mark) + 1 : 0);
+
+/** A new idea in words, with what it came from, or nothing if it is only a small step or was told. `all` has the steps of the thing, oldest first. */
+export function idea(t, all, told) {
+  const by = all.length && words.inventor(all, t.with), name = `${t.tribe}|${t.with}|${by?.maker}`; if (!by || by.maker !== t.who || told.has(name)) return ''; told.add(name);
+  const before = all.slice(0, all.indexOf(by)), from = before.at(-1), plain = words.CALLED[t.with], thing = plain === 'fuel' ? plain : `a ${plain}`, old = from && words.owned(words.inventor(before, from.doing), from.doing, t.who);
+  return `${words.name(t.who)} of ${words.tribe(t.tribe)} ${!from ? `thought of ${thing}` : from.doing === t.with ? `made something much better out of ${old}` : `turned ${old} into ${thing}`}`;
+}
+
+export class Chronicle {
+  constructor() { this.clear(); }
+  clear() { this.mark = ''; this.fires = new Set(); this.ways = new Set(); this.moved = new Map(); this.waiting = []; this.until = 0; this.before = ''; }
+
+  /** What is worth a line in `tales`, each { worth, day, kind, text }. `line(work)` gives the steps of a thing, newest first. */
+  weigh(tales, line) {
+    const out = [], lost = new Map();
+    for (const t of tales) {
+      const them = words.tribe(t.tribe), add = (worth, kind, text) => out.push({ worth, kind, day: t.day, text });
+      if (t.what === 5) add(10, 'gone', `The last of ${them} died`); else if (t.what === 9) add(9, 'split', words.tale(t));
+      else if (t.what === 6 && !this.fires.has(t.tribe)) { this.fires.add(t.tribe); add(7, 'fire', `${cap(them)} ${t.with ? 'made' : 'found'} their first fire`); }
+      else if (t.what === 1) lost.set(t.tribe, [...lost.get(t.tribe) ?? [], t]);
+      else if (t.what === 4) { if (t.day - (this.moved.get(t.tribe) ?? -99) > 20) add(2, 'moved', words.tale(t)); this.moved.set(t.tribe, t.day); }
+      else if (t.what === 2) { const all = line(t.work).reverse(), text = idea(t, all, this.ways); if (text) add(4 + Math.min(2, all.length / 10), 'idea', text); }
+    }
+    for (const [t, all] of lost) if (all.length > 2) out.push({ worth: 5 + all.length / 2, kind: 'lost', day: all.at(-1).day, text: `${cap(words.tribe(t))} lost ${all.length}, most ${words.cause(all)}` });
+    return out;
+  }
+
+  /** The next line, or nothing while the last one is still being read. */
+  next(tales, line, now) {
+    if (now < this.until) return ''; const fresh = this.weigh(since(tales, this.mark), line); this.mark = place(tales);
+    const best = fresh.sort((a, b) => b.worth - (b.kind === this.before) * 3 - a.worth + (a.kind === this.before) * 3)[0]; if (!best) return ''; this.before = best.kind; this.until = now + STAYS; return `Day ${best.day + 1}: ${best.text}.`;
+  }
+}

@@ -4,8 +4,16 @@ import http from 'node:http';
 import fs from 'node:fs';
 import { openSimulator, LIVE } from './world.js';
 import { Needs } from './need.js';
+import { due, live, waits } from './away.js';
+import { when } from './winter.js';
+import { Chronicle, place, since } from './chronicle.js';
+import { annals, complete } from './annals.js';
 import { calls } from './calls.js';
 import { Works } from './works.js';
+import { between, cellsOf, knowing, usable, whole } from './cells.js';
+import { Gifts, use } from './gifts.js';
+import { inventor, last, meanwhile, owned } from './words.js';
+import { grow } from './tree.js';
 import { tradition } from './because.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const html = fs.readFileSync(new URL('dist/index.html', import.meta.url));
@@ -24,6 +32,50 @@ const fresh = () => browser.newContext({ viewport: { width: 390, height: 800 }, 
 const meet = async p => { for (let i = 0; i < 30 && !await p.isVisible('#card'); i++) { const at = await p.evaluate(() => land.people.map(land.where).find(q => q && q[0] > 30 && q[0] < innerWidth - 30 && q[1] > 150 && q[1] < 560)); if (at) await p.mouse.click(at[0], at[1] + 20); await wait(150); } };
 
 const tests = {
+  async 'the history of a land'() {
+    const t = (what, day, who = 1, more = {}) => ({ what, day, who, tribe: 0, with: 0, work: 0, ...more }), c = new Chronicle(), all = [t(6, 1), t(0, 2), t(4, 3)], none = () => [];
+    ok('the gravest comes first, one at a time', /first fire/.test(c.next(all, none, 0)) && c.next([...all, t(5, 9)], none, 100) === '' && /Day 10: The last of the Reds/.test(c.next([...all, t(5, 9)], none, 9000)) && c.next([...all, t(5, 9)], none, 19000) === '');
+    const o = (work, maker, doing, food) => ({ work, maker, doing, gave: [0, food, 0], day: 0 }), said = c.next([t(2, 20, 7, { with: 2, work: 3 })], () => [o(3, 7, 2, 1), o(2, 5, 5, 0.5), o(1, 5, 5, 0.1)], 30000); ok('an idea is told with what it came from', /turned \w+’s ladder into a raft/.test(said), said);
+    const s = annals([t(0, 1), t(0, 2), t(6, 3), t(6, 4), t(2, 5, 7, { with: 2, work: 3 }), t(1, 40, 7, { with: 3 }), t(1, 41, 8, { with: 1, god: true })], () => [o(3, 7, 2, 1)], { began: 10, year: 120 }), lines = s.map(x => x.lines.map(l => l.text).join(' '));
+    ok('the chronicle goes season by season, newest first', s.map(x => x.title).join() === 'Year 1, summer,Year 1, spring' && /first fire. \w+ of the Reds thought of a raft.$/.test(lines[1]) && s[1].sum === '2 children were born.', s);
+    const c2 = complete([t(0, 1, 7)], [{ doing: 2, line: [o(3, 7, 2, 1)] }, { doing: 2, line: [o(4, 99, 2, 1)] }], []); ok('leaps that made the present are told, if it is known whose they were', c2.length === 2 && c2.some(x => x.what === 2 && x.who === 7), c2);
+    ok('whoever left something behind is remembered, and what you did is not hidden', /and left them the raft/.test(lines[0]) && /by your hand/.test(lines[0]), lines[0]);
+    ok('it finds its place again when old tales are forgotten', since([all[1], all[2], t(1, 5)], place(all)).length === 1 && since(all, '').length === 3 && since([t(9, 9)], place(all)).length === 1);
+  },
+  async 'a tree of ideas'() {
+    const o = (work, maker, doing, food, day, more = {}) => ({ work, maker, doing, gave: [0, food, 0], day, ...more }), a = [o(1, 1, 0, 0.3, 0), o(2, 2, 2, 0.4, 3), o(3, 3, 2, 1.4, 9), o(4, 4, 2, 1.5, 20)], b = [...a.slice(0, 2), o(5, 5, 6, 0.5, 8, { praised: true }), o(6, 6, 6, 0.6, 9)];
+    ok('a thing is named after its biggest leap, in what it is used for', inventor(a, 2).maker === 3 && inventor(b, 6).maker === 5 && inventor(a, 7).maker === 4 && /raft$/.test(owned(a[2], 2)) && /^your roof$/.test(owned({ maker: 4294967295 }, 1)));
+    const t = grow([{ line: a }, { line: [o(9, 9, 1, 1, 1)] }, { line: b }]), at = w => t.nodes.find(n => n.o.work === w);
+    ok('what grew from one idea stays together', t.order.join() === '0,2,1' && at(2).kids.length === 2 && at(2).y === 0.5 && t.roots.length === 2, t.order); ok('gold begins where you had a hand in it', !at(2).gold && !at(4).gold && at(5).gold && at(6).gold);
+    const long = grow([{ line: Array.from({ length: 20000 }, (_, i) => o(i + 1, 1, 0, 1, i)) }]); ok('a very long line is no trouble', long.nodes.length === 20000);
+  },
+  async 'while you were away'() {
+    const H = 3600e3; ok('a day for every hour, ten at most', due(9 * H, 5.5 * H) === 3 && due(99 * H, H) === 10 && due(H, 2 * H) === 0 && due(H, 0) === 0 && due(H, NaN) === 0);
+    const at = (day, folk) => ({ folk: () => folk, homes: () => [[0, 0], [9, 9]], sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400 + 2 }), p = (tribe, strength) => ({ tribe, strength, carried: false }), well = [p(0, 1), p(0, 1), p(1, 1)];
+    ok('time waits for winter, and for a people in danger', waits(at(20, well)) === null && waits(at(20, [...well, p(0, 0.3), p(0, 0.3)])) === 'danger' && waits(at(20, [])) === 'gone', waits(at(20, well)));
+    ok('the last one of a people is worth waiting for', waits(at(20, [...well.slice(0, 2), p(1, 0.3)])) === 'danger');
+    const gone = meanwhile([{ what: 6, tribe: 0, with: 0 }, { what: 0, tribe: 0 }, { what: 0, tribe: 0 }, { what: 6, tribe: 1, with: 1 }, { what: 1, tribe: 2, with: 1, day: 3 }, { what: 5, tribe: 2 }], 4); ok('the gravest news comes first', /^In 4 days: The Golds are gone, of hunger. The Reds brought fire home. The Blues made fire. Story/.test(gone), gone);
+    const sim = await openSimulator(fs.readFileSync(new URL('../target/wasm32-unknown-unknown/release/aimpire_web.wasm', import.meta.url))); sim.begin(5); while (when(sim, LIVE).to > 5) sim.pass(14400); const was = sim.day(LIVE), told = await live(sim, 10, async () => {}, 60000), why = waits(sim);
+    ok('they never go into winter alone', why !== null && sim.day(LIVE) - was < 6 && /While you were away/.test(told), why, was, sim.day(LIVE), told);
+    const q = await open(await fresh(), () => { if (!sessionStorage.away) { sessionStorage.away = 1; return; } if (!sessionStorage.back) { sessionStorage.back = 1; localStorage.setItem('first-land-left', Date.now() - 3.1 * 3600e3); } }); await wait(4600); const step = await q.evaluate(() => land.step);
+    await reload(q); await q.waitForFunction(() => /While you were away/.test(document.getElementById('say').textContent), null, { timeout: 30000 }); ok('three hours are three days', Math.abs((await q.evaluate(() => land.step) - step) / 14400 - 3) < 0.1, await text(q, 'say'));
+    ok('and they are counted once', await q.evaluate(() => Date.now() - +localStorage.getItem('first-land-left')) < 60000);
+  },
+  async 'a thing you shape and give'() {
+    const many = cells => { const a = new Uint8Array(121); for (const [x, y, s] of cells) a[y * 11 + x] = s; return a; };
+    ok('a quick finger leaves no gaps', JSON.stringify(between([0, 0], [3, 1])) === '[[0,0],[1,0],[2,1],[3,1]]', between([0, 0], [3, 1]));
+    ok('only what hangs together can be given', whole(many([[0, 0, 1], [1, 0, 2]])) && !whole(many([[10, 0, 1], [0, 1, 1]])) && !whole(many([])));
+    ok('a changed stuff becomes what it was first, and water none', [...cellsOf({ cells: [0, 1, 2], kinds: [{ from: 1 << 3 }, { from: 1 << 17 }] })].join() === '0,4,0' && usable([1 << 17 | 1 << 2, 1 << 5], 19).join() === '2,5');
+    ok('only who has all of it can make sense of it', knowing([6, 2], [0, 1], [0, 2, 3]).join() === '0' && knowing([6, 2], [0, 1], [2]).length === 2);
+    const u = (doing, better, gave) => ({ who: 3, tribe: 0, doing, better, gave, day: 1 }); ok('what came of it is told as it was', /gave warmth, better than all they had for lying/.test(use(u(1, 0.4, [0, 0, 1]))) && /already have something better/.test(use(u(1, -0.4, [0, 0, 1]))) && /food but left them colder, no more/.test(use(u(2, 0, [0, 1, -0.2]))) && /gave nothing and tired/.test(use(u(1, -1, [0, -1, 0]))) && /Nothing came/.test(use(u(1, 0, [0, 0, 0]))));
+    const w = { doing: 1, changed: true, grewFrom: 5, treasured: true, gave: [0, 0, 1], better: 0.2, need: 0, puzzled: 0, liking: 0, belief: 0, shownBy: null }, roof = { cells: [1], kinds: [{ from: 1 << 10 }] }, says = line => last(w, roof, () => line)[0];
+    ok('praise is only told of where there was some', /what you gave them/.test(says([{}, { given: true }])) && /what you praised/.test(says([{ praised: true }, { given: true }])) && !/you/.test(says([{}, {}])), says([{}, {}]));
+    const g = Object.assign(Object.create(Gifts.prototype), { known: null, news: [] }); g.watch([{ work: 1, uses: [u(1, 0.4, [0, 0, 1])] }], 1); const before = g.news.length; g.watch([{ work: 1, uses: [u(1, 0.4, [0, 0, 1]), u(2, 0.4, [0, 1, 0])] }], 1); ok('only what is new is news', before === 0 && g.news.length === 1, g.news);
+    const p = await open(await fresh()); await p.click('[data-power=give]'); await p.click('#sheet .acts button:nth-child(2)'); ok('nothing drawn cannot be given', await p.isDisabled('#sheet .main')); const r = await p.locator('.board').boundingBox(), at = (x, y) => [r.x + (x + 0.5) * r.width / 11, r.y + r.height - (y + 0.5) * r.height / 11];
+    for (const [a, b] of [[[2, 0], [2, 4]], [[2, 4], [8, 4]], [[8, 3], [8, 0]]]) { await p.mouse.move(...at(...a)); await p.mouse.down(); await p.mouse.move(...at(...b)); await p.mouse.up(); if (a[1] === 4) { await p.mouse.move(...at(5, 8)); await p.mouse.down(); await p.mouse.up(); ok('a floating part is said', /hangs in the air/.test(await text(p, 'inside')) && await p.isDisabled('#sheet .main')); await p.click('#sheet .acts button:nth-child(1)'); } }
+    await p.click('#sheet .main'); await menu(p, 'New land'); await wait(700); await p.mouse.click(195, 380); await wait(300); ok('a waiting gift never touches a new land', await untouched(p)); if (await p.isVisible('#card')) await p.click('#leave'); await p.click('#pause'); await p.click('[data-power=give]'); await p.click('#sheet .acts button:nth-child(2)'); await p.focus('.board'); await p.keyboard.press('ArrowUp'); await p.keyboard.press(' '); await p.keyboard.press('ArrowDown'); await p.keyboard.press(' '); ok('it can be drawn without a pointer', await p.isEnabled('#sheet .main'));
+    const was = await p.evaluate(() => land.deeds); await p.click('#sheet .main'); await p.mouse.click(195, 380); await wait(300); ok('a shaped thing is set down', await p.evaluate(() => land.deeds) === was + 1 && /It lies there/.test(await text(p, 'say')) && !await p.isVisible('#sheet'), await text(p, 'say'));
+  },
   async 'what a people is known for'() {
     const p = await open(await fresh()), got = await p.evaluate(() => land.knownFor([{ spent: [50, 20, 20, 5, 5], yours: [0, 0, 0.3, 0, 0] }, { spent: [50, 20, 5, 5, 20], yours: [0, 0, 0, 0, 0] }, null]).map(k => k && [k.doing, k.yours]));
     ok('each sign shows what sets a people apart, golden if it is yours', JSON.stringify(got) === '[[2,true],[4,false],null]', got);
@@ -117,6 +169,7 @@ const tests = {
     await p.close(); const silent = await open(await fresh(), () => { IDBFactory.prototype.open = () => ({}); }); ok('storage that never answers does not stop the land', await stones(silent) === 16 && /won’t keep/.test(await text(silent, 'warn')), await text(silent, 'warn'));
   },
 };
-// Name a test to run only that one: node try.mjs storage
-for (const [name, test] of Object.entries(tests)) if (name.includes(process.argv[2] ?? '')) try { await test(); } catch (e) { ok(name, false, e.message); } finally { for (const c of browser.contexts()) await c.close(); }
+// Name a test to run only that one: node try.mjs storage. Every test stands alone, so two processes can share the work: node try.mjs 1/2 and 2/2.
+const part = /^(\d)\/(\d)$/.exec(process.argv[2] ?? ''), runs = (name, i) => part ? i % +part[2] === +part[1] - 1 : name.includes(process.argv[2] ?? '');
+for (const [i, [name, test]] of Object.entries(tests).entries()) if (runs(name, i)) try { await test(); } catch (e) { ok(name, false, e.message); } finally { for (const c of browser.contexts()) await c.close(); }
 await browser.close(); server.close(); process.exit(bad ? 1 : 0);

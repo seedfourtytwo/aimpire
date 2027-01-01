@@ -95,6 +95,11 @@ pub enum Goal {
         cell: usize,
         until: u64,
     },
+    /// Go and look at what the god set down there, with an idea what it may be good for.
+    Look {
+        cell: usize,
+        plan: Box<Plan<Thing>>,
+    },
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -310,6 +315,7 @@ impl Body {
             Goal::Walk { cell, tries, then } => (1, *cell, u64::from(*tries), Some(then)),
             Goal::Do { cell, until, then } => (2, *cell, *until, Some(then)),
             Goal::Flee { cell, until } => (3, *cell, *until, None),
+            Goal::Look { cell, plan } => (4, *cell, plan.doing as u64, None),
         };
         [kind, cell as u64, until].iter().for_each(|n| digest.number(*n));
         if let Some(then) = then {
