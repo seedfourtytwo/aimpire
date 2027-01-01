@@ -415,6 +415,9 @@ impl Part for People {
         let step = shared.step;
         match deed {
             Deed::Praise { who, much } => {
+                if *much > 0 {
+                    self.praised(step, *who);
+                }
                 self.minds.praise(*who, (*much).clamp(-1000, 1000) as f32 / 1000.0);
                 if let Some(at) = self.body(*who).map(|b| b.at) {
                     self.sign(step, if *much > 0 { Act::Praised } else { Act::Scolded }, at, Some(*who));

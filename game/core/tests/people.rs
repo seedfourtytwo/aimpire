@@ -140,6 +140,9 @@ fn what_the_god_taught_is_followed_from_elder_to_child() {
     own.much = 0.8;
     (0..40).for_each(|_| grandchild.take_on(own, 0.1, 3));
     assert!(grandchild.much > 0.7 && grandchild.due < 0.02);
+    // And nobody owes the god more than they have: a taste that soured is owed to nobody.
+    (0..40).for_each(|_| child.sour(-0.8, 0.1));
+    assert!(child.much < 0.0 && child.due == 0.0);
 }
 
 #[test]

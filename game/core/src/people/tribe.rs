@@ -48,6 +48,8 @@ pub struct Tribe {
     pub rift: Rift,
     /// Whether anybody here ever ate what was put by.
     pub kept: bool,
+    /// For each doing, the steps of the first and the last praise that made them like it. It begins anew once nothing of that is left.
+    pub taught: Vec<Option<[u64; 2]>>,
 }
 
 /// All stuffs that can lie on the ground, worked out once.
@@ -98,6 +100,7 @@ impl Tribe {
             spots: vec![],
             rift: Rift::default(),
             kept: false,
+            taught: vec![None; DOINGS],
         }
     }
     /// A people that left another. It remembers what it saw and did there, and has its own story from here on.
@@ -105,6 +108,7 @@ impl Tribe {
         Self {
             seen: old.seen,
             kept: old.kept,
+            taught: old.taught.clone(),
             best: old.best.clone(),
             spent: old.spent.clone(),
             spots: old.spots.clone(),
@@ -118,6 +122,7 @@ impl Tribe {
         digest.number(self.place.around.iter().fold(0, |all, k| all | u64::from(k.from)));
         digest.number(self.met.map_or(0, |m| m + 1));
         digest.number(u64::from(self.kept));
+        self.taught.iter().flatten().flatten().for_each(|t| digest.number(*t));
         self.rift.digest(digest);
     }
 }

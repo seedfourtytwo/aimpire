@@ -9,7 +9,7 @@ const NEEDS = ['thirst', 'hunger', 'cold'];
 export class Moments {
   /** `go(moment)` is called when one is taken up. */
   constructor(go) { this.go = go; this.clear(); $('see').onclick = () => { const m = this.now; if (m) { this.end(); go(m); } }; $('skip').onclick = () => { this.quiet = 25; this.end(); }; }
-  clear() { this.now = null; this.quiet = 14; this.seen = new Set(); this.kinds = []; this.told = null; $('moment').hidden = true; }
+  clear() { this.now = null; this.quiet = 14; this.seen = new Set(); this.kinds = []; this.told = null; this.later = []; $('moment').hidden = true; }
   end() { this.now = null; $('moment').hidden = true; this.quiet = Math.max(this.quiet, PAUSE); }
 
   /** Look around once a second. `busy` means the player is with somebody, so nothing new pops up. */
@@ -42,7 +42,7 @@ export class Moments {
         if (t.god) out.push({ key, tribe: t.tribe, worth: 3, text: [words.name(t.who), ` of ${words.tribe(t.tribe)} died ${words.cause([t])}, by your hand.`] });
         else out.push({ key: `lost${t.tribe}|${t.with}|${Math.floor(t.day / 3)}`, tribe: t.tribe, worth: 7 + Math.min(3, n), text: n > 1 ? [`${n} of ${words.tribe(t.tribe)}`, ` died ${words.cause([t])}.`] : [words.name(t.who), ` of ${words.tribe(t.tribe)} died ${words.cause([t])}.`] });
       }
-      if (t.what === 5) out.push({ key, tribe: folk.all[0]?.tribe ?? t.tribe, worth: 50, text: [cap(words.tribe(t.tribe)), ` are gone. The last of them died ${words.cause(this.later.filter(o => o.what === 1 && o.tribe === t.tribe)) || 'out'}.`] });
+      if (t.what === 5) out.push({ key, tribe: folk.all[0]?.tribe ?? t.tribe, worth: 50, text: [cap(words.tribe(t.tribe)), ` are gone.${(why => why && ` The last of them died ${why}.`)(words.cause(this.later.filter(o => o.what === 1 && o.tribe === t.tribe))) || ''}`] });
       if (t.what === 6) out.push({ key, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, worth: 7.5, text: [words.name(t.who), t.with ? ` rubbed wood until it caught fire. ${cap(words.tribe(t.tribe))} have a fire now.` : ` brought fire home to ${words.tribe(t.tribe)}.`] });
       if (t.what === 7) out.push({ key, tribe: t.tribe, worth: 3, text: ['The last fire', ` of ${words.tribe(t.tribe)} went out.`] });
       if (t.what === 8) out.push({ key: `hunt${t.tribe}|${t.with}|${Math.floor(t.day / 6)}`, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, thing: folk.places.has(t.who) ? sim.made(which, t.who) : null, worth: 5 + t.with, text: [words.name(t.who), ` brought down ${words.BEASTS[t.with]}. All of ${words.tribe(t.tribe)} nearby eat, and its hide and bones stay for them.`] });

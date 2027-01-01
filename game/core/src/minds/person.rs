@@ -30,7 +30,10 @@ pub struct Liking {
 
 impl Liking {
     pub fn drift(&mut self, to: f32, share: f32, from: Source) {
-        self.due += (if from == Source::God { to } else { 0.0 } - self.due) * share;
+        self.toward(to, share, from, if from == Source::God { to } else { 0.0 });
+    }
+
+    fn toward(&mut self, to: f32, share: f32, from: Source, due: f32) {
         if to != self.much {
             let was = self.much;
             self.much += (to - was) * share;
@@ -39,12 +42,26 @@ impl Liking {
                 self.from = Some(from);
             }
         }
+        self.due += (due - self.due) * share;
+        self.settle();
+    }
+
+    /// Nobody can owe the god more of a taste than they have.
+    fn settle(&mut self) {
+        self.due = self.due.clamp(self.much.min(0.0), self.much.max(0.0));
+    }
+
+    /// It hurt. Nobody taught them that.
+    pub fn sour(&mut self, to: f32, share: f32) {
+        self.much += (to - self.much) * share;
+        self.from = None;
+        self.due *= 1.0 - share;
+        self.settle();
     }
 
     /// Take on some of an elder's taste, and with it what of that taste goes back to the god.
     pub fn take_on(&mut self, elder: Liking, share: f32, who: u32) {
-        self.drift(elder.much, share, Source::Person(who));
-        self.due += elder.due * share;
+        self.toward(elder.much, share, Source::Person(who), elder.due);
     }
 }
 

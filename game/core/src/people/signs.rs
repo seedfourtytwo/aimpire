@@ -18,6 +18,8 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 
+/// How much of a liking a people must owe the god, on average, for a habit to count as still alive.
+const OWED: f32 = 0.05;
 /// How far an act is seen, in metres.
 const SEEN: f32 = 14.0;
 /// How many signs are remembered for the player, and how many carved stones and special spots there can be.
@@ -172,6 +174,24 @@ impl People {
         if self.signs.len() > SIGNS {
             self.signs.remove(0);
         }
+    }
+
+    /// Somebody is praised for what they did last: remember since when this people owes you its taste for that.
+    pub(super) fn praised(&mut self, step: u64, who: u32) {
+        let Some(tribe) = self.body(who).map(|b| b.tribe) else { return };
+        let Some(doing) = self.minds.person(who).and_then(|p| p.last.as_ref()).map(|l| l.doing) else {
+            return;
+        };
+        let taught = &mut self.tribes[tribe as usize].taught[doing];
+        let owed: Vec<f32> = self
+            .bodies
+            .iter()
+            .filter(|b| b.tribe == tribe)
+            .filter_map(|b| self.minds.person(b.id))
+            .map(|p| p.likes[doing].due)
+            .collect();
+        let holds = owed.iter().sum::<f32>() > OWED * owed.len() as f32;
+        *taught = Some([taught.filter(|_| holds).map_or(step, |t| t[0]), step]);
     }
 
     /// The one place that decides what somebody takes an act to be about.

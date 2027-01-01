@@ -6,6 +6,7 @@ import * as words from './words.js';
 const HIGH = 3.5, SIZE = 2; // metres the pole stands, and across the sign
 const LEAST = 0.07, MORE = 1.25, STAYS = 0.03; // part of their days it must take, how much more than the others, and the lead a new one needs over the old
 const EACH = 15, MOST = 7, TALL = 230 / 160; // days a habit of yours must last for one more feather, the most that hang there, and height against width
+const SETTLED = 3; // days before a people can be known for anything
 const faces = new Map();
 
 function face(doing, tribe, yours, feathers) {
@@ -34,7 +35,7 @@ export function knownFor(tribes, had = []) {
 /** The same in words. */
 export function says(t, k) {
   const much = Math.round(k.share * 100), them = words.tribe(t).replace('the', 'The');
-  return `${them} are known for ${words.DOINGS[k.doing].like}: ${much} of 100 things they do${k.than === null ? '' : `, against ${Math.round(k.than * 100)} elsewhere`}.${k.yours ? k.kept?.outlived ? ' You praised it, and it has outlived everybody who was there.' : ` They like it because of you${k.feathers ? `, for ${Math.floor(k.kept.days)} days now` : ''}.` : ' They came to it on their own.'}`;
+  return `${them} are known for ${words.DOINGS[k.doing].like}: ${much} of 100 things they do${k.than === null ? '' : `, against ${Math.round(k.than * 100)} elsewhere`}.${k.yours ? k.kept?.outlived ? ' You praised it, and it has outlived everybody who was there.' : k.kept ? ` They like it because of you${k.feathers ? `, for ${Math.floor(k.kept.days)} days now` : ''}.` : ' They like it because of how they took something you did.' : ' They came to it on their own.'}`;
 }
 
 export class Standards {
@@ -48,7 +49,7 @@ export class Standards {
 
   /** `day` is days since the land began, `kept(tribe, doing)` how long your praise for it has lasted. What was so when the land was opened is no news. */
   show(homes, tribes, day, kept) {
-    const had = this.known, now = this.known = knownFor(tribes, had ?? []); now.forEach((k, t) => { if (k?.yours) { k.kept = kept(t, k.doing); k.feathers = k.kept ? Math.min(MOST, Math.floor(k.kept.days / EACH)) : 0; } }); this.news = this.news.filter(n => day - n.day < 8);
+    const had = this.known, now = this.known = knownFor(day < SETTLED ? [] : tribes, had ?? []); now.forEach((k, t) => { if (k?.yours) { k.kept = kept(t, k.doing); k.feathers = k.kept ? Math.min(MOST, Math.floor(k.kept.days / EACH)) : 0; } }); this.news = this.news.filter(n => day - n.day < 8);
     if (had) now.forEach((k, t) => { if (k?.yours && !(had[t]?.yours && had[t].doing === k.doing)) this.news.push({ key: `known${t}|${k.doing}`, day, tribe: t, worth: 12, text: [`${words.tribe(t).replace('the', 'The')} are known for ${words.DOINGS[k.doing].like} now,`, ' and they like it because of you. The sign at their home turns golden.'] }); });
     this.all.forEach(({ pole, sign }, t) => {
       const k = this.known[t], h = homes[t]; pole.visible = !!(k && h); if (!pole.visible) return;
