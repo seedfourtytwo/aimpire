@@ -10,6 +10,9 @@ import { Chronicle, idea, place, since } from './chronicle.js';
 import { annals, complete } from './annals.js';
 import { Dreams } from './dreams.js';
 import { Dark, meaning } from './omen.js';
+import { flows } from './flows.js';
+import { account } from './account.js';
+import { lasts, reading } from './fare.js';
 import { Rites, held, meetings, now, tally } from './rites.js';
 import { verdict } from './verdict.js';
 import { calls } from './calls.js';
@@ -180,7 +183,7 @@ const tests = {
     await p.click('#pause'); const still = await p.evaluate(() => land.step); await wait(700); ok('a pause stops time', await p.evaluate(() => land.step) === still); await p.click('#pause'); await wait(600); ok('and lets it go on', await p.evaluate(() => land.step) > still); await p.click('#tale'); await wait(300); ok('the story opens', /Because of you[^]*What happened/.test(await text(p, 'sheet'))); await p.keyboard.press('Escape');
     for (const [x, y] of [[60, 300], [195, 330], [330, 420], [120, 500]]) { await p.mouse.click(x, y); await wait(60); } await wait(200); if (await p.isVisible('#card')) await p.click('#leave'); await wait(300);
     ok('looking away brings the tools back', !await p.isVisible('#card') && await p.isVisible('#tools')); await grab(p); await wait(700); await p.mouse.move(200, 300, { steps: 5 }); await p.mouse.up();
-    await p.click('[data-power=stone]'); await wait(700); await p.click('[data-power=stone]'); await wait(700); { const was = await p.evaluate(() => land.deeds); await p.mouse.click(190, 420); await wait(300); const said = await text(p, 'say'), came = await p.evaluate(() => land.deeds) > was; ok('a second tap on Stone calls a star', came ? /A star falls|saw you/.test(said) : /dry land/.test(said), said); } await p.click('[data-power=star]').catch(() => {}); await p.click('[data-power=hand]'); await wait(700);
+    await p.click('[data-power=stone]'); await wait(700); await p.click('[data-power=stone]'); await wait(700); { const was = await p.evaluate(() => land.deeds); await p.mouse.click(190, 420); await wait(300); const asked = await text(p, 'say'), early = await p.evaluate(() => land.deeds) > was; ok('a star asks before it falls', !early && /once more|dry land/.test(asked), asked); await p.mouse.click(190, 420); await wait(300); const said = await text(p, 'say'), came = await p.evaluate(() => land.deeds) > was; ok('a second tap on Stone calls a star', came ? /A star falls|saw you/.test(said) : /dry land/.test(said), said); } await p.click('[data-power=star]').catch(() => {}); await p.click('[data-power=hand]'); await wait(700);
     for (const power of ['rain', 'grow', 'bolt']) { const was = await p.evaluate(() => land.deeds); await p.click(`[data-power=${power}]`); await p.mouse.click(190, 420); await wait(200); ok(`${power} reaches the land`, await p.evaluate(() => land.deeds) > was); } { const hold = async () => { const was = await p.evaluate(() => land.deeds); await p.mouse.move(190, 420); await p.mouse.down(); await wait(1500); await p.mouse.up(); return await p.evaluate(() => land.deeds) - was; }; await p.click('[data-power=raise]'); ok('holding raises the ground on and on', await hold() > 2); await p.click('[data-power=raise]'); ok('a second tap digs instead', await p.isVisible('[data-power=dig]') && await hold() > 2); await p.click('[data-power=rain]'); ok('a storm follows the finger', await hold() > 2); } await wait(700); await p.click('#compare'); await wait(300); ok('the two peoples can be compared', /Reds[^]*Blues[^]*Take cover|Reds[^]*Blues[^]*Show/.test(await text(p, 'sheet'))); await p.keyboard.press('Escape'); await p.evaluate(() => land.carve(190, 420)); await wait(300); ok('a carved word reaches the land', await p.evaluate(() => land.carved) === 1);
     ok("all that counts as touching the land", !await untouched(p) && await p.evaluate(() => land.deeds) > 8);
     await reload(p); await wait(1500); await menu(p, 'Watch it all again'); await p.waitForFunction(() => /ended/.test(document.getElementById('say').textContent), null, { timeout: 60000 }); ok('all of it plays out the same again', /exactly/.test(await text(p, 'say')), await text(p, 'say'));
@@ -200,6 +203,29 @@ const tests = {
     for (let i = 0; i < 400 && left().length; i++) { const q = left()[0]; sim.bolt([q.x, q.z]); sim.pass(120); } ok('nobody of the second people is left', !left().length, left().length);
     const c = await fresh(), p = await open(c); await p.goto('about:blank'); const q = await c.newPage(); await q.route('**/*', r => r.fulfill({ body: 'x' })); await q.goto(URL_); await db(q, '(s, b) => s.put(Uint8Array.from(b), "first-land")', [...sim.save()]); await q.close();
     await p.goto(URL_); await awake(p); const step = await p.evaluate(() => land.step); await wait(2500); ok('the land opens and time goes on', await p.evaluate(() => land.step) > step && !/didn’t wake/.test(await text(p, 'say')), await text(p, 'say'));
+  },
+  async 'a land where nobody is left'() {
+    const sim = await openSimulator(fs.readFileSync(new URL('../target/wasm32-unknown-unknown/release/aimpire_web.wasm', import.meta.url))); sim.begin(7); for (let i = 0; i < 300; i++) sim.pass(960);
+    for (let i = 0; i < 900 && sim.folk(LIVE).length; i++) { const q = sim.folk(LIVE)[0]; sim.bolt([q.x, q.z]); sim.pass(120); }
+    const a = account(sim, LIVE); ok('the account is true', !sim.folk(LIVE).length && a.lived >= 16 && a.things.length > 0 && a.things.every(t => t.line.length), a);
+    const c = await fresh(), p = await open(c); await p.goto('about:blank'); const q = await c.newPage(); await q.route('**/*', r => r.fulfill({ body: 'x' })); await q.goto(URL_); await db(q, '(s, b) => s.put(Uint8Array.from(b), "first-land")', [...sim.save()]); await q.close();
+    await p.goto(URL_); await awake(p); await p.waitForSelector('#sheet'); ok('it opens by itself', /Nobody is left/.test(await text(p, 'stitle')), await text(p, 'stitle')); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/ended.png` });
+    await wait(700); await p.click('.choice.gold'); await wait(900); const said = await text(p, 'say'), who = await p.evaluate(() => land.people); ok('new people wake, with a name of their own', /^The (Golds and the Violets|Violets and the Greens) woke/.test(said) && who.length === 16, said, who.length); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/woke.png` });
+    ok('the sheet stays away', !await p.isVisible('#sheet')); ok('and the gone ones leave the top bar', await p.locator('#tribes button:visible').count() === 2);
+  },
+  async 'a people forgets what you taught'() {
+    const sim = await openSimulator(fs.readFileSync(new URL('../target/wasm32-unknown-unknown/release/aimpire_web.wasm', import.meta.url))); sim.begin(3); for (let i = 0; i < 180; i++) { sim.pass(960); const p = sim.folk(LIVE)[i % sim.folk(LIVE).length]; sim.praise(p.id, 1000); }
+    const top = () => [...sim.tribe(LIVE, 0).yours].map((v, d) => [v, d]).sort((a, b) => b[0] - a[0])[0], [had, d] = top(); sim.forget(0, d); ok('the taste you taught is gone', had > 0.1 && Math.abs(sim.tribe(LIVE, 0).yours[d]) < 0.01, had, sim.tribe(LIVE, 0).yours[d]);
+  },
+  async 'how a people is fed'() {
+    const spent = [0, 0, 8, 2, 0, 20, 0, 0, 0, 0, 0], yours = spent.map((_, d) => d === 5 ? 0.3 : 0), each = spent.map((n, d) => d === 5 ? 0.1 : d === 2 ? 0.5 : n ? 0.05 : null), r = reading({ share: 0.6, each }, { spent, yours });
+    ok('what would feed them better is found', r.most.doing === 5 && r.better.doing === 2 && Math.abs(r.most.part - 2 / 3) < 1e-9, r); ok('and not from a try or two', !reading({ share: 0.6, each: each.map((v, d) => d === 2 ? 0.05 : d === 3 ? 2 : v) }, { spent: spent.map((n, d) => d === 3 ? 1 : n), yours }).better); ok('hours and days', lasts(0.5) === '12 hours' && lasts(1.5) === '1.5 days' && lasts(0) === 'nothing' && lasts(0.05) === '1 hour', lasts(0.05));
+    const sim = await openSimulator(fs.readFileSync(new URL('../target/wasm32-unknown-unknown/release/aimpire_web.wasm', import.meta.url))); sim.begin(5); ok('nothing is said on the first day', sim.fare(LIVE, 0).share === null); for (let i = 0; i < 12 * 15; i++) sim.pass(960);
+    for (const t of [0, 1]) { const f = sim.fare(LIVE, t); ok('a people that lives eats about what it uses', f.share > 0.5 && f.share < 1.1, f); ok('and the tries account for food', f.each.some(v => v > 0.1) && f.each.every(v => v === null || v >= 0 && v < 20), [...f.each]); }
+  },
+  async 'what goes from people to people'() {
+    const did = { '0|1': [0, 3, 2, 0, 1], '1|0': [0, 0, 0, 4, 0], '0|2': [0, 2, 0, 0, 0] }, r = flows([0, 1, 2], (a, b) => ({ lately: did[`${a}|${b}`] ?? [0, 0, 0, 0, 0] }));
+    ok('a gift goes to the other, what is taken comes to the taker', r.lines.length === 3 && r.lines.every(l => l.to !== l.from) && r.lines.filter(l => l.from === 0 && l.to === 1).length === 2 && r.lines.some(l => l.from === 0 && l.to === 2), r); ok('fights are told once', r.fights.length === 1, r.fights);
   },
   async 'storage that fails'() {
     const p = await open(await fresh(), () => { const put = IDBObjectStore.prototype.put; window.fail = false; IDBObjectStore.prototype.put = function (...a) { const r = put.apply(this, a); if (window.fail) this.transaction.abort(); return r; }; });

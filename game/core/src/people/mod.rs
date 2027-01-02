@@ -26,9 +26,11 @@
 //! What is simple here on purpose: nobody sleeps, a thing is used where it was made up and never
 //! wears out, and food is a share of what grows in a cell.
 
+pub mod ages;
 pub mod beliefs;
 pub mod body;
 pub mod bonds;
+pub mod fare;
 mod flame;
 pub mod gifts;
 pub mod ground;
@@ -152,7 +154,7 @@ impl People {
             omen: omens::Omen::default(),
             luck: Chance::new(seed, "people", 0),
         };
-        people.settle(land);
+        people.settle(0, land);
         people
     }
 
@@ -415,6 +417,7 @@ impl People {
                 }
                 let food = nature::got(tried.gave, skill)[1] + self.helped(i, tried.doing, tried.gave);
                 self.tribes[self.bodies[i].tribe as usize].spent[tried.doing] += 1.0;
+                self.tribes[self.bodies[i].tribe as usize].fare.gave[tried.doing] += food.max(0.0);
                 if tried.doing == BURNS && gives > 0.5 {
                     Ground::cut(land, self.home(i), &mut self.luck);
                 }
@@ -529,6 +532,8 @@ impl Part for People {
             Deed::Star { at } if shared.land.island.fell == Some(shared.land.island.day) => self.sign(step, Act::Starred, metres(at), None),
             Deed::Give { at, cells } => self.give(step, metres(at), cells, shared.land),
             Deed::Dream { who, doing, cells } => self.dream(step, *who, *doing as usize, cells),
+            Deed::Forget { tribe, doing } => self.unlearn(*tribe, *doing as usize),
+            Deed::Wake => self.wake(step, shared.land),
             Deed::Darken => self.darken(step, shared.land),
             Deed::Word { x, z, sound } => self.carve_word([*x, *z].map(|v| v as f32 / 1000.0), *sound),
             _ => {}
@@ -550,12 +555,16 @@ impl Part for People {
             self.spoil(step, land);
             self.heaps.rot(land);
             self.bodies.iter_mut().for_each(Body::fray);
+            self.day_of_meals();
             for (t, tribe) in self.tribes.iter_mut().enumerate() {
                 tribe.fade();
                 Ground::tread(land, tribe.home, self.bodies.iter().filter(|b| b.tribe as usize == t).count());
             }
         }
         self.make_of_it(step);
+        if step % omens::EARNS == 0 {
+            self.earns(step);
+        }
         self.fall_asleep(step);
         // Animals keep away from people, whatever people have in mind.
         self.harm(step, land);
@@ -582,6 +591,9 @@ impl Part for People {
         self.digest_gifts(digest);
         self.digest_strangers(digest);
         self.bodies.iter().for_each(|b| b.digest_heed(digest));
+        for (work, doing) in self.tribes.iter().flat_map(|t| &t.legacy) {
+            digest.number(u64::from(*work) << 8 | u64::from(*doing));
+        }
         self.digest_omen(digest);
         digest.number(self.tales.len() as u64);
         digest.number(self.luck.clone().draw());

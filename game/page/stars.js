@@ -28,7 +28,7 @@ export class Stars {
   /** Words for a heap or a pit under a finger. */
   at(p, tribe) {
     const near = o => Math.hypot(o.x - p.x, o.z - p.z) < 2, many = n => `${n} ${n > 1 ? 'pieces' : 'piece'}`, s = this.lie.find(near), h = this.heaps.find(near);
-    return s ? `${s.left > 1 ? 'Pieces' : 'A piece'} of a fallen star, hard and heavy iron. ${s.left > 1 ? `${s.left} are left` : 'It is the last one here'}. Whoever fetches ${s.left > 1 ? 'one' : 'it'} has it, and nobody else.` : h ? `${many(h.left)} of a fallen star, at the home of ${tribe(h)}. They can make things of this much and no more.` : null;
+    return s ? `${s.left > 1 ? 'Pieces' : 'A piece'} of a fallen star, hard and heavy iron. ${s.left > 1 ? `${s.left} are left` : 'It is the last one here'}. Whoever fetches ${s.left > 1 ? 'one' : 'it'} has it, and nobody else.` : h ? `${many(h.left)} of a fallen star, at the home of ${tribe(h)}. There is no more of it than what falls from the sky.` : null;
   }
 
   draw(dt) {

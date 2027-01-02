@@ -123,3 +123,18 @@ How it got there, for whoever changes hunger or memory next:
 - Then starving people spent most of their winter eating strange things at home, 24505 of 38132 tries on 16 lands, for a hundredth of a meal
   each. They took the plenty further away for what lay at home.
 - Hunger in summer has a price elsewhere: peoples split less and listen less. So in summer there is more lying around than anybody eats.
+
+
+Why lands stood empty after two years, and fat (RULES 39, 2 January 2027). `lab ends 16 240`, no god:
+                                              people left   empty   fewer than 5
+  RULES 35 (16 lands)                            16.2         1          4       (5 and 6 empty in `lab stars`, earlier builds)
+  and few people on a land have children         17.4         2          3
+  and bodies have fat (as it is now)             20.4         0          0
+  the same on 16 other lands (from 600)          18.9         2          2
+Two causes. `room` (RULES 33) kept the larger of two small peoples from having children also where five people were left on the whole land;
+now it counts only as the land fills up. And all starved on the same day, since everybody was as hungry as the next one. Now good days put on
+fat, which makes hungry sooner, and whoever has none goes first. Want still kills as many (283 and 188 on 16 lands in 240 days; 176 under RULES 35,
+254 with only the first mending), because more are born. The two lands that still ended had a winter with frost at the shore that shut off the fish.
+
+Fat does NOT foretell who will starve: 68 peoples on 24 lands (`lab ends 24 120 900`), by their mean fat on day 80, lost of want until day 115
+27 of 185 (up to 1.5 days), 50 of 200 (up to 2.1) and 20 of 173 (more). So the page shows it on bodies and promises nothing.

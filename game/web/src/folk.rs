@@ -8,9 +8,10 @@ use aimpire_core::{
     people::{Busy, Goal, How, People, What},
 };
 
-/// Fourteen numbers a person: number, tribe, x and z in metres, age in days, 0 thinking 1 walking 2 doing 3 running away 4 going to look at a gift, 5 making moves, 6 going to where others live, the doing (20 more if it is an
+/// Fifteen numbers a person: number, tribe, x and z in metres, age in days, 0 thinking 1 walking 2 doing 3 running away 4 going to look at a gift, 5 making moves, 6 going to where others live, the doing (20 more if it is an
 /// urge, -1 for none), strength, the lack of water, food and warmth, 1 if it is carried,
-/// 1 if they are doing it where the land gives nothing for it, such as fishing on dry ground, and their trust in the god from -1 to 1.
+/// 1 if they are doing it where the land gives nothing for it, such as fishing on dry ground, their trust in the god from -1 to 1,
+/// and the fat they live on when there is nothing to eat, in days.
 #[no_mangle]
 pub extern "C" fn folk(which: u32) -> usize {
     with(|d| {
@@ -50,6 +51,7 @@ pub extern "C" fn folk(which: u32) -> usize {
                     carried,
                     f32::from(u8::from(lost)),
                     b.trust,
+                    b.fat,
                 ]
             };
             w.people.bodies.iter().flat_map(row).collect()
@@ -194,6 +196,7 @@ pub extern "C" fn tales(which: u32) -> usize {
                 What::Dealt { who, other, deed, won, star } => (11, who, u32::from(other) * 16 + crate::bonds::told(deed, won, star)),
                 // A doing, or 16 and up for another people; 32 more if it was a blessing.
                 What::Omen { who, cause, good, .. } => (14, who, crate::omens::cause(cause) + if good { 32 } else { 0 }),
+                What::Woke => (18, 0, 0),
                 What::Custom { who, lack, .. } => (13, who, u32::from(lack)),
                 What::Fetched { who, left } => (16, who, u32::from(left)),
             };
@@ -283,4 +286,22 @@ pub extern "C" fn praise(who: u32, much: i32) {
             w.act(Deed::Praise { who, much });
         }
     });
+}
+
+/// 1 if new peoples can wake up here, because nobody is left and there is room for more in its history.
+#[no_mangle]
+pub extern "C" fn wakes(which: u32) -> u32 {
+    with(|d| d.world(which).is_some_and(|w| w.people.can_wake()).into())
+}
+
+/// What outlasted each people that is gone, three numbers each: the people, the work and the doing. The best first.
+#[no_mangle]
+pub extern "C" fn legacy(which: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).map_or(vec![], |w| {
+            let of = |(t, people): (usize, &aimpire_core::people::Tribe)| people.legacy.iter().flat_map(|l| [t as f32, l.0 as f32, f32::from(l.1)]).collect::<Vec<_>>();
+            w.people.tribes.iter().enumerate().flat_map(of).collect()
+        });
+        d.fill(all)
+    })
 }

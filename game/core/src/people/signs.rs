@@ -265,6 +265,7 @@ impl People {
 
     pub(super) fn keep_carved(&mut self) {
         self.minds.carved = self.carvings.iter().map(|c| c.known.work).chain(self.gifts.iter().map(|g| g.work)).collect();
+        self.minds.carved.extend(self.tribes.iter().flat_map(|t| t.legacy.iter().map(|l| l.0)));
     }
 
     /// Somebody stands near a carved stone for the first time: they see the thing on it and may go on from it.
@@ -313,6 +314,7 @@ impl super::Tribe {
     /// A day passes, and memories fade.
     pub(super) fn fade(&mut self) {
         self.spent.iter_mut().for_each(|s| *s *= 0.8);
+        self.fare.fade();
         for (spots, left) in [(&mut self.spots, 0.97), (&mut self.shuns, 0.93)] {
             spots.iter_mut().for_each(|s| s.feels *= left);
             spots.retain(|s| s.feels.abs() > 0.05);

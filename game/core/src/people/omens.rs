@@ -21,6 +21,8 @@ const STRONG: f32 = 0.25;
 pub const ENOUGH: f32 = 1.0 / 3.0;
 /// Below this much daylight there is no sun to darken.
 const DAY: f32 = 0.6;
+/// Steps from one look at whether it is earned to the next.
+pub(super) const EARNS: u64 = 40;
 /// How much more than an everyday act it sways a taste, and how much it can move a feeling about another people.
 const DEEP: f32 = 3.0;
 const TURNS: f32 = 0.7;
@@ -31,6 +33,8 @@ const LEAST: f32 = 0.3;
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Omen {
     pub since: Option<u64>,
+    /// Enough of them felt strongly at some time since then. What the god has earned stays until it is used.
+    pub earned: bool,
     /// People have said what it was about.
     said: bool,
 }
@@ -62,13 +66,23 @@ impl People {
 
     pub fn can_darken(&self, step: u64, land: &Land) -> bool {
         let (strong, left) = self.awe(step);
-        strong >= ENOUGH && left <= 0.0 && land.light() > DAY
+        (self.omen.earned || strong >= ENOUGH) && left <= 0.0 && land.light() > DAY
     }
 
     pub(super) fn darken(&mut self, step: u64, land: &Land) {
         if self.can_darken(step, land) {
-            self.omen = Omen { since: Some(step), said: false };
+            self.omen = Omen {
+                since: Some(step),
+                earned: false,
+                said: false,
+            };
         }
+    }
+
+    /// Has the god earned it?
+    pub(super) fn earns(&mut self, step: u64) {
+        let (strong, left) = self.awe(step);
+        self.omen.earned |= strong >= ENOUGH && left <= 0.0;
     }
 
     /// Everybody stands still and looks up.
@@ -152,5 +166,6 @@ impl People {
 
     pub(super) fn digest_omen(&self, d: &mut Digest) {
         d.number(self.omen.since.map_or(0, |s| s * 2 + 1 + u64::from(self.omen.said)));
+        d.number(u64::from(self.omen.earned));
     }
 }

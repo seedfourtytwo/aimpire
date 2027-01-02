@@ -12,6 +12,8 @@ pub const OLD: i64 = 50;
 const MOST: usize = 28;
 /// Where so many times as many live as in the other peoples on average, nobody has children.
 const CROWDED: f32 = 1.6;
+/// Crowding counts from this share of `MOST` on, and in full when the land is full. On a land with few people there is room for everybody.
+const ROOMY: f32 = 0.6;
 /// How many degrees colder it feels to stand in deep water.
 const CHILLS: f32 = 10.0;
 /// A strong grown-up has a child about once in this many days, if nothing is lacking.
@@ -121,6 +123,8 @@ pub enum What {
         lack: u8,
         moves: [u8; 3],
     },
+    /// New peoples woke up on a land that was empty, this one among them.
+    Woke,
     /// The sun went dark, and this is what they say it was about: `many` of the `of` grown ones. `who` said it first.
     Omen {
         who: u32,
@@ -173,7 +177,9 @@ impl People {
             return 1.0;
         }
         let usual = self.bodies.len() as f32 / peoples as f32;
-        ((CROWDED * usual - size(tribe) as f32) / usual).clamp(0.0, 1.0)
+        let full = ((self.bodies.len() as f32 / MOST as f32 - ROOMY) / (1.0 - ROOMY)).clamp(0.0, 1.0);
+        let crowd = ((size(tribe) as f32 - (CROWDED - 1.0) * usual) / usual).clamp(0.0, 1.0);
+        1.0 - crowd * full
     }
 
     /// Bodies wear, the weak and the old die, and the strong have children.
@@ -224,6 +230,9 @@ impl People {
             let Some(i) = self.bodies.iter().position(|b| b.id == who) else { continue };
             self.lets_fall(i, land);
             let tribe = self.bodies.remove(i).tribe;
+            if !self.bodies.iter().any(|b| b.tribe == tribe) {
+                self.bequeaths(tribe, who);
+            }
             self.minds.death(who);
             self.tell(step, tribe, What::Died { who, how, god });
             if !self.bodies.iter().any(|b| b.tribe == tribe) {

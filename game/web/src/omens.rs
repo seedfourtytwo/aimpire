@@ -11,8 +11,8 @@ pub fn cause(of: omens::Cause) -> u32 {
     }
 }
 
-/// Five numbers: the share of people who were born here and have strong feelings about the god, the share it takes, the days until it can be done again, and how dark the
-/// sun is right now, from 0 to 1, and 1 if it could be done this moment.
+/// Six numbers: the share of people who were born here and have strong feelings about the god, the share it takes, the days until it can be done again, and how dark the
+/// sun is right now, from 0 to 1, 1 if it could be done this moment, and 1 if it was earned.
 #[no_mangle]
 pub extern "C" fn omen(which: u32) -> usize {
     with(|d| {
@@ -21,7 +21,14 @@ pub extern "C" fn omen(which: u32) -> usize {
             let gone = w.people.omen.since.map_or(f32::MAX, |s| (w.step - s) as f32 / omens::DARK as f32);
             // A quick dusk, a while of dark, and a slow dawn.
             let dark = (gone * 8.0).min((1.0 - gone) * 4.0).clamp(0.0, 1.0);
-            vec![strong, omens::ENOUGH, left, dark, f32::from(u8::from(w.people.can_darken(w.step, &w.land)))]
+            vec![
+                strong,
+                omens::ENOUGH,
+                left,
+                dark,
+                f32::from(u8::from(w.people.can_darken(w.step, &w.land))),
+                f32::from(u8::from(w.people.omen.earned)),
+            ]
         });
         d.fill(all)
     })

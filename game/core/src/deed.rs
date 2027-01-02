@@ -86,6 +86,13 @@ pub enum Deed {
     },
     /// Let the sun go dark for a while, for the whole land to see. In `people/omens.rs`.
     Darken,
+    /// Let a people forget what it thinks the god wants of a doing.
+    Forget {
+        tribe: u8,
+        doing: u8,
+    },
+    /// On a land where nobody is left, new peoples wake up among what the old ones built. In `people/ages.rs`.
+    Wake,
 }
 
 /// A deed and the step at which it happened.

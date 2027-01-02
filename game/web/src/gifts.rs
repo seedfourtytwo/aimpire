@@ -40,7 +40,7 @@ pub extern "C" fn gifts(which: u32) -> usize {
         let day = |step: u64| (step as f64 / DAY_STEPS as f64) as f32;
         let all = d.world(which).map_or(vec![], |w| {
             let one = |g: &gifts::Gift| {
-                let head = [g.work as f32, g.at[0], g.at[1], day(g.step), g.uses.len() as f32];
+                let head = [g.work as f32, g.at[0], g.at[1], day(g.step), g.of.map_or(-1.0, f32::from), g.uses.len() as f32];
                 let uses = g
                     .uses
                     .iter()
