@@ -9,6 +9,7 @@ mod bonds;
 mod folk;
 mod gifts;
 mod mind;
+mod names;
 mod omens;
 mod rites;
 mod speech;

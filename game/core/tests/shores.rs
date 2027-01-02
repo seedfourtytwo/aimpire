@@ -157,7 +157,7 @@ fn whoever_lands_there_has_a_home_also_when_the_story_is_full_of_peoples() {
     let mut w = World::new(600);
     // Eight peoples there ever were, six of them gone.
     while w.people.tribes.len() < 8 {
-        let gone = aimpire_core::people::Tribe::from(w.people.tribes[1].home, &w.people.tribes[1]);
+        let gone = postcard::from_bytes(&postcard::to_stdvec(&w.people.tribes[1]).expect("it fits")).expect("it opens");
         w.people.tribes.push(gone);
     }
     let (spot, who) = (highest(&w), grown(&w, 0)[0]);

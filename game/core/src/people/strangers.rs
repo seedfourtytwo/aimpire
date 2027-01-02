@@ -13,6 +13,8 @@ use super::{
     bonds::PEOPLES,
     ground::cell,
     life::{How, What, GROWN},
+    names::Topic,
+    senses::Sense,
     signs::{Act, Sign},
     stars::STAR,
     stores::{ARMS, SCRAPS},
@@ -184,6 +186,10 @@ impl People {
         let star = !pressed && self.star_near(i, other, people);
         if pressed && (b.wants[1] < 0.8 || food.is_none()) {
             return false;
+        }
+        if let Some(j) = other {
+            let at = self.bodies[j].at;
+            self.shouts(i, step, Topic::People(people), at);
         }
         let Some(j) = other else {
             // Nobody is looking.
@@ -440,6 +446,25 @@ impl People {
 
     /// They have done it, and learn from what came of it.
     fn done(&mut self, i: usize, step: u64, other: u8, (deed, won): (usize, bool), good: f32) {
+        // Whoever is near, on either side, has met the others like this.
+        let senses: &[Sense] = match deed {
+            HANDS => &[Sense::Food],
+            GRABS => &[Sense::Food, Sense::Pain],
+            DRIVES => &[Sense::Pain],
+            _ => &[],
+        };
+        let (at, own) = (self.bodies[i].at, self.bodies[i].tribe);
+        let near: Vec<usize> = (0..self.bodies.len()).filter(|k| far(self.bodies[*k].at, at) < SEES).collect();
+        let works = |t: u8| near.iter().find(|k| self.bodies[**k].tribe == t).and_then(|k| self.at_work(*k));
+        let doing = [works(own), works(other)];
+        for k in near {
+            let t = self.bodies[k].tribe;
+            if t == own {
+                self.met_with(k, step, Topic::People(other), doing[1], senses);
+            } else if t == other {
+                self.met_with(k, step, Topic::People(own), doing[0], senses);
+            }
+        }
         let star = std::mem::take(&mut self.between.star);
         let b = &mut self.bodies[i];
         b.dealt = Some(Dealt {
@@ -570,7 +595,10 @@ impl People {
 
     /// The number of a people that is gone goes to another one: what anybody felt about the old one, or did to it, is not about them.
     pub(super) fn forgotten(&mut self, t: usize) {
-        self.bodies.iter_mut().for_each(|b| b.toward[t] = Toward::default());
+        for b in &mut self.bodies {
+            b.toward[t] = Toward::default();
+            b.naming.known.retain(|k| k.topic != Topic::People(t as u8));
+        }
         let about = |k: usize| k / PEOPLES == t || k % PEOPLES == t;
         let m = &mut self.between;
         m.lately.iter_mut().enumerate().filter(|(k, _)| about(*k)).for_each(|(_, v)| *v = [0.0; DEEDS]);

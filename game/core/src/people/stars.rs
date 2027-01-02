@@ -7,6 +7,8 @@ use super::{
     body::far,
     ground::{cell, middle},
     life::GROWN,
+    names::Topic,
+    senses::Sense,
     tribe::{kinds, KINDS},
     Body, Goal, People, Tribe, What,
 };
@@ -142,6 +144,10 @@ impl People {
     }
 
     fn picks_up(&mut self, i: usize, step: u64, cell: u32, land: &mut Land) {
+        for k in self.company(i, super::SEES).into_iter().chain([i]) {
+            self.met_with(k, step, Topic::Star, None, &[Sense::Stone, Sense::Fire]);
+        }
+        self.shouts(i, step, Topic::Star, self.bodies[i].at);
         // Nothing, if others were faster or what was left is buried.
         let Some(s) = land.island.stars.iter_mut().find(|s| s.cell == cell && s.left > 0) else { return };
         s.left -= 1;

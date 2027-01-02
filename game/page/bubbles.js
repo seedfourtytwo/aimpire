@@ -10,12 +10,14 @@ export class Bubbles {
   /** What somebody calls out. Only those in the middle of the view, a few at a time, or it would be a crowd shouting. */
   call(calls, spell, sound, chosen) {
     for (const c of calls) {
-      const key = `${c.who}|${c.sound}`; if (this.said?.has(key)) continue; const head = this.look.folk.head(c.who), p = head && this.look.onScreen(...head);
+      const key = `${c.who}|${c.sound}|${c.then}`; if (this.said?.has(key)) continue; const head = this.look.folk.head(c.who), p = head && this.look.onScreen(...head);
       if (!p || p[0] < 40 || p[0] > innerWidth - 40 || p[1] < BAR() || p[1] > innerHeight * 0.75 || this.all.some(b => b.who === c.who) || c.who !== chosen && this.all.filter(b => b.word).length > 2) continue;
       (this.said ??= new Set()).add(key); setTimeout(() => this.said.delete(key), 9000);
-      const e = document.createElement('div'); e.className = 'call'; e.textContent = spell(c.sound); e.style.visibility = 'hidden'; this.box.append(e); this.all.push({ who: c.who, e, age: 2, word: true }); sound.speak(c.sound, c.who, this.look.away);
+      const e = document.createElement('div'); e.className = 'call'; e.textContent = c.then === undefined ? spell(c.sound) : `${spell(c.sound)} ${spell(c.then)}`; e.style.visibility = 'hidden'; this.box.append(e); this.all.push({ who: c.who, e, age: 2, word: true }); sound.speak(c.sound, c.who, this.look.away);
     }
   }
+  /** Somebody read two carved words as one name: what they take it for. */
+  pairs(all, say) { for (const r of all) { const key = `p${r.who}|${r.sound}|${r.then}`; if (this.said?.has(key)) continue; (this.said ??= new Set()).add(key); setTimeout(() => this.said.delete(key), 20000); this.add(r.who, r.took < 0 ? '<b>?</b>' : SPOT, r.went ? true : undefined); say(r); } }
   /** Somebody read a word you carved: what they take it for, or that it tells them nothing. */
   read(all) { for (const r of all) { const key = `r${r.who}|${r.sound}`; if (this.said?.has(key)) continue; (this.said ??= new Set()).add(key); setTimeout(() => this.said.delete(key), 20000); this.add(r.who, r.took < 0 ? '<b>?</b>' : DOING[r.took], r.went ? true : undefined); } }
   /** One bubble for everybody who made something of it, one after the other. */

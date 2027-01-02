@@ -209,6 +209,8 @@ pub extern "C" fn tales(which: u32) -> usize {
                 What::Doubts { cue, kind } => (22, 0, u32::from(kind) * 16 + u32::from(cue)),
                 // One more than whom it befell, or 0, and the act by its place in `signs.rs`.
                 What::Legend { on, act, .. } => (25, on.map_or(0, |o| o + 1), act as u32),
+                // What it is a name for, as `names` counts it, and the two sounds.
+                What::Named { topic, .. } => (26, 0, crate::names::number(topic)),
                 What::Custom { who, lack, .. } => (13, who, u32::from(lack)),
                 What::Adrift { who } => (23, who, 0),
                 // The people they come from, and in the work five yes or no: see `SHORE` in `page/world.js`.
@@ -219,6 +221,7 @@ pub extern "C" fn tales(which: u32) -> usize {
                 What::Better { work, .. } => work,
                 What::Creed { name, .. } | What::Lapsed { name, .. } => u32::from(name),
                 What::Loan { sound, .. } => u32::from(sound),
+                What::Named { name, .. } => u32::from(name[0]) * 3600 + u32::from(name[1]),
                 What::Left { many, .. } => u32::from(many),
                 What::Legend { day, .. } => day,
                 What::Ashore {

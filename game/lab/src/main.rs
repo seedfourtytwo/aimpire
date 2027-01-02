@@ -35,6 +35,7 @@ mod beliefs;
 mod carved;
 mod causes;
 mod chill;
+mod coin;
 mod creed;
 mod ends;
 mod grows;
@@ -50,6 +51,8 @@ mod lasts;
 mod legends;
 mod lively;
 mod meet;
+mod names;
+mod parched;
 mod paths;
 mod praise;
 mod rites;
@@ -196,6 +199,8 @@ fn main() {
         Some("beliefs") => beliefs::run(number(1), number(2)),
         Some("praise") => praise::run(number(1), number(2), args.get(3).map(String::as_str)),
         Some("speech") => speech::run(number(1), number(2)),
+        Some("coin") => coin::run(),
+        Some("names") => names::run(number(1), number(2), number(3), args.get(4).map(String::as_str)),
         Some("carved") => carved::run(number(1), number(2), args.get(3).and_then(|t| t.parse().ok())),
         Some("herds") => herds::run(number(1)),
         Some("hunted") => herds::hunted(number(1), number(2)),
@@ -203,6 +208,7 @@ fn main() {
         Some("hard") => hard::run(number(1) as usize, number(2) == 1),
         Some("lasts") => lasts::run(number(1)),
         Some("woods") => woods::run(number(1), number(2)),
+        Some("parched") => parched::run(number(1), number(2), number(3)),
         Some("chill") => chill::run(number(1), number(2) as u32),
         Some("shores") => shores::run(number(1), number(2)),
         Some("homes") => homes::run(number(1), number(2)),

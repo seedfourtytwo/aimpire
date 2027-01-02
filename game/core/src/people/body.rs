@@ -221,6 +221,8 @@ pub struct Body {
     pub reads: super::guess::Reads,
     /// What they tell of the god.
     pub stories: Vec<super::legends::Story>,
+    /// What they call things that have no word.
+    pub naming: super::names::Naming,
 }
 
 pub fn far(a: [f32; 2], b: [f32; 2]) -> f32 {
@@ -266,6 +268,7 @@ impl Body {
             creed: None,
             reads: Default::default(),
             stories: vec![],
+            naming: Default::default(),
         }
     }
 

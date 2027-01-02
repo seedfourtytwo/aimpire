@@ -42,9 +42,9 @@ const SEEN: f32 = 0.25;
 const HELPED: f32 = 0.3;
 /// From how far a carving can be read, in metres, how often somebody who comes by takes it to heart, how much more often if they
 /// trust the god fully (and less if they fear it), and how many carvings there can be.
-const READS: f32 = 9.0;
-const HEEDS: f32 = 0.5;
-const TRUSTS: f32 = 0.4;
+pub(super) const READS: f32 = 9.0;
+pub(super) const HEEDS: f32 = 0.5;
+pub(super) const TRUSTS: f32 = 0.4;
 const CARVINGS: usize = 12;
 /// How many calls are kept for the page to show.
 const KEEPS: usize = 40;
@@ -188,6 +188,9 @@ impl People {
 
     /// Do they come to what they heard or read? True if they are on their way.
     pub(super) fn answers(&mut self, i: usize, step: u64, land: &Land) -> bool {
+        if self.reads_pair(i, step) {
+            return true;
+        }
         self.notice(i, step);
         let known = self.minds.person(self.bodies[i].id).map(|p| &p.known);
         let urge = self.bodies[i].urge(known).is_some();

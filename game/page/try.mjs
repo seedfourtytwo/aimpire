@@ -14,7 +14,7 @@ import { flows, told } from './flows.js';
 import { heirs, life } from './life.js';
 import { Keeping, LARGE } from './keeping.js';
 import { chain, news as chains } from './chain.js';
-import { beyond, glimpse, shore } from './shore.js';
+import { glimpse, shore } from './shore.js';
 import { loudest, outlived, wrong } from './legends.js';
 import * as words from './words.js';
 import { Places, place as site, says as home } from './places.js';
@@ -100,7 +100,7 @@ const tests = {
   },
   async 'while you were away'() {
     const H = 3600e3; ok('a day for every hour, ten at most', due(9 * H, 5.5 * H) === 3 && due(99 * H, H) === 10 && due(H, 2 * H) === 0 && due(H, 0) === 0 && due(H, NaN) === 0);
-    const at = (day, folk) => ({ folk: () => folk, homes: () => [[0, 0], [9, 9]], sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400 + 2 }), p = (tribe, strength) => ({ tribe, strength, carried: false }), well = [p(0, 1), p(0, 1), p(1, 1)];
+    const at = (day, folk) => ({ folk: () => folk, homes: () => [[0, 0], [9, 9]], across: () => ({ homes: [false, false] }), sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400 + 2 }), p = (tribe, strength) => ({ tribe, strength, carried: false }), well = [p(0, 1), p(0, 1), p(1, 1)];
     ok('time waits for winter, and for a people in danger', waits(at(20, well)) === null && waits(at(20, [...well, p(0, 0.3), p(0, 0.3)])) === 'danger' && waits(at(20, [])) === 'gone', waits(at(20, well)));
     ok('the last one of a people is worth waiting for', waits(at(20, [...well.slice(0, 2), p(1, 0.3)])) === 'danger');
     const gone = meanwhile([{ what: 6, tribe: 0, with: 0 }, { what: 0, tribe: 0 }, { what: 0, tribe: 0 }, { what: 6, tribe: 1, with: 1 }, { what: 1, tribe: 2, with: 1, day: 3 }, { what: 5, tribe: 2 }], 4); ok('the gravest news comes first', /^In 4 days: The Golds are gone, of hunger. The Reds brought fire home. The Blues made fire. Story/.test(gone), gone);
@@ -134,7 +134,7 @@ const tests = {
     ok('the first words are whole', /^Two peoples just woke up on this island\. They know nothing, and (winter comes in \d+ days|winters are mild here)\. Tap/.test(await p.evaluate(() => document.getElementById('say').textContent)), await p.evaluate(() => document.getElementById('say').textContent));
   },
   async 'who needs you now'() {
-    const p = (id, tribe, age = 20, more = {}) => ({ id, tribe, age, carried: false, strength: 1, ...more }), land = (folk, day, warm = []) => ({ folk: () => folk, sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400 + 2, homes: () => [[0, 0], [9, 9]], dressed: () => warm.map(who => ({ who, warm: 0.8 })), why: () => ({ doing: 9 }) });
+    const p = (id, tribe, age = 20, more = {}) => ({ id, tribe, age, carried: false, strength: 1, ...more }), land = (folk, day, warm = []) => ({ folk: () => folk, sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400 + 2, homes: () => [[0, 0], [9, 9]], across: () => ({ homes: [false, false] }), dressed: () => warm.map(who => ({ who, warm: 0.8 })), why: () => ({ doing: 9 }) });
     const reds = [1, 2, 3, 4, 5].map(id => p(id, 0)), said = (...a) => calls(land(...a), 0).map(c => c.text.join('')), t = (name, got, good) => ok(name, good.test(got.join('|')), got);
     t('whoever dresses warmly before winter is pointed out', said(reds, 60, [2]), /^\w+ put something warm on. Only 1 of 5 Reds is dressed for the cold. Praise it now, and more may do it.$/); t('but not in spring, and not once most do', [...said(reds, 20, [2]), ...said(reds, 60, [1, 2, 3])], /^$/);
     t('the last of a people are told', said([...reds, p(8, 1, 110), p(9, 1, 115)], 20), /^Only 2 of the Blues are left. All of them are too old to have children.$/); t('and why no child comes', said([...Array(39)].map((_, i) => p(i, 0)).concat(p(40, 1)), 20), /^Only 1 of the Blues is left. One is enough here to have a child, but the island is full/);
@@ -251,11 +251,11 @@ const tests = {
     await p.click('#shut'); await wait(300); ok('and then nobody is followed', !await p.isVisible('#pal'));
   },
   async 'what is open when you come back'() {
-    const sim = ({ n = [9, 9], deep = 0, feels = 0, day = 30, ...more }) => ({ folk: () => n.flatMap((k, tribe) => Array.from({ length: k }, () => ({ tribe }))), homes: () => n.map(() => [0, 0]), sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400, rift: () => deep ? { deep, group: [1] } : null, between: () => ({ feels }), omen: () => ({ earned: false, left: 0 }), tribe: () => null, legends: () => [], gifts: () => [], creeds: () => [], ...more });
+    const sim = ({ n = [9, 9], deep = 0, feels = 0, day = 30, ...more }) => ({ folk: () => n.flatMap((k, tribe) => Array.from({ length: k }, () => ({ tribe }))), homes: () => n.map(() => [0, 0]), across: () => ({ homes: n.map(() => false) }), sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400, rift: () => deep ? { deep, group: [1] } : null, between: () => ({ feels }), omen: () => ({ earned: false, left: 0 }), tribe: () => null, legends: () => [], gifts: () => [], creeds: () => [], ...more });
     ok('a people of three comes first', /^Only 3 of the Blues are left. All of them are too old/.test(pending(sim({ n: [9, 3], deep: 1 }), 0)) && /^Only 1 is left on the whole land/.test(pending(sim({ n: [1] }), 0))); ok('then a split, winter, enemies', /may split/.test(pending(sim({ deep: 0.5, day: 70 }), 0)) && /^Winter comes in 15 days/.test(pending(sim({ day: 70, feels: -1 }), 0)) && /enemies/.test(pending(sim({ feels: -1 }), 0)), pending(sim({ day: 70 }), 0)); ok('and nothing if nothing is open', pending(sim({}), 0) === '' && pending(sim({ n: [0, 0] }), 0) === '');
   },
   async 'a place they hold to'() {
-    const c = { tribe: 0, name: 7, x: 5, z: 5, moves: [1, 2, 3], who: 4, began: 10, since: 12, hold: 3, of: 9, harmed: -1, deep: 0.5 }, sim = more => ({ folk: () => Array.from({ length: 9 }, () => ({ tribe: 0 })), homes: () => [[0, 0]], sky: () => ({ year: 120 }), day: () => 30, step: () => 30 * 14400, rift: () => null, between: () => ({}), omen: () => ({}), tribe: () => null, legends: () => [], gifts: () => [], creeds: () => [{ ...c, ...more }] });
+    const c = { tribe: 0, name: 7, x: 5, z: 5, moves: [1, 2, 3], who: 4, began: 10, since: 12, hold: 3, of: 9, harmed: -1, deep: 0.5 }, sim = more => ({ folk: () => Array.from({ length: 9 }, () => ({ tribe: 0 })), homes: () => [[0, 0]], across: () => ({ homes: [false] }), sky: () => ({ year: 120 }), day: () => 30, step: () => 30 * 14400, rift: () => null, between: () => ({}), omen: () => ({}), tribe: () => null, legends: () => [], gifts: () => [], creeds: () => [{ ...c, ...more }] });
     ok('one that fades is an open matter', /^Only 3 of 9 grown Reds still hold to “.+”\. Kindness/.test(pending(sim(), 0)) && /You did harm/.test(pending(sim({ harmed: 25 }), 0)) && pending(sim({ hold: 8 }), 0) === '', pending(sim(), 0));
     const heap = { x: 5, z: 5, stones: 12, last: 20, held: 3, tribe: 0 }; ok('a heap says whose it is', /of the Reds. 12 stones/.test(about(heap, [c], 30)) && /3 still hold to/.test(about(heap, [], 30)) && /Nobody holds/.test(about({ ...heap, held: 0 }, [], 30)), about(heap, [c], 30)); ok('and its look grows more slowly than the count', pieces(1) === 1 && pieces(100) < 30 && pieces(1e5) === 90);
   },
@@ -275,9 +275,9 @@ const tests = {
     ok('children, then theirs, then whoever had the same parent', next([2, 3, 4]) === 'child3' && next([2, 4]) === 'grandchild4' && next([2]) === 'sibling2' && next([]) === 'sibling', next([2]));
   },
   async 'a land across the water'() {
-    const side = 65, gap = 2, heights = new Float32Array(side * side).fill(-2), put = (x, z) => { heights[(z / gap + 32) * side + x / gap + 32] = 1; }; ok('no shore where there is only sea', shore({ side, gap, heights }) === null);
-    for (let x = -10; x < 10; x += 2) put(x, 0); ok('home is not across the water', shore({ side, gap, heights }) === null && !beyond([10, -30])); for (let x = 46; x < 56; x += 2) for (const z of [-2, 0, 2]) put(x, z); const at = shore({ side, gap, heights });
-    ok('the other shore is found', at?.[0] === 50 && at[1] === 0 && beyond(at), at); ok('and told once, early, while nobody lives there', glimpse(at, 4, false).length === 1 && !glimpse(at, 4, true).length && !glimpse(at, 20, false).length && !glimpse(false, 4, false).length);
+    const side = 65, gap = 2, heights = new Float32Array(side * side).fill(-2), cells = new Float32Array(side * side), put = (x, z, far) => { const i = (z / gap + 32) * side + x / gap + 32; heights[i] = 1; cells[i] = far; };
+    const find = () => shore({ side, gap, heights }, cells); ok('no shore where there is only sea', find() === null); for (let x = -10; x < 10; x += 2) put(x, 0, 0); ok('home is not across the water', find() === null);
+    for (let x = 36; x < 46; x += 2) for (const z of [-2, 0, 2]) put(x, z, 1); const at = find(); ok('the other shore is found, also when it lies closer in', at?.[0] === 40 && at[1] === 0, at); ok('and told once, early, while nobody lives there', glimpse(at, 4, false).length === 1 && !glimpse(at, 4, true).length && !glimpse(at, 20, false).length && !glimpse(false, 4, false).length);
   },
   async 'what they tell of you'() {
     const l = { step: 14400, day: 1, act: 3, on: 4, doing: 2, doer: 0, did: 0, hero: 1, whom: 4, about: 3, feels: 0.8, tell: 5, of: 9, saw: 0, best: 7, mouths: 2, alike: 3 }, sim = (...all) => ({ legends: () => all, step: () => 60 * 14400 }), who = words.name(4), like = d => words.DOINGS[d].like;

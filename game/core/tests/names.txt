@@ -1,0 +1,36 @@
+Names made of two known words. 2 January 2027, RULES 51. `lab names LANDS DAYS FROM [parts|fresh|off]`, and `lab coin` for the trial without a land.
+
+Some things have no word: the god, other peoples, holy spots, gifts, a fallen star, the sea that takes people. Whoever speaks of one puts two of
+their words together, such that they would understand it themselves. The others guess from the parts. What they go by is what was there each
+time they met the thing: what was being done, and rain, fire, water, pain and so on. No rule says which word comes first.
+
+Without a land (`lab coin`), 40 peoples of 12, everybody has the same words, new things all the time
+  things   lived through together   guessed right   by chance
+    8          10 of 10                 98%            12%
+    8           7 of 10                 71%            12%
+    8           4 of 10                 38%            12%
+  A people nearly always settles on one order: the word that says more comes first for 16 to 25 of 40 peoples, last for the others.
+  The order helps a little: 71% against 65% if hearers ignore it.
+
+On real lands, 24 lands from 200, 120 days, a god who rains, grows, heals or praises once a day
+                                        known words      two new sounds    no names
+  heard for the first time                 6868              8370             -
+    guessed right                           44%                0%             -
+    a blind guess among what they know      26%               25%             -
+    right about the god / a people / a spot / the sea    78 / 40 / 40 / 86%  (blind 62 / 22 / 22 / 22%)
+  shouts that a thing is here              9761              9734             -
+    who heard it and understood             97%               94%             -
+    came, for each shout                   1.17              1.30             -
+  died of want / alive on day 120       271 / 705         346 / 622       271 / 710
+  Within a people 98% and more say the same name. 85% lean to the same order; which one differs from people to people.
+
+What is not shown: that known words bring more help. They are understood at once, but everybody hears each name in the evening, so within days
+a name of new sounds is known just as well, and as many come. The differences in deaths are within what single lands swing by.
+
+Tried before
+  Only words for doings: 30% right, 35% by chance. Everything goes with drinking and climbing, so such a name says nothing. Hence words for what
+  they sense (`people/senses.rs`).
+  A hearer who picks one sense at random when several are there learns those words worse than one who links the sound to all of them a little:
+  47% right against 54% (8 lands, 40 days).
+  Without a limit they shouted 50 times a land and day, and every second person came running every day.
+Not measured: whether peoples from one home drift apart in their names and order, with the sea between them or without.

@@ -161,6 +161,10 @@ export async function openSimulator(bytes) {
     words(which, t) { const a = reals(sim.words(which, t)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ doing: a[i], sound: a[i + 1], use: a[i + 2], others: a[i + 3] }); return out; },
     /** The sound in somebody's mind, whose it was (null: a carving) and what they take it for (-1: no idea). */
     hears(which, who) { const a = reals(sim.hears(which, who)); return a.length ? { sound: a[0], from: a[1] ? a[1] - 1 : null, doing: a[2], sure: a[3] } : null; },
+    names(which, t) { const a = reals(sim.names(which, t)), out = []; for (let i = 0; i < a.length; i += 9) out.push({ what: a[i], name: [a[i + 1], a[i + 2]], parts: [a[i + 3], a[i + 4]], say: a[i + 5], any: a[i + 6], x: a[i + 7], z: a[i + 8] }); return out; },
+    senseWords(which, t) { const a = reals(sim.sense_words(which, t)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ sense: a[i], sound: a[i + 1], use: a[i + 2], others: a[i + 3] }); return out; },
+    shouts(which) { const a = reals(sim.shouts(which)), out = []; for (let i = 0; i < a.length; i += 6) out.push({ who: a[i], sound: a[i + 1], then: a[i + 2], heard: a[i + 3], right: a[i + 4], wrong: a[i + 5] }); return out; },
+    pairsRead(which) { const a = reals(sim.pairs_read(which)), out = []; for (let i = 0; i < a.length; i += 5) out.push({ who: a[i], sound: a[i + 1], then: a[i + 2], took: a[i + 3], went: a[i + 4] === 1 }); return out; },
     carvedWords(which) { const a = reals(sim.carved_words(which)), out = []; for (let i = 0; i < a.length; i += 3) out.push({ x: a[i], z: a[i + 1], sound: a[i + 2] }); return out; },
     carveWord: ([x, z], sound) => sim.carve_word(x, z, sound),
     /** What somebody imagines: `hope` and `now` are how much better than their best they expected each change to be, then and today. */

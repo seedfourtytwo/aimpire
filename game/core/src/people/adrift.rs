@@ -9,6 +9,8 @@ use super::{
     bonds::{AT_ONCE, PEOPLES},
     ground::{cell, middle, RAW, WADES},
     life::What,
+    names::Topic,
+    senses::Sense,
     tribe::near,
     Goal, People, Tribe,
 };
@@ -37,6 +39,8 @@ const DAUNTED: u64 = DAY_STEPS * 15;
 const INLAND: f32 = 12.0;
 /// And how far from the home of anybody who lives there.
 const ASIDE: f32 = 12.0;
+/// From how far others see somebody being taken.
+const FEARED: f32 = 20.0;
 
 const ASLANT: f32 = std::f32::consts::FRAC_1_SQRT_2;
 /// Eight ways to look.
@@ -80,6 +84,10 @@ impl People {
             since: step,
             lost: false,
         };
+        // They see from the shore how it takes one of them.
+        for k in self.company(i, FEARED).into_iter().chain([i]) {
+            self.met_with(k, step, Topic::Sea, Some(doing), &[Sense::Water, Sense::Pain]);
+        }
         let swept = &mut self.tribes[tribe].swept;
         if swept.is_none_or(|s| step - s >= DAUNTED) {
             *swept = Some(step);
