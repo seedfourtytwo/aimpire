@@ -1,7 +1,7 @@
 // The page: time, saving, and passing on what your hand did. The world itself is in the simulator.
 import { openSimulator, LIVE, REPLAY, STEPS_PER_SECOND as RATE } from './world.js';
 import { Chronicle } from './chronicle.js';
-import { Keeping } from './keeping.js';
+import { Keeping, LARGE } from './keeping.js';
 import { Look } from './look.js';
 import { Hand } from './hand.js';
 import { Moments } from './moments.js';
@@ -193,8 +193,8 @@ async function start() {
   press('here', wake);
   let kept = 0; setInterval(() => { const large = keeping.size > 1e6; // people remember a lot
     if (!stopped && !document.hidden) away.note();
-    if (!stopped && !document.hidden && (!large || ++kept % 4 === 0)) keeping.save(); }, 4000);
-  addEventListener('visibilitychange', () => { if (document.hidden) { if (!stopped) { hand.letGo(); keeping.save(); away.note(); } return; }
+    if (!stopped && !document.hidden && (!large || ++kept % (keeping.size > LARGE ? 10 : 4) === 0)) keeping.save(); }, 4000);
+  addEventListener('visibilitychange', () => { if (document.hidden) { if (!stopped) { hand.letGo(); keeping.save(null, true); away.note(); } return; }
     if (stopped || which !== LIVE || paused || !away.due()) return;
     quiet(); stopped = true; mood.add('waking'); meantime().then(text => { mood.remove('waking'); stopped = false; show(LIVE, true); if (text) say(text); else idle(); keeping.save(); }, e => { console.error(e); stopped = broken = true; keeping.ready = false; mood.remove('waking'); mood.add('broken'); say('The world stopped by mistake.', true); }); });
 
