@@ -10,7 +10,7 @@ import { Chronicle, idea, place, since } from './chronicle.js';
 import { annals, complete } from './annals.js';
 import { Dreams } from './dreams.js';
 import { Dark, meaning } from './omen.js';
-import { flows } from './flows.js';
+import { flows, told } from './flows.js';
 import { account } from './account.js';
 import { lasts, reading } from './fare.js';
 import { Rites, held, meetings, now, tally } from './rites.js';
@@ -206,12 +206,12 @@ const tests = {
   },
   async 'a land where nobody is left'() {
     const sim = await openSimulator(fs.readFileSync(new URL('../target/wasm32-unknown-unknown/release/aimpire_web.wasm', import.meta.url))); sim.begin(7); for (let i = 0; i < 300; i++) sim.pass(960);
-    for (let i = 0; i < 900 && sim.folk(LIVE).length; i++) { const q = sim.folk(LIVE)[0]; sim.bolt([q.x, q.z]); sim.pass(120); }
+    const end = () => { for (let i = 0; i < 900 && sim.folk(LIVE).length; i++) { const q = sim.folk(LIVE)[0]; sim.bolt([q.x, q.z]); sim.pass(120); } }; end(); sim.wake(); ok('an age later there are others', sim.folk(LIVE).length === 16 && sim.gifts(LIVE).some(g => g.of >= 0)); end(); // the next ones are the fifth people at least
     const a = account(sim, LIVE); ok('the account is true', !sim.folk(LIVE).length && a.lived >= 16 && a.things.length > 0 && a.things.every(t => t.line.length), a);
     const c = await fresh(), p = await open(c); await p.goto('about:blank'); const q = await c.newPage(); await q.route('**/*', r => r.fulfill({ body: 'x' })); await q.goto(URL_); await db(q, '(s, b) => s.put(Uint8Array.from(b), "first-land")', [...sim.save()]); await q.close();
     await p.goto(URL_); await awake(p); await p.waitForSelector('#sheet'); ok('it opens by itself', /Nobody is left/.test(await text(p, 'stitle')), await text(p, 'stitle')); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/ended.png` });
-    await wait(700); await p.click('.choice.gold'); await wait(900); const said = await text(p, 'say'), who = await p.evaluate(() => land.people); ok('new people wake, with a name of their own', /^The (Golds and the Violets|Violets and the Greens) woke/.test(said) && who.length === 16, said, who.length); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/woke.png` });
-    ok('the sheet stays away', !await p.isVisible('#sheet')); ok('and the gone ones leave the top bar', await p.locator('#tribes button:visible').count() === 2);
+    await wait(700); await p.click('.choice.gold'); await wait(900); const said = await text(p, 'say'), who = await p.evaluate(() => land.people); ok('new people wake, with a name of their own', /^The (Greens and the Roses|Roses and the Teals|Teals and the Greys) woke/.test(said) && who.length === 16, said, who.length); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/woke.png` });
+    await wait(1500); ok('the land is still drawn', await p.evaluate(() => land.people.map(land.where).filter(Boolean).length) > 0); ok('the sheet stays away', !await p.isVisible('#sheet')); ok('and the gone ones leave the top bar', await p.locator('#tribes button:visible').count() === 2);
   },
   async 'a people forgets what you taught'() {
     const sim = await openSimulator(fs.readFileSync(new URL('../target/wasm32-unknown-unknown/release/aimpire_web.wasm', import.meta.url))); sim.begin(3); for (let i = 0; i < 180; i++) { sim.pass(960); const p = sim.folk(LIVE)[i % sim.folk(LIVE).length]; sim.praise(p.id, 1000); }
@@ -225,7 +225,7 @@ const tests = {
   },
   async 'what goes from people to people'() {
     const did = { '0|1': [0, 3, 2, 0, 1], '1|0': [0, 0, 0, 4, 0], '0|2': [0, 2, 0, 0, 0] }, r = flows([0, 1, 2], (a, b) => ({ lately: did[`${a}|${b}`] ?? [0, 0, 0, 0, 0] }));
-    ok('a gift goes to the other, what is taken comes to the taker', r.lines.length === 3 && r.lines.every(l => l.to !== l.from) && r.lines.filter(l => l.from === 0 && l.to === 1).length === 2 && r.lines.some(l => l.from === 0 && l.to === 2), r); ok('fights are told once', r.fights.length === 1, r.fights);
+    ok('a gift goes to the other, what is taken comes to the taker', r.lines.length === 3 && r.lines.every(l => l.to !== l.from) && r.lines.filter(l => l.from === 0 && l.to === 1).length === 2 && r.lines.some(l => l.from === 0 && l.to === 2), r); ok('fights are told once', r.fights.length === 1, r.fights); const say = told(r, [0, 1], { tribe: t => `the ${'ABC'[t]}s`, list: a => a.join(' and ') }, { feels: 0 }, { feels: 0 }); ok('every dot is put into words', /As gave something to the Bs/.test(say) && /Bs took something from the As/.test(say) && /fights/.test(say), say);
   },
   async 'storage that fails'() {
     const p = await open(await fresh(), () => { const put = IDBObjectStore.prototype.put; window.fail = false; IDBObjectStore.prototype.put = function (...a) { const r = put.apply(this, a); if (window.fail) this.transaction.abort(); return r; }; });

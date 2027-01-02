@@ -18,7 +18,7 @@ import { Mind } from './mind.js';
 import * as away from './away.js';
 import { Dreams } from './dreams.js';
 import { Rites, meetings } from './rites.js';
-import { Dark } from './omen.js'; import { ended } from './ended.js'; import { fed } from './fed.js'; import { DEALS, SUN } from './icons.js';
+import { Dark } from './omen.js'; import { told as tied } from './flows.js'; import { ended } from './ended.js'; import { fed } from './fed.js'; import { DEALS, SUN } from './icons.js';
 import { LACKS } from './need.js';
 import { ideas } from './ideas.js';
 import { bench } from './shape.js';
@@ -104,7 +104,7 @@ async function start() {
   const hand = new Hand($('view'), look, {
     sim: () => sim, can: () => !stopped && which === LIVE,
     on: {
-      tap: (t, p, x, y) => { if (stopped) return; if (t?.person !== undefined) return card.meet(t.person); const c = t?.stone !== undefined && sim.carvings(which).find(q => q.stone === t.stone); card.leave(); if (c) { sheets.family(sim, which, c.work, Math.floor((sim.step(which) - 1) / DAY)); } else { const known = look.standards.at(x, y) ?? (p && (look.gifts.at(p) ?? look.stars.at(p, h => words.tribe(sim.homes(which).findIndex(o => o[0] + 2.6 === h.x))))); if (known) return say(known); const two = p && look.ties.at(p); if (two) return say(words.between(sim.between(which, ...two), sim.between(which, two[1], two[0]), two)); const s = p && look.pantry.near(p), n = s && Math.round(s.age); if (s) say(`Food put by, ${s.many > 1 ? 'the most of it ' : ''}by ${words.name(s.maker)}: enough for ${Math.max(1, Math.round(s.food / 1.5))} meal${s.food < 2.25 ? '' : 's'}, ${n < 1 ? 'fresh from today' : `${s.many > 1 ? 'up to' : 'about'} ${n} day${n > 1 ? 's' : ''} old`}.`); else tellSpot(p, x, y); } },
+      tap: (t, p, x, y) => { if (stopped) return; if (t?.person !== undefined) return card.meet(t.person); const c = t?.stone !== undefined && sim.carvings(which).find(q => q.stone === t.stone); card.leave(); if (c) { sheets.family(sim, which, c.work, Math.floor((sim.step(which) - 1) / DAY)); } else { const known = look.standards.at(x, y) ?? (p && (look.gifts.at(p) ?? look.stars.at(p, h => words.tribe(sim.homes(which).findIndex(o => o[0] + 2.6 === h.x))))); if (known) return say(known); const two = look.ties.at(x, y); if (two) return say(tied(look.ties, two, words, sim.between(which, ...two), sim.between(which, two[1], two[0]))); const s = p && look.pantry.near(p), n = s && Math.round(s.age); if (s) say(`Food put by, ${s.many > 1 ? 'the most of it ' : ''}by ${words.name(s.maker)}: enough for ${Math.max(1, Math.round(s.food / 1.5))} meal${s.food < 2.25 ? '' : 's'}, ${n < 1 ? 'fresh from today' : `${s.many > 1 ? 'up to' : 'about'} ${n} day${n > 1 ? 's' : ''} old`}.`); else tellSpot(p, x, y); } },
       take: t => { thrown = t; pause(false); sound.play('take'); card.leave(); fly(false); learn('take'); say(t.person !== undefined ? `${words.name(t.person)} is in your hand. Set them down gently, or let go while moving to throw.` : 'Let go while moving to throw.', true); },
       drop: () => { sound.play('throw'); keeping.save(); say(later ?? ''); if (!later) idle(); later = null; },
       power: (name, t, p, held) => {
@@ -211,7 +211,7 @@ async function start() {
     show(REPLAY); say(`From the first moment. This is not a film: the world lives it all again${sim.step(LIVE) > DAY * 20 ? ', so a long history takes minutes' : ''}.`, true);
   }
   $('fly').innerHTML = FAST; $('more').insertAdjacentHTML('afterbegin', MENU);
-  press('more', () => { quiet(); if (broken) return fresh(); sheets.menu([[sound.off ? 'Turn sound on' : 'Turn sound off', 'Sea, weather, birds, and what your hand does.', () => sound.toggle()], sim.homes(LIVE).length && !sim.folk(LIVE).length && ['What can come next', 'Nobody is left. Let new people wake here, or look back.', epitaph], ['Watch it all again', 'The whole history of your land, from its first moment.', calm(again)], [untouched() ? 'Bring my old land back' : 'New land', untouched() ? 'You have not touched this one yet.' : 'Another island with two new peoples. You can still go back until you touch it.', calm(fresh)]].filter(Boolean)); }, false);
+  press('more', () => { quiet(); if (broken) return fresh(); sheets.menu([[sound.off ? 'Turn sound on' : 'Turn sound off', 'Sea, weather, birds, and what your hand does.', () => sound.toggle()], sim.homes(LIVE).length && !sim.folk(LIVE).length && ['What can come next', sim.wakes(LIVE) ? 'Nobody is left. Let new people wake here, or look back.' : 'Nobody is left. Look back, or go on to another land.', epitaph], ['Watch it all again', 'The whole history of your land, from its first moment.', calm(again)], [untouched() ? 'Bring my old land back' : 'New land', untouched() ? 'You have not touched this one yet.' : 'Another island with two new peoples. You can still go back until you touch it.', calm(fresh)]].filter(Boolean)); }, false);
   press('now', () => { mood.remove('replay'); $('bar').hidden = true; show(LIVE); idle(); });
   const finish = () => { over = true; const same = sim.digest(REPLAY) === sim.digest(LIVE); say(same ? 'It ended exactly as your land is now. Every stone and every person, to the last digit.' : 'It ended differently. That should never happen, so please tell Claude.', true); };
 
@@ -223,7 +223,7 @@ async function start() {
     say(lines.filter(Boolean).join(' '));
   };
   /** When nobody is left, an account of the land and what can come next. It opens by itself once, and from the menu after that. */
-  const epitaph = () => { fly(false); card.leave(); return ended(sim, LIVE, yours().map(o => o.text), { wake: sim.wakes(LIVE) && calm(wakeNew), again: calm(again), fresh: calm(fresh), story: tell }); };
+  const epitaph = () => { fly(false); card.leave(); return ended(sim, LIVE, yours().filter(o => !o.quiet).map(o => o.text), { wake: sim.wakes(LIVE) && calm(wakeNew), again: calm(again), fresh: calm(fresh), story: tell, old: untouched() }); };
   const wakeNew = () => { const had = sim.homes(LIVE).length; sim.wake(); if (!sim.folk(LIVE).length) return idle(); pause(false); learnt.meet = 0; refresh(); counts(); home(had); say(`${words.tribe(had).replace('the', 'The')} and ${words.tribe(had + 1)} woke up. They know nothing of those before them.`, true); sound.play('moment'); keeping.save(); };
   const whyHungry = (t, back) => fed(sim, which, t, unlearn, back);
   /** A people forgets what it thinks you want of a doing. */
@@ -231,7 +231,7 @@ async function start() {
   /** How many people there are. A tap goes to them. */
   function counts() {
     const all = look.folk.all, homes = sim.homes(which), many = homes.map((_, t) => all.filter(p => p.tribe === t).length), poor = winter.danger(sim, which), key = `${many}|${poor}`;
-    if (key !== counts.key) { counts.key = key; if (homes.length && !all.length && which === LIVE) { idle(); epitaph(); } $('tribes').replaceChildren(...many.map(String).map((n, t) => { const b = document.createElement('button'), dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = words.COLOURS[t]; b.append(dot, `${words.tribe(t).slice(4)} ${n === '0' ? 'gone' : n}`); b.hidden = homes.length > 2 && n === '0'; b.classList.toggle('danger', poor.includes(t)); b.setAttribute('aria-label', `Go to ${words.tribe(t)}, ${n} ${n === '1' ? 'person' : 'people'}${poor.includes(t) ? ', in danger this winter' : ''}`); b.onclick = () => home(t); return b; })); }
+    if (key !== counts.key) { counts.key = key; if (homes.length && !all.length && which === LIVE) { idle(); epitaph(); rest = performance.now() + 1500; } $('tribes').replaceChildren(...many.map(String).map((n, t) => { const b = document.createElement('button'), dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = words.COLOURS[t]; b.append(dot, `${words.tribe(t).slice(4)} ${n === '0' ? 'gone' : n}`); b.hidden = homes.length > 2 && n === '0'; b.classList.toggle('danger', poor.includes(t)); b.setAttribute('aria-label', `Go to ${words.tribe(t)}, ${n} ${n === '1' ? 'person' : 'people'}${poor.includes(t) ? ', in danger this winter' : ''}`); b.onclick = () => home(t); return b; })); }
     // A people that moves takes your eyes along, if they were on its home.
     homes.forEach((h, t) => { const was = counts.homes?.[t]; if (was && which === LIVE && Math.hypot(h[0] - was[0], h[1] - was[1]) > 3 && Math.hypot(look.focus.x - was[0], look.focus.z - was[1]) < 9 && !hand.holding && look.folk.chosen === null && all.some(p => p.tribe === t)) look.goTo(h[0], h[1], look.away); }); counts.homes = homes;
     look.folk.keep(homes.map((h, t) => !many[t] ? [1e9, 1e9] : h), (t, d) => sim.best(which, t, d));
