@@ -61,8 +61,12 @@ pub struct Dream<T> {
 /// How often a dream comes back before it fades.
 const COMES_BACK: u8 = 4;
 pub const GIVEN: u8 = 8;
+/// And this: it was found, left by a people that is gone. Its maker is whoever first made something of it.
+pub const FOUND: u8 = 32;
 /// The maker of what the god shaped.
 pub const GOD: u32 = u32::MAX;
+/// The maker of a thing that was found, as long as nobody made anything of it. So far from `GOD` that they differ as 32 bit reals too.
+pub const LOST: u32 = u32::MAX - (1 << 16);
 
 /// A note of one try, for the log, the drawings and the "why" view.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -794,9 +798,42 @@ impl<T: Clone> Minds<T> {
         number
     }
 
+    /// A thing that outlasted the people who made it, and what it was for is forgotten with them. What it grew from is kept for the player.
+    pub fn left_over(&mut self, step: u64, old: u32) -> Option<u32> {
+        let thing = self.works.get(&old)?.thing.clone();
+        let number = self.given(step, thing);
+        let w = self.works.get_mut(&number)?;
+        (w.maker, w.touched, w.from) = (LOST, FOUND, Some(old));
+        Some(number)
+    }
+
+    /// The best somebody knows for each doing that does them any good: the work, the doing, and how much good. The best first.
+    pub fn treasures(&self, who: u32) -> Vec<(u32, u8, f32)> {
+        let Some(i) = self.at(who) else { return vec![] };
+        let good = |k: &Known| k.gave.iter().sum::<f32>();
+        let best = |(doing, row): (usize, &Vec<Known>)| {
+            let k = row.iter().max_by(|a, b| good(a).total_cmp(&good(b)))?;
+            (good(k) > 0.0).then(|| (k.work, doing as u8, good(k)))
+        };
+        let mut all: Vec<_> = self.people[i].known.iter().enumerate().filter_map(best).collect();
+        all.sort_by(|a, b| b.2.total_cmp(&a.2).then(a.1.cmp(&b.1)));
+        all
+    }
+
+    /// The god's wish no longer weighs on somebody in this doing. What they like of their own stays.
+    pub fn let_go(&mut self, who: u32, doing: usize) {
+        if let Some(i) = self.at(who) {
+            self.people[i].likes[doing].let_go();
+            self.people[i].treasure[doing] = None;
+        }
+    }
+
     /// Somebody found what it does.
-    pub fn found_use(&mut self, number: u32, doing: usize, gave: [f32; NEEDS]) {
+    pub fn found_use(&mut self, step: u64, who: u32, number: u32, doing: usize, gave: [f32; NEEDS]) {
         if let Some(w) = self.works.get_mut(&number) {
+            if w.touched & FOUND != 0 {
+                (w.maker, w.step) = (who, step);
+            }
             (w.doing, w.gave) = (doing, gave);
         }
     }

@@ -265,6 +265,7 @@ impl People {
 
     pub(super) fn keep_carved(&mut self) {
         self.minds.carved = self.carvings.iter().map(|c| c.known.work).chain(self.gifts.iter().map(|g| g.work)).collect();
+        self.minds.carved.extend(self.tribes.iter().flat_map(|t| t.legacy.iter().map(|l| l.0)));
     }
 
     /// Somebody stands near a carved stone for the first time: they see the thing on it and may go on from it.

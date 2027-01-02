@@ -43,6 +43,8 @@ pub struct Gift {
     pub step: u64,
     pub thing: Thing,
     pub uses: Vec<Use>,
+    /// It is no gift but was left by this people, all of whom are gone.
+    pub of: Option<u8>,
 }
 
 /// The thing these cells make, one number each: 0 for nothing, or one more than a stuff's place in `nature::ALL`. Touching cells of one stuff
@@ -96,7 +98,14 @@ impl People {
             self.gifts.remove(0);
         }
         let work = self.minds.given(step, thing.clone());
-        self.gifts.push(Gift { work, at, step, thing, uses: vec![] });
+        self.gifts.push(Gift {
+            work,
+            at,
+            step,
+            thing,
+            uses: vec![],
+            of: None,
+        });
         self.keep_carved();
     }
 
@@ -160,11 +169,14 @@ impl People {
             gave,
             better,
         });
+        let relic = g.of.is_some();
         if better > BETTER {
             self.minds.shown(who, doing, &Known { work, gave, shown_by: None }, true);
-            self.bodies[i].trust = (self.bodies[i].trust + THANKS).min(1.0);
+            if !relic {
+                self.bodies[i].trust = (self.bodies[i].trust + THANKS).min(1.0);
+            }
             if first {
-                self.minds.found_use(work, doing, gave);
+                self.minds.found_use(step, who, work, doing, gave);
             }
         }
     }

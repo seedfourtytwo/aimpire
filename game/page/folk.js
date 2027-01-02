@@ -6,7 +6,7 @@ import { now as pose } from './rites.js';
 import { Clothes } from './clothes.js';
 
 // People and what they make are drawn 1.7 times as large as they are, or a phone could not show them.
-const LARGE = 1.7, CELL = 0.1 * LARGE, MOST = 40, LIES = 14, PARTS = 900, TRIBES = ['#d9583f', '#3f68c9', '#dba02c', '#8a55bd'], SKINS = ['#8d5a3c', '#a9714b', '#6f4630', '#c08a5e'];
+const LARGE = 1.7, CELL = 0.1 * LARGE, MOST = 40, LIES = 14, PARTS = 900, TRIBES = ['#d9583f', '#3f68c9', '#dba02c', '#8a55bd', '#5a9a3a', '#e0789f', '#2a9f9b', '#858b96'], SKINS = ['#8d5a3c', '#a9714b', '#6f4630', '#c08a5e'];
 const BUILDS = [[1.1, 0.93, 1.1], [0.93, 1.1, 0.93], [1.02, 1.02, 1.02], [1, 0.97, 1]], HAIR = ['#3a2a20', '#5a3b24', '#241c18', '#7a5a38'];
 const NONE = new T.Matrix4().makeScale(0, 0, 0), at = new T.Object3D(), c = new T.Color(), v = new T.Vector3(), q = new T.Quaternion();
 

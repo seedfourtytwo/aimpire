@@ -77,6 +77,13 @@ impl Liking {
         self.settle();
     }
 
+    /// What of it goes back to the god is gone.
+    pub fn let_go(&mut self) {
+        self.much -= self.due;
+        self.due = 0.0;
+        self.from = self.from.filter(|f| *f != Source::God);
+    }
+
     /// Take on some of an elder's taste, and with it what of that taste goes back to the god.
     pub fn take_on(&mut self, elder: Liking, share: f32, who: u32) {
         self.toward(elder.much, share, Source::Person(who), elder.due);

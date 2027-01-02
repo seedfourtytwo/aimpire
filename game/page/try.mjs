@@ -10,6 +10,7 @@ import { Chronicle, idea, place, since } from './chronicle.js';
 import { annals, complete } from './annals.js';
 import { Dreams } from './dreams.js';
 import { Dark, meaning } from './omen.js';
+import { account } from './account.js';
 import { Rites, held, meetings, now, tally } from './rites.js';
 import { verdict } from './verdict.js';
 import { calls } from './calls.js';
@@ -200,6 +201,19 @@ const tests = {
     for (let i = 0; i < 400 && left().length; i++) { const q = left()[0]; sim.bolt([q.x, q.z]); sim.pass(120); } ok('nobody of the second people is left', !left().length, left().length);
     const c = await fresh(), p = await open(c); await p.goto('about:blank'); const q = await c.newPage(); await q.route('**/*', r => r.fulfill({ body: 'x' })); await q.goto(URL_); await db(q, '(s, b) => s.put(Uint8Array.from(b), "first-land")', [...sim.save()]); await q.close();
     await p.goto(URL_); await awake(p); const step = await p.evaluate(() => land.step); await wait(2500); ok('the land opens and time goes on', await p.evaluate(() => land.step) > step && !/didn’t wake/.test(await text(p, 'say')), await text(p, 'say'));
+  },
+  async 'a land where nobody is left'() {
+    const sim = await openSimulator(fs.readFileSync(new URL('../target/wasm32-unknown-unknown/release/aimpire_web.wasm', import.meta.url))); sim.begin(7); for (let i = 0; i < 300; i++) sim.pass(960);
+    for (let i = 0; i < 900 && sim.folk(LIVE).length; i++) { const q = sim.folk(LIVE)[0]; sim.bolt([q.x, q.z]); sim.pass(120); }
+    const a = account(sim, LIVE); ok('the account is true', !sim.folk(LIVE).length && a.lived >= 16 && a.things.length > 0 && a.things.every(t => t.line.length), a);
+    const c = await fresh(), p = await open(c); await p.goto('about:blank'); const q = await c.newPage(); await q.route('**/*', r => r.fulfill({ body: 'x' })); await q.goto(URL_); await db(q, '(s, b) => s.put(Uint8Array.from(b), "first-land")', [...sim.save()]); await q.close();
+    await p.goto(URL_); await awake(p); await p.waitForSelector('#sheet'); ok('it opens by itself', /Nobody is left/.test(await text(p, 'stitle')), await text(p, 'stitle')); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/ended.png` });
+    await wait(700); await p.click('.choice.gold'); await wait(900); const said = await text(p, 'say'), who = await p.evaluate(() => land.people); ok('new people wake, with a name of their own', /^The (Golds and the Violets|Violets and the Greens) woke/.test(said) && who.length === 16, said, who.length); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/woke.png` });
+    ok('the sheet stays away', !await p.isVisible('#sheet')); ok('and the gone ones leave the top bar', await p.locator('#tribes button:visible').count() === 2);
+  },
+  async 'a people forgets what you taught'() {
+    const sim = await openSimulator(fs.readFileSync(new URL('../target/wasm32-unknown-unknown/release/aimpire_web.wasm', import.meta.url))); sim.begin(3); for (let i = 0; i < 180; i++) { sim.pass(960); const p = sim.folk(LIVE)[i % sim.folk(LIVE).length]; sim.praise(p.id, 1000); }
+    const top = () => [...sim.tribe(LIVE, 0).yours].map((v, d) => [v, d]).sort((a, b) => b[0] - a[0])[0], [had, d] = top(); sim.forget(0, d); ok('the taste you taught is gone', had > 0.1 && Math.abs(sim.tribe(LIVE, 0).yours[d]) < 0.01, had, sim.tribe(LIVE, 0).yours[d]);
   },
   async 'storage that fails'() {
     const p = await open(await fresh(), () => { const put = IDBObjectStore.prototype.put; window.fail = false; IDBObjectStore.prototype.put = function (...a) { const r = put.apply(this, a); if (window.fail) this.transaction.abort(); return r; }; });

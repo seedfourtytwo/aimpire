@@ -16,12 +16,14 @@ export const DOINGS = [
 ];
 /** What you call a thing by what they use it for. Only you do: they have words of their own. */
 export const CALLED = ['vessel', 'roof', 'raft', 'hunting thing', 'digger', 'ladder', 'fish drag', 'strange dish', 'fuel', 'coat', 'larder'];
+/** The maker of a thing found among what a gone people left, as long as nobody made anything of it. */
+export const LOST = Math.fround(4294967295 - 65536);
 /** "Nana's roof", after whoever `inventor` found. */
-export const owned = (o, doing, self) => `${o.maker > 4e9 ? 'your' : o.maker === self ? 'their own' : `${name(o.maker)}’s`} ${CALLED[doing]}`;
+export const owned = (o, doing, self) => `${o.maker === LOST ? 'an old' : o.maker > 4e9 ? 'your' : o.maker === self ? 'their own' : `${name(o.maker)}’s`} ${CALLED[doing]}`;
 const URGES = { 30: { now: 'eating food that was put by', go: 'eat food that was put by' }, 20: { now: 'drinking from the hand', go: 'drink from the hand' }, 25: { now: 'picking what can be eaten raw', go: 'pick what can be eaten raw' }, 21: { now: 'huddling up against the cold', go: 'huddle up against the cold' } };
-const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age', 'from a blow', 'from a fall', 'from an animal', 'in a fight with strangers'], TRIBES = ['Red', 'Blue', 'Gold', 'Violet'];
-/** A people's colour on every page. A land sees four peoples at most. */
-export const COLOURS = ['#d2553f', '#4a68c4', '#d79a2b', '#8a5bb5'];
+const DEATHS = ['of thirst', 'of hunger', 'of cold', 'of old age', 'from a blow', 'from a fall', 'from an animal', 'in a fight with strangers'], TRIBES = ['Red', 'Blue', 'Gold', 'Violet', 'Green', 'Rose', 'Teal', 'Grey'];
+/** A people's colour on every page. At most four live at once, and a land sees eight at most. */
+export const COLOURS = ['#d2553f', '#4a68c4', '#d79a2b', '#8a5bb5', '#5c9440', '#d9769b', '#2f9a97', '#80858f'];
 const STARTS = 'bdghklmnrstw', VOWELS = 'aeiou', syllable = s => STARTS[Math.floor(s / 5) % 12] + VOWELS[s % 5];
 /** How one of their sounds is written, the same as `spell` in `core/src/minds/tongue.rs`. */
 export const spell = sound => syllable(Math.floor(sound / 60)) + syllable(sound % 60);
@@ -30,7 +32,7 @@ export const STUFFS = ['granite', 'flint', 'sand', 'clay', 'chalk', 'shell', 'sa
 const FIRST = ['O', 'Ti', 'Ma', 'Ke', 'Su', 'Lo', 'Na', 'Be', 'I', 'Ru', 'Ha', 'Do', 'Ye', 'Pa'], LAST = ['na', 'ru', 'mi', 'to', 'la', 'ki', 'sha', 'ben', 'vo', 'ra', 'lun'];
 
 /** People have no names for each other yet, so these are only for you. */
-export const name = id => id > 4e9 ? 'you' : FIRST[id % 14] + LAST[(id * 5 + Math.floor(id / 14)) % 11];
+export const name = id => id === LOST ? 'somebody long gone' : id > 4e9 ? 'you' : FIRST[id % 14] + LAST[(id * 5 + Math.floor(id / 14)) % 11];
 export const tribe = t => `the ${TRIBES[t]}s`;
 export const list = all => all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`;
 
@@ -138,7 +140,7 @@ const omen = t => `${tribe(t.tribe).replace('the', 'The')} said that ${sun(t.wit
 /** One tale in a line. */
 export function tale(t) {
   const who = name(t.who), them = tribe(t.tribe), They = them[0].toUpperCase() + them.slice(1);
-  return [() => `${name(t.with)} has a child, ${who}`, () => `${who} died ${DEATHS[t.with]}${t.god ? ', by your hand' : ''}`, () => `${who} found something better ${DOINGS[t.with].plain}`, () => `${They} saw ${tribe(t.with)} nearby`, () => `${They} ran out of ${t.with ? 'food' : 'water'} and moved their home`, () => `The last of ${them} is gone`, () => t.with ? `${who} rubbed wood until it caught fire` : `${who} brought fire home`, () => `The last fire of ${them} went out`, () => `${who} brought down ${BEASTS[t.with]}`, () => `${who} and ${t.work - 1 || 'nobody'} other${t.work === 2 ? '' : 's'} left ${tribe(t.with)} and are a people of their own now, ${them}`, () => `${who} ate from food that ${t.with === t.who ? 'they had put by themselves' : `${name(t.with)} had put by`}, the first of ${them} to do so`, () => `${who} of ${them} ${DEALT[t.with & 15]} ${tribe(t.with >> 4)}`, () => `${They} and ${tribe(t.with >> 3)} ${MOODS[t.with & 7]}`, () => `It became the custom of ${them} to ${moves([Math.floor(t.work / 49), Math.floor(t.work / 7) % 7, t.work % 7])}, hoping for ${['rain', 'food', 'warmth', 'your mercy'][t.with]}. ${who} began it`, () => omen(t), () => `${They} now say “${spell(t.work)}” for ${DOINGS[t.with & 31].like}, as ${tribe(t.with >> 5)} do`, () => `${who} fetched ${t.with ? 'a piece' : 'the last piece'} of the fallen star for ${them}`, () => `${They} go by what ${who} says and does now`][t.what]();
+  return [() => `${name(t.with)} has a child, ${who}`, () => `${who} died ${DEATHS[t.with]}${t.god ? ', by your hand' : ''}`, () => `${who} found something better ${DOINGS[t.with].plain}`, () => `${They} saw ${tribe(t.with)} nearby`, () => `${They} ran out of ${t.with ? 'food' : 'water'} and moved their home`, () => `The last of ${them} is gone`, () => t.with ? `${who} rubbed wood until it caught fire` : `${who} brought fire home`, () => `The last fire of ${them} went out`, () => `${who} brought down ${BEASTS[t.with]}`, () => `${who} and ${t.work - 1 || 'nobody'} other${t.work === 2 ? '' : 's'} left ${tribe(t.with)} and are a people of their own now, ${them}`, () => `${who} ate from food that ${t.with === t.who ? 'they had put by themselves' : `${name(t.with)} had put by`}, the first of ${them} to do so`, () => `${who} of ${them} ${DEALT[t.with & 15]} ${tribe(t.with >> 4)}`, () => `${They} and ${tribe(t.with >> 3)} ${MOODS[t.with & 7]}`, () => `It became the custom of ${them} to ${moves([Math.floor(t.work / 49), Math.floor(t.work / 7) % 7, t.work % 7])}, hoping for ${['rain', 'food', 'warmth', 'your mercy'][t.with]}. ${who} began it`, () => omen(t), () => `${They} now say “${spell(t.work)}” for ${DOINGS[t.with & 31].like}, as ${tribe(t.with >> 5)} do`, () => `${who} fetched ${t.with ? 'a piece' : 'the last piece'} of the fallen star for ${them}`, () => `${They} go by what ${who} says and does now`, () => `${They} woke among what others had left behind`][t.what]();
 }
 
 const BLOCKS = [[190, 186, 178], [186, 160, 128], [236, 232, 220], [240, 238, 236], [200, 112, 72], [214, 216, 220], [128, 130, 136], [34, 32, 32], [214, 176, 92], [176, 96, 84]], RUST = { 4: [40, 130, 110], 5: [70, 62, 58], 6: [156, 62, 34] };

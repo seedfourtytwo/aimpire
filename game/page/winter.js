@@ -72,7 +72,7 @@ export function toll(sim, which, t, w) {
   const end = w.lived - (w.since ?? 0), from = end - (ENDS - STARTS), now = sim.folk(which).filter(p => p.tribe === t).length, tales = sim.tales(which).filter(o => o.day >= from);
   const own = tales.filter(o => o.tribe === t), count = (all, what) => all.filter(o => o.what === what).length, left = all => all.filter(o => o.what === 9 && o.with === t).reduce((n, o) => n + o.work, 0), then = all => all.filter(o => o.day < end);
   const died = then(own).filter(o => o.what === 1), born = count(then(own), 0), went = left(then(tales)), before = now - count(own, 0) + count(own, 1) + left(tales);
-  return { now: before + born - died.length - went, young: own.some(o => o.what === 9), went, before, born, cold: died.filter(o => o.with < 3).length, old: died.filter(o => o.with === 3).length, hurt: died.filter(o => o.with > 3).length };
+  return { now: before + born - died.length - went, young: own.some(o => o.what === 9 || o.what === 18), went, before, born, cold: died.filter(o => o.with < 3).length, old: died.filter(o => o.with === 3).length, hurt: died.filter(o => o.with > 3).length };
 }
 
 /** News of the year: { key, tribe, worth, text }. */

@@ -121,6 +121,8 @@ pub enum What {
         lack: u8,
         moves: [u8; 3],
     },
+    /// New peoples woke up on a land that was empty, this one among them.
+    Woke,
     /// The sun went dark, and this is what they say it was about: `many` of the `of` grown ones. `who` said it first.
     Omen {
         who: u32,
@@ -224,6 +226,9 @@ impl People {
             let Some(i) = self.bodies.iter().position(|b| b.id == who) else { continue };
             self.lets_fall(i, land);
             let tribe = self.bodies.remove(i).tribe;
+            if !self.bodies.iter().any(|b| b.tribe == tribe) {
+                self.bequeaths(tribe, who);
+            }
             self.minds.death(who);
             self.tell(step, tribe, What::Died { who, how, god });
             if !self.bodies.iter().any(|b| b.tribe == tribe) {
