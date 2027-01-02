@@ -30,6 +30,8 @@ h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
 #peoples{padding:3px;gap:4px;display:flex;align-items:center}#peoples button{padding:0 10px}#tribes{display:flex;flex-wrap:wrap}@media(max-width:700px){#peoples #tribes button{padding:0 6px;font-size:15px;white-space:nowrap}#peoples>button{flex:none}#tribes{flex:1 1 0;min-width:0}}
 .dot{display:inline-block;width:.72em;height:.72em;border-radius:50%;margin-right:.4em}
 #warn{order:3;flex-basis:100%;width:fit-content;max-width:420px;padding:8px 14px;background:#fff3d6;border-radius:10px}#warn:empty{display:none}
+#sun{position:absolute;right:0;top:calc(100% + 8px);display:flex;align-items:center;gap:7px;padding:0 13px 0 9px;background:#2a1d14;color:#ffd98a;font-weight:600}#sun svg{width:28px;height:28px}#sun.armed{background:var(--gold);color:#2a1d14}#sun.not{opacity:.55}.meet #sun{display:none}
+#veil{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 45%,#3a140033 20%,#2a0d00aa 95%)}#veil i{position:absolute;left:50%;top:calc(var(--under,130px) + 22px);width:74px;height:74px;margin-left:-37px;border-radius:50%;background:#0b0705;box-shadow:0 0 5px 3px #fff3d0,0 0 26px 12px #ffb65a,0 0 90px 40px #ff7a2a66}
 #low{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 @media(max-width:380px){#peoples button{padding:0 7px;font-size:15px}}
 #say{max-width:min(480px,100%);padding:9px 16px;text-align:center;text-wrap:pretty;transition:opacity .3s}#say:empty{display:none}
@@ -90,7 +92,7 @@ th{width:104px;text-align:center;font-size:15px;line-height:1.2;padding:5px 8px}
 .science h4{margin:10px 0 2px;border-top:1px solid var(--line);padding-top:8px;font-size:16px}.science .two{margin-bottom:4px}.science p{line-height:1.25;margin-top:4px}.science small{display:block;font-size:14px;color:#8a3a2c}.science .right{color:#2c6b45}.science small.soft{color:var(--soft,#5d6f73)}.rules li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);line-height:1.25}.rules small{flex:none;max-width:45%;text-align:right;font-size:14px;color:#8a3a2c}.rules .right{color:#2c6b45}
 @media(max-width:700px){#mind{left:8px;right:8px;width:auto;top:auto;bottom:max(8px,env(safe-area-inset-bottom));max-height:64vh}.inside #low{display:none}}.inside #look{display:none}
 [hidden],.waking .live,.waking #card,.replay .live,body:not(.replay) .past,.elsewhere .live,.elsewhere .past,body:not(.elsewhere) .away{display:none!important}
-.meet #tools,.meet #moment{display:none}
+#say.hint:has(~#moment:not([hidden])){display:none}.meet #tools,.meet #moment{display:none}
 @media(max-width:430px){#peoples{gap:2px}#peoples #tribes button{padding:0 4px;font-size:14px}#peoples>button{padding:0 7px;font-size:14px}#tools button{width:calc((100vw - 32px)/7);font-size:11px;padding-inline:0}#touch button{font-size:15px}.two{gap:4px 10px}th{width:84px;font-size:14px;padding:5px 4px}}
 @media(max-height:480px){.meet #say{display:none}#low{align-items:flex-end}#card{width:min(420px,56%)}#moment{width:min(360px,50%)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -98,11 +100,13 @@ th{width:104px;text-align:center;font-size:15px;line-height:1.2;padding:5px 8px}
 </head>
 <body class="waking">
 <canvas id="view" tabindex="0" aria-label="An island with two peoples. Tap somebody to meet them, drag anyone or anything to pick it up, drag the land to move over it, turn it with the right mouse button, two fingers or the arrow keys."></canvas>
+<div id="veil" aria-hidden="true" hidden><i></i></div>
 <div id="over" aria-hidden="true"></div>
 <div id="top">
 <button id="state" class="panel"><span id="date">First land</span><span id="day"></span></button>
 <div id="time" class="panel"><button id="pause" class="live" aria-pressed="false" aria-label="Stop time"></button><button id="fly" class="live" aria-pressed="false" aria-label="Faster" title="Faster"></button><button id="more" class="live" aria-label="Menu" title="Menu"><span id="goon">Go on from the last save</span></button><button id="now" class="past">Back to your land</button></div>
 <div id="peoples" class="panel live"><div id="tribes"></div><button id="compare" class="edge">Compare</button><button id="tale" class="edge">Story</button></div>
+<button id="sun" class="panel live" aria-label="Darken the sun" title="Darken the sun" hidden></button>
 <p id="warn" role="alert"></p>
 </div>
 <div id="low">

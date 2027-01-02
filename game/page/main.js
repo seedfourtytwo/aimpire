@@ -18,7 +18,7 @@ import { Mind } from './mind.js';
 import * as away from './away.js';
 import { Dreams } from './dreams.js';
 import { Rites, meetings } from './rites.js';
-import { DEALS } from './icons.js';
+import { Dark } from './omen.js'; import { DEALS, SUN } from './icons.js';
 import { LACKS } from './need.js';
 import { ideas } from './ideas.js';
 import { bench } from './shape.js';
@@ -28,7 +28,7 @@ import * as words from './words.js';
 const $ = id => document.getElementById(id), mood = document.body.classList, newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const write = id => text => { if ($(id).textContent !== text) $(id).textContent = text; };
 let hush = 0; /** One line above the tools. It goes away by itself unless it has to stay. */
-const say = (text, stay = false) => { write('say')(text); hush = stay ? Infinity : performance.now() + 4500 + text.length * 45; };
+const say = (text, stay = false) => { write('say')(text); $('say').classList.remove('hint'); hush = stay ? Infinity : performance.now() + 4500 + text.length * 45; };
 
 // What you are told at the start, one thing at a time. Each goes once you have done it.
 const FIRST = [
@@ -76,7 +76,7 @@ async function start() {
     return (sim.step(LIVE) > 5 * DAY ? text.replace('Two peoples just woke up on this island. They know nothing', 'They work everything out by themselves') : text).replace('in # days winter comes', w.winter ? 'it is winter' : `winter comes ${winter.days(w.to)}`);
   };
   // The first one stays until it is done. The others go after a while and come back later.
-  const hinted = {}, times = {}, idle = () => { if (!stopped && which === LIVE && !sim.folk(LIVE).length) return say('Nobody is left on this land. Begin a new one from the menu, or watch it all again.', true); const h = which === LIVE && !stopped && hint(), now = performance.now(); if (h && (!learnt.meet || !(now - hinted[h] < 60000))) { hinted[h] ??= now; if (now - hinted[h] > 60000) { hinted[h] = now; times[h] = (times[h] ?? 0) + 1; } if (times[h] > 1) return write('say')(''); say(h, !learnt.meet); } else write('say')(''); };
+  const hinted = {}, times = {}, idle = () => { if (!stopped && which === LIVE && !sim.folk(LIVE).length) return say('Nobody is left on this land. Begin a new one from the menu, or watch it all again.', true); const h = which === LIVE && !stopped && hint(), now = performance.now(); if (h && (!learnt.meet || !(now - hinted[h] < 60000))) { hinted[h] ??= now; if (now - hinted[h] > 60000) { hinted[h] = now; times[h] = (times[h] ?? 0) + 1; } if (times[h] > 1) return write('say')(''); say(h, !learnt.meet); $('say').classList.add('hint'); } else write('say')(''); };
 
   // What the days bring.
   let paused = false, left = 0, seen = -1, form = -1, flying = false;
@@ -84,9 +84,9 @@ async function start() {
   const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
   const NEWS = { storm: 'A storm', flood: 'A flood', drought: 'A drought', wildfire: 'A wildfire', slide: 'Hillsides slid down', frost: 'Deep snow and hard frost', quake: 'The ground shook', lava: 'Lava runs from the mountain', blight: 'A sickness runs through the woods', seaice: 'The sea froze over', veil: 'Ash hides the sun', star: 'A star fell' };
   function almanac() {
-    const s = sim.sky(which), hour = sim.hour(which), wet = look.heaven.showers.length ? 'your rain' : s.rain > 0.02 ? (s.heat < 1 ? 'snow' : s.rain > 0.12 ? 'heavy rain' : 'rain') : s.cloud > 0.6 ? 'clouds' : look.day.light < 0.35 ? 'clear night' : 'sun', wind = Math.hypot(s.windX, s.windZ), d = seen % s.year;
+    const s = sim.sky(which), hour = sim.hour(which), wet = look.dark > 0.3 ? 'the sun is dark' : look.heaven.showers.length ? 'your rain' : s.rain > 0.02 ? (s.heat < 1 ? 'snow' : s.rain > 0.12 ? 'heavy rain' : 'rain') : s.cloud > 0.6 ? 'clouds' : !look.still && look.day.light < 0.35 ? 'clear night' : 'sun', wind = Math.hypot(s.windX, s.windZ), d = seen % s.year;
     write('date')(`Year ${Math.floor((seen + s.year / 24) / s.year) - Math.round((seen - sim.step(which) / DAY) / s.year) + 1}, ${SEASONS[Math.floor((d + s.year / 24) / s.year * 4) % 4]}`);
-    const n = sim.news(which).findLast(n => seen - n.day < 2 && NEWS[n.what]); const near = winter.sign(sim, which); write('day')(`${Math.round(hour.heat)}°, ${n ? NEWS[n.what].toLowerCase() : near || `${wet}${wind > 1.35 ? ', strong wind' : ''}`}`);
+    const n = sim.news(which).findLast(n => seen - n.day < 2 && NEWS[n.what]); const near = winter.sign(sim, which); write('day')(`${Math.round(look.still ? s.heat : hour.heat)}°, ${n ? NEWS[n.what].toLowerCase() : near || `${wet}${wind > 1.35 ? ', strong wind' : ''}`}`);
   }
 
   const today = () => Math.floor((sim.step(which) - 1) / DAY), sound = new Sound(), bubbles = new Bubbles($('over'), look), needs = new Needs($('over'), look), moments = new Moments(m => { sound.play('tap'); if (m.at) { card.leave(); if (m.power) { const b = document.querySelector(`[data-power=${m.power}]`); b?.classList.add('asked'); setTimeout(() => b?.classList.remove('asked'), 15000); } return look.goTo(m.at[0], m.at[1], m.near ?? 34); } if (m.who === undefined) return home(m.tribe); const now = sim.why(which, m.who); if (m.work && now?.work !== m.work && sim.line(which, m.work).length) return sheets.family(sim, which, m.work, today()); if (!look.folk.places.has(m.who)) { home(m.tribe ?? 0); return say(`${words.name(m.who)} is gone.`); } card.meet(m.who); });
@@ -160,6 +160,7 @@ async function start() {
     const now = performance.now(); for (const d of meetings(sim.deals(which), look.folk.all, dealt)) { bubbles.add(d.who, DEALS[d.deed], d.deed < 3); look.folk.faces(d.who, d.to?.id); strangers.on = [...strangers.on ?? [], { ...d, until: now + 2400 }]; }
     strangers.on = (strangers.on ?? []).filter(d => d.until > now); for (const d of strangers.on) if (!rites.now.has(d.who)) look.folk.rites = new Map([...look.folk.rites, [d.who, { moves: d.moves, left: 6 }]]);
   }
+  const dark = new Dark({ button: $('sun'), veil: $('veil'), look, say, tales: () => sim.tales(LIVE).filter(t => t.what === 14), tell: all => { card.leave(); sound.play('moment'); sheets.meant(all); if (resume) resume = performance.now() + 1500; }, act: () => { sim.darken(); say(paused ? 'Time stands still. This happens as soon as you let it go on.' : 'The sun goes dark. Everybody looks up.'); sound.play('dark'); slows(); if (resume) resume = performance.now() + 60000; card.leave(); if (look.away < 40) look.closer = 46; keeping.save(); } }); $('sun').innerHTML = `${SUN}<span>Darken the sun</span>`;
   let moment = -1, told = '';
   const refresh = () => {
     const m = Math.floor((sim.step(which) - 1) / 120); if (m !== moment) { moment = m; look.animals.show(sim.beasts(which), sim.remains(which), which === REPLAY ? speed : flying ? FLY : 1); look.still = which === REPLAY ? speed > 8 : flying; look.burn(sim.fires(which), sim.hour(which)); look.works.show(sim.standing(which)); look.gifts.show(sim.gifts(which), w => sim.work(which, w), sim.step(which) / DAY); starry(); look.pantry.show(sim.stores(which), id => sim.keeps(which, id)); look.folk.clothes.show(sim.dressed(which), id => sim.wears(which, id)); }
@@ -278,7 +279,7 @@ async function start() {
     if (now > hush && !stopped) { hush = Infinity; idle(); }
     if (resume && now > resume && !hand.holding && look.folk.chosen === null && !sheets.isOpen()) { resume = 0; if (!paused && !stopped && which === LIVE) fly(true); }
     if (now > age && !broken && !stopped) {
-      age = now + 200; card.show(); if (mind.open && card.id !== mind.who) card.id === null ? mind.close() : (card.waits = false, mind.look(card.id)); mind.show(); dreams.watch(sim, which, sim.step(which) / DAY); rites.watch(sim, which, look.folk.all, sim.step(which) / DAY); look.folk.rites = rites.now; if (!flying) strangers(); if (!flying) for (const r of rites.begun) bubbles.add(r.who, LACKS[r.lack]); signs(); if (!flying && which === LIVE && look.away < 60) bubbles.read(sim.readings(which)), bubbles.call(sim.calls(which), words.spell, sound, look.folk.chosen); const s = sim.sky(which); sound.air({ rain: s.rain, wind: Math.hypot(s.windX, s.windZ), light: look.day.light, fires: look.blaze.all.length, near: Math.max(0, Math.min(1, (45 - look.away) / 30)) }); if (++beat % 5 === 0) { counts(); if (which === REPLAY) caption(); if (which === LIVE && !reading) moments.look(sim, which, look.folk, mood.contains('meet') || !!hand.holding, flying); }
+      age = now + 200; card.show(); if (mind.open && card.id !== mind.who) card.id === null ? mind.close() : (card.waits = false, mind.look(card.id)); mind.show(); dreams.watch(sim, which, sim.step(which) / DAY); rites.watch(sim, which, look.folk.all, sim.step(which) / DAY); look.folk.rites = rites.now; if (!flying) strangers(); dark.watch(sim.omen(which), which === LIVE); if (sim.gazing(which)) look.folk.rites = new Map(look.folk.all.filter(p => !p.carried).map(p => [p.id, { moves: [0, 0, 0], left: 6 }])); if (!flying) for (const r of rites.begun) bubbles.add(r.who, LACKS[r.lack]); signs(); if (!flying && which === LIVE && look.away < 60) bubbles.read(sim.readings(which)), bubbles.call(sim.calls(which), words.spell, sound, look.folk.chosen); const s = sim.sky(which); sound.air({ rain: s.rain, wind: Math.hypot(s.windX, s.windZ), light: look.day.light, fires: look.blaze.all.length, near: Math.max(0, Math.min(1, (45 - look.away) / 30)) }); if (++beat % 5 === 0) { counts(); if (which === REPLAY) caption(); if (which === LIVE && !reading) moments.look(sim, which, look.folk, mood.contains('meet') || !!hand.holding, flying); }
       if (which === REPLAY) $('fill').style.width = `${sim.step(REPLAY) / Math.max(1, sim.step(LIVE)) * 100}%`;
     }
   }

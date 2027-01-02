@@ -15,6 +15,7 @@
 //! - `stars.rs`: fetching what fell from the sky, and how much of it each people has.
 //! - `harm.rs`: stones, falls and the god's hand.
 //! - `hunt.rs`: blows that reach an animal.
+//! - `loans.rs`: a hand with the work and words, between peoples on good terms.
 //! - `rites.rs`: gestures against a lack, and what people credit them with.
 //! - `signs.rs`: what people make of what the god does.
 //! - `life.rs`: birth, growing up, and death.
@@ -36,6 +37,8 @@ pub mod heaps;
 pub mod hunt;
 pub mod insight;
 mod life;
+pub mod loans;
+pub mod omens;
 pub mod rites;
 pub mod signs;
 pub mod speech;
@@ -111,6 +114,7 @@ pub struct People {
     pub signs: Vec<Sign>,
     pub carvings: Vec<Carving>,
     pub gifts: Vec<Gift>,
+    pub omen: omens::Omen,
     luck: Chance,
 }
 
@@ -140,6 +144,7 @@ impl People {
             signs: vec![],
             carvings: vec![],
             gifts: vec![],
+            omen: omens::Omen::default(),
             luck: Chance::new(seed, "people", 0),
         };
         people.settle(land);
@@ -186,6 +191,10 @@ impl People {
     /// One person's turn: go on with what they were doing, or think of something new.
     fn live(&mut self, i: usize, step: u64, land: &mut Land) {
         if self.carried(i, step) || land.meet.flung(Being::Person(self.bodies[i].id)).is_some() {
+            return;
+        }
+        // They stand and look up, unless they swim for their life.
+        if self.gazes(step) && !self.bodies[i].swims {
             return;
         }
         match std::mem::replace(&mut self.bodies[i].goal, Goal::Think) {
@@ -510,6 +519,7 @@ impl Part for People {
             Deed::Star { at } if shared.land.island.fell == Some(shared.land.island.day) => self.sign(step, Act::Starred, metres(at), None),
             Deed::Give { at, cells } => self.give(step, metres(at), cells, shared.land),
             Deed::Dream { who, doing, cells } => self.dream(step, *who, *doing as usize, cells),
+            Deed::Darken => self.darken(step, shared.land),
             Deed::Word { x, z, sound } => self.carve_word([*x, *z].map(|v| v as f32 / 1000.0), *sound),
             _ => {}
         }
@@ -524,6 +534,7 @@ impl Part for People {
             self.tell_stories(step, land);
             self.customs(step);
             self.tell_of_strangers(step);
+            self.borrows(step);
             self.look_around(land);
             self.spoil(step, land);
             self.heaps.rot(land);
@@ -533,6 +544,7 @@ impl Part for People {
                 Ground::tread(land, tribe.home, self.bodies.iter().filter(|b| b.tribe as usize == t).count());
             }
         }
+        self.make_of_it(step);
         self.fall_asleep(step);
         // Animals keep away from people, whatever people have in mind.
         self.harm(step, land);
@@ -558,6 +570,7 @@ impl Part for People {
         self.digest_signs(digest);
         self.digest_gifts(digest);
         self.digest_strangers(digest);
+        self.digest_omen(digest);
         digest.number(self.tales.len() as u64);
         digest.number(self.luck.clone().draw());
     }

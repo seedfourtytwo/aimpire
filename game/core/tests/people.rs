@@ -276,3 +276,14 @@ fn who_ate_well_lives_longer_without_food() {
     assert!(round > thin + 2.0 && round < thin + 4.0, "{thin} {round}");
     assert!(eaten > 30.0 * 0.96 + (round - thin) * 0.9, "fat comes from food: {eaten}");
 }
+
+/// On four of 300 new lands a stone that was still rolling into place killed somebody before anything had happened.
+#[test]
+fn nobody_is_crushed_while_a_new_land_settles() {
+    for seed in [112, 243, 273, 283] {
+        let mut w = World::new(seed);
+        (0..600).for_each(|_| w.pass());
+        let struck = |t: &&aimpire_core::people::Tale| matches!(t.what, What::Died { how: How::Struck, .. });
+        assert_eq!(w.people.tales.iter().filter(struck).count(), 0, "land {seed}");
+    }
+}

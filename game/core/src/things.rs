@@ -130,6 +130,9 @@ impl Things {
     }
 }
 
+/// For so long the stones of a new land roll into place.
+const SETTLES: u64 = 10 * STEPS_PER_SECOND;
+
 impl Things {
     /// The hand closes around something, and lets go of what it had.
     fn grip(&mut self, what: Being, shared: &mut Shared) {
@@ -168,8 +171,12 @@ impl Things {
             if fast < 4.0 || at.y - land.height(at.x, at.z) > t.wide + 1.2 {
                 continue;
             }
-            land.beasts.strike(at.x, at.z, t.wide + 0.2);
+            // On a new land the stones still roll into place. Nobody should die of that before anything has happened.
             let held = self.held() == Some(Being::Stone(i as u32));
+            if shared.step < SETTLES && !held && t.let_go.is_none() {
+                continue;
+            }
+            land.beasts.strike(at.x, at.z, t.wide + 0.2);
             land.meet.blows.push(Blow {
                 at: [at.x, at.z],
                 wide: t.wide + 0.25,

@@ -242,7 +242,7 @@ mod tests {
 
     #[test]
     fn two_groups_are_found_and_friends_are_not_parted() {
-        let own = |i: usize, j: usize| (i % 3 == 0) == (j % 3 == 0);
+        let own = |i: usize, j: usize| i.is_multiple_of(3) == j.is_multiple_of(3);
         let likes = |out: f32| (0..10).map(|i| (0..10).map(|j| if own(i, j) { 0.5 } else { out }).collect()).collect::<Vec<Vec<f32>>>();
         let (gap, across, group) = part(&likes(-0.4)).expect("ten can part");
         assert_eq!(group, [0, 3, 6, 9]);

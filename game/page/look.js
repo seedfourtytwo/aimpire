@@ -125,7 +125,7 @@ export class Look {
   /** Sun and moon go round. While days fly by the light holds still, or it would flicker. */
   pass(dt) {
     const { day, goal, sun } = this, ease = 1 - Math.exp(-dt * 1.5), turn = this.still ? 0.2 - day.hour : ((goal.hour - day.hour + 1.5) % 1) - 0.5;
-    this.day = { hour: (day.hour + turn * ease + 1) % 1, light: day.light + ((this.still ? 1 : goal.light) - day.light) * ease };
+    this.day = { hour: (day.hour + turn * ease + 1) % 1, light: 0 }; this.bright = (this.bright ?? 1) + ((this.still ? 1 : goal.light) - (this.bright ?? 1)) * ease; this.shade = (this.shade ?? 0) + ((this.dark ?? 0) - (this.shade ?? 0)) * ease; this.day.light = this.bright * (1 - 0.96 * this.shade);
     // The sun is up for two thirds of the round, the moon for the rest. Neither sinks so low that shadows run across the land.
     const { hour, light } = this.day, up = (hour + 0.09) % 1, way = up < 0.66 ? up / 0.66 : (up - 0.66) / 0.34, a = Math.PI * (0.12 + 0.76 * way);
     sun.position.set(-Math.cos(a) * 72, 26 + Math.sin(a) * 40, -40); this.dome.material.uniforms.sun.value.copy(sun.position).setY(sun.position.y - 18).normalize(); this.dome.material.uniforms.up.value = light;

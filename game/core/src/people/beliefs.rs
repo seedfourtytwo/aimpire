@@ -232,7 +232,12 @@ impl People {
 
     /// An unclear act is taken for what they expect of the god: kind to those who do what it likes.
     pub(super) fn deserves(&self, i: usize) -> f32 {
-        self.bodies[i].last.as_ref().map_or(0.0, |l| self.bodies[i].holds(Cue::Always, l.0.doing as u8, true))
+        self.bodies[i].last.as_ref().map_or(0.0, |l| self.holds_god(i, l.0.doing))
+    }
+
+    /// How they believe the god takes a doing, from -1 to 1.
+    pub(super) fn holds_god(&self, i: usize, doing: usize) -> f32 {
+        self.bodies[i].holds(Cue::Always, doing as u8, true)
     }
 
     /// They took an act of the god to be about something, and believe it a little more now.

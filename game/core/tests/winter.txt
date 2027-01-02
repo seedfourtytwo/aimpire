@@ -125,7 +125,7 @@ How it got there, for whoever changes hunger or memory next:
 - Hunger in summer has a price elsewhere: peoples split less and listen less. So in summer there is more lying around than anybody eats.
 
 
-Why lands stood empty after two years, and fat (RULES 37, 2 January 2027). `lab ends 16 240`, no god:
+Why lands stood empty after two years, and fat (RULES 39, 2 January 2027). `lab ends 16 240`, no god:
                                               people left   empty   fewer than 5
   RULES 35 (16 lands)                            16.2         1          4       (5 and 6 empty in `lab stars`, earlier builds)
   and few people on a land have children         17.4         2          3

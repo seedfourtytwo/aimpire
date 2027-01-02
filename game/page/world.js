@@ -18,6 +18,11 @@ export async function openSimulator(bytes) {
     begin: seed => sim.begin(seed),
     raise: ([x, z]) => sim.act(23, mm(x), 0, mm(z)),
     lead: ([x, z]) => sim.act(25, mm(x), 0, mm(z)),
+    darken: () => sim.act(30, 0, 0, 0),
+    /** The dark sun: the share of people with strong feelings about you, the share it takes, days until it can be done again, how dark it is, and whether it can be done now. */
+    omen(which) { const [strong, takes, left, dark, can] = reals(sim.omen(which)); return { strong, takes, left, dark: dark ?? 0, can: !!can }; },
+    /** True while everybody stands and looks up. */
+    gazing: which => !!sim.gazing(which),
     star: ([x, z]) => sim.act(26, mm(x), 0, mm(z)),
     /** Days until another star can be called, what lies there of those that fell, and who has or carries how much. */
     starWaits: which => sim.star_waits(which),

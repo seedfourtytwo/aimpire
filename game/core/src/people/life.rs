@@ -96,6 +96,12 @@ pub enum What {
         /// It was a piece of a star and no food.
         star: bool,
     },
+    /// Most of a people now say what another people said first.
+    Loan {
+        other: u8,
+        doing: u8,
+        sound: crate::minds::tongue::Sound,
+    },
     /// By now two peoples are friends (1), enemies (-1) or neither again (0).
     Mood {
         other: u8,
@@ -112,6 +118,14 @@ pub enum What {
         who: u32,
         lack: u8,
         moves: [u8; 3],
+    },
+    /// The sun went dark, and this is what they say it was about: `many` of the `of` grown ones. `who` said it first.
+    Omen {
+        who: u32,
+        cause: super::omens::Cause,
+        good: bool,
+        many: u8,
+        of: u8,
     },
 }
 
