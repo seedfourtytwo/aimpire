@@ -12,6 +12,7 @@ import { Dreams } from './dreams.js';
 import { Dark, meaning } from './omen.js';
 import { flows, told } from './flows.js';
 import { heirs, life } from './life.js';
+import { pending } from './pending.js';
 import { account } from './account.js';
 import { lasts, reading } from './fare.js';
 import { Rites, held, meetings, now, tally } from './rites.js';
@@ -239,6 +240,10 @@ const tests = {
     await p.reload(); await awake(p); await wait(700); ok('and still do after a reload', await p.isVisible('#pal') && (await text(p, 'pal')).includes(name), await text(p, 'pal')); await p.click('#pal'); await wait(500); ok('a tap goes to them', (await text(p, 'who')).startsWith(name), await text(p, 'who')); await p.click('#leave'); await wait(700);
     for (let i = 0; i < 40 && !await p.isVisible('#sheet'); i++) { await p.click('[data-power=bolt]'); const id = await p.evaluate(() => land.followed), at = id !== null && await p.evaluate(i => land.where(i), id); if (at) await p.mouse.click(at[0], at[1] + 22); await wait(700); } ok('when they die, their life is told', (await text(p, 'stitle')).startsWith(`The life of ${name}`), await text(p, 'stitle')); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/follow3.png` });
     await p.click('#shut'); await wait(300); ok('and then nobody is followed', !await p.isVisible('#pal'));
+  },
+  async 'what is open when you come back'() {
+    const sim = ({ n = [9, 9], deep = 0, feels = 0, day = 30, ...more }) => ({ folk: () => n.flatMap((k, tribe) => Array.from({ length: k }, () => ({ tribe }))), homes: () => n.map(() => [0, 0]), sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400, rift: () => deep ? { deep, group: [1] } : null, between: () => ({ feels }), omen: () => ({ earned: false, left: 0 }), gifts: () => [], ...more });
+    ok('a people of three comes first', /Blues are only 3/.test(pending(sim({ n: [9, 3], deep: 1 }), 0)) && /nobody is left of them/.test(pending(sim({ n: [9, 1] }), 0))); ok('then a split, winter, enemies', /may split/.test(pending(sim({ deep: 0.5, day: 70 }), 0)) && /^Winter comes in 15 days/.test(pending(sim({ day: 70, feels: -1 }), 0)) && /enemies/.test(pending(sim({ feels: -1 }), 0)), pending(sim({ day: 70 }), 0)); ok('and nothing if nothing is open', pending(sim({}), 0) === '' && pending(sim({ n: [0, 0] }), 0) === '');
   },
   async 'storage that fails'() {
     const p = await open(await fresh(), () => { const put = IDBObjectStore.prototype.put; window.fail = false; IDBObjectStore.prototype.put = function (...a) { const r = put.apply(this, a); if (window.fail) this.transaction.abort(); return r; }; });
