@@ -141,6 +141,16 @@ pub enum What {
         name: crate::minds::tongue::Sound,
         god: bool,
     },
+    /// This people now counts on the god: when this goes on, that comes, as `guess.rs` lists them. `who` is the surest of it. And no longer so.
+    Reckons {
+        who: u32,
+        cue: u8,
+        kind: u8,
+    },
+    Doubts {
+        cue: u8,
+        kind: u8,
+    },
     /// New peoples woke up on a land that was empty, this one among them.
     Woke,
     /// The sun went dark, and this is what they say it was about: `many` of the `of` grown ones. `who` said it first.
@@ -265,6 +275,7 @@ impl People {
             self.hand_down(parent, self.bodies.len() - 1);
             self.raise(parent, self.bodies.len() - 1);
             self.brought_up(parent, self.bodies.len() - 1);
+            self.told_of_god(parent, self.bodies.len() - 1);
             self.tell(step, tribe, What::Born { who, parent });
         }
         for (who, how, god) in gone {

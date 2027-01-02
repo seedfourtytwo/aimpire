@@ -2,9 +2,11 @@
 //!
 //! A save holds the seed and all deeds (the history) and the exact state (so opening is instant).
 
-use crate::{digest::Digest, world::World, RULES};
+use crate::{digest::Digest, pack, world::World, RULES};
 
 const MARK: &[u8; 4] = b"AIMP";
+/// No land comes near this many bytes, and nothing that claims to is opened.
+const MOST: usize = 1 << 28;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Trouble {
@@ -15,7 +17,7 @@ pub enum Trouble {
 }
 
 pub fn save(world: &World) -> Vec<u8> {
-    let state = postcard::to_stdvec(world).expect("a world always fits in memory");
+    let state = pack::pack(&postcard::to_stdvec(world).expect("a world always fits in memory"));
     let mut out = Vec::with_capacity(state.len() + 16);
     out.extend_from_slice(MARK);
     out.extend_from_slice(&RULES.to_le_bytes());
@@ -43,5 +45,6 @@ pub fn open(bytes: &[u8]) -> Result<World, Trouble> {
     if sum(&bytes[16..]).to_le_bytes() != bytes[8..16] {
         return Err(Trouble::Damaged);
     }
-    postcard::from_bytes(&bytes[16..]).map_err(|_| Trouble::Damaged)
+    let state = pack::unpack(&bytes[16..], MOST).ok_or(Trouble::Damaged)?;
+    postcard::from_bytes(&state).map_err(|_| Trouble::Damaged)
 }

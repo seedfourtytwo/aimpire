@@ -18,6 +18,7 @@
 //! - `heed.rs`: whom people go by.
 //! - `loans.rs`: a hand with the work and words, between peoples on good terms.
 //! - `rites.rs`: gestures against a lack, and what people credit them with.
+//! - `guess.rs`: what they expect the god to do next, learnt from what it did.
 //! - `creed.rs`: customs that take root in a spot, are handed on and outlive those who began them.
 //! - `signs.rs`: what people make of what the god does.
 //! - `life.rs`: birth, growing up, and death.
@@ -37,6 +38,7 @@ pub mod fare;
 mod flame;
 pub mod gifts;
 pub mod ground;
+pub mod guess;
 mod hands;
 mod harm;
 pub mod heaps;
@@ -117,6 +119,8 @@ pub struct People {
     pub rites: bool,
     /// Whether customs take root in a spot and are handed on. Tests turn it off to see what that costs or changes.
     pub creeds: bool,
+    /// Whether people learn to guess what the god will do. Tests turn it off to see what that costs or changes.
+    pub reads: bool,
     /// Heaps of stones where people hold to a spot, or once did.
     pub cairns: Vec<creed::Cairn>,
     /// Whether people of different peoples deal with each other. Tests turn it off to see what that costs or brings.
@@ -154,6 +158,7 @@ impl People {
             superstitious: true,
             rites: true,
             creeds: true,
+            reads: true,
             cairns: vec![],
             listens: true,
             mingles: true,
@@ -212,7 +217,7 @@ impl People {
             return;
         }
         // They stand and look up, unless they swim for their life.
-        if self.gazes(step) && !self.bodies[i].swims {
+        if (self.gazes(step) || self.stares(i, step)) && !self.bodies[i].swims {
             return;
         }
         match std::mem::replace(&mut self.bodies[i].goal, Goal::Think) {
@@ -574,6 +579,7 @@ impl Part for People {
             self.tell_stories(step, land);
             self.customs(step);
             self.ponder(step);
+            self.reckon(step);
             self.tell_of_strangers(step);
             self.weigh_stars();
             self.borrows(step);
@@ -600,6 +606,7 @@ impl Part for People {
         land.beasts.frights = self.seen();
         self.mind_fires(step, land);
         if step.is_multiple_of(STEPS_PER_SECOND) {
+            self.watch_god(step);
             self.look_out(step, land);
         }
         for i in 0..self.bodies.len() {
