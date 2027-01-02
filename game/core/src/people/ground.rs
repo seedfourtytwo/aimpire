@@ -10,7 +10,7 @@ use crate::{
     chance::Chance,
     digest::Digest,
     land::{Land, GAP, SIDE},
-    weather::{island::around, Island},
+    weather::{island::around, woods::FRUIT, Island},
 };
 use serde::{Deserialize, Serialize};
 
@@ -23,6 +23,13 @@ const TO_WATER: f32 = 26.0;
 const PREY: f32 = 4.0;
 /// How far feet wear the ground around a home, in metres.
 const CLEARING: f32 = 4.0;
+/// What share of the trees in a cell goes for one fire, and for one length of something built: a cell holds no more than three trees.
+pub const FIREWOOD: f32 = 0.08;
+pub const TIMBER: f32 = 0.3;
+/// How much less grows there in all for each of them: trees are what is cut, and the ground below stays green.
+const COVERS: f32 = 0.25;
+/// Where less than this grows, there is no tree worth cutting.
+const STANDS: f32 = 0.3;
 /// How many metres from its middle a home grows upwards, between which distances that earth comes from, and how many metres each person adds in a
 /// day in the middle.
 const MOUND: f32 = 5.0;
@@ -79,7 +86,9 @@ fn ripens(heat: f32) -> f32 {
 fn suits(l: &Island, i: usize) -> (f32, f32, f32) {
     let (sandy, plant) = (l.sandy[i], l.plant[i]);
     let rich = 0.7 * l.rich[i] + 0.5 * l.fresh[i];
-    ((1.4 - 0.9 * sandy).max(0.3) + rich, 0.55 + 0.9 * sandy + rich, 1.3 - 1.1 * (plant - 0.35).abs())
+    // Trees with fruit bear more than the berries and eggs of any other wood.
+    let bears = 0.85 + 1.7 * l.sorts[i][FRUIT];
+    (((1.4 - 0.9 * sandy).max(0.3) + rich) * bears, 0.55 + 0.9 * sandy + rich, 1.3 - 1.1 * (plant - 0.35).abs())
 }
 
 /// How much of what lies below can still be got at, from 1 to 0.
@@ -213,11 +222,16 @@ impl Ground {
         around.iter().for_each(|(i, _)| l.soil[*i] -= brought / around.len() as f32);
     }
 
-    /// Something was burnt, so somebody broke wood near home: a little of the thickest of a few cells.
-    pub fn cut(land: &mut Land, home: [f32; 2], luck: &mut Chance) {
+    /// Something was burnt or built, so somebody broke wood near home: a little of the thickest of a few cells.
+    pub fn cut(land: &mut Land, home: [f32; 2], share: f32, luck: &mut Chance) {
         let spots = [0; 4].map(|_| cell([0, 1].map(|k| home[k] + luck.between(-RANGE, RANGE))));
         let thickest = spots.into_iter().fold(spots[0], |a, b| if land.island.plant[b] > land.island.plant[a] { b } else { a });
-        land.island.plant[thickest] = (land.island.plant[thickest] - 0.03).max(0.0);
+        // Where hardly anything stands, they burn and build with what lies around.
+        if land.island.plant[thickest] < STANDS {
+            return;
+        }
+        land.island.plant[thickest] -= share * COVERS;
+        land.island.fell(thickest, share);
     }
 
     /// Where no water stands, whoever wants some digs for it, and the hole stays. Scraps from meals make the ground around a home rich.

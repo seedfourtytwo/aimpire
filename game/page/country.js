@@ -7,11 +7,12 @@ import { Blooms } from './blooms.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const FINE = 2, TREES = 3, FLAMES = 240, SMOKE = 260, DROPS = 900, CLOUDS = 26, { clamp, lerp, smoothstep } = T.MathUtils;
-const C = Object.fromEntries(Object.entries({ grass: '#8fbf55', pale: '#b9ab80', lush: '#6fae48', garden: '#4f9433', fed: '#84d650', brick: '#b4623c', dry: '#d6c070', soil: '#b08c5c', sand: '#ecdcae', bed: '#79c4bd', snow: '#f4f6f4', ash: '#3a3633', mud: '#6b5a3d', leaf: '#5fae48', pine: '#2f8a4a', gold: '#e2a63e', bare: '#7a6248' }).map(([k, v]) => [k, new T.Color(v)]));
+const C = Object.fromEntries(Object.entries({ grass: '#8fbf55', pale: '#b9ab80', lush: '#6fae48', garden: '#4f9433', fed: '#84d650', brick: '#b4623c', dry: '#d6c070', soil: '#b08c5c', sand: '#ecdcae', bed: '#79c4bd', snow: '#f4f6f4', ash: '#3a3633', mud: '#6b5a3d', leaf: '#5fae48', pine: '#2f8a4a', gold: '#e2a63e', bare: '#7a6248', bush: '#7f9a3f', orchard: '#a3c940', ripe: '#e2562f', blossom: '#ffd3e2' }).map(([k, v]) => [k, new T.Color(v)]));
 C.snow.setRGB(1.1, 1.18, 1.28); // brighter and bluer than paint, or the sun turns it to sand
 const MOON = new T.Color('#9dbbff'), NIGHT = new T.Color('#8fb0e8');
 const BEDS = ['#a3a19a', '#dcd8c8', '#8aa48a', '#b07352'].map(c => new T.Color(c)); // granite, chalk, green ore, rust
-const EASED = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow', 'worn', 'rich', 'baked', 'fresh'];
+const EASED = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow', 'worn', 'rich', 'baked', 'fresh', 'tall', 'bush', 'needle', 'leaf', 'fruit'];
+const SORTS = ['bush', 'needle', 'leaf', 'fruit'];
 /** The same number for the same place every time, 0 to 1. */
 const chance = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -25,7 +26,10 @@ export class Country {
     const round = mergeGeometries([paint(new T.CylinderGeometry(0.1, 0.15, 1, 5).translate(0, 0.5, 0), '#8a6a4a'), paint(new T.IcosahedronGeometry(0.85, 1).scale(1, 0.92, 1).translate(0, 1.65, 0), '#ffffff')]);
     this.rounds = this.many(round, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), 48 * 48 * TREES); this.rounds.castShadow = true;
     this.trees = this.many(tree, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), 48 * 48 * TREES); this.trees.castShadow = true;
-    for (const m of [this.trees, this.rounds]) this.low(m);
+    const lump = (r, x, y, z) => paint(new T.IcosahedronGeometry(r, 0).translate(x, y, z), '#ffffff'), solid = () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
+    this.bushes = this.many(mergeGeometries([lump(0.42, 0, 0.26, 0), lump(0.32, 0.42, 0.18, 0.12), lump(0.3, -0.3, 0.17, 0.3)]), solid(), 48 * 48 * TREES); this.bushes.castShadow = true;
+    this.fruits = this.many(mergeGeometries([[0.62, 1.5, 0.5], [-0.66, 1.75, 0.38], [0.1, 1.3, -0.8], [0.3, 2.3, 0.35], [-0.35, 2.15, -0.5], [0.75, 1.9, -0.25], [-0.2, 1.45, 0.83]].map(([x, y, z]) => lump(0.2, x, y, z))), solid(), 48 * 48 * TREES);
+    for (const m of [this.trees, this.rounds, this.bushes, this.fruits]) this.low(m);
     this.flames = this.many(new T.ConeGeometry(0.45, 1.6, 5).translate(0, 0.7, 0), new T.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0.9, toneMapped: false }), FLAMES);
     this.puffs = this.many(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#4c4743', transparent: true, opacity: 0.42, roughness: 1, flatShading: true, depthWrite: false }), SMOKE);
     this.clouds = this.many(new T.IcosahedronGeometry(1, 2), new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#8f979c', transparent: true, opacity: 0.72, roughness: 1, depthWrite: false }), CLOUDS * 3);
@@ -92,21 +96,23 @@ export class Country {
     this.ice.show(this.goal.ice, look, (x, z) => look.height(x, z), (x, z) => this.between(this.waters.level, x, z));
   }
 
-  /** Trees stand where plants are thick. Each has its own spot and comes up at its own time. */
+  /** Trees and bushes stand where plants are thick, of the sorts the ground has there. Each has its own spot and comes up at its own time. */
   plant() {
-    const { now, look, at, trees, rounds, c } = this, { side, gap, half } = look; let k = 0, r = 0; this.burning = [];
+    const { now, look, at, trees, rounds, bushes, fruits, c } = this, { side, gap, half } = look, spring = this.air.spring, count = new Map([trees, rounds, bushes, fruits].map(m => [m, 0])), put = (m, colour) => { const n = count.get(m); m.setMatrixAt(n, at.matrix); m.setColorAt(n, colour); count.set(m, n + 1); }; this.burning = [];
     for (let i = 0; i < side * side; i++) {
       const high = look.heights[i], x0 = (i % side) * gap - half, z0 = Math.floor(i / side) * gap - half; if (high < 0.35) continue;
       if (now.fire[i] > 0.05) this.burning.push([x0, high, z0, now.fire[i]]);
       for (let t = 0; t < TREES; t++) {
         const need = 0.3 + chance(i, t + 3) * 0.6, grown = clamp((now.plant[i] - need) * 3.2, 0, 1); if (grown < 0.06) continue;
         const x = x0 + (chance(i, t + 7) - 0.5) * gap, z = z0 + (chance(i, t + 11) - 0.5) * gap, y = look.height(x, z); if (y < 0.3) continue;
-        const s = grown * (0.75 + chance(i, t + 17) * 0.6) * 0.85; at.position.set(x, y - 0.05, z); at.rotation.set(0, chance(i, t + 19) * 6.3, 0); at.scale.set(s, s * (0.85 + chance(i, t + 23) * 0.4), s); at.updateMatrix(); const pine = chance(Math.floor(i / 160) * 7 + Math.floor((i % side) / 5), 83) * 0.7 + chance(i, t + 41) * 0.3 > 0.5;
+        let left = chance(i, t + 53), n = 0; while (n < 3 && left >= now[SORTS[n]][i]) left -= now[SORTS[n++]][i];
+        const sort = SORTS[n], s = grown * (0.75 + chance(i, t + 17) * 0.6) * (sort === 'bush' ? 1 : 0.4 + 0.7 * now.tall[i]); at.position.set(x, y - 0.05, z); at.rotation.set(0, chance(i, t + 19) * 6.3, 0); at.scale.set(s, s * (0.85 + chance(i, t + 23) * 0.4), s); at.updateMatrix();
         const cold = clamp((12 - this.air.heat) / 9, 0, 1), dry = clamp(1 - now.damp[i] * 3, 0, 1);
-        c.copy(pine ? C.pine : C.leaf).lerp(C.gold, clamp(dry * 0.7 + cold * chance(i, t + 29) * 0.9, 0, 0.9) * (pine ? 0.25 : 1)).offsetHSL((chance(i, t + 31) - 0.5) * 0.04, 0, (chance(i, t + 37) - 0.5) * 0.08).lerp(C.snow, clamp(now.snow[i] * 7, 0, 0.8)).lerp(C.ash, clamp(now.fire[i], 0, 0.8)); if (pine) { trees.setMatrixAt(k, at.matrix); trees.setColorAt(k++, c); } else { rounds.setMatrixAt(r, at.matrix); rounds.setColorAt(r++, c); }
+        c.copy({ bush: C.bush, needle: C.pine, leaf: C.leaf, fruit: C.orchard }[sort]).lerp(C.blossom, sort === 'fruit' && spring ? 0.55 : 0).lerp(C.gold, clamp(dry * 0.7 + cold * chance(i, t + 29) * 0.9, 0, 0.9) * (sort === 'needle' ? 0.25 : 1)).offsetHSL((chance(i, t + 31) - 0.5) * 0.04, 0, (chance(i, t + 37) - 0.5) * 0.08).lerp(C.snow, clamp(now.snow[i] * 7, 0, 0.8)).lerp(C.ash, clamp(now.fire[i], 0, 0.8));
+        put(sort === 'needle' ? trees : sort === 'bush' ? bushes : rounds, c); if (sort === 'fruit' && (spring || cold < 0.5)) put(fruits, spring ? C.blossom : C.ripe);
       }
     }
-    trees.count = k; rounds.count = r; for (const m of [trees, rounds]) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
+    for (const [m, n] of count) { m.count = n; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; }
   }
 
   ease(dt) {

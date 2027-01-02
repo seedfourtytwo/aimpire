@@ -1,7 +1,7 @@
 //! Birth, growing up, and death.
 
 use super::{body::far, ground::cell, hands::Hands, Body, People, SECONDS, TURN};
-use crate::{land::Land, weather::DAY_STEPS};
+use crate::{land::Land, weather::DAY_STEPS, STEPS_PER_SECOND};
 use serde::{Deserialize, Serialize};
 
 /// Days until a child walks by itself, until it can have children, and until it grows old.
@@ -184,7 +184,22 @@ pub struct Tale {
     pub what: What,
 }
 
+/// How often in a day somebody who ate fruit leaves seeds, and what share of what grows there comes from them.
+const DROPS: f32 = 4.0;
+const TAKES: f32 = 0.05;
+
 impl People {
+    /// Whoever ate fruit leaves the seeds wherever they are, for a day. Nobody means to.
+    pub(super) fn sow(&mut self, land: &mut Land) {
+        let second = STEPS_PER_SECOND as f32 / DAY_STEPS as f32;
+        for body in self.bodies.iter_mut().filter(|b| b.seeds > 0.0) {
+            body.seeds -= second;
+            if self.luck.unit() < DROPS * second {
+                land.island.sow(super::ground::cell(body.at), TAKES);
+            }
+        }
+    }
+
     pub(super) fn tell(&mut self, step: u64, tribe: u8, what: What) {
         self.tales.push(Tale { step, tribe, what });
         if self.tales.len() > TOLD {

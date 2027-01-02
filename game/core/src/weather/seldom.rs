@@ -43,9 +43,9 @@ const LASTS: f32 = 20.0;
 const SAFE: f32 = 260.0;
 const DENSE: f32 = 0.55;
 
-/// Needle trees stand on sand, leaf trees on heavier soil. An illness of one leaves the other alone.
-fn sort(l: &Island, i: usize) -> bool {
-    l.sandy[i] > 0.45
+/// An illness of one sort of tree leaves the others alone.
+fn sort(l: &Island, i: usize) -> Option<usize> {
+    l.wood(i)
 }
 
 /// `ill` is 1 on the day a stand falls ill and sinks to 0; then it is below 0 for as long as what grows there is safe.
@@ -54,7 +54,7 @@ pub(super) fn sickness(l: &mut Island) {
         return;
     }
     let at = l.order[(l.chance.unit() * l.order.len() as f32) as usize] as usize;
-    let thick = l.plant[at] > DENSE && around(at).filter(|n| l.plant[n.0] > DENSE && sort(l, n.0) == sort(l, at)).count() >= 6;
+    let thick = l.wood(at).is_some() && l.plant[at] > DENSE && around(at).filter(|n| l.plant[n.0] > DENSE && sort(l, n.0) == sort(l, at)).count() >= 6;
     if l.chance.unit() < STARTS && thick && l.ill[at] == 0.0 && l.sky.heat > 8.0 {
         l.ill[at] = 1.0;
     }
@@ -70,6 +70,7 @@ pub(super) fn sickness(l: &mut Island) {
         } else if l.ill[i] > 0.0 {
             l.dead[i] += l.plant[i] * KILLS;
             l.plant[i] *= 1.0 - KILLS;
+            l.fell(i, KILLS);
             l.ill[i] -= 1.0 / LASTS;
             if l.ill[i] <= 0.0 {
                 l.ill[i] = -1.0;

@@ -22,9 +22,9 @@ impl Island {
                 found.extend_from_slice(names);
             }
         };
-        add(plant > 0.55, &["wood"]);
-        // Needle woods stand on poor soil and bleed resin; bushes with berries want light and better soil.
-        add(plant > 0.4 && self.sandy[i] > 0.45, &["resin"]);
+        add(plant > 0.55 && self.wood(i).is_some(), &["wood"]);
+        // Needle trees bleed resin; bushes with berries want light and better soil.
+        add(plant > 0.4 && self.wood(i) == Some(super::woods::NEEDLE), &["resin"]);
         add((0.3..0.85).contains(&plant) && self.sandy[i] < 0.6, &["berry"]);
         add(plant > 0.15 && (wet > 0.75 || self.pool[i] > 0.05), &["reed"]);
         add(self.sandy[i] < 0.35 && wet > 0.3, &["clay"]);

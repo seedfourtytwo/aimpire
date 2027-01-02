@@ -254,13 +254,15 @@ pub extern "C" fn heaps(which: u32) -> usize {
     })
 }
 /// How thick the ice is in metres, one number a cell: on pools, and on the sea along the shore. Above 0.1 nobody fishes there.
-/// What stays in the ground, cell by cell, one list after the other: goodness, clay baked hard, a god's rain at work.
+/// What stays in the ground, cell by cell, one list after the other: goodness, clay baked hard, a god's rain at work;
+/// then how tall the trees are, and what share bushes, needle trees, leaf trees and fruit trees have.
 #[no_mangle]
 pub extern "C" fn land_ground(which: u32) -> usize {
     with(|d| {
         let all = d.world(which).map_or(vec![], |w| {
             let l = &w.land.island;
-            [&l.rich, &l.baked, &l.fresh].into_iter().flatten().copied().collect()
+            let sorts = (0..4).flat_map(|s| l.sorts.iter().map(move |c| c[s]));
+            [&l.rich, &l.baked, &l.fresh, &l.tall].into_iter().flatten().copied().chain(sorts).collect()
         });
         d.fill(all)
     })

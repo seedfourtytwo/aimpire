@@ -45,6 +45,7 @@ mod heaps;
 mod herds;
 mod homes;
 mod keep;
+mod lasts;
 mod lively;
 mod meet;
 mod paths;
@@ -63,6 +64,7 @@ mod tribes;
 mod voice;
 mod warm;
 mod winter;
+mod woods;
 
 use aimpire_core::{save, world::Replay, Deed, World, STEPS_PER_SECOND};
 use std::{process::exit, time::Instant};
@@ -197,6 +199,8 @@ fn main() {
         Some("hunted") => herds::hunted(number(1), number(2)),
         Some("events") => apart::events(number(1), number(2) as u32),
         Some("hard") => hard::run(number(1) as usize, number(2) == 1),
+        Some("lasts") => lasts::run(number(1)),
+        Some("woods") => woods::run(number(1), number(2)),
         Some("chill") => chill::run(number(1), number(2) as u32),
         Some("shores") => shores::run(number(1), number(2)),
         Some("homes") => homes::run(number(1), number(2)),

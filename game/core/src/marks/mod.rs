@@ -55,6 +55,10 @@ const RUBBISH: f32 = 0.25;
 const WEARS: f32 = 0.006;
 const GRASS: f32 = 0.01;
 const HEALS: f32 = 0.1;
+/// How much of that goes deep in a day, how much of it roots and frost undo in a day, and how bare it keeps a path nobody uses.
+const PACKS: f32 = 0.015;
+const LOOSENS: f32 = 0.003;
+const STAYS_BARE: f32 = 0.85;
 /// How many metres the land is wide, for the ground that feet wear.
 pub const METRES: usize = SIDE * GAP as usize;
 /// Steps between two looks at what hit something: as often as people move, and before they do.
@@ -125,6 +129,8 @@ pub struct Marks {
     pub standing: Vec<Standing>,
     /// How worn the ground is by feet, 0 to 1, metre by metre: `worn[z * METRES + x]`. Cells of the island are too wide for a trail.
     pub worn: Vec<f32>,
+    /// How hard the ground is from being walked on for long. A path worn there year after year does not grow over in a few weeks.
+    pub packed: Vec<f32>,
     /// How much wind what stands breaks in each cell of the island, in lengths. Looked at once a day.
     pub broken: Vec<f32>,
     pub tally: Tally,
@@ -145,6 +151,7 @@ impl Marks {
         Self {
             standing: vec![],
             worn: vec![0.0; METRES * METRES],
+            packed: vec![0.0; METRES * METRES],
             broken: vec![0.0; SIDE * SIDE],
             tally: Tally::default(),
             chance: Chance::new(seed, "marks", 0),
@@ -166,9 +173,9 @@ impl Marks {
 
     /// Somebody of a tribe leaves a thing they made where it was used, if it is worth more there than what already stands in that spot.
     /// `used` is true for whoever came to use the very thing that stands there. They only mend it with what lies around.
-    pub fn leave(&mut self, at: [f32; 2], thing: &Thing, doing: usize, home: [f32; 2], tribe: usize, used: bool) {
+    pub fn leave(&mut self, at: [f32; 2], thing: &Thing, doing: usize, home: [f32; 2], tribe: usize, used: bool) -> f32 {
         if !STAYS.contains(&doing) {
-            return;
+            return 0.0;
         }
         // What would not hold up by itself lies in a heap and is no use to anyone.
         let mut thing = if doing == 6 { thing.set_down() } else { thing.stand(0.0) };
@@ -176,7 +183,7 @@ impl Marks {
         let gives = doings::outcome(&thing, doing);
         let worth = sum(&gives);
         if worth < RUBBISH * 2.0 {
-            return;
+            return 0.0;
         }
         // Beside one that is finished there may be a second for the same.
         let near = |s: &Standing| s.far(at) < if s.doing as usize == doing && s.long < DONE { ALIKE } else { APART };
@@ -199,11 +206,12 @@ impl Marks {
                     s.at = [0, 1].map(|i| s.at[i] - s.step[i] * (s.long - was));
                 }
                 s.credit(tribe);
+                return s.long - was;
             }
-            return;
+            return 0.0;
         }
         if self.standing.iter().any(|s| near(s) && s.worth() + 0.1 >= worth) {
-            return;
+            return 0.0;
         }
         // What stood there goes into the new one, as far as it was for the same.
         let alike = self.standing.iter().filter(|s| near(s) && s.doing as usize == doing);
@@ -211,14 +219,14 @@ impl Marks {
         // Only what it replaces and what is small goes. Where something large stands for another use, or a second one, nothing else is built.
         let goes = |s: &Standing| old.as_ref().is_some_and(|o| o.id == s.id) || near(s) && s.long < SMALL;
         if self.standing.iter().any(|s| near(s) && !goes(s)) {
-            return;
+            return 0.0;
         }
         self.standing.retain(|s| !goes(s));
         if self.standing.len() >= MOST {
             let worths = self.standing.iter().map(Standing::worth).enumerate();
             match worths.min_by(|a, b| a.1.total_cmp(&b.1)) {
                 Some((i, least)) if least < worth => self.standing.remove(i),
-                _ => return,
+                _ => return 0.0,
             };
         }
         self.next += 1;
@@ -240,6 +248,7 @@ impl Marks {
         };
         new.credit(tribe);
         self.standing.push(new);
+        1.0
     }
 
     /// The standing thing within `range` metres of a spot that stills a need best, of those that `suits` allows.
@@ -299,7 +308,10 @@ impl Marks {
 
     /// One day of weather on everything that stands.
     fn day(&mut self, l: &Island) {
-        self.worn.iter_mut().for_each(|w| *w *= 1.0 - HEALS);
+        for (w, p) in self.worn.iter_mut().zip(&mut self.packed) {
+            *p += if *w > *p { (*w - *p) * PACKS } else { -*p * LOOSENS };
+            *w = (*w * (1.0 - HEALS)).max(*p * STAYS_BARE);
+        }
         let (gust, rain, shake) = (l.sky.gust(), l.sky.rain, l.below.shake);
         let air = Air {
             heat: f64::from(l.sky.heat),
@@ -347,7 +359,7 @@ impl Marks {
             d.real(s.long);
             s.at.iter().chain(&s.gives).chain(&s.step).for_each(|v| d.real(*v));
         }
-        self.worn.iter().chain(&self.broken).for_each(|v| d.real(*v));
+        self.worn.iter().chain(&self.packed).chain(&self.broken).for_each(|v| d.real(*v));
     }
 }
 
