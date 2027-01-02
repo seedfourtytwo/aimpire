@@ -200,12 +200,12 @@ pub fn lands(lands: u64) {
             l.nature.animals.map(|a| (a * 10.0).round() / 10.0)
         );
         if k < 6 {
-            for z in (0..40).step_by(2) {
+            for z in (0..aimpire_core::land::SIDE).step_by(2) {
                 println!(
                     "{}",
-                    (0..40)
+                    (0..aimpire_core::land::SIDE)
                         .map(|x| {
-                            let i = z * 40 + x;
+                            let i = z * aimpire_core::land::SIDE + x;
                             if l.rock[i] <= 0.0 {
                                 ' '
                             } else if l.pool[i] > 0.1 {

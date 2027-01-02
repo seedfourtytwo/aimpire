@@ -27,6 +27,7 @@
 //! What is simple here on purpose: nobody sleeps, a thing is used where it was made up and never
 //! wears out, and food is a share of what grows in a cell.
 
+pub mod adrift;
 pub mod ages;
 pub mod beliefs;
 pub mod body;
@@ -215,10 +216,11 @@ impl People {
             return;
         }
         match std::mem::replace(&mut self.bodies[i].goal, Goal::Think) {
-            Goal::Think if self.meets(i, step, land) || self.sets_out(i, step, land) || self.finds(i) || self.visits(i, step) || self.answers(i, step, land) || self.begs(i, step, land) => {}
+            Goal::Think if self.meets(i, step, land) || self.sets_out(i, step, land) || self.finds(i) || self.visits(i, step, land) || self.answers(i, step, land) || self.begs(i, step, land) => {}
             Goal::Trip { errand, since } => self.goes(i, step, errand, since, land),
             rite @ Goal::Rite { .. } => self.perform(i, step, rite, land),
             Goal::Think => self.think(i, step, land),
+            Goal::Adrift { thing, since, lost } => self.drifts(i, step, (thing, since, lost), land, SECONDS),
             Goal::Flee { cell, until } => {
                 if step < until && self.bodies[i].run(ground::middle(cell), land, SECONDS) {
                     self.bodies[i].goal = Goal::Flee { cell, until };
@@ -237,9 +239,14 @@ impl People {
                         None => Goal::Think,
                     }
                 } else if stuck {
-                    // Whatever they try, the sea lies between. Then they swim for it, rather than stand there until they die.
-                    self.bodies[i].swims = true;
-                    Goal::Walk { cell, tries, then }
+                    // Whatever they try, the sea lies between. Then they swim for it, rather than stand there until they die. But nobody
+                    // swims out to where no shore is near.
+                    if land.reaches(ground::cell(self.bodies[i].at), cell) {
+                        self.bodies[i].swims = true;
+                        Goal::Walk { cell, tries, then }
+                    } else {
+                        Goal::Think
+                    }
                 } else if self.bodies[i].there(ground::middle(cell)) {
                     let seconds = self.arrive(i, step, then.doing());
                     Goal::Do {
@@ -453,6 +460,7 @@ impl People {
                 if tried.doing == WEARS {
                     self.bodies[i].dress(&thing, tried.gave[2]);
                 }
+                self.carried_off(i, step, tried.doing, &thing, land);
                 if hunt::strikes(tried.doing) {
                     self.hit(i, step, &thing, tried.doing, land);
                 }
@@ -560,6 +568,7 @@ impl Part for People {
         let (step, land) = (shared.step, &mut *shared.land);
         if self.ground.day != land.island.day {
             self.ground.new_day(land);
+            self.cut_off(step, land);
             self.move_on(step, land);
             self.drift_apart(step, land);
             self.tell_stories(step, land);

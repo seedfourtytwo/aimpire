@@ -47,6 +47,7 @@ mod paths;
 mod praise;
 mod rites;
 mod science;
+mod shores;
 mod skills;
 mod speech;
 mod splits;
@@ -191,6 +192,7 @@ fn main() {
         Some("herds") => herds::run(number(1)),
         Some("hunted") => herds::hunted(number(1), number(2)),
         Some("events") => apart::events(number(1), number(2) as u32),
+        Some("shores") => shores::run(number(1), number(2)),
         Some("homes") => homes::run(number(1), number(2)),
         Some("heaps") => heaps::run(number(1), number(2)),
         Some("ends") => ends::run(number(1), number(2), args.get(3).and_then(|a| a.parse().ok()).unwrap_or(300), args.get(4).is_some()),

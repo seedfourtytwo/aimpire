@@ -217,7 +217,7 @@ impl People {
                 continue;
             }
             let there = cell(to);
-            if land.island.is_land(there) && land.island.pool[there] < 0.05 && land.island.lava[there] < 0.01 && offers(there) > best.1 {
+            if land.reaches(cell(old), there) && land.island.is_land(there) && land.island.pool[there] < 0.05 && land.island.lava[there] < 0.01 && offers(there) > best.1 {
                 best = (Some(there), offers(there));
             }
         }

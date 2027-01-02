@@ -34,6 +34,8 @@ pub struct Land {
     pub heights: Vec<f32>,
     /// Goes up whenever `heights` changes.
     pub shaped: u32,
+    /// Which shore each cell belongs to: cells with the same number can be walked or swum between. 0 is the open sea.
+    pub shores: Vec<u8>,
 }
 
 /// How green the island has to be before anybody lives on it, how much water its soil has to hold, both from 0 to 1, and
@@ -41,6 +43,8 @@ pub struct Land {
 const ENOUGH: f32 = 0.4;
 const DAMP: f32 = 0.25;
 const WAITS: u32 = 12;
+/// How many cells from a shore somebody still swims out. Two shores up to twice as far apart are one.
+const SWUM: i32 = 2;
 /// How cold the far sea may be when they arrive.
 const COLD: f32 = -0.15;
 
@@ -81,6 +85,7 @@ impl Land {
         island.stars.clear();
         island.fell = None;
         let heights = tops(&island);
+        let shores = shores(&island);
         let beasts = Beasts::new(seed, &island);
         let fires = Fires::new(seed);
         Self {
@@ -92,11 +97,13 @@ impl Land {
             meet: Meetings::default(),
             heights,
             shaped: 0,
+            shores,
         }
     }
 
     pub fn pass_day(&mut self) {
         self.island.pass_day();
+        self.shores = shores(&self.island);
         let now = tops(&self.island);
         if now.iter().zip(&self.heights).any(|(a, b)| (a - b).abs() > MOVED) {
             self.heights = now;
@@ -122,6 +129,10 @@ impl Land {
         } else {
             high
         }
+    }
+    /// Is there a way between two cells, on foot or across water that somebody can swim?
+    pub fn reaches(&self, a: usize, b: usize) -> bool {
+        self.shores[a] == self.shores[b] && self.shores[a] > 0
     }
     /// Degrees in the open now, at the shore.
     pub fn heat(&self) -> f32 {
@@ -187,4 +198,38 @@ fn tops(island: &Island) -> Vec<f32> {
 
 fn mix(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
+}
+
+/// Number the shores. Land, and ice that carries, belongs together with everything near enough to swim to.
+fn shores(l: &Island) -> Vec<u8> {
+    let firm = |i: usize| l.is_land(i) || l.ice[i] > crate::weather::seldom::CARRIES;
+    let mut of = vec![0u8; SIDE * SIDE];
+    let mut near = vec![false; SIDE * SIDE];
+    for i in (0..SIDE * SIDE).filter(|i| firm(*i)) {
+        let (x, z) = ((i % SIDE) as i32, (i / SIDE) as i32);
+        for (a, b) in (-SWUM..=SWUM).flat_map(|a| (-SWUM..=SWUM).map(move |b| (a, b))) {
+            let (x, z) = (x + a, z + b);
+            if (0..SIDE as i32).contains(&x) && (0..SIDE as i32).contains(&z) {
+                near[z as usize * SIDE + x as usize] = true;
+            }
+        }
+    }
+    let mut next = 0;
+    for start in 0..SIDE * SIDE {
+        if !near[start] || of[start] > 0 {
+            continue;
+        }
+        next += 1;
+        let mut open = vec![start];
+        of[start] = next;
+        while let Some(i) = open.pop() {
+            for (j, _, _) in crate::weather::island::around(i) {
+                if near[j] && of[j] == 0 {
+                    of[j] = next;
+                    open.push(j);
+                }
+            }
+        }
+    }
+    of
 }

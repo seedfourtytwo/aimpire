@@ -481,7 +481,7 @@ impl People {
     }
 
     /// Somebody with time on their hands, or with an empty belly and a memory of easy food, sets out for where others live.
-    pub(super) fn visits(&mut self, i: usize, step: u64) -> bool {
+    pub(super) fn visits(&mut self, i: usize, step: u64, land: &Land) -> bool {
         let b = &self.bodies[i];
         if !self.mingles || b.days(step) < GROWN || b.wants[0] > 0.5 || b.wants[2] > 0.6 || b.strength < 0.5 {
             return false;
@@ -491,7 +491,7 @@ impl People {
         let own = self.tribes[b.tribe as usize].have[STAR];
         let shines = |t: usize| if self.tribes[t].have[STAR] > own && b.toward[t].knows { DRAWS * self.prizes(i) } else { 0.0 };
         let draw = |t: &Toward| (t.warm + 2.0 * t.worth.iter().skip(1).copied().fold(0.0, f32::max) * if b.wants[1] > 0.6 { 1.5 } else { 1.0 }).max(0.0);
-        let living = |t: &usize| *t != b.tribe as usize && self.bodies.iter().any(|o| o.tribe as usize == *t);
+        let living = |t: &usize| *t != b.tribe as usize && land.reaches(cell(b.at), cell(self.tribes[*t].home)) && self.bodies.iter().any(|o| o.tribe as usize == *t);
         // Whoever fears them stays away.
         let pulls: Vec<(usize, f32)> = (0..self.tribes.len())
             .filter(living)

@@ -267,7 +267,7 @@ impl Ground {
             // Whoever has something to strike with goes where animals are.
             let prey = hunt::strikes(doing) && land.beasts.all.iter().any(|b| far([b.x, b.z], middle(i)) < PREY);
             let good = good + if prey { 0.15 } else { 0.0 };
-            if gives > 0.05 && best.is_none_or(|b| good > b.1) {
+            if gives > 0.05 && best.is_none_or(|b| good > b.1) && land.reaches(middle_cell, i) {
                 best = Some((i, good));
             }
         }

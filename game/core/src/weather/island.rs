@@ -12,7 +12,9 @@ use crate::{
 use serde::{Deserialize, Serialize};
 
 /// Cells along one side.
-pub const SIDE: usize = 40;
+pub const SIDE: usize = 64;
+/// How many of them the home land takes up, in the middle. Around it is the sea, and somewhere in it another shore.
+pub const HOME: usize = 40;
 /// Days in a year.
 pub const YEAR: u32 = 120;
 
@@ -99,6 +101,8 @@ pub struct Island {
     pub chance: Chance,
     pub sky: Sky,
     pub below: Below,
+    /// Another shore across the sea: the cell in its middle, and how many cells it reaches from there.
+    pub far: [f32; 3],
     /// Bare rock. Zero or less is sea.
     pub rock: Vec<f32>,
     /// What the soil is like: 0 heavy clay, 1 loose sand that lets water through and feeds little.
@@ -168,6 +172,10 @@ impl Waves {
 
 /// How far the soil of a whole island may lean towards clay or sand, in the measure of its waves.
 const LEANS: f32 = 0.25;
+/// How deep the sea is at most, in the measure of `rock`.
+const DEEP: f32 = -12.0;
+/// How many cells of water lie between the home land and the other shore.
+const WATER: [f32; 2] = [7.5, 11.0];
 
 pub const NEAR: [(i32, i32); 8] = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)];
 
@@ -192,11 +200,12 @@ impl Island {
         let waves = Waves::new(&mut chance, 0.12, 0.05, 14);
         // A ridge runs across the island and bends, so people on either side seldom meet.
         let (turn, bend) = (chance.unit() * std::f32::consts::PI, chance.between(-0.5, 0.5));
-        let half = SIDE as f32 / 2.0;
+        let half = HOME as f32 / 2.0;
+        let edge = (SIDE - HOME) as f32 / 2.0;
         let mut rock = none();
         let (mut top, mut vent) = (-9.0f32, 0);
         for (i, high) in rock.iter_mut().enumerate() {
-            let (x, y) = ((i % SIDE) as f32, (i / SIDE) as f32);
+            let (x, y) = ((i % SIDE) as f32 - edge, (i / SIDE) as f32 - edge);
             let (dx, dy) = ((x - half + 0.5) / half, (y - half + 0.5) / half);
             let (along, across) = (dx * cos(turn) + dy * sin(turn), dy * cos(turn) - dx * sin(turn));
             let ridge = (1.0 - (across - bend * along * along).abs() / 0.3).max(0.0);
@@ -209,10 +218,14 @@ impl Island {
             // Halfway between two humps the sea may run through.
             let between = (1.0 - (next - out) / 0.55).max(0.0) * nature.strait;
             *high = (1.0 - out * 1.35) * 5.5 + ridge * ridge * 7.0 * nature.ridge * (1.0 - out).max(0.0) + waves.at(x, y) * 2.3 * (1.0 - out * 0.5) - 1.2 - between * 8.0;
+            // Far out nothing but sea.
+            let beyond = dx.abs().max(dy.abs()) - 1.0;
+            *high = if beyond > 0.0 { high.min(-3.0 * beyond) } else { *high }.max(DEEP);
             if *high > top {
                 (top, vent) = (*high, i as u32);
             }
         }
+        let far = Self::another_shore(&mut rock, &mut chance);
         let mut land = Self {
             dials: nature.dials,
             nature,
@@ -220,6 +233,7 @@ impl Island {
             chance,
             sky: Sky { heat: 15.0, ..Sky::default() },
             below: Below { vent, ..Below::default() },
+            far,
             rock,
             sandy: none(),
             bed: vec![Bed::Granite; SIDE * SIDE],
@@ -259,11 +273,49 @@ impl Island {
         land
     }
 
+    /// Raise a small island out of the sea, across enough water that nobody swims it, in a place the home land leaves free.
+    fn another_shore(rock: &mut [f32], chance: &mut Chance) -> [f32; 3] {
+        let wide = chance.between(4.2, 5.6);
+        let (want, start) = (chance.between(WATER[0], WATER[1]), chance.unit() * std::f32::consts::TAU);
+        let home: Vec<(f32, f32)> = (0..SIDE * SIDE).filter(|i| rock[*i] > 0.0).map(|i| ((i % SIDE) as f32, (i / SIDE) as f32)).collect();
+        let (middle, most) = ((SIDE - 1) as f32 / 2.0, (SIDE - 1) as f32 / 2.0 - wide - 1.0);
+        let mut best = ([0.0; 3], f32::MAX);
+        for n in 0..96 {
+            let (way, out) = (start + (n % 24) as f32 / 24.0 * std::f32::consts::TAU, 1.0 - 0.08 * (n / 24) as f32);
+            // To the rim of the square sea, so there is more room in the corners.
+            let (c, s) = (cos(way), sin(way));
+            let out = most * out / c.abs().max(s.abs());
+            let (x, y) = (middle + c * out, middle + s * out);
+            let water = home.iter().map(|h| (h.0 - x) * (h.0 - x) + (h.1 - y) * (h.1 - y)).fold(f32::MAX, f32::min).sqrt() - wide;
+            let off = (water - want).abs() + if water < WATER[0] { 50.0 } else { 0.0 };
+            if off < best.1 - 0.5 {
+                best = ([x, y, wide], off);
+            }
+        }
+        let [x, y, _] = best.0;
+        let waves = Waves::new(chance, 0.35, 0.1, 6);
+        for (i, high) in rock.iter_mut().enumerate() {
+            let (a, b) = ((i % SIDE) as f32, (i / SIDE) as f32);
+            let out = ((a - x) * (a - x) + (b - y) * (b - y)) / (wide * wide);
+            if out < 2.5 {
+                *high = high.max((1.0 - out) * 4.0 + waves.at(a, b) * 0.9 * (1.0 - out * 0.6).max(0.0));
+            }
+        }
+        best.0
+    }
+
+    /// Is this cell on the other side of the sea?
+    pub fn beyond(&self, i: usize) -> bool {
+        let ([x, y, wide], a, b) = (self.far, (i % SIDE) as f32, (i / SIDE) as f32);
+        ((a - x) * (a - x) + (b - y) * (b - y)).sqrt() < wide * 1.6
+    }
+
     /// Where the soil is sand or clay, and which rock lies below. Large stretches, so places differ.
     fn lay_ground(&mut self) {
         let soils = Waves::new(&mut self.chance, 0.16, 0.05, 6);
         let beds = [Waves::new(&mut self.chance, 0.14, 0.04, 5), Waves::new(&mut self.chance, 0.14, 0.04, 5)];
-        let spot = |i: usize| ((i % SIDE) as f32, (i / SIDE) as f32);
+        let edge = (SIDE - HOME) as f32 / 2.0;
+        let spot = |i: usize| ((i % SIDE) as f32 - edge, (i / SIDE) as f32 - edge);
         // Every island has its poor and its rich stretches. One that is sand from shore to shore feeds nobody.
         let dry = || (0..SIDE * SIDE).filter(|i| self.rock[*i] > 0.0);
         let mean = dry().map(|i| soils.at(spot(i).0, spot(i).1)).sum::<f32>() / dry().count().max(1) as f32;
@@ -280,6 +332,11 @@ impl Island {
                 (false, _) => Bed::Chalk,
             };
         }
+        // The far shore is of the rock that the home land has least of, or nothing of.
+        let all = [Bed::Granite, Bed::Chalk, Bed::Green, Bed::Red];
+        let much = |b: &Bed| (0..SIDE * SIDE).filter(|i| self.is_land(*i) && !self.beyond(*i) && self.bed[*i] == *b).count();
+        let least = all.into_iter().min_by_key(much).expect("four kinds");
+        (0..SIDE * SIDE).filter(|i| self.beyond(*i)).collect::<Vec<_>>().into_iter().for_each(|i| self.bed[i] = least);
     }
 
     pub fn ground(&self, i: usize) -> f32 {

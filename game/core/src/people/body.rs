@@ -138,6 +138,13 @@ pub enum Goal {
         /// What they were at, to go on with afterwards.
         back: Box<Goal>,
     },
+    /// Out at sea on a thing that floats. In `adrift.rs`.
+    Adrift {
+        thing: Box<Thing>,
+        since: u64,
+        /// No shore was in sight since.
+        lost: bool,
+    },
     /// Walk to where others live.
     Visit {
         cell: usize,
@@ -423,6 +430,7 @@ impl Body {
                 (5, *lack as usize, *until, None)
             }
             Goal::Visit { cell, until } => (6, *cell, *until, None),
+            Goal::Adrift { since, .. } => (8, 0, *since, None),
         };
         [kind, cell as u64, until].iter().for_each(|n| digest.number(*n));
         if let Some(then) = then {
