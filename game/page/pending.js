@@ -11,6 +11,7 @@ export function pending(sim, which) {
   if (!w.winter && w.to <= 22) add(7, `Winter comes ${winter.days(w.to)}.`);
   for (const t of all) { const r = sim.rift(which, t); if (r && r.deep > 0.45) add(8, `${cap(words.tribe(t))} are growing apart, and may split.`); }
   for (const a of all) for (const b of all) if (a < b) { const x = sim.between(which, a, b).feels ?? 0, y = sim.between(which, b, a).feels ?? 0; if (x + y < -0.9) add(6, `${cap(words.tribe(a))} and ${words.tribe(b)} are enemies now.`); else if (x + y > 0.9) add(4, `${cap(words.tribe(a))} and ${words.tribe(b)} are friends, for now.`); }
+  for (const c of sim.creeds(which)) if (count(c.tribe) && c.hold * 2 < c.of) add(7.5, `Only ${c.hold} of ${c.of} grown ${words.tribe(c.tribe).slice(4)} still hold to “${words.spell(c.name)}”.${c.harmed >= 0 && sim.step(which) / 14400 - c.harmed < 20 ? ' You did harm there.' : ' Kindness there makes it go deeper.'}`);
   const sun = sim.omen(which); if (sun.earned && sun.left <= 0) add(5, 'You could darken the sun, and nobody can say what they would make of it.');
   const gift = sim.gifts(which).find(g => !g.uses.length); if (gift) add(3, gift.of < 0 ? 'Nobody has tried your last gift yet.' : 'Something the old ones left still lies there untouched.');
   return out.sort((a, b) => b[0] - a[0])[0]?.[1] ?? '';
