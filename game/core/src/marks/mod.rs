@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 /// Which doings leave the thing where it was used: lying under it, climbing on it, pulling it through shallows and leaving it there.
 pub const STAYS: [usize; 3] = [1, 5, 6];
 /// The most things that stand at once. The least useful makes room.
-const MOST: usize = 28;
+const MOST: usize = 48;
 /// Two things need this many metres between them, and two of the same use more: the better one stays.
 const APART: f32 = 3.0;
 const ALIKE: f32 = 7.5;
@@ -36,6 +36,15 @@ const LENGTH: [f32; 2] = [1.63, 0.38];
 /// How much of its length a better one takes over from what stood there, and how much more a thing gives for each length it has more.
 const TAKEN_OVER: f32 = 0.9;
 const ROOM: f32 = 0.05;
+/// What stands breaks the wind up to so many metres away. `HALVES` lengths of a big thing right beside a spot keep off half of it.
+const LEE: f32 = 6.0;
+const HALVES: f32 = 4.0;
+/// A thing with so many cells breaks as much wind as a thing can.
+const BIG: f32 = 20.0;
+/// From this length on a thing is finished, and whoever builds for the same use may begin another one beside it.
+const DONE: f32 = 4.0;
+/// Whatever is shorter than this makes room for something better.
+const SMALL: f32 = 2.0;
 /// How much of a day's weather gets at a long thing: each length shields the next.
 const OPEN: f32 = 0.35;
 /// A thing that gives less than this in all has fallen to rubbish.
@@ -85,9 +94,21 @@ impl Standing {
         self.by[tribe] += 1;
     }
 
+    /// How much wind it breaks at a spot, 1 for a length of something big that stands right there.
+    fn breaks(&self, at: [f32; 2]) -> f32 {
+        let (each, size) = (|n: f32| [0, 1].map(|i| self.at[i] + self.step[i] * n - at[i]), (self.thing.cells() as f32 / BIG).min(1.0));
+        let lengths = (0..self.long.round() as usize).map(|n| each(n as f32)).map(|[x, z]| (1.0 - (x * x + z * z).sqrt() / LEE).max(0.0));
+        size * lengths.sum::<f32>()
+    }
+
     /// What it gives with room for more at once: a longer roof, more water swept. Climbing gets no higher.
     pub fn gives(&self, need: usize) -> f32 {
         self.gives[need] * if self.doing == 5 { 1.0 } else { 1.0 + ROOM * (self.long - 1.0) }
+    }
+
+    /// All it is worth as it stands. Nobody tears down something long for a thing that is a little better by itself.
+    fn worth(&self) -> f32 {
+        (0..NEEDS).map(|n| self.gives(n)).sum()
     }
 }
 
@@ -104,6 +125,8 @@ pub struct Marks {
     pub standing: Vec<Standing>,
     /// How worn the ground is by feet, 0 to 1, metre by metre: `worn[z * METRES + x]`. Cells of the island are too wide for a trail.
     pub worn: Vec<f32>,
+    /// How much wind what stands breaks in each cell of the island, in lengths. Looked at once a day.
+    pub broken: Vec<f32>,
     pub tally: Tally,
     chance: Chance,
     next: u32,
@@ -122,11 +145,23 @@ impl Marks {
         Self {
             standing: vec![],
             worn: vec![0.0; METRES * METRES],
+            broken: vec![0.0; SIDE * SIDE],
             tally: Tally::default(),
             chance: Chance::new(seed, "marks", 0),
             next: 0,
             ways: Ways::earth(),
         }
+    }
+
+    /// How much of the wind is kept off a spot by what stands around it, 0 to 1. Trees and hills are not counted.
+    pub fn lee(&self, at: [f32; 2]) -> f32 {
+        let broken = self.broken[cell(at[0], at[1])];
+        broken / (broken + HALVES)
+    }
+
+    /// How many lengths of things stand within `range` metres of a spot.
+    pub fn around(&self, at: [f32; 2], range: f32) -> f32 {
+        self.standing.iter().filter(|s| s.far(at) < range).map(|s| s.long).sum()
     }
 
     /// Somebody of a tribe leaves a thing they made where it was used, if it is worth more there than what already stands in that spot.
@@ -143,30 +178,44 @@ impl Marks {
         if worth < RUBBISH * 2.0 {
             return;
         }
-        let near = |s: &Standing| s.far(at) < if s.doing as usize == doing { ALIKE } else { APART };
+        // Beside one that is finished there may be a second for the same.
+        let near = |s: &Standing| s.far(at) < if s.doing as usize == doing && s.long < DONE { ALIKE } else { APART };
         // Whoever makes something no better for the same puts it on at the end, as far as it is any good and nothing is in the way.
         if let Some(k) = (0..self.standing.len()).find(|k| {
             let s = &self.standing[*k];
-            near(s) && s.doing as usize == doing && sum(&s.gives) + 0.1 >= worth
+            near(s) && s.doing as usize == doing && s.worth() + 0.1 >= worth
         }) {
             let s = &self.standing[k];
-            let end = [0, 1].map(|i| s.at[i] + s.step[i] * s.long);
-            if self.standing.iter().all(|o| o.id == s.id || o.far(end) > APART / 2.0) {
+            // At the far end, or else at the near one, as long as the middle of the home stays open.
+            let free = |to: [f32; 2]| self.standing.iter().all(|o| o.id == s.id || o.far(to) > APART / 2.0);
+            let (far_end, near_end) = ([0, 1].map(|i| s.at[i] + s.step[i] * s.long), [0, 1].map(|i| s.at[i] - s.step[i]));
+            let open = far(near_end, home) > APART && free(near_end);
+            if free(far_end) || open {
+                let inwards = !free(far_end);
                 let s = &mut self.standing[k];
+                let was = s.long;
                 s.long += ADDS * if used { MENDS } else { 1.0 } * (worth / sum(&s.gives)).min(1.0) * (1.0 - s.long / LONGEST);
+                if inwards {
+                    s.at = [0, 1].map(|i| s.at[i] - s.step[i] * (s.long - was));
+                }
                 s.credit(tribe);
             }
             return;
         }
-        if self.standing.iter().any(|s| near(s) && sum(&s.gives) + 0.1 >= worth) {
+        if self.standing.iter().any(|s| near(s) && s.worth() + 0.1 >= worth) {
             return;
         }
         // What stood there goes into the new one, as far as it was for the same.
         let alike = self.standing.iter().filter(|s| near(s) && s.doing as usize == doing);
         let old = alike.max_by(|a, b| a.long.total_cmp(&b.long).then(b.id.cmp(&a.id))).cloned();
-        self.standing.retain(|s| !near(s));
+        // Only what it replaces and what is small goes. Where something large stands for another use, or a second one, nothing else is built.
+        let goes = |s: &Standing| old.as_ref().is_some_and(|o| o.id == s.id) || near(s) && s.long < SMALL;
+        if self.standing.iter().any(|s| near(s) && !goes(s)) {
+            return;
+        }
+        self.standing.retain(|s| !goes(s));
         if self.standing.len() >= MOST {
-            let worths = self.standing.iter().map(|s| sum(&s.gives)).enumerate();
+            let worths = self.standing.iter().map(Standing::worth).enumerate();
             match worths.min_by(|a, b| a.1.total_cmp(&b.1)) {
                 Some((i, least)) if least < worth => self.standing.remove(i),
                 _ => return,
@@ -193,10 +242,14 @@ impl Marks {
         self.standing.push(new);
     }
 
-    /// The standing thing within `range` metres of a spot that stills a need best.
-    pub fn best(&self, need: usize, from: [f32; 2], range: f32) -> Option<&Standing> {
+    /// The standing thing within `range` metres of a spot that stills a need best, of those that `suits` allows.
+    pub fn best(&self, need: usize, from: [f32; 2], range: f32, suits: impl Fn(&&Standing) -> bool) -> Option<&Standing> {
         let near = |s: &&Standing| (s.at[0] - from[0]) * (s.at[0] - from[0]) + (s.at[1] - from[1]) * (s.at[1] - from[1]) < range * range;
-        self.standing.iter().filter(near).max_by(|a, b| a.gives(need).total_cmp(&b.gives(need)).then(b.id.cmp(&a.id)))
+        self.standing
+            .iter()
+            .filter(near)
+            .filter(suits)
+            .max_by(|a, b| a.gives(need).total_cmp(&b.gives(need)).then(b.id.cmp(&a.id)))
     }
 
     /// One like this that stands within reach already, so nobody has to haul it together again.
@@ -253,7 +306,15 @@ impl Marks {
             damp: if rain > 0.02 { 0.95 } else { 0.5 },
             ..Air::default()
         };
+        for (i, b) in self.broken.iter_mut().enumerate() {
+            let at = [i % SIDE, i / SIDE].map(|v| v as f32 * GAP - Land::reach());
+            *b = self.standing.iter().map(|s| s.breaks(at)).sum();
+        }
         for k in 0..self.standing.len() {
+            // The others around it keep the wind off.
+            let s = &self.standing[k];
+            let others = (self.broken[cell(s.at[0], s.at[1])] - s.breaks(s.at)).max(0.0);
+            let gust = gust * (1.0 - others / (others + HALVES));
             let ways = &self.ways;
             let s = &mut self.standing[k];
             s.age += 1;
@@ -272,7 +333,7 @@ impl Marks {
             self.lose(k, OPEN, |_, kind, luck| {
                 // Wind tears at what is weak, rain washes away what goes soft in it, and what is foul crumbles.
                 let soft = if kind.pull_wet < kind.pull * 0.6 { rain * 0.6 } else { 0.0 };
-                let torn = (0.0015 + 0.03 * (gust - 0.9).max(0.0) + 0.1 * shake) / kind.pull;
+                let torn = (0.0015 * (1.0 - others / (others + HALVES)) + 0.03 * (gust - 0.9).max(0.0) + 0.1 * shake) / kind.pull;
                 luck.unit() < torn + soft + 0.03 * kind.lump.foul as f32
             });
         }
@@ -286,8 +347,13 @@ impl Marks {
             d.real(s.long);
             s.at.iter().chain(&s.gives).chain(&s.step).for_each(|v| d.real(*v));
         }
-        self.worn.iter().for_each(|v| d.real(*v));
+        self.worn.iter().chain(&self.broken).for_each(|v| d.real(*v));
     }
+}
+
+fn far(a: [f32; 2], b: [f32; 2]) -> f32 {
+    let (x, z) = (a[0] - b[0], a[1] - b[1]);
+    (x * x + z * z).sqrt()
 }
 
 fn sum(gives: &[f32; NEEDS]) -> f32 {

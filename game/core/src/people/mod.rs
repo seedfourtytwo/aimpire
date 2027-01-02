@@ -90,6 +90,8 @@ pub const BURNS: usize = 8;
 pub const WEARS: usize = 9;
 /// How many tries somebody remembers. Enough for a third of a life, and it keeps saves small.
 const REMEMBERS: usize = 400;
+/// How many lie under one length of a roof.
+const FITS: f32 = 1.5;
 
 #[derive(Serialize, Deserialize)]
 pub struct People {
@@ -325,6 +327,12 @@ impl People {
     fn set_out(&mut self, i: usize, step: u64, then: Busy, land: &Land) {
         let (tribe, at) = (&self.tribes[self.bodies[i].tribe as usize], self.bodies[i].at);
         // Where nothing fits they try it where they stand, and learn that it does nothing there.
+        // Under a roof there is room for so many. Whoever finds it full lies down elsewhere, or builds.
+        let heads = |b: &Body, c: usize| matches!(b.goal, Goal::Walk { cell, .. } | Goal::Do { cell, .. } if cell == c);
+        let fits = |s: &&Standing| {
+            let here = ground::cell(s.at);
+            s.doing != 1 || (self.bodies.iter().enumerate().filter(|(o, b)| *o != i && heads(b, here)).count() as f32) < s.long * FITS
+        };
         let own = match then.doing() {
             BURNS => Some(flame::seek(land, tribe.home, at)),
             doing => {
@@ -333,9 +341,9 @@ impl People {
                     Busy::Try(plan) => {
                         // Unless that spot is picked bare.
                         let bears = |s: &&Standing| self.ground.gives(land, ground::cell(s.at), doing) > BEARS;
-                        land.marks.same(&plan.thing, doing, tribe.home, ground::RANGE).filter(bears)
+                        land.marks.same(&plan.thing, doing, tribe.home, ground::RANGE).filter(bears).filter(fits)
                     }
-                    Busy::Urge(need) => land.marks.best(*need as usize, tribe.home, ground::RANGE).filter(|s| {
+                    Busy::Urge(need) => land.marks.best(*need as usize, tribe.home, ground::RANGE, fits).filter(|s| {
                         let left = self.ground.gives(land, ground::cell(s.at), s.doing as usize);
                         s.gives(*need as usize) * left > body::BARE[*need as usize]
                     }),
@@ -383,7 +391,7 @@ impl People {
             Busy::Urge(need) => {
                 // Bare hands, or something that stands here and does better.
                 let (n, at) = (need as usize, ground::middle(cell));
-                let stands = land.marks.best(n, at, 1.0).map_or(0.0, |s| s.gives(n) * self.ground.gives(land, cell, s.doing as usize));
+                let stands = land.marks.best(n, at, 1.0, |_| true).map_or(0.0, |s| s.gives(n) * self.ground.gives(land, cell, s.doing as usize));
                 let own = body::BARE[n] * gives;
                 land.marks.tally.used += u32::from(stands > own);
                 let took = self.bodies[i].bare(need, own.max(stands));
@@ -559,7 +567,9 @@ impl Part for People {
             self.day_of_meals();
             for (t, tribe) in self.tribes.iter_mut().enumerate() {
                 tribe.fade();
-                Ground::tread(land, tribe.home, self.bodies.iter().filter(|b| b.tribe as usize == t).count());
+                let many = self.bodies.iter().filter(|b| b.tribe as usize == t).count();
+                Ground::tread(land, tribe.home, many);
+                Ground::heap_up(land, tribe.home, many);
             }
         }
         self.make_of_it(step);

@@ -200,7 +200,7 @@ impl People {
             } else {
                 0.0
             };
-            b.wear(heat - chill + land.fires.warmth(b.at[0], b.at[1]), SECONDS);
+            b.wear(heat - chill + land.fires.warmth(b.at[0], b.at[1]), land.marks.lee(b.at), SECONDS);
             let days = b.days(step);
             if b.strength <= 0.0 {
                 let worst = (0..3).fold(0, |w, n| if b.wants[n] > b.wants[w] { n } else { w });

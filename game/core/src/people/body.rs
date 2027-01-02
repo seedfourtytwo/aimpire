@@ -35,6 +35,8 @@ const PACE: f32 = 1.8;
 const DRIES: f32 = 0.0035;
 pub(super) const HUNGERS: f32 = 0.004;
 const COOLS: f32 = 0.008;
+/// How much of the cold is wind, and stays away where nothing blows.
+const BITES: f32 = 0.5;
 /// How much more food a naked body needs at freezing point, against a mild day: it burns food to stay warm.
 const BURNS_MORE: f32 = 1.0;
 /// A body feels no cold above this many degrees.
@@ -345,13 +347,13 @@ impl Body {
         }
     }
 
-    /// Time wears on a body. `heat` is in degrees.
-    pub fn wear(&mut self, heat: f32, seconds: f32) {
+    /// Time wears on a body. `heat` is in degrees, `lee` is how much of the wind is kept off, 0 to 1.
+    pub fn wear(&mut self, heat: f32, lee: f32, seconds: f32) {
         if self.strength <= 0.0 {
             return;
         }
         // What they wear keeps the cold out wherever they go.
-        let chill = ((MILD - heat) / MILD).clamp(0.0, 1.5) / (1.0 + self.worn.as_ref().map_or(0.0, |w| w.warm));
+        let chill = ((MILD - heat) / MILD).clamp(0.0, 1.5) * (1.0 - BITES * lee) / (1.0 + self.worn.as_ref().map_or(0.0, |w| w.warm));
         let (cold, hungers) = (COOLS * chill, HUNGERS * (1.0 + BURNS_MORE * chill));
         self.used += hungers * seconds;
         for (want, grows) in self.wants.iter_mut().zip([DRIES, hungers, cold - if heat > MILD { COOLS } else { 0.0 }]) {

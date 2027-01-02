@@ -261,12 +261,12 @@ fn who_ate_well_lives_longer_without_food() {
         for _ in 0..plenty * 960 {
             eaten += b.wants[1];
             b.wants = [0.0; 3];
-            b.wear(mild, 0.25);
+            b.wear(mild, 0.0, 0.25);
         }
         let mut days = 0.0;
         while b.strength > 0.0 {
             (b.wants[0], b.wants[2]) = (0.0, 0.0);
-            b.wear(mild, 0.25);
+            b.wear(mild, 0.0, 0.25);
             days += 1.0 / 960.0;
         }
         (days, eaten)
