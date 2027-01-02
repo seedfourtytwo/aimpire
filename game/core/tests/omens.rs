@@ -1,7 +1,7 @@
 //! The sun goes dark: seldom, only for a god many feel strongly about, and each people makes its own of it.
 
 use aimpire_core::{
-    people::{omens::Cause, What},
+    people::{omens::Cause, Act, What},
     save,
     weather::DAY_STEPS,
     Deed, World,
@@ -58,6 +58,10 @@ fn all_stand_and_look_and_then_each_people_says_what_it_was_and_a_save_goes_on_t
     });
     assert_eq!(w.digest(), again.digest());
     assert_eq!(said(&w).len(), w.people.tribes.len());
+    // It is the biggest thing a god does, so they will tell of it.
+    let of = |id: u32| w.people.truths.iter().any(|t| t.id == id && t.act == Act::Darkened);
+    let tell = w.people.bodies.iter().filter(|b| b.stories.iter().any(|s| of(s.of))).count();
+    assert!(tell * 2 > w.people.bodies.len(), "only {tell} tell of it");
 }
 
 #[test]
