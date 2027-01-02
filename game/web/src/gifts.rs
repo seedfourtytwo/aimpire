@@ -107,6 +107,15 @@ pub extern "C" fn star_waits(which: u32) -> u32 {
     with(|d| d.world(which).map_or(0, |w| aimpire_core::weather::star::waits(&w.land.island)))
 }
 
+/// 1 if the god can call a star down here now: dry land, and the last one long enough ago.
+#[no_mangle]
+pub extern "C" fn star_can(which: u32, x: f32, z: f32) -> u32 {
+    with(|d| {
+        d.world(which)
+            .map_or(0, |w| u32::from(aimpire_core::weather::star::can(&w.land.island, aimpire_core::people::ground::cell([x, z]))))
+    })
+}
+
 /// How many pieces of stars each people has, and then the numbers of those who carry one right now.
 #[no_mangle]
 pub extern "C" fn iron(which: u32) -> usize {

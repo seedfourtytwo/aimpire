@@ -61,7 +61,13 @@ fn live(seed: u64, days: u64, none: bool) -> (String, End) {
             .filter(|d| best(*d, true) > best(*d, false))
             .map(|d| format!("{d}: {:.2} for {:.2}", best(d, true), best(d, false)))
             .collect();
-        line += &format!("    people {t}, {} of them, {} pieces; best with it {}\n", own.len(), tribe.have[STAR], uses.join(", "));
+        line += &format!(
+            "    people {t}, {} of them, {} pieces, prize them {:.2}; best with it {}\n",
+            own.len(),
+            tribe.have[STAR],
+            tribe.prizes,
+            uses.join(", ")
+        );
     }
     let count = |f: fn(&What) -> bool| w.people.tales.iter().filter(|t| f(&t.what)).count() as f32;
     let lives = |t: u8| w.people.bodies.iter().any(|b| b.tribe == t);

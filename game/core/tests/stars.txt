@@ -16,3 +16,13 @@ PIECES LEFT LYING  Only whoever lacked almost nothing used to go, and that is ha
 Now they may lack more, the nearer it is (`EAGER`).
 
 A POLE WITH AN IRON TIP brings 3.8 food where the best of stone brings 2.3, in `tests/stars.rs`, without people.
+
+WHAT A PIECE IS WORTH TO THEM (RULES 41, 2 January 2027). Before, everybody wanted iron, written in. Now it begins as curiosity (0.3) and
+moves each evening towards how much better their best thing with it is than their best without (`weigh_stars`). `lab stars 16 240`:
+  people left 20.4 +- 2.4, peoples 2.8 +- 0.3, killed by strangers 0.4 +- 0.2
+  told of a piece given 21.2 +- 7.1, taken 20.1 +- 6.2 (so taking is no longer the usual way)
+Peoples come to differ: of those left, 12 do something best with it and most of them prize it at 0.8 to 2.5, others had some, made nothing
+of it and are down to 0 to 0.1.
+
+FOOD LEFT BEHIND (`lab heaps 12 120`): on one land 25 starved while food lay where nobody lived any more. Hungry people now go for it within
+30 m. None lies unused now, but on that land 24 starved all the same: it was a third of a meal for each.
