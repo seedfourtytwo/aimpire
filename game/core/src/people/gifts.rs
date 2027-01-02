@@ -3,7 +3,7 @@
 //! Nobody is told what a gift is for. Whoever finds it asks their own brain what it could be good for, tries it for that, and keeps it in mind
 //! if it does more than what they had. Then it is a thing like any other: they make it again, change it, and others copy it.
 
-use super::{body::far, body::Goal, ground, hands::Hands, stores::PUTS, tribe::kinds, People};
+use super::{body::far, body::Goal, ground, hands::Hands, names::Topic, stores::PUTS, tribe::kinds, People};
 use crate::{
     craft::{
         thing::{near, N},
@@ -153,11 +153,11 @@ impl People {
     }
 
     /// Somebody tried what they took from a gift. If it did them good, they go on from it.
-    pub(super) fn used_gift(&mut self, i: usize, step: u64, doing: usize, work: u32, gave: [f32; NEEDS], best: f32) {
-        let Some(g) = self.gifts.iter_mut().find(|g| g.work == work) else { return };
+    pub(super) fn used_gift(&mut self, i: usize, step: u64, doing: usize, work: u32, gave: [f32; NEEDS], best: f32) -> bool {
+        let Some(g) = self.gifts.iter_mut().find(|g| g.work == work) else { return false };
         let (who, better) = (self.bodies[i].id, gave.iter().sum::<f32>() - best);
         if g.uses.iter().any(|u| u.who == who && u.doing as usize == doing) {
-            return;
+            return false;
         }
         let tribe = self.bodies[i].tribe;
         let first = g.uses.iter().all(|u| u.better < better);
@@ -178,6 +178,20 @@ impl People {
             if first {
                 self.minds.found_use(step, who, work, doing, gave);
             }
+        }
+        better > BETTER
+    }
+
+    /// Whoever saw it used has met the gift, and if it did them good they shout for the others.
+    pub(super) fn speaks_of_gift(&mut self, i: usize, step: u64, doing: usize, work: u32, good: bool, saw: &[u32]) {
+        let Some(at) = self.gifts.iter().find(|g| g.work == work).map(|g| g.at) else { return };
+        for j in 0..self.bodies.len() {
+            if j == i || saw.contains(&self.bodies[j].id) {
+                self.met_with(j, step, Topic::Gift(work), Some(doing), &[]);
+            }
+        }
+        if good {
+            self.shouts(i, step, Topic::Gift(work), at);
         }
     }
 

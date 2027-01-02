@@ -19,6 +19,9 @@
 //! - `loans.rs`: a hand with the work and words, between peoples on good terms.
 //! - `rites.rs`: gestures against a lack, and what people credit them with.
 //! - `legends.rs`: what they tell of the god's deeds long after, and get wrong.
+//! - `shouts.rs`: calling others to what has a name, and names the god carves.
+//! - `senses.rs`: words for what they sense.
+//! - `names.rs`: names for what has no word, made of two words they know.
 //! - `guess.rs`: what they expect the god to do next, learnt from what it did.
 //! - `creed.rs`: customs that take root in a spot, are handed on and outlive those who began them.
 //! - `signs.rs`: what people make of what the god does.
@@ -49,8 +52,11 @@ pub mod insight;
 pub mod legends;
 mod life;
 pub mod loans;
+pub mod names;
 pub mod omens;
 pub mod rites;
+pub mod senses;
+pub mod shouts;
 pub mod signs;
 pub mod speech;
 pub mod stars;
@@ -142,6 +148,8 @@ pub struct People {
     pub carvings: Vec<Carving>,
     pub gifts: Vec<Gift>,
     pub omen: omens::Omen,
+    /// What they call things that have no word, and how well that is understood.
+    pub named: names::Named,
     luck: Chance,
 }
 
@@ -178,6 +186,7 @@ impl People {
             carvings: vec![],
             gifts: vec![],
             omen: omens::Omen::default(),
+            named: names::Named::default(),
             luck: Chance::new(seed, "people", 0),
         };
         people.settle(0, land);
@@ -451,7 +460,8 @@ impl People {
                 };
                 let Some(tried) = self.minds.carry_out(step, id, *plan, &onlookers, &mut hands) else { return };
                 if !tried.changed {
-                    self.used_gift(i, step, doing, tried.work, tried.gave, best);
+                    let good = self.used_gift(i, step, doing, tried.work, tried.gave, best);
+                    self.speaks_of_gift(i, step, doing, tried.work, good, &onlookers);
                 }
                 let food = nature::got(tried.gave, skill)[1] + self.helped(i, tried.doing, tried.gave);
                 self.tribes[self.bodies[i].tribe as usize].spent[tried.doing] += 1.0;
@@ -598,6 +608,7 @@ impl Part for People {
             self.ponder(step);
             self.reckon(step);
             self.tell_of_you(step);
+            self.speak_of_things(step);
             self.tell_of_strangers(step);
             self.weigh_stars();
             self.borrows(step);
@@ -627,6 +638,7 @@ impl Part for People {
             self.watch_god(step);
             self.look_out(step, land);
             self.sow(land);
+            self.remarks(step, land);
         }
         for i in 0..self.bodies.len() {
             self.live(i, step, land);
@@ -652,6 +664,7 @@ impl Part for People {
         self.digest_omen(digest);
         self.digest_creeds(digest);
         self.digest_legends(digest);
+        self.digest_names(digest);
         digest.number(self.tales.len() as u64);
         digest.number(self.luck.clone().draw());
     }
