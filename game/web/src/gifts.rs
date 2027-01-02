@@ -127,3 +127,27 @@ pub extern "C" fn iron(which: u32) -> usize {
         d.fill(all)
     })
 }
+
+/// What a stuff is like to use, ten numbers: kilograms in a cell, how hard it can be pulled dry and wet, hardness, grip, 1 if water runs through,
+/// how well it burns, food, harm and bend.
+fn traits(k: &aimpire_core::craft::Kind) -> [f32; 10] {
+    [k.weight, k.pull, k.pull_wet, k.hard, k.grip, f32::from(u8::from(k.leaks)), k.burns, k.food, k.harm, k.bend]
+}
+
+/// The same for everything that lies on the land, in the order of `nature::ALL`.
+#[no_mangle]
+pub extern "C" fn stuff_traits() -> usize {
+    with(|d| d.fill(gifts::stuffs().iter().flat_map(traits)))
+}
+
+/// And for each stuff of a work, in the order `picture` tells them.
+#[no_mangle]
+pub extern "C" fn work_traits(which: u32, work: u32) -> usize {
+    with(|d| {
+        let all = d
+            .world(which)
+            .and_then(|w| w.people.minds.works.get(&work))
+            .map_or(vec![], |w| w.thing.kinds.iter().flat_map(traits).collect());
+        d.fill(all)
+    })
+}

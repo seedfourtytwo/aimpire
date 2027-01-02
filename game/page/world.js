@@ -56,6 +56,8 @@ export async function openSimulator(bytes) {
     /** One cell of every stuff there is, as a thing each, and for each people a number with a bit for every stuff its land ever had. */
     stuffs() { const a = reals(sim.stuffs()), size = 1 + 15 + 121; return Array.from({ length: a.length / size }, (_, i) => thing(a.slice(i * size, (i + 1) * size))); },
     lands: which => [...reals(sim.lands(which))],
+    /** What stuffs are like to use, as TRAITS in novel.js names the numbers: those that lie on the land, or those of a work. */
+    traits(which, work) { const a = reals(work === undefined ? sim.stuff_traits() : sim.work_traits(which, work)); return Array.from({ length: a.length / 10 }, (_, i) => [...a.slice(i * 10, i * 10 + 10)]); },
     /** Gifts that lie there: { work, x, z, day, uses }, each use { who, tribe, doing, gave, better, day }. */
     gifts(which) { const a = reals(sim.gifts(which)), out = []; for (let i = 0; i < a.length;) { const g = { work: a[i], x: a[i + 1], z: a[i + 2], day: a[i + 3], of: a[i + 4], uses: [] }, n = a[i + 5]; i += 6; for (let k = 0; k < n; k++, i += 8) g.uses.push({ who: a[i], tribe: a[i + 1], doing: a[i + 2], gave: a.slice(i + 3, i + 6), better: a[i + 6], day: a[i + 7] }); out.push(g); } return out; },
     holding: () => sim.holding() === 1,

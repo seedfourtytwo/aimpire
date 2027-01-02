@@ -17,6 +17,9 @@ import { chain, news as chains } from './chain.js';
 import { beyond, glimpse, shore } from './shore.js';
 import { loudest, outlived, told, truth, wrong } from './legends.js';
 import * as words from './words.js';
+import * as drawn from './drawn.js';
+import { novel } from './novel.js';
+import { Helper, read } from './helper.js';
 import { Places, place as site, says as home } from './places.js';
 import { about, pieces } from './cairns.js';
 import { pending } from './pending.js';
@@ -49,6 +52,30 @@ const text_ = p => text(p, 'say'), fresh = () => browser.newContext({ viewport: 
 const meet = async p => { for (let i = 0; i < 30 && !await p.isVisible('#card'); i++) { const at = await p.evaluate(() => land.people.map(land.where).find(q => q && q[0] > 30 && q[0] < innerWidth - 30 && q[1] > 150 && q[1] < 560)); if (at) await p.mouse.click(at[0], at[1] + 20); await wait(150); } };
 
 const tests = {
+  async 'the Overwatcher checks what a model says'() {
+    const kind = (from, of) => ({ of, cooked: 0, foul: 0, from }), wood = kind(1024, [0, 0, 0, 0, 0, 0, 0, 0.5, 0, 0, 0.5, 0]), stone = kind(1, [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), cells = Array(121).fill(0); for (const x of [2, 3, 4, 5, 6]) cells[x] = 1; cells[17 + 1] = 2; const axe = { kinds: [wood, stone], cells };
+    const good = [{ stuff: 1, form: 'rod', x: 4.5, y: 0.5, long: 5, thick: 1, turn: 0 }, { stuff: 2, form: 'lump', x: 7.5, y: 1.5, long: 1, thick: 1, turn: 0 }];
+    ok('a fair drawing passes', drawn.checkThing({ name: ' Stone  Axe ', parts: good, icon: ['M4 20L16 8', 'M12 4L20 12'] }, axe).parts?.length === 2 && drawn.name(' Stone  Axe ') === 'stone axe');
+    ok('a drawing of another thing does not', !drawn.shape([{ ...good[0], x: 9, y: 9 }], axe) && !drawn.shape([{ ...good[0], thick: 9 }, good[1]], axe) && !drawn.shape(good.map(p => ({ ...p, stuff: 2 })), axe) && !drawn.shape([{ ...good[0], x: NaN }], axe) && !drawn.shape('no', axe));
+    ok('only plain lines get into a picture', ['M1 1"/><script>x</script>', 'm1 1l3 3', 'M1 1L900 2', 'L3 3', 'M1', '', 7, null, 'M1 1L3 url(x)'].every(d => drawn.stroke(d) === null) && drawn.icon(['M1 1L2 2']) === null && drawn.icon(['M3 12A9 9 0 0 1 21 12Z'])?.includes('<path'));
+    ok('a name is a few words', ['<b>x</b>', 'x', '1234', 'a'.repeat(40), null, 'a; b'].every(n => drawn.name(n) === null));
+    ok('a colour stays close to the real one', drawn.colour('#ffffff', [20, 20, 20]).join() === '75,75,75' && drawn.colour('red', [1, 2, 3]) === null);
+    ok('an answer wrapped in words is still read', read('<think>{no}</think>Sure! {"name":"x y"} there').name === 'x y');
+    // A model on your own computer, as Ollama, llama.cpp and LM Studio answer.
+    let asked; const own = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c).on('end', () => { asked = { url: q.url, ...JSON.parse(b) }; r.end(JSON.stringify({ choices: [{ message: { content: '{"name":"sea bread"}' } }] })); }); }).listen(0); await wait(50);
+    globalThis.location ??= { protocol: 'http:' }; const h = new Helper(); Object.assign(h.set, { who: 'own', address: `http://localhost:${own.address().port}/`, model: 'small' });
+    ok('a model on your computer is asked', (await h.ask('hello')).name === 'sea bread' && asked.url === '/v1/chat/completions' && asked.model === 'small' && asked.messages[0].content === 'hello', asked); own.close();
+    ok('and if it is gone, that is said', await h.ask('x').catch(e => e.message) === 'it can’t be reached');
+  },
+  async 'the Overwatcher leaves the world alone'() {
+    const wasm = fs.readFileSync(new URL('../target/wasm32-unknown-unknown/release/aimpire_web.wasm', import.meta.url)), sim = await openSimulator(wasm); sim.begin(12); for (let d = 0; d < 24; d++) sim.pass(14400);
+    const was = sim.digest(LIVE), all = novel(sim, LIVE, sim.folk(LIVE)), o = all.find(f => f.kind === 'stuff'); ok('they made something new within weeks', !!o && o.strange > 0.3, all.length); ok('looking changes nothing', sim.digest(LIVE) === was);
+    const p = await open(await fresh()), { overwatch } = await p.evaluate(() => ({ overwatch: !!land.overwatch })), found = o => p.evaluate(o => { const w = land.overwatch, [s] = w.sim().stuffs(), k = { ...s.kinds[0], cooked: 1, from: 1 << 11 }, t = { ...s, kinds: [k] }; window.find = { kind: 'stuff', key: 'x|0', stuff: k, traits: Array(10).fill(1), gains: ['harder than anything in it'], in: [{ work: 1 }], uses: [3], tribes: [0], maker: 5, day: 0, worth: 9 }; window.held = t; w.ask(window.find, true); return true; }, o);
+    await found(); await wait(900); ok('it says what was found', overwatch && /baked reed.*harder than anything in it/.test(await text(p, 'inside')), await text(p, 'inside')); const at = await p.evaluate(() => land.step); await wait(400); ok('time waits for your answer', await p.evaluate(() => land.step) === at);
+    const deeds = await p.evaluate(() => land.deeds); await p.fill('#newname', 'night reed'); await p.getByText('Call it that').click(); await wait(700);
+    ok('time goes on', await p.evaluate(() => land.step) > at); ok('a name is no deed', await p.evaluate(() => land.deeds) === deeds); await wait(500); await reload(p);
+    ok('the name is still there later', await p.evaluate(() => land.overwatch.lands[0]?.stuffs[0]?.name) === 'night reed');
+  },
   async 'moves against a lack'() {
     const c = { lack: 0, moves: [1, 1, 3], by: 1, first: 2, last: 9, times: 9, came: 4, god: 2, kind: 0, holds: 5 }, r = { who: 1, lack: 0, led: true, moves: [1, 1, 3], left: 13 }, folk = [1, 2, 3].map(id => ({ id, tribe: 0, x: id, z: 0 }));
     ok('the tally is counted, and says what came from you', tally(c) === 'Done 9 times. It rained after 4 of them, twice because of you.' && tally({ ...c, times: 1, came: 0 }) === 'Done once. Nothing came of it yet.', tally(c));

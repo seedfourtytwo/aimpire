@@ -11,6 +11,9 @@ export class Clothes {
     const m = this.mesh = new T.InstancedMesh(new T.CylinderGeometry(0.5, 0.42, 1, 6), new T.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), MOST); m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.setColorAt(0, c.set('#fff')); scene.add(m);
   }
 
+  /** Look at all of it anew. */
+  clear() { this.all = new Map(); }
+
   /** Who wears what: { who, look }. `wears` gives the thing itself, asked for only when it looks different. */
   show(dressed, wears) {
     const now = new Map(); for (const { who, look } of dressed) { const had = this.all.get(who); now.set(who, had?.look === look ? had : { look, cells: this.cut(wears(who)) }); }

@@ -10,10 +10,10 @@ export class Keeping {
   /** `bytes` gives the land as it is now, `warn` shows a lasting line, `lost` is called when another tab took over. */
   constructor({ bytes, warn, lost, rest = REST, store = keeper }) { Object.assign(this, { bytes, warn, lost, rest, store, ready: false, wanted: false, busy: false }); }
 
-  /** The last land and the one before it, or nothing. Until this has worked, nothing is ever written. */
-  async open() {
+  /** The last land and the one before it, or nothing, and as `looks` what is kept under `more`. Until this has worked, nothing is ever written. */
+  async open(more) {
     this.ready = false;
-    try { await this.store.claim(); const land = await this.store.fetch(LAND), before = await this.store.fetch(BEFORE).then(b => b?.length ? b : undefined); this.ready = true; this.warn(''); return { land, before }; }
+    try { await this.store.claim(); const land = await this.store.fetch(LAND), before = await this.store.fetch(BEFORE).then(b => b?.length ? b : undefined); const looks = more && await this.store.fetch(more); this.ready = true; this.warn(''); return { land, before, looks }; }
     catch { this.warn('This browser won’t keep your land after you close it.'); return {}; }
   }
 

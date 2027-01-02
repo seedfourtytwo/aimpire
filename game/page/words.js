@@ -1,4 +1,5 @@
 // Words for the player. The people never see these: to them a doing is a number and a stuff is what their hands feel.
+import { stuffOf } from './drawn.js';
 
 /** Said of somebody: what they are doing, what they are off to do, what a thing was for, what they like, and the shortest name for it. In the order of `core/src/craft/doings.rs`. */
 export const DOINGS = [
@@ -41,8 +42,9 @@ export const list = all => all.length < 2 ? all.join('') : `${all.slice(0, -1).j
 /** What a thing is made from. */
 export function madeOf(thing, most = 3) {
   if (!thing) return 'nothing'; const count = {};
-  for (const s of thing.cells) if (s) for (let n = 0; n < STUFFS.length; n++) if (thing.kinds[s - 1].from >> n & 1) count[n] = (count[n] ?? 0) + 1;
-  return list(Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, most).map(([n]) => STUFFS[n])) || 'nothing';
+  // What was given a name of its own goes by that, and not by what went into it.
+  for (const s of thing.cells) { const own = s && stuffOf(thing.kinds[s - 1])?.name; if (own) count[own] = (count[own] ?? 0) + 1; else if (s) for (let n = 0; n < STUFFS.length; n++) if (thing.kinds[s - 1].from >> n & 1) count[n] = (count[n] ?? 0) + 1; }
+  return list(Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, most).map(([n]) => STUFFS[n] ?? n)) || 'nothing';
 }
 
 /** How they are built, or '' if as usual. */
@@ -155,8 +157,10 @@ export function tale(t) {
 }
 
 const BLOCKS = [[190, 186, 178], [186, 160, 128], [236, 232, 220], [240, 238, 236], [200, 112, 72], [214, 216, 220], [128, 130, 136], [34, 32, 32], [214, 176, 92], [176, 96, 84]], RUST = { 4: [40, 130, 110], 5: [70, 62, 58], 6: [156, 62, 34] };
-/** The colour of a stuff, from what is in it: 0 to 255. Rust stains, char blackens. */
-export function colour({ of, cooked, foul, from }) {
+/** The colour of a stuff: what was chosen for it, or else what it has by nature. */
+export const colour = kind => stuffOf(kind)?.rgb ?? natural(kind);
+/** From what is in it, 0 to 255. Rust stains, char blackens. */
+export function natural({ of, cooked, foul, from }) {
   if (from >> 19 & 1) return [196, 206, 224]; const c = [0, 0, 0]; let n = 0; const add = (rgb, k) => { if (k > 0) { rgb.forEach((v, i) => { c[i] += v * k; }); n += k; } }, organic = of[7] + of[8] + of[9], metal = of[4] + of[5] + of[6], rusty = of[11] > 0.15 * metal;
   for (const i of [0, 1, 2, 3]) add(BLOCKS[i], of[i]); for (const i of [4, 5, 6]) add(rusty ? RUST[i] : BLOCKS[i], of[i] * (rusty ? 7 : 1.5));
   add(of[10] > 0.3 * organic ? cooked > 0.5 ? [140, 88, 56] : [168, 126, 78] : BLOCKS[7], of[7] * (of[10] > 0.3 * organic ? 1.6 : 5));
