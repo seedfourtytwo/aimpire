@@ -1,7 +1,7 @@
 // The sun goes dark. When you may do it and how dark it is comes from the simulator; here is the button, the sight and the words.
 import * as words from './words.js';
 
-const ARMED = 7000; // milliseconds in which a second tap does it
+const ARMED = 15000; // milliseconds in which a second tap does it
 
 /** What a people made of it: what they say, how many see it that way, and what it changed. `t` is a tale as world.js tells it. */
 export function meaning(t) {

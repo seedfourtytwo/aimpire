@@ -27,6 +27,17 @@ export function meetings(deals, folk, seen) {
   return fresh.map(d => { const me = folk.find(p => p.id === d.who), far = p => Math.hypot(p.x - me.x, p.z - me.z); return { ...d, moves: [STANCE[d.deed], STANCE[d.deed], STANCE[d.deed]], to: me && folk.filter(p => p.tribe === d.other).sort((a, b) => far(a) - far(b))[0] }; });
 }
 
+const OFTEN = [400, 200, 100, 50, 20], VAIN = 8, LATELY = 4; // how often in vain it takes to be told, one in how many may have come true, and days since they last asked
+/** Peoples who have begged and begged, and next to nothing came. It is news at each of a few round numbers, and you can answer. */
+export function pleas(sim, which) {
+  const folk = sim.folk(which), homes = sim.homes(which), day = sim.step(which) / 14400, holy = sim.creeds(which);
+  return homes.flatMap((h, t) => {
+    if (!folk.some(p => p.tribe === t)) return []; const c = sim.customs(which, t).filter(c => c.lack < 2 && c.holds && c.times >= OFTEN.at(-1) && c.came * VAIN < c.times && day - c.last < LATELY).sort((a, b) => b.times - a.times)[0]; if (!c) return [];
+    const at = holy.find(o => o.tribe === t && o.moves.join() === c.moves.join()) ?? { x: h[0], z: h[1] }, gifts = c.god ? `, ${times(c.god)} because of you` : '';
+    return [{ key: `plea${t}|${c.lack}|${OFTEN.find(n => c.times >= n)}`, tribe: t, at: [at.x, at.z], near: 26, power: ['rain', 'grow'][c.lack], worth: 15, times: c.times, text: [`${cap(words.tribe(t))} have begged for ${FOR[c.lack]} ${times(c.times)}.`, ` ${c.came ? `It came ${times(c.came)}${gifts}` : 'Nothing ever came of it'}, and still they ${moves(c.moves)}. You could answer, or let them find out.`] }];
+  });
+}
+
 /** Looks for rites that want an answer, and for answers that came. */
 export class Rites {
   constructor() { this.clear(); }

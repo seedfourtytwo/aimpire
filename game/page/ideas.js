@@ -19,7 +19,7 @@ export function ideas(sim, which, t, today) {
   const art = svg('svg', { width: wide, height: tall, viewBox: `0 0 ${wide} ${tall}`, 'aria-hidden': 'true' }), { year } = sim.sky(which), began = sim.day(which) - today, years = [];
   // The cold part of each year is shaded, so you see which ideas came through it.
   for (let d = -year; d < last + year; d++) { const at = ((d + began) % year + year) % year; if (at === Math.round(year * 0.75 - year / 24)) { const a = Math.max(0, d), b = Math.min(last, d + year / 4); if (b > a) { art.append(svg('rect', { x: X(a), y: TOP - 4, width: X(b) - X(a), height: tall, fill: '#dfeaf2' })); years.push((a + b) / 2); } } }
-  years.forEach((d, i) => { const s = svg('text', { x: X(d), y: 15, 'text-anchor': 'middle', 'font-size': 13, fill: '#5d747a' }); s.textContent = X(year) - X(0) > 62 ? `winter ${i + 1}` : i + 1; art.append(s); });
+  years.forEach((d, i) => { const s = svg('text', { x: Math.min(X(d), wide - 26), y: 15, 'text-anchor': 'middle', 'font-size': 13, fill: '#5d747a' }); s.textContent = X(year) - X(0) > 62 ? `winter ${i + 1}` : i + 1; art.append(s); });
   const colour = words.COLOURS[t];
   for (const n of nodes) {
     const x = X(n.o.day), y = Y(n.y); if (n.up) { const ux = X(n.up.o.day), uy = Y(n.up.y); art.append(svg('path', { d: Math.abs(uy - y) < 0.5 ? `M${ux} ${uy}H${x}` : `M${ux} ${uy}C${ux + 10} ${uy} ${ux + 2} ${y} ${Math.max(ux + 12, Math.min(x, ux + 16))} ${y}H${x}`, fill: 'none', stroke: n.gold || n.up.gold ? '#d9a21b' : colour, 'stroke-width': 2.5, 'stroke-linecap': 'round', opacity: 0.8 })); }

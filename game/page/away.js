@@ -4,11 +4,14 @@ import { place, since } from './chronicle.js';
 import * as winter from './winter.js';
 import * as words from './words.js';
 
-const HOUR = 3600e3, MOST = 10, DAY = 14400, PART = 720, LEFT = 'first-land-left'; // days at most, steps in a day, steps done between two looks at the clock
+const HOUR = 3600e3, MOST = 10, DAY = 14400, PART = 720, LEFT = 'first-land-left', SPOT = 'first-land-view'; // days at most, steps in a day, steps done between two looks at the clock
 const ask = (f, other) => { try { return f(); } catch { return other; } }; // a browser that keeps nothing
 
 /** Remember that you were here just now, with which land. */
 export const note = (now = Date.now()) => ask(() => localStorage.setItem(LEFT, String(now)));
+/** Where you were looking, on which land, so that you come back to the same spot. */
+export const keepView = (seed, { x, z }, far) => ask(() => localStorage.setItem(SPOT, JSON.stringify([seed, x, z, far].map(v => Math.round(v * 10) / 10))));
+export const view = seed => { const at = ask(() => JSON.parse(localStorage.getItem(SPOT)), null); return Array.isArray(at) && at.length === 4 && at.every(Number.isFinite) && at[0] === seed ? at.slice(1) : null; };
 /** Days that pass for the time since you were last here. */
 export const due = (now = Date.now(), last = ask(() => +localStorage.getItem(LEFT), 0)) => last > 0 && now > last ? Math.min(MOST, Math.floor((now - last) / HOUR)) : 0;
 

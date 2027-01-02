@@ -2,7 +2,7 @@
 import { WARM, clad, when } from './winter.js';
 import * as words from './words.js';
 
-const WEARS = 9, EARLY = 45, FEW = 3, GROWN = 10, OLD = 105, FULL = 40, OVER = 12, SHORE = 42; // the doing, days before winter, how few is few; and ages and numbers, at home and beyond the sea, as in core/src/people/life.rs, and how many metres out the other shore begins
+const WEARS = 9, EARLY = 45, FEW = 3, GROWN = 10, OLD = 105, FULL = 40, OVER = 12, SHORE = 42, YOUNG = 40; // days a people counts as new, and the doing, days before winter, how few is few; and ages and numbers, at home and beyond the sea, as in core/src/people/life.rs, and how many metres out the other shore begins
 
 /** Somebody who has just hung something warm around their shoulders, while most of their people have nothing. Praising it spreads it (core/tests/teaching.txt). */
 function warmly(sim, which, folk, w) {
@@ -19,7 +19,9 @@ export function last(sim, which, folk, tribes) {
   return tribes.flatMap(t => {
     const own = folk.filter(p => p.tribe === t); if (!own.length || own.length > FEW || tribes.length < 2) return []; const can = own.filter(p => p.age < OLD).length, one = own.length === 1;
     const why = !can ? (one ? 'They are too old to have children.' : 'All of them are too old to have children.') : full(t) ? `${one ? 'One is enough here to have a child, but the' : 'The'} island is full, so a child can only come when somebody dies.` : own.some(p => p.age >= GROWN && p.age < OLD && p.strength > 0.9) ? one ? 'One is enough here to have a child, if they stay strong.' : 'If they stay strong, they can still have children.' : 'Only strong ones have children. Heal and Grow can help.';
-    return [{ key: `last${t}|${own.length}`, who: own.sort((a, b) => a.age - b.age)[0].id, tribe: t, worth: 13, text: [`Only ${own.length} of ${words.tribe(t)} ${one ? 'is' : 'are'} left.`, ` ${why}`] }];
+    // A people that has only just begun was never more than these few.
+    const began = sim.tales(which).findLast(o => o.tribe === t && (o.what === 9 || o.what === 24 && o.work))?.day, young = began !== undefined && sim.step(which) / 14400 - began < YOUNG;
+    return [{ key: `last${t}|${own.length}`, who: own.sort((a, b) => a.age - b.age)[0].id, tribe: t, worth: young ? 6 : 13, text: [young ? `There ${one ? 'is' : 'are'} only ${own.length} of ${words.tribe(t)} so far.` : `Only ${own.length} of ${words.tribe(t)} ${one ? 'is' : 'are'} left.`, ` ${why}`] }];
   });
 }
 

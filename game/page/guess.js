@@ -7,7 +7,7 @@ const SOON = 0.12; // less than this is as good as nothing within half a minute
 const days = n => n < 1 ? 'today' : n < 2 ? 'yesterday' : `${Math.floor(n)} days ago`;
 
 /** How well they read you, in a few words. Too early to say after only a few acts. */
-export const reads = g => g.seen < 8 ? g.seen ? 'They have seen too little of you to know you yet' : 'They have never seen you do anything' : g.reads > 0.6 ? 'They read you well' : g.reads > 0.42 ? 'They read you now and then' : 'They can’t make you out';
+export const reads = g => g.seen < 8 ? g.seen ? 'They have seen too little of you to foretell what you will do' : 'They have never seen you do anything' : g.reads > 0.6 ? 'They read you well' : g.reads > 0.42 ? 'They read you now and then' : 'They can’t make you out';
 
 /** The last time you caught them out: { came, instead, sure, step }. */
 export const surprise = (s, step) => { const day = days((step - s.step) / 14400); return s.came < 0 ? `They were let down ${day}: they had hoped for ${words.COMES[s.instead]}, and nothing came.` : `You surprised them ${day} with ${words.COMES[s.came]}${s.sure > 0.2 && s.instead !== s.came ? `, when they expected ${words.COMES[s.instead]}` : ''}.`; };

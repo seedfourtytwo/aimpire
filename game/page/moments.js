@@ -3,12 +3,14 @@ import { picture } from './things.js';
 import * as words from './words.js';
 import * as winter from './winter.js';
 import { outlived } from './legends.js';
+import { pleas } from './rites.js';
 import * as story from './chain.js';
 import { calls } from './calls.js';
 
 const $ = id => document.getElementById(id), SHOWN = 24, PAUSE = 9; // seconds one stays, and seconds of quiet after it
 const BIG = 12, APART = 20, KEPT = new Set([5, 9, 12, 14, 18, 19, 20, 21, 24]); // from which worth on news interrupts flying days, seconds of quiet after it then, and the tales that wait longer to be told
-const AGAIN = 2, FADE = 40; // worth a kind of news loses each time it was told, and days until half of that is forgotten
+const AGAIN = 0.72, FADE = 40; // what is left of the worth of a kind of news each time it was told, and days until half of that is forgotten
+const SLOW = 60; // days before the build of a people says more than who happened to be first
 const NEEDS = ['thirst', 'hunger', 'cold'];
 
 export class Moments {
@@ -23,7 +25,7 @@ export class Moments {
     if (this.now && (this.now.left -= 1) <= 0 || this.now?.who !== undefined && !folk.places.has(this.now.who)) this.end();
     const all = this.find(sim, which, folk); const urgent = all.some(m => m.worth >= 50 && !this.seen.has(m.key)); if (this.now && !urgent || busy || --this.quiet > 0 && !urgent) return;
     // The same kind of news again is worth less each time.
-    const kind = m => m.key.replace(/[\d|.-]+/g, ' ').trim(), worn = k => { const was = this.kinds.get(k); return was ? was.n * 0.5 ** ((now - was.day) / FADE) : 0; }, worth = m => m.worth >= 50 ? m.worth : m.worth - AGAIN * worn(kind(m));
+    const kind = m => m.key.replace(/[\d|.-]+/g, ' ').trim(), worn = k => { const was = this.kinds.get(k); return was ? was.n * 0.5 ** ((now - was.day) / FADE) : 0; }, worth = m => m.worth >= 50 ? m.worth : m.worth * AGAIN ** worn(kind(m));
     const best = all.filter(m => !this.seen.has(m.key) && worth(m) > (flying ? BIG : 1.5)).sort((a, b) => worth(b) - worth(a))[0]; if (!best) return; this.kinds.set(kind(best), { n: worn(kind(best)) + 1, day: now });
     this.seen.add(best.key); if (this.seen.size > 400) this.seen = new Set([...this.seen].slice(-200)); this.show(best);
   }
@@ -50,7 +52,7 @@ export class Moments {
         else if (met.has(t.who)) out.push({ key: `met${t.who}`, tribe: t.tribe, worth: 15, text: [words.name(t.who), ` of ${words.tribe(t.tribe)} died ${words.cause([t])}. ${(s => `You ${words.past(s).replace(words.name(t.who), 'them')} ${(n => n < 1 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`)(Math.floor(now - s.step / 14400))}`)(sim.signs(which).findLast(s => s.on === t.who && s.act < 5))}.`] });
         else out.push({ key: `lost${t.tribe}|${t.with}|${Math.floor(t.day / 3)}`, tribe: t.tribe, worth: 7 + Math.min(3, n), text: n > 1 ? [`${n} of ${words.tribe(t.tribe)}`, ` died ${words.cause([t])}.`] : [words.name(t.who), ` of ${words.tribe(t.tribe)} died ${words.cause([t])}.`] });
       }
-      if (t.what === 5) out.push({ key, tribe: folk.all[0]?.tribe ?? t.tribe, worth: 50, text: [cap(words.tribe(t.tribe)), ` are gone.${(why => why && ` The last of them died ${why}.`)(words.cause(this.later.filter(o => o.what === 1 && o.tribe === t.tribe))) || ''}`] });
+      if (t.what === 5 && !folk.all.some(p => p.tribe === t.tribe)) out.push({ key, gone: t.tribe, tribe: folk.all[0]?.tribe ?? t.tribe, worth: 50, text: [cap(words.tribe(t.tribe)), ` are gone.${(why => why && ` The last of them died ${why}.`)(words.cause(this.later.filter(o => o.what === 1 && o.tribe === t.tribe))) || ''} See what is left of them.`] });
       if (t.what === 6) out.push({ key, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, worth: 7.5, text: [words.name(t.who), t.with ? ` rubbed wood until it caught fire. ${cap(words.tribe(t.tribe))} have a fire now.` : ` brought fire home to ${words.tribe(t.tribe)}.`] });
       if (t.what === 7) out.push({ key, tribe: t.tribe, worth: 3, text: ['The last fire', ` of ${words.tribe(t.tribe)} went out.`] });
       if (t.what === 8) out.push({ key: `hunt${t.tribe}|${t.with}|${Math.floor(t.day / 6)}`, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, thing: folk.places.has(t.who) ? sim.made(which, t.who) : null, worth: 5 + t.with, text: [words.name(t.who), ` brought down ${words.BEASTS[t.with]}. All of ${words.tribe(t.tribe)} nearby eat, and its hide and bones stay for them.`] });
@@ -65,7 +67,6 @@ export class Moments {
       if (t.what === 21) out.push({ key: `reckon${t.tribe}|${t.with}|${Math.floor(t.day / 10)}`, tribe: t.tribe, worth: 17, text: [cap(words.tribe(t.tribe)), ` ${words.reckons(t.with)}. Nobody told them: they worked it out from what you did.`] });
       if (t.what === 22) out.push({ key: `reckon${t.tribe}|${t.with}|${Math.floor(t.day / 10)}|no`, tribe: t.tribe, worth: 12, text: [cap(words.tribe(t.tribe)), ` ${words.tale(t).replace(/^The \w+ /, '')}.`] });
       if (t.what === 26 && t.with % 8 < 3) out.push({ key, tribe: t.tribe, worth: t.with ? 9 : 20, text: [`${words.tale(t)}.`, ' It is made of two words they know. Compare shows what it means to them.'] });
-      if (t.what === 25) out.push({ key, tribe: t.tribe, worth: 19, text: [words.tale(t).split(',')[0], `, and half of ${words.tribe(t.tribe)} still tell of it. Compare shows how.`] });
       if (t.what === 20) out.push({ key, tribe: t.tribe, worth: 18, text: [cap(words.tribe(t.tribe)), ` ${words.tale(t).replace(/^The \w+ /, '')}.`] });
       if (t.what === 17) out.push({ key, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, worth: 10, text: [words.name(t.who), ` has the ear of ${words.tribe(t.tribe)} now: following them has paid. Whatever you teach this one, the others take to heart as well.`] });
       if (t.what === 12) out.push({ key, tribe: t.tribe, worth: 20, text: [`${cap(words.tribe(t.tribe))} and ${words.tribe(t.with >> 3)}`, ` ${words.MOODS[t.with & 7]}.`] });
@@ -77,8 +78,8 @@ export class Moments {
     for (const t of sim.homes(which).keys()) for (const b of sim.creed(which, t)) if (!b.god && b.cue && b.many * 2 > folk.all.filter(p => p.tribe === t).length && Math.abs(b.how) > 0.15) out.push({ key: `creed${t}|${b.cue}|${b.doing}|${b.how > 0}`, tribe: t, worth: 5.5, text: [cap(words.tribe(t)), ` have come to believe that ${words.belief(b)}. ${words.right(b)}`] });
     // Bodies take after their parents, so who comes through a winter and who has children decides what a people looks like later.
     for (const t of sim.homes(which).keys()) {
-      const own = folk.all.filter(p => p.tribe === t), mean = own.reduce((n, p) => n + p.build, 0) / own.length, kind = own.length < 6 ? '' : mean < 0.9 ? 'small' : mean > 1.1 ? 'big' : '';
-      if (kind) out.push({ key: `build${t}|${kind}`, tribe: t, worth: 16, text: [cap(words.tribe(t)), kind === 'small' ? ' have become small people. A small body needs less food, and children take after their parents.' : ' have become big people. A big body keeps warm and lasts longer without food, and children take after their parents.'] });
+      const own = folk.all.filter(p => p.tribe === t), mean = own.reduce((n, p) => n + p.build, 0) / own.length, kind = own.length < 6 || now < SLOW ? '' : mean < 0.9 ? 'small' : mean > 1.1 ? 'big' : '';
+      if (kind) out.push({ key: `build${t}|${kind}`, tribe: t, worth: 16, text: [cap(words.tribe(t)), kind === 'small' ? ' are small people by now. A small body needs less food, and children take after their parents.' : ' are big people by now. A big body keeps warm and lasts longer without food, and children take after their parents.'] });
     }
     for (const p of folk.all) {
       if (p.carried) continue;
@@ -90,7 +91,7 @@ export class Moments {
     return out;
   }
   /** What became of your deeds, looked up four times a day. */
-  stories(sim, which, now) { const at = `${which}|${Math.floor(now * 4)}`; if (at !== this.storyAt) { this.storyAt = at; const all = sim.homes(which).map((_, t) => t); this.chains = [...story.news(sim, which, all), ...outlived(sim, which, all)]; } return this.chains; }
+  stories(sim, which, now) { const at = `${which}|${Math.floor(now * 4)}`; if (at !== this.storyAt) { this.storyAt = at; const all = sim.homes(which).map((_, t) => t); this.chains = [...story.news(sim, which, all), ...outlived(sim, which, all), ...pleas(sim, which)]; } return this.chains; }
   id(t) { return `${t.day}|${t.what}|${t.who}|${t.with}|${t.tribe}`; }
 
   show(m) {

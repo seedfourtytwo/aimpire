@@ -10,19 +10,20 @@ import { Chronicle, idea, place, since } from './chronicle.js';
 import { annals, complete } from './annals.js';
 import { Dreams } from './dreams.js';
 import { Dark, meaning } from './omen.js';
-import { flows, told } from './flows.js';
+import { flows, told as flown } from './flows.js';
 import { heirs, life } from './life.js';
 import { Keeping, LARGE } from './keeping.js';
 import { chain, news as chains } from './chain.js';
 import { beyond, glimpse, shore } from './shore.js';
-import { loudest, outlived, wrong } from './legends.js';
+import { loudest, outlived, told, truth, wrong } from './legends.js';
 import * as words from './words.js';
 import { Places, place as site, says as home } from './places.js';
 import { about, pieces } from './cairns.js';
 import { pending } from './pending.js';
 import { account } from './account.js';
 import { lasts, reading } from './fare.js';
-import { Rites, held, meetings, now, tally } from './rites.js';
+import { gone, part as known } from './remains.js';
+import { Rites, held, meetings, now, pleas, tally } from './rites.js';
 import { verdict } from './verdict.js';
 import { calls } from './calls.js';
 import { Works } from './works.js';
@@ -236,7 +237,7 @@ const tests = {
   },
   async 'what goes from people to people'() {
     const did = { '0|1': [0, 3, 2, 0, 1], '1|0': [0, 0, 0, 4, 0], '0|2': [0, 2, 0, 0, 0] }, r = flows([0, 1, 2], (a, b) => ({ lately: did[`${a}|${b}`] ?? [0, 0, 0, 0, 0] }));
-    ok('a gift goes to the other, what is taken comes to the taker', r.lines.length === 3 && r.lines.every(l => l.to !== l.from) && r.lines.filter(l => l.from === 0 && l.to === 1).length === 2 && r.lines.some(l => l.from === 0 && l.to === 2), r); ok('fights are told once', r.fights.length === 1, r.fights); const say = told(r, [0, 1], { tribe: t => `the ${'ABC'[t]}s`, list: a => a.join(' and ') }, { feels: 0 }, { feels: 0 }); ok('every dot is put into words', /As gave something to the Bs/.test(say) && /Bs took something from the As/.test(say) && /fights/.test(say), say);
+    ok('a gift goes to the other, what is taken comes to the taker', r.lines.length === 3 && r.lines.every(l => l.to !== l.from) && r.lines.filter(l => l.from === 0 && l.to === 1).length === 2 && r.lines.some(l => l.from === 0 && l.to === 2), r); ok('fights are told once', r.fights.length === 1, r.fights); const say = flown(r, [0, 1], { tribe: t => `the ${'ABC'[t]}s`, list: a => a.join(' and ') }, { feels: 0 }, { feels: 0 }); ok('every dot is put into words', /As gave something to the Bs/.test(say) && /Bs took something from the As/.test(say) && /fights/.test(say), say);
   },
   async 'several acts while time stands still'() {
     const p = await open(await fresh()); await wait(1500); await p.click('#pause'); await p.click('[data-power=grow]'); for (let i = 0; i < 3; i++) { await p.mouse.click(190, 420); await wait(120); } await p.click('[data-power=rain]'); await p.locator('#tribes button').nth(1).click(); await wait(700);
@@ -267,7 +268,7 @@ const tests = {
   async 'one story of you and them'() {
     const read = (who, doing, feels, about = 0) => ({ who, about, doing, feels }), S = 14400, sim = more => ({ folk: () => Array.from({ length: 6 }, (_, id) => ({ id, tribe: 0, strength: 1 })), homes: () => [[0, 0]], tribe: () => ({ spent: [50, 10, 40] }), step: () => 40 * S, creed: () => [{ god: true, doing: 1, how: -0.5, many: 5 }], standing: () => [], tales: () => [{ what: 1, tribe: 0, with: 2, day: 35 }, { what: 1, tribe: 0, with: 2, day: 20 }],
       signs: () => [{ step: 10 * S, act: 7, on: null, tribe: 0, doing: 0, x: 0, z: 0, read: [read(1, 0, 1)] }, { step: 30 * S, act: 11, on: null, tribe: 0, doing: -1, x: 0, z: 0, read: [read(1, 1, -1), read(2, 1, -1), read(3, 1, -1, 2)] }], ...more });
-    const c = chain(sim(), 0, 0), all = c?.links.join(' '); ok('the deed, what they took it for, what they hold and how they live', all === '10 days ago you called down a star. 2 of them took it to be about lying under cover. 5 of 6 believe today that you hate lying under cover. Lying under cover is 10 of 100 things they do. They have a roof for none of 6. Since then 1 died of want.' && c.heavy, all);
+    const c = chain(sim(), 0, 0), all = c?.links.join(' '); ok('the deed, what they took it for, what they hold and how they live', all === '10 days ago you called down a star. 2 of them took it to be about lying under cover. 5 of 6 believe today that you hate lying under cover. It takes up a tenth of their days. They have a roof for none of 6. Since then 1 died of want.' && c.heavy, all);
     ok('no story without a deed they still hold to', chain(sim({ creed: () => [] }), 0, 0) === null && chain(sim({ signs: () => [] }), 0, 0) === null); ok('and it is news once', chains(sim(), 0, [0]).length === 1);
   },
   async 'who comes after them'() {
@@ -281,8 +282,20 @@ const tests = {
   },
   async 'what they tell of you'() {
     const l = { step: 14400, day: 1, act: 3, on: 4, doing: 2, doer: 0, did: 0, hero: 1, whom: 4, about: 3, feels: 0.8, tell: 5, of: 9, saw: 0, best: 7, mouths: 2, alike: 3 }, sim = (...all) => ({ legends: () => all, step: () => 60 * 14400 }), who = words.name(4), like = d => words.DOINGS[d].like;
-    const said = a => outlived(sim(a), 0, [0])[0]?.text.join(''); ok('a story is news once nobody who saw it is left', said(l) === `Nobody who saw it is alive, and 5 of 9 Reds still tell it. They say that you healed ${who} because of ${like(3)}, as a great kindness. What really happened, 59 days ago: you healed ${who}, who was busy with ${like(2)}.` && said({ ...l, saw: 1 }) === undefined, said(l));
-    ok('what they have right is said so', /And that is how it was/.test(said({ ...l, about: 2 })) && /And that is how it was/.test(said({ ...l, about: null })) && wrong({ ...l, hero: 1, whom: 5 }) === 'who it happened to and the reason', wrong({ ...l, whom: 5 })); ok('the one most tell comes first', loudest(sim({ ...l, tell: 3 }, l), 0, 0).tell === 5 && !loudest(sim({ ...l, tell: 2 }), 0, 0));
+    const said = a => outlived(sim(a), 0, [0])[0]?.text.join(''), bent = { ...l, hero: 1, whom: 5 }; ok('a story is news once nobody who saw it is left and it was bent', said(bent) === `Nobody who saw it is alive, and 5 of 9 Reds still tell it. They say that you healed ${words.name(5)} because of ${like(3)}, as a great kindness. What really happened, 59 days ago: you healed ${who} while they were ${like(2)}.` && said({ ...bent, saw: 1 }) === undefined && said(l) === undefined, said(bent));
+    ok('and once, though two peoples tell it', outlived(sim(bent), 0, [0, 1]).length === 1); ok('a reason is only wrong where you gave one', /never gave one/.test(truth(l, 60)) && wrong({ ...l, act: 0 }) === 'the reason' && /^That is how it was/.test(truth({ ...l, about: null }, 60)) && wrong({ ...l, feels: -0.8 }) === 'how it was' && !wrong({ ...l, act: 7, on: null, hero: 2 }), truth(l, 60));
+    ok('the one most tell comes first, if it still names you', loudest(sim({ ...l, tell: 3 }, l), 0, 0).tell === 5 && !loudest(sim({ ...l, tell: 2 }), 0, 0) && !loudest(sim({ ...l, doer: 3 }), 0, 0)); ok('nobody knows who', /^They say that nobody knows who healed/.test(told({ ...l, doer: 1 })), told({ ...l, doer: 1 }));
+  },
+  async 'begging in vain'() {
+    const c = { lack: 1, moves: [1, 1, 2], holds: 5, times: 113, came: 0, god: 0, last: 58 }, at = (...all) => ({ folk: () => [{ id: 1, tribe: 0 }], homes: () => [[3, 4]], step: () => 60 * 14400, creeds: () => [], customs: () => all }), p = pleas(at(c), 0);
+    ok('a people that begs in vain is told', p.length === 1 && /^The Reds have begged for food 113 times\. Nothing ever came of it, and still they /.test(p[0].text.join('')) && p[0].power === 'grow' && p[0].at[0] === 3, p[0]?.text);
+    ok('but not one that was heard, has stopped, or has hardly begun', ![{ came: 30 }, { last: 40 }, { times: 9 }].some(o => pleas(at({ ...c, ...o }), 0).length)); ok('and again only at the next round number', pleas(at({ ...c, times: 150 }), 0)[0].key === p[0].key && pleas(at({ ...c, times: 200 }), 0)[0].key !== p[0].key);
+  },
+  async 'the last page of a people'() {
+    const T = (what, tribe, who, w = 0, day = 1, more = {}) => ({ what, tribe, who, with: w, day, work: 0, god: false, ...more }), tales = [T(0, 1, 7, 6), T(15, 0, 3, 1 << 5 | 2, 20, { work: 44 }), T(1, 1, 5, 2, 30, { god: true }), T(1, 1, 6, 2, 40), T(5, 1, 6, 0, 40)], folk = [{ id: 7, tribe: 0 }, { id: 3, tribe: 0 }];
+    const sim = more => ({ tales: () => tales, folk: () => folk, signs: () => [{ act: 3, on: 5, tribe: 1, step: 14400 * 9 }], words: () => [{ sound: 44, doing: 2, use: 5 }], creeds: () => [], best: () => ({ thing: null }), legends: () => [], ...more }), p = known(sim(), 0, 1);
+    ok('how long, who was last, and what you did', p.days === 40 && p.died === 2 && p.last.who === 6 && p.yours[0] === '1 of them died by your hand.' && p.yours[1] === 'You healed them once.', p); ok('what goes on in the others', p.on.length === 2 && p.on[0].startsWith(words.name(7)) && /The Reds still say/.test(p.on[1]), p.on);
+    ok('no word that is no longer said', known(sim({ words: () => [] }), 0, 1).on.length === 1); ok('nobody who lives gets one', known(sim(), 0, 0) === null && gone(tales).length === 1);
   },
   async 'keeping a large land'() {
     let n = 0, size = 10; const kept = [], k = new Keeping({ bytes: () => Object.assign(new Uint8Array(size), [++n]), warn: () => {}, lost: () => {}, rest: 200, store: { claim: async () => {}, fetch: async () => undefined, keep: async all => { kept.push(all); return true; } } }); await k.open();
