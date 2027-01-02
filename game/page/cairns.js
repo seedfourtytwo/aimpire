@@ -52,7 +52,7 @@ export class Cairns {
 
 const cap = s => s[0].toUpperCase() + s.slice(1), days = n => n < 1 ? 'today' : n < 2 ? 'yesterday' : `${Math.floor(n)} days ago`;
 /** What a people holds to, in words. `now` is the day. */
-export const holds = (c, now) => `They call it “${words.spell(c.name)}”. ${words.name(c.who)} began it ${days(now - c.began)}. When something gnaws at them, they go there and ${words.moves(c.moves)}. ${c.hold} of ${c.of} grown ones hold to it${c.deep > 0.7 ? ', and little could shake them' : c.deep < 0.4 ? ', but not firmly yet' : ''}.`;
+export const holds = (c, now) => `They call it “${words.spell(c.name)}”. ${words.name(c.who)} began it ${days(now - c.began)}. When something gnaws at them, they go there and ${words.moves(c.moves)}. ${c.hold} of ${c.of} grown ones hold to it${c.there < c.hold ? `, ${c.there || 'none'} of them at this very spot` : ''}${c.deep > 0.7 ? ', and little could shake them' : c.deep < 0.4 ? ', but not firmly yet' : ''}.`;
 /** What a heap is, for whoever taps it. */
 export function about(heap, creeds, now) {
   const own = creeds.filter(c => Math.hypot(c.x - heap.x, c.z - heap.z) < 4), count = !heap.stones ? 'No heap stands there.' : `${heap.stones} stone${heap.stones === 1 ? '' : 's'}, left by those who stood here in need.`;
