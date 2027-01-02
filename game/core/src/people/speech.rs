@@ -128,13 +128,6 @@ impl Speech {
 }
 
 impl People {
-    /// Those of the same tribe within this many metres, by their place in `bodies`.
-    fn mates(&self, i: usize, within: f32) -> Vec<usize> {
-        let me = &self.bodies[i];
-        let near = |b: &Body| b.tribe == me.tribe && b.id != me.id && far(b.at, me.at) < within;
-        (0..self.bodies.len()).filter(|j| near(&self.bodies[*j])).collect()
-    }
-
     /// They begin something new, so nobody is called or beside them.
     pub(super) fn quiet(&mut self, i: usize) {
         (self.bodies[i].called, self.bodies[i].with) = (None, None);
@@ -145,7 +138,7 @@ impl People {
         if self.speech.how == How::Mute || self.luck.unit() > self.bodies[i].pays[doing].max(0.05) {
             return;
         }
-        let mates = self.mates(i, HEARS);
+        let mates = self.company(i, HEARS);
         if mates.is_empty() {
             return;
         }
@@ -284,7 +277,7 @@ impl People {
     /// Whoever heard their call now sees what it was about, and somebody doing the same nearby joins in.
     pub(super) fn arrive(&mut self, i: usize, step: u64, doing: usize) -> f32 {
         let (id, called) = (self.bodies[i].id, self.bodies[i].called);
-        for j in self.mates(i, SEES) {
+        for j in self.company(i, SEES) {
             if self.bodies[j].heard.as_ref().is_some_and(|h| h.from == Some(id)) {
                 self.learn(j, doing);
             }
@@ -352,7 +345,11 @@ impl People {
         self.bodies[i].feel(extra);
         let felt = extra.iter().sum::<f32>() > 0.05;
         if let Some(j) = with.filter(|_| felt).and_then(|w| self.bodies.iter().position(|b| b.id == w)) {
-            self.bond(i, j, bonds::Tie::Help, bonds::HELPED);
+            if self.bodies[i].tribe == self.bodies[j].tribe {
+                self.bond(i, j, bonds::Tie::Help, bonds::HELPED);
+            } else {
+                self.worked_beside(i, j);
+            }
         }
         self.speech.helped += u64::from(more > 0.0);
         self.speech.extra += extra.iter().sum::<f32>();

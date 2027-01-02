@@ -104,6 +104,12 @@ pub struct Between {
     pub lately: Vec<[f32; DEEDS]>,
     /// And ever.
     pub ever: Vec<[u32; DEEDS]>,
+    /// How often two of different peoples helped each other with their work.
+    pub beside: u32,
+    /// For each people that came from a split: the people it goes back to.
+    roots: std::collections::BTreeMap<u8, u8>,
+    /// What each people said for each doing yesterday.
+    pub(super) said: Vec<Vec<Option<crate::minds::tongue::Sound>>>,
     /// How each two stood when it was last told: 1 friends, -1 enemies, 0 neither.
     moods: Vec<i8>,
 }
@@ -480,8 +486,14 @@ impl People {
         }
     }
 
+    /// The first of the peoples that this one comes from.
+    pub fn root(&self, tribe: u8) -> u8 {
+        self.between.roots.get(&tribe).copied().unwrap_or(tribe)
+    }
+
     /// Those who leave and those who stay feel about each other as they did when they parted.
     pub(super) fn parted(&mut self, old: u8, new: u8) {
+        self.between.roots.insert(new, self.root(old));
         let of = |t: u8| -> Vec<u32> { self.bodies.iter().filter(|b| b.tribe == t).map(|b| b.id).collect() };
         let (stay, left) = (of(old), of(new));
         for b in self.bodies.iter_mut().filter(|b| b.tribe == old || b.tribe == new) {
@@ -545,6 +557,7 @@ impl People {
         let all = &self.between;
         all.lately.iter().flatten().for_each(|n| digest.real(*n));
         all.ever.iter().flatten().for_each(|n| digest.number((*n).into()));
+        digest.number(all.beside.into());
         all.moods.iter().for_each(|m| digest.number((*m + 1) as u64));
         for m in &all.today {
             digest.number(u64::from(m.who) << 8 | u64::from(m.other));

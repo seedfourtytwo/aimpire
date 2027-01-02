@@ -55,7 +55,7 @@ pub struct Store {
 pub struct Stores {
     pub all: Vec<Store>,
     next: u32,
-    /// Put by, eaten, gone bad, and given up for want of room, so far.
+    /// Put by, eaten or grabbed by strangers, gone bad, and given up for want of room, so far.
     pub tally: [f32; 4],
 }
 

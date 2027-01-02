@@ -1,0 +1,14 @@
+Do words travel between peoples? 1 January 2027, RULES 34. `lab meet 24 60 500`, 60 days.
+
+Somebody fond of a people lends an ear when one of them calls (both must feel over 0.2), may come along, and the two then help each other as
+they would at home. Nobody is taught a word.
+
+Peoples of different origin, for how many doings both have a word and say the same:
+  fond       59 of 215
+  neither     0 of 114
+  hostile     0 of  93
+Peoples that parted from each other share their words from before, so they are not counted, and no story is told of them.
+
+24 lands: 23.8 +- 0.8 people, 3.0 +- 0.2 peoples, 79 pairs: 33 fond, 18 hostile, 28 neither. Worked side by side 64 +- 44 times a land: a few
+lands do it all the time, most hardly ever. Before (12 lands from 500, day 60): 14 fond, 13 hostile, 3 neither; not enough lands to say that
+working together makes more friends.

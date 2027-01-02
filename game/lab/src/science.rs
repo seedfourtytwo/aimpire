@@ -43,11 +43,11 @@ pub fn run(lands: u64, days: u64) {
 /// difference; and how many kinds of things to do they know anything about.
 pub fn grows(lands: u64) {
     let at = [10u64, 30, 60, 120, 240];
-    let all: Vec<Vec<[f32; 5]>> = std::thread::scope(|s| {
+    let all: Vec<Vec<[f32; 11]>> = std::thread::scope(|s| {
         let hands: Vec<_> = (0..4)
             .map(|h| {
                 s.spawn(move || {
-                    let mut rows = vec![[0.0f32; 5]; at.len()];
+                    let mut rows = vec![[0.0f32; 11]; at.len()];
                     for seed in (1..=lands).filter(|s| s % 4 == h) {
                         let mut w = World::new(seed * 7919 + 1);
                         let mut day = 0;
@@ -61,6 +61,19 @@ pub fn grows(lands: u64) {
                                 rows[n][0] += 1.0;
                                 for d in 0..DOINGS {
                                     let (many, held) = w.people.science(t as u8, d);
+                                    for b in w.people.bodies.iter().filter(|b| b.tribe as usize == t) {
+                                        let old = (w.step as i64 - b.born) / DAY_STEPS as i64;
+                                        let Some(i) = w.people.insight(b.id, d).filter(|_| old > 12) else { continue };
+                                        rows[n][5] += 1.0;
+                                        rows[n][6] += i.there as f32;
+                                        rows[n][7] += i.rules.iter().filter(|r| r.thinks * r.is > 0.0).count() as f32;
+                                        if let Some(j) = i.judges {
+                                            rows[n][8] += 1.0;
+                                            rows[n][9] += j;
+                                        }
+                                    }
+                                    let best = |b: &&aimpire_core::people::Body| w.people.minds.person(b.id).map_or(0.0, |p| p.best(d));
+                                    rows[n][10] += w.people.bodies.iter().filter(|b| b.tribe as usize == t).map(|b| best(&b)).fold(0.0, f32::max);
                                     rows[n][4] += f32::from(u8::from(many > 1));
                                     for h in held.iter().filter(|h| many > 1 && h.helps.max(h.spoils) * 2 > many) {
                                         let way = h.helps > h.spoils;
@@ -87,6 +100,14 @@ pub fn grows(lands: u64) {
             per(2),
             per(3),
             per(4)
+        );
+        let one = |k: usize, of: usize| sum(k) / sum(of).max(1.0);
+        println!(
+            "   one person, one doing: {:.2} rules to find, {:.2} found, judges {:.3}; best things together {:.1}",
+            one(6, 5),
+            one(7, 5),
+            one(9, 8),
+            per(10)
         );
     }
 }

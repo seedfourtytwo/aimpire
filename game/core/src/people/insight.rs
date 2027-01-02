@@ -37,6 +37,8 @@ pub struct Insight {
     pub rules: Vec<Rule>,
     /// Shown two changes, how often they expect more of the better one: 0.5 is guessing. None if nothing they could do here matters.
     pub judges: Option<f32>,
+    /// How many rules there are to find about what they have now, whether they found them or not.
+    pub there: usize,
 }
 
 struct Asked {
@@ -140,6 +142,8 @@ impl People {
             });
         }
         let mut rules: Vec<Rule> = (0..ABOUT).filter_map(|rule| Self::rule(&asked, rule)).collect();
+        let there = rules.iter().filter(|r| r.is != 0.0).count();
+        rules.retain(|r| r.thinks != 0.0);
         rules.sort_by(|a, b| b.thinks.abs().total_cmp(&a.thinks.abs()).then(a.about.cmp(&b.about)));
         let (mut right, mut all) = (0.0f32, 0.0f32);
         for (n, a) in asked.iter().enumerate() {
@@ -150,6 +154,7 @@ impl People {
         }
         Some(Insight {
             rules,
+            there,
             judges: (all >= 300.0).then(|| right / all),
         })
     }
@@ -176,7 +181,7 @@ impl People {
         }
         let of = |up: bool, what: fn(&Asked) -> f32| side(up).map(|f| what(f.1)).collect::<Vec<f32>>();
         let thinks = more(&of(true, |a| a.thinks), &of(false, |a| a.thinks));
-        (thinks != 0.0).then(|| Rule {
+        Some(Rule {
             about: rule,
             thinks,
             is: more(&of(true, |a| a.is), &of(false, |a| a.is)),

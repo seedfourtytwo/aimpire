@@ -87,6 +87,12 @@ pub enum What {
         /// Food was really taken, or they really ran. Always so for the peaceful deeds.
         won: bool,
     },
+    /// Most of a people now say what another people said first.
+    Loan {
+        other: u8,
+        doing: u8,
+        sound: crate::minds::tongue::Sound,
+    },
     /// By now two peoples are friends (1), enemies (-1) or neither again (0).
     Mood {
         other: u8,
