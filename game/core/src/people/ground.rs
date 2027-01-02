@@ -23,6 +23,11 @@ const TO_WATER: f32 = 26.0;
 const PREY: f32 = 4.0;
 /// How far feet wear the ground around a home, in metres.
 const CLEARING: f32 = 4.0;
+/// How many metres from its middle a home grows upwards, between which distances that earth comes from, and how many metres each person adds in a
+/// day in the middle.
+const MOUND: f32 = 5.0;
+const FETCHED: [f32; 2] = [9.0, 24.0];
+const BRINGS: f32 = 0.00025;
 /// How much of a cell's food one unit of food takes, and how much grows back in a day.
 const TAKES: f32 = 0.2;
 const GROWS: f32 = 0.12;
@@ -185,6 +190,27 @@ impl Ground {
                 *plant *= 1.0 - (0.03 * people as f32 * (1.2 - away / CLEARING)).clamp(0.0, 0.6);
             }
         }
+    }
+
+    /// Wood, clay and food come in from all around and stay as earth and ash where people live. So an old home comes to lie on a mound, and
+    /// the mound stays when nobody lives there any more, until rain has washed it away. Nothing is made here, only carried.
+    pub fn heap_up(land: &mut Land, home: [f32; 2], people: usize) {
+        let l = &mut land.island;
+        let within = |l: &Island, [from, to]: [f32; 2]| -> Vec<(usize, f32)> {
+            let all = (0..SIDE * SIDE).map(|i| (i, far(middle(i), home)));
+            all.filter(|(i, away)| (from..to).contains(away) && l.is_land(*i) && l.soil[*i] > 0.3).collect()
+        };
+        let (here, around) = (within(l, [0.0, MOUND]), within(l, FETCHED));
+        if around.len() < 20 {
+            return;
+        }
+        let mut brought = 0.0;
+        for (i, away) in here {
+            let adds = BRINGS * people as f32 * (1.0 - away / MOUND);
+            l.soil[i] += adds;
+            brought += adds;
+        }
+        around.iter().for_each(|(i, _)| l.soil[*i] -= brought / around.len() as f32);
     }
 
     /// Something was burnt, so somebody broke wood near home: a little of the thickest of a few cells.

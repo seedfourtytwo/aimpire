@@ -28,6 +28,9 @@ pub const TRIBES: usize = 2;
 const PEOPLE: usize = 8;
 /// Homes lie at least this far apart, in metres, so that people meet strangers seldom.
 pub(super) const APART: f32 = 30.0;
+/// How much one length of what stands within so many metres of a spot counts when they choose where to live, in spots full of food.
+const HOLDS: f32 = 1.0;
+const BUILT: f32 = 8.0;
 /// How far a tribe moves its home at most, along each side.
 const WANDER: f32 = 14.0;
 
@@ -171,7 +174,8 @@ impl Tribe {
 
 impl People {
     /// A tribe where most lack something moves on in the morning, like a herd: of a few spots it can walk to, the one that
-    /// offers most of it, if that is clearly better than here. Nobody moves next to strangers.
+    /// offers most of it, if that is clearly better than here. What stands there counts too, whoever built it: a people is slow to leave
+    /// what it has built, and an empty old home draws those who pass. Nobody moves next to strangers.
     pub(super) fn move_on(&mut self, step: u64, land: &Land) {
         for t in 0..self.tribes.len() {
             let own: Vec<&Body> = self.bodies.iter().filter(|b| b.tribe as usize == t).collect();
@@ -180,7 +184,7 @@ impl People {
             if own.is_empty() || lack(need) * 2 < own.len() {
                 continue;
             }
-            let offers = |home: usize| -> f32 { near(home).map(|i| self.ground.gives(land, i, [0, RAW][need])).sum() };
+            let offers = |home: usize| -> f32 { near(home).map(|i| self.ground.gives(land, i, [0, RAW][need])).sum::<f32>() + HOLDS * land.marks.around(middle(home), BUILT) };
             let here = cell(self.tribes[t].home);
             let mut best = (here, offers(here) * 1.2 + 1.0);
             for _ in 0..16 {

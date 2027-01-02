@@ -7,6 +7,10 @@ use aimpire_core::{
     matter::{nature, Lump, Ways},
     meet::Blow,
     part::{Part, Shared},
+    people::{
+        body::far,
+        ground::{middle, Ground},
+    },
     weather::{Dials, DAY_STEPS},
 };
 
@@ -124,4 +128,55 @@ fn fire_and_stones_take_it_down() {
     land.island.fire[aimpire_core::beasts::cell(at[0], at[1])] = 1.0;
     Wear.turn(&mut Shared { step: 120, land: &mut land });
     assert!(land.marks.standing.is_empty() && land.fires.all.len() == 1, "in a burning wood it burns too");
+}
+
+/// Put the same thing there so often that it is as long as it gets.
+fn long(land: &mut Land, at: [f32; 2], home: [f32; 2]) {
+    (0..900).for_each(|_| land.marks.leave(at, &shelter(nature::wood()), 1, home, 0, false));
+}
+
+#[test]
+fn a_second_roof_begins_beside_a_finished_one_and_no_large_one_is_torn_down_for_a_small_one() {
+    let (mut land, at) = land();
+    let (home, beside) = ([at[0] - 3.0, at[1]], [at[0], at[1] + 4.0]);
+    land.marks.leave(at, &shelter(nature::wood()), 1, home, 0, false);
+    land.marks.leave(beside, &shelter(nature::wood()), 1, home, 0, false);
+    assert_eq!(land.marks.standing.len(), 1, "while the first is short, they add to it");
+    long(&mut land, at, home);
+    land.marks.leave(beside, &shelter(nature::wood()), 1, home, 0, false);
+    assert_eq!(land.marks.standing.len(), 2);
+    let was = land.marks.around(at, 20.0);
+    // Something to climb on, in the middle of it all: it has no place there.
+    let tall = {
+        let mut t = Thing::default();
+        let k = t.number(&Kind::new(&nature::wood(), &Ways::earth()));
+        (0..10).for_each(|x| (0..(x + 1).min(9)).for_each(|y| t.set(spot(x, y), k, 1)));
+        t
+    };
+    land.marks.leave(at, &tall, 5, home, 0, false);
+    assert!(land.marks.around(at, 20.0) >= was && was > 5.0);
+}
+
+#[test]
+fn what_stands_together_breaks_the_wind() {
+    let (mut land, at) = land();
+    long(&mut land, at, [at[0] - 3.0, at[1]]);
+    Wear.turn(&mut Shared { step: DAY_STEPS, land: &mut land });
+    let (near, away) = (land.marks.lee([at[0], at[1] + 1.0]), land.marks.lee([at[0] - 20.0, at[1] + 20.0]));
+    println!("wind kept off beside a long roof {near}, far away {away}");
+    assert!(near > 0.2 && near < 0.8 && away == 0.0);
+}
+
+#[test]
+fn an_old_home_lies_on_a_mound_of_carried_earth() {
+    let (mut land, _) = land();
+    let l = &land.island;
+    // Inland, so that there is ground all around to carry from.
+    let inland = |i: &usize| (0..SIDE * SIDE).filter(|k| l.is_land(*k) && far(middle(*k), middle(*i)) < 20.0).count();
+    let here = (0..SIDE * SIDE).filter(|i| l.is_land(*i)).max_by_key(inland).expect("land");
+    let (all, was) = (l.soil.iter().sum::<f32>(), l.soil[here]);
+    (0..120).for_each(|_| Ground::heap_up(&mut land, middle(here), 20));
+    let (now, soil) = (land.island.soil.iter().sum::<f32>(), land.island.soil[here]);
+    println!("twenty people raise it by {} m in a year; all soil {all} and {now}", soil - was);
+    assert!((0.3..1.0).contains(&(soil - was)) && (all - now).abs() < 0.05 * (soil - was), "earth is carried, not made");
 }

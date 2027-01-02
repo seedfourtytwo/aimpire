@@ -41,6 +41,7 @@ mod habit;
 mod heads;
 mod heaps;
 mod herds;
+mod homes;
 mod keep;
 mod lively;
 mod meet;
@@ -192,6 +193,7 @@ fn main() {
         Some("herds") => herds::run(number(1)),
         Some("hunted") => herds::hunted(number(1), number(2)),
         Some("events") => apart::events(number(1), number(2) as u32),
+        Some("homes") => homes::run(number(1), number(2)),
         Some("heaps") => heaps::run(number(1), number(2)),
         Some("ends") => ends::run(number(1), number(2), args.get(3).and_then(|a| a.parse().ok()).unwrap_or(300), args.get(4).is_some()),
         Some("stars") => stars::run(number(1), number(2), args.get(3).is_some()),

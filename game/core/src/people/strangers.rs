@@ -65,7 +65,7 @@ const BRUISE: f32 = 0.04;
 const ROAMS: f32 = 0.012;
 /// A spot is picked over if so much of its food is gone, and how much it turns somebody against strangers they see there.
 const BARE: f32 = 0.4;
-const GRUDGE: f32 = 0.05;
+const GRUDGE: f32 = 0.02;
 /// So long after a meeting, praise is still about it.
 const FRESH: u64 = DAY_STEPS / 2;
 /// A meeting of one kind is news again after so many days.
