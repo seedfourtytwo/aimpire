@@ -47,6 +47,7 @@ mod heaps;
 mod herds;
 mod homes;
 mod keep;
+mod ladder;
 mod lasts;
 mod legends;
 mod lively;
@@ -208,6 +209,8 @@ fn main() {
         Some("hard") => hard::run(number(1) as usize, number(2) == 1),
         Some("lasts") => lasts::run(number(1)),
         Some("woods") => woods::run(number(1), number(2)),
+        Some("matters") => ladder::worlds(number(1)),
+        Some("ladder") => ladder::run(number(1), number(2) as f64 / 10.0),
         Some("parched") => parched::run(number(1), number(2), number(3)),
         Some("chill") => chill::run(number(1), number(2) as u32),
         Some("shores") => shores::run(number(1), number(2)),
