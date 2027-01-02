@@ -25,12 +25,15 @@ export function part(sim, which, t) {
   const on = [], living = [...new Set(folk.map(p => p.tribe))].sort();
   for (const b of tales.filter((o, i) => o.what === LEFT && o.with === t && i > start)) if (living.includes(b.tribe)) on.push(`${cap(words.tribe(b.tribe))} came from them, and live.`);
   const kin = folk.filter(p => theirs(p.id)); if (kin.length) on.push(`${words.list(kin.slice(0, 3).map(p => words.name(p.id)))}${kin.length > 3 ? ` and ${kin.length - 3} others` : ''}, who once ${kin.length > 1 ? 'were' : 'was'} one of them, ${kin.length > 1 ? 'live' : 'lives'} with ${words.list([...new Set(kin.map(p => words.tribe(p.tribe)))])}.`);
-  const said = new Set(); for (const o of tales.filter(o => o.what === LOAN && o.with >> 5 === t && living.includes(o.tribe))) { const key = `${o.tribe}|${o.work}`, doing = o.with & 31; if (said.has(key) || !sim.words(which, o.tribe).some(w => w.sound === o.work && w.doing === doing && w.use > 1)) continue; said.add(key); on.push(`${cap(words.tribe(o.tribe))} still say “${words.spell(o.work)}” for ${words.DOINGS[doing].like}. It was their word.`); }
+  for (const b of living) {
+    const lent = tales.filter(o => o.what === LOAN && o.with >> 5 === t && o.tribe === b), kept = [...new Set(sim.words(which, b).filter(w => w.use > 1).flatMap(w => lent.some(o => o.work === w.sound && (o.with & 31) === w.doing) ? [`“${words.spell(w.sound)}” for ${words.DOINGS[w.doing].like}`] : []))];
+    if (kept.length) on.push(`${cap(words.tribe(b))} still say ${words.list(kept.slice(0, 3))}. ${kept.length > 1 ? 'Those were their words' : 'It was their word'}.`);
+  }
   for (const c of sim.creeds(which)) if (living.includes(c.tribe) && tales.some((o, i) => i > start && o.what === HELD && o.tribe === c.tribe && o.with - 1 === t && o.work === c.name)) on.push(`${cap(words.tribe(c.tribe))} still hold to “${words.spell(c.name)}”, which they had from them.`);
   for (const b of living) { // the thing of each living people that owes them most
     const best = [...words.DOINGS.keys()].flatMap(d => { const { number, thing } = sim.best(which, b, d); if (!thing) return []; const from = sim.line(which, number).filter(w => theirs(w.maker)); return from.length ? [{ d, number, n: from.length, by: from[0].maker }] : []; }).sort((x, y) => y.n - x.n)[0];
     if (best) { const line = sim.line(which, best.number).reverse(); on.push(`In ${words.owned(words.inventor(line, best.d), best.d)}, which ${words.tribe(b)} use, ${best.n === 1 ? 'one step is' : `${best.n} steps are`} the work of ${words.name(best.by)}${best.n > 1 ? ' and others of theirs' : ''}.`); }
   }
   for (const b of living) { const l = sim.legends(which, b).find(l => l.tell > 1 && l.on !== null && theirs(l.on)); if (l) on.push(`${cap(words.tribe(b))} tell a story that began among them. ${told(l)}`); }
-  return { days: until - from, died: dead.length, last, why: dead.length > 1 ? words.causes(late) : '', yours, on };
+  return { days: until - from, died: dead.length, last, why: late.length > 2 ? words.causes(late) : '', yours, on };
 }

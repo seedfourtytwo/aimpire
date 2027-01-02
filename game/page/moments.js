@@ -81,9 +81,10 @@ export class Moments {
       const own = folk.all.filter(p => p.tribe === t), mean = own.reduce((n, p) => n + p.build, 0) / own.length, kind = own.length < 6 || now < SLOW ? '' : mean < 0.9 ? 'small' : mean > 1.1 ? 'big' : '';
       if (kind) out.push({ key: `build${t}|${kind}`, tribe: t, worth: 16, text: [cap(words.tribe(t)), kind === 'small' ? ' are small people by now. A small body needs less food, and children take after their parents.' : ' are big people by now. A big body keeps warm and lasts longer without food, and children take after their parents.'] });
     }
+    const voices = sim.voices(which), heard = p => voices.find(v => v.who === p.id);
     for (const p of folk.all) {
       if (p.carried) continue;
-      if (p.strength < 0.4) { const n = [0, 1, 2].reduce((a, b) => p.wants[b] > p.wants[a] ? b : a); if (p.wants[n] > 0.9) out.push({ key: `weak${p.id}|${Math.floor(sim.day(which) / 3)}`, who: p.id, worth: winter.when(sim, which).winter ? 14 : 8, text: [words.name(p.id), ` is dying of ${NEEDS[n]}. You could heal them.`] }); }
+      if (p.strength < 0.4) { const n = [0, 1, 2].reduce((a, b) => p.wants[b] > p.wants[a] ? b : a); if (p.wants[n] > 0.9) out.push({ key: `weak${p.id}|${Math.floor(sim.day(which) / 3)}`, who: p.id, worth: heard(p) ? 17 : winter.when(sim, which).winter ? 14 : 8, text: [words.name(p.id), heard(p) ? `, whose word ${heard(p).many} of ${words.tribe(p.tribe)} go by, is dying of ${NEEDS[n]}. You could heal them, or see who they turn to next.` : ` is dying of ${NEEDS[n]}. You could heal them.`] }); }
       const w = sim.why(which, p.id); if (!w || w.step < sim.step(which) - 1500) continue;
       if (w.changed && w.better > 0.12) out.push({ key: `new${w.work}`, work: w.work, who: p.id, thing: sim.made(which, p.id), worth: 3 + Math.min(1.5, w.better), text: [words.name(p.id), ` tried ${words.DOINGS[w.doing].like} in a new way, and it worked better than before.`] });
       else if (w.changed && w.gave.some(g => g < -0.25)) out.push({ key: `bad${w.work}`, work: w.work, who: p.id, thing: sim.made(which, p.id), worth: 2.7, text: [words.name(p.id), ` tried ${words.DOINGS[w.doing].like}. It went badly.`] });

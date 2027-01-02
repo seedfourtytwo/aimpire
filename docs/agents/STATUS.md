@@ -3,7 +3,7 @@
 > Every agent session reads this first and updates it last.
 
 **Phase:** foundation done (F1–F6). M0 "petri dish" is built and playable with rule minds; next is running experiment E0 with real models, then M1.
-**Last updated:** 2026-10-06 by the planning session (evening). Handoff: [`handoff-e0-pilot.md`](handoff-e0-pilot.md).
+**Last updated:** 2027-01-02 by the stack thread (the game); 2026-10-06 for `sim/`. Handoff: [`handoff-e0-pilot.md`](handoff-e0-pilot.md).
 
 ## The game (since 2026-12-31)
 The project is now a god game, built in [`game/`](https://github.com/seedfourtytwo/aimpire/tree/claude/project-thread-477w0h/game) on branch `claude/project-thread-477w0h`. The research simulator below is paused and unchanged. Plan: https://claude.ai/artifact/VitV9KWsLFCCXV54EmZSoa
@@ -38,7 +38,9 @@ The project is now a god game, built in [`game/`](https://github.com/seedfourtyt
 - **RULES 43 to 46 (live since 2 Jan 2027):** lives of over a year and 40 people on a land; customs bound to a place, with a word of their own (`core/src/people/creed.rs`, `page/cairns.js`); homes that grow into places (`core/src/marks`, `page/places.js`); each person learns to guess what the god does next (`page/guess.js`). Saves are packed (`core/src/pack.rs`).
 - **One story of a deed:** `page/chain.js` links a deed, what it was taken for, what they still hold and how they live. `page/moments.js` tells each kind of news less the more often it was told, and while days fly only weighty news comes.
 - **Cold tester 12 (AI, three years):** "what happens feels organic, how it is told feels like a machine". Tomorrow yes, next week probably not: three years of care left almost no bond.
-- **Next:** RULES 47, another shore (world thread); RULES 48, stories they tell of the god from parent to child (minds thread).
+- **RULES 47 to 51 (2 Jan 2027):** a small island beyond the sea that only wind and raft reach (`core/src/people/adrift.rs`, `page/shore.js`); stories about the god passed from parent to child and bent on the way (`legends.rs`, `page/legends.js`); bodies that differ and are inherited (49); woods that come back as another kind, groves, lasting paths (50, `core/tests/lasting.txt`); names made of two known words (51).
+- **Cold tester 13 (AI, three years):** loved being misread, drawings that became roofs and rafts, the dark sun, and a grudge from an act 200 days earlier. Year 3 had "nothing new to react to"; wants consequences to come as something to answer. Led to `page/parting.js` with `remains.js` (last page of a people that is gone, and what of it goes on) and `pleas` in `page/rites.js` (begging in vain is brought to the player).
+- **Next:** RULES 52, what the land itself does to worn-down places in later years and why people die of thirst beyond the sea (world thread); RULES 53, what prayers never or often answered do over years (minds thread); how a people looks grows out of what it lived through (its own thread, an experiment).
 - **Last checks:** see the newest commit.
 
 ## Current state
