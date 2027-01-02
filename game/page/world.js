@@ -95,6 +95,10 @@ export async function openSimulator(bytes) {
     rites(which) { const a = reals(sim.rites(which)), out = []; for (let i = 0; i < a.length; i += 7) out.push({ who: a[i], lack: a[i + 1], led: a[i + 2] === 1, moves: [...a.slice(i + 3, i + 6)], left: a[i + 6] }); return out; },
     /** The rites of a people: what for, the moves, who began it, first and last day, how often it was done, came true, and came from you, how often you were kind instead, and how many hold to it. */
     customs(which, t) { const a = reals(sim.customs(which, t)), out = []; for (let i = 0; i < a.length; i += 12) out.push({ lack: a[i], moves: [...a.slice(i + 1, i + 4)], by: a[i + 4], first: a[i + 5], last: a[i + 6], times: a[i + 7], came: a[i + 8], god: a[i + 9], kind: a[i + 10], holds: a[i + 11] }); return out; },
+    /** What half of a people holds to, for each that has it: its word, the spot, the moves, who began it and when, since when all do, how many of the grown ones, the day you last did harm there or -1, and how deep it is from 0 to 1. */
+    creeds(which) { const a = reals(sim.creeds(which)), out = []; for (let i = 0; i < a.length; i += 14) out.push({ tribe: a[i], name: a[i + 1], x: a[i + 2], z: a[i + 3], moves: [...a.slice(i + 4, i + 7)], who: a[i + 7], began: a[i + 8], since: a[i + 9], hold: a[i + 10], of: a[i + 11], harmed: a[i + 12], deep: a[i + 13] }); return out; },
+    /** The heaps of stones at such spots, old ones too: `held` still hold to it, and somebody of `tribe` laid the first stone. */
+    cairns(which) { const a = reals(sim.cairns(which)), out = []; for (let i = 0; i < a.length; i += 6) out.push({ x: a[i], z: a[i + 1], stones: a[i + 2], last: a[i + 3], held: a[i + 4], tribe: a[i + 5] }); return out; },
     /** What somebody tried last, also when it failed: praise and scolding land on this. */
     made: (which, who) => thing(reals(sim.made(which, who))),
     /** Which work they use just now, and whether they are changing it. */

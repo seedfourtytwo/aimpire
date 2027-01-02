@@ -25,3 +25,6 @@ a people split on 2 with 0.3, 4 with 0.24 and 7 with 0.2, and never when likings
 0.21 to 0.17: 6 of 8 lands, and none when likings fall on anybody (0.14: 8 and 0; 0.11: 8 and 2, too little).
 
 RULES 31, with years that run warm or cold: 7 of 16 lands, and none when likings fall on anybody.
+
+2 January 2027, RULES 44, lives twice as long: 6 of 24 lands saw a split in 60 days (`lab creed 24 60 1000`), and as many where customs take no root
+(`off`). So splits come later now, and holding to a shared spot neither brings them nor keeps them away that early.

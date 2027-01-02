@@ -14,6 +14,7 @@ import { Ties } from './ties.js';
 import { Works } from './works.js';
 import { Upheaval } from './upheaval.js';
 import { Middens } from './middens.js';
+import { Cairns } from './cairns.js';
 import { Pantry } from './pantry.js';
 import { Easy } from './easy.js';
 
@@ -30,7 +31,7 @@ export class Look {
     this.cam = new T.PerspectiveCamera(38, 1, 0.5, 900);
     this.turn = 0.35; this.tilt = innerWidth < innerHeight ? 0.98 : 0.8; this.away = 40; this.focus = new T.Vector3(0, 2, 0);
     this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
-    this.light(); this.sky(); this.dusty(); this.country = new Country(this.scene, this); this.animals = new Animals(this.scene, this); this.folk = new Folk(this.scene, this); this.marks = new Marks(this.scene, this); this.middens = new Middens(this.scene, this); this.standards = new Standards(this.scene, this); this.ties = new Ties(this.scene, this); this.pantry = new Pantry(this.scene, this); this.blaze = new Blaze(this.scene, this); this.heaven = new Heaven(this.scene, this); this.works = new Works(this.scene, this); this.gifts = new Gifts(this.scene, this); this.stars = new Stars(this.scene, this); this.upheaval = new Upheaval(this.scene, this); this.day = this.goal = { hour: 0.2, light: 1 }; this.aim = this.focus.clone();
+    this.light(); this.sky(); this.dusty(); this.country = new Country(this.scene, this); this.animals = new Animals(this.scene, this); this.folk = new Folk(this.scene, this); this.marks = new Marks(this.scene, this); this.middens = new Middens(this.scene, this); this.cairns = new Cairns(this.scene, this); this.standards = new Standards(this.scene, this); this.ties = new Ties(this.scene, this); this.pantry = new Pantry(this.scene, this); this.blaze = new Blaze(this.scene, this); this.heaven = new Heaven(this.scene, this); this.works = new Works(this.scene, this); this.gifts = new Gifts(this.scene, this); this.stars = new Stars(this.scene, this); this.upheaval = new Upheaval(this.scene, this); this.day = this.goal = { hour: 0.2, light: 1 }; this.aim = this.focus.clone();
   }
 
   light() {
@@ -64,7 +65,7 @@ export class Look {
   show(land, cover, sky) {
     for (const s of this.stones) { this.scene.remove(s); s.geometry.dispose(); s.material.dispose(); }
     this.stones = []; this.now = this.before = new Float32Array(0); this.fall = []; this.puffs = [];
-    this.folk.clear(); this.animals.clear(); this.marks.clear(); this.blaze.clear(); this.heaven.clear(); this.works.clear(); this.gifts.clear(); this.stars.clear(); this.ties.clear(); this.upheaval.clear(); this.middens.clear(); this.pantry.clear(); this.standards.clear(); this.heights = null; this.shape(land); this.country.show(cover, sky, true);
+    this.folk.clear(); this.animals.clear(); this.marks.clear(); this.blaze.clear(); this.heaven.clear(); this.works.clear(); this.gifts.clear(); this.stars.clear(); this.ties.clear(); this.upheaval.clear(); this.middens.clear(); this.cairns.clear(); this.pantry.clear(); this.standards.clear(); this.heights = null; this.shape(land); this.country.show(cover, sky, true);
   }
 
   /** The ground itself: first of all, and again when weather, lava or a slide moved it. */

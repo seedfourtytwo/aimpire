@@ -11,6 +11,10 @@ use aimpire_core::{
     Deed, World,
 };
 
+fn living(people: &People) -> usize {
+    (0..people.tribes.len()).filter(|t| people.bodies.iter().any(|b| b.tribe as usize == *t)).count()
+}
+
 /// People, animals and weather without stones, which is much faster.
 fn live(seed: u64, shuffled: bool, days: u64) -> People {
     let mut land = Land::new(seed, Dials::default());
@@ -24,16 +28,17 @@ fn live(seed: u64, shuffled: bool, days: u64) -> People {
             Wild.turn(&mut Shared { step, land: &mut land });
         }
         people.turn(&mut Shared { step, land: &mut land });
-        assert!(people.bodies.iter().all(|b| (b.tribe as usize) < people.tribes.len()) && people.tribes.len() <= 4 && people.bodies.len() <= 40);
+        assert!(people.bodies.iter().all(|b| (b.tribe as usize) < people.tribes.len()) && living(&people) <= 4 && people.bodies.len() <= 40);
     }
     people
 }
 
+/// Since people live longer only a quarter of the lands see a split within 60 days, so this gives them 100.
 #[test]
 fn peoples_split_over_who_did_what_and_live_apart() {
     let all = |shuffled: bool| -> Vec<People> {
         std::thread::scope(|s| {
-            let hands: Vec<_> = (1..=16).map(|seed| s.spawn(move || live(seed, shuffled, 60))).collect();
+            let hands: Vec<_> = (1..=16).map(|seed| s.spawn(move || live(seed, shuffled, 100))).collect();
             hands.into_iter().map(|h| h.join().expect("a land crashed")).collect()
         })
     };

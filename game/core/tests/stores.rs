@@ -64,8 +64,13 @@ fn put_by(seed: u64) -> (usize, usize) {
 
 #[test]
 fn what_they_build_on_praise_is_judged_when_it_is_eaten_from() {
-    let mut w = World::new(3);
-    days(&mut w, 12);
+    // The first land where something lies put by on that day.
+    let stored = |seed| {
+        let mut w = World::new(seed);
+        days(&mut w, 12);
+        Some(w).filter(|w| !w.people.stores.all.is_empty())
+    };
+    let mut w = (3..9).find_map(stored).expect("somebody puts food by");
     let store = w.people.stores.all[0].clone();
     let person = w.people.minds.people.iter_mut().find(|p| p.treasure[PUTS].is_none()).expect("somebody nobody praised");
     let praised = aimpire_core::minds::person::Known {

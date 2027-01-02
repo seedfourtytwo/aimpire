@@ -133,6 +133,8 @@ pub enum Goal {
         led: bool,
         /// Who that is.
         by: u32,
+        /// What the one who began holds to, or what may come of this.
+        creed: Box<super::creed::Creed>,
         /// What they were at, to go on with afterwards.
         back: Box<Goal>,
     },
@@ -198,6 +200,8 @@ pub struct Body {
     pub pays: Vec<f32>,
     /// The moves they believe in, and what they hope for.
     pub devout: super::rites::Devout,
+    /// The spot and the moves they hold to, if any.
+    pub creed: Option<super::creed::Creed>,
 }
 
 pub fn far(a: [f32; 2], b: [f32; 2]) -> f32 {
@@ -237,6 +241,7 @@ impl Body {
             dealt: None,
             pays: vec![0.5; DOINGS],
             devout: Default::default(),
+            creed: None,
         }
     }
 
@@ -406,8 +411,10 @@ impl Body {
                 faith,
                 led,
                 by,
+                creed,
                 back,
             } => {
+                creed.digest(digest);
                 at.iter().chain([faith]).for_each(|x| digest.real(*x));
                 digest.number(super::rites::number(*moves, *lack) * 2 + u64::from(*led));
                 digest.number(*began);

@@ -1,0 +1,43 @@
+Do customs take root, and how long do they last? 2 January 2027, RULES 44. `lab creed LANDS DAYS FROM [rain|strike|off|rainoff]`.
+
+Whoever made moves that were answered may remember the spot. They walk back to it with whatever gnaws at them, hold to it more each time it
+seems to help and the less for a failure the deeper it goes, and hand it on to children, to those who like or heed them, and to friends of other
+peoples who stood in the ring. A people "has one" when half of its grown ones, and at least four, hold to the same.
+
+24 lands from 400, nobody touches them:
+  day  61   10 of 57 peoples of four or more have one, 15% of all people hold to one
+  day 122   25 of 66                                   38%
+  day 183   22 of 76                                   29%
+  One year (124 days): 29 of 67 peoples that stayed a month ever had one, 7 of 24 lands had none.
+  Two years (244 days): 51 of 92, and 5 of 24 lands had none. 83 in all, 38 of them ended. Half lasted over 47 days, the longest 213 and still
+  held. 79 were still held when whoever began them was dead. 31 came from another people, those included that took it along when they split.
+  "Lasted" counts those not yet ended up to the last day, so the real spans are longer.
+
+What the god does (8 lands from 300, 244 days, before the two changes below):
+  nobody              33 in all, 17 ended, half lasted over 56 days
+  rain once a day on a ring that asks for it
+                      35 in all, 6 ended, half lasted over 208 days, all people held to one from day 61 on
+  lightning on every such spot once in five days
+                      66 in all, 64 ended, half lasted 3 days
+  tests/creed.rs: 6 lands, day 32: 1 people has one if left alone, 12 with a god who answers, 2 of those after four strokes.
+
+What it costs: nothing that 24 lands could show. 124 days: 45 died of thirst, hunger or cold, and 79 where nothing takes root; alive on day 93
+26.3 +- 0.7 and 27.7 +- 0.3. On 12 lands before, with a walk of up to 32 m and nobody leaving a ring, it was 32 against 14. Since then they
+walk 20 m at most, and whoever comes into real need leaves. Which of the two did it, or luck, was not looked at.
+
+Rain every day is bad for them with or without this: on 12 lands 90 died of want with the rain alone, 14 without it.
+
+Tried: a failure that costs 7% and an answer worth 10%: 3 in all on 8 lands in 120 days, none over 7 days.
+
+With RULES 43, where people live about twice as long and 40 fit on a land, and as it is now: whoever is in a ring leaves it only when it is dire
+(DIRE 0.88). All numbers above are from before both. With the old limit, the one from which nobody begins (0.72), the thirsty left moments after
+they began, and a god who sent them rain was not credited with it; tests/rites.rs found that. 12 lands from 400, 244 days:
+  day  61    0 of 26 peoples of four or more have one,  4% of all people hold to one
+  day 122    6 of 28                                   22%
+  day 183    3 of 34                                   12%
+  18 of 38 peoples that stayed a month ever had one, 4 of 12 lands had none. 25 in all, 15 ended, half lasted over 37 days, the longest 169.
+  20 were still held when whoever began them was dead, 10 came from another people.
+  Died of thirst, hunger or cold: 118, and 124 on the same lands where nothing takes root.
+With the old limit (16 lands): 23 of 47, 5 lands without, 37 in all, 20 ended, half lasted over 34 days.
+
+Not measured: whether quarrels over two spots make peoples split more often, and what the god does to it with longer lives beyond tests/creed.rs.

@@ -13,6 +13,7 @@ import { Dark, meaning } from './omen.js';
 import { flows, told } from './flows.js';
 import { heirs, life } from './life.js';
 import { Keeping, LARGE } from './keeping.js';
+import { about, pieces } from './cairns.js';
 import { pending } from './pending.js';
 import { account } from './account.js';
 import { lasts, reading } from './fare.js';
@@ -243,8 +244,13 @@ const tests = {
     await p.click('#shut'); await wait(300); ok('and then nobody is followed', !await p.isVisible('#pal'));
   },
   async 'what is open when you come back'() {
-    const sim = ({ n = [9, 9], deep = 0, feels = 0, day = 30, ...more }) => ({ folk: () => n.flatMap((k, tribe) => Array.from({ length: k }, () => ({ tribe }))), homes: () => n.map(() => [0, 0]), sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400, rift: () => deep ? { deep, group: [1] } : null, between: () => ({ feels }), omen: () => ({ earned: false, left: 0 }), gifts: () => [], ...more });
+    const sim = ({ n = [9, 9], deep = 0, feels = 0, day = 30, ...more }) => ({ folk: () => n.flatMap((k, tribe) => Array.from({ length: k }, () => ({ tribe }))), homes: () => n.map(() => [0, 0]), sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400, rift: () => deep ? { deep, group: [1] } : null, between: () => ({ feels }), omen: () => ({ earned: false, left: 0 }), gifts: () => [], creeds: () => [], ...more });
     ok('a people of three comes first', /Blues are only 3/.test(pending(sim({ n: [9, 3], deep: 1 }), 0)) && /nobody is left of them/.test(pending(sim({ n: [9, 1] }), 0))); ok('then a split, winter, enemies', /may split/.test(pending(sim({ deep: 0.5, day: 70 }), 0)) && /^Winter comes in 15 days/.test(pending(sim({ day: 70, feels: -1 }), 0)) && /enemies/.test(pending(sim({ feels: -1 }), 0)), pending(sim({ day: 70 }), 0)); ok('and nothing if nothing is open', pending(sim({}), 0) === '' && pending(sim({ n: [0, 0] }), 0) === '');
+  },
+  async 'a place they hold to'() {
+    const c = { tribe: 0, name: 7, x: 5, z: 5, moves: [1, 2, 3], who: 4, began: 10, since: 12, hold: 3, of: 9, harmed: -1, deep: 0.5 }, sim = more => ({ folk: () => Array.from({ length: 9 }, () => ({ tribe: 0 })), homes: () => [[0, 0]], sky: () => ({ year: 120 }), day: () => 30, step: () => 30 * 14400, rift: () => null, between: () => ({}), omen: () => ({}), gifts: () => [], creeds: () => [{ ...c, ...more }] });
+    ok('one that fades is an open matter', /^Only 3 of 9 grown Reds still hold to “.+”\. Kindness/.test(pending(sim(), 0)) && /You did harm/.test(pending(sim({ harmed: 25 }), 0)) && pending(sim({ hold: 8 }), 0) === '', pending(sim(), 0));
+    const heap = { x: 5, z: 5, stones: 12, last: 20, held: 3, tribe: 0 }; ok('a heap says whose it is', /of the Reds. 12 stones/.test(about(heap, [c], 30)) && /3 still hold to/.test(about(heap, [], 30)) && /Nobody holds/.test(about({ ...heap, held: 0 }, [], 30)), about(heap, [c], 30)); ok('and its look grows more slowly than the count', pieces(1) === 1 && pieces(100) < 30 && pieces(1e5) === 90);
   },
   async 'keeping a large land'() {
     let n = 0, size = 10; const kept = [], k = new Keeping({ bytes: () => Object.assign(new Uint8Array(size), [++n]), warn: () => {}, lost: () => {}, rest: 200, store: { claim: async () => {}, fetch: async () => undefined, keep: async all => { kept.push(all); return true; } } }); await k.open();
