@@ -66,8 +66,8 @@ export class Folk {
       const walks = (p.state === 1 || p.state > 2) && far > 0.03, busy = p.state === 2, d = p.doing === 30 ? 5 : p.doing % 20 /* 30 is eating what was put by */, beat = Math.sin(this.time * (busy ? 5 : 11) + p.id * 2);
       const size = LARGE * (p.carried ? 0.32 : Math.min(1, 0.45 + p.age * 0.055)), lies = (s.size = size, busy && d === 1), y = Math.max(look.footing(s.x, s.z), -0.25) + (p.carried ? LARGE * 0.9 : walks ? Math.abs(beat) * (p.state === 3 ? 0.16 : 0.07) : 0);
       const side = p.carried ? 0.35 : 0; at.position.set(s.x + Math.cos(s.turn) * side, y + (lies ? 0.25 : 0), s.z - Math.sin(s.turn) * side); at.rotation.set(lies ? -Math.PI / 2 : busy ? 0.15 + beat * 0.12 : walks ? 0.08 : 0, s.turn, walks ? beat * 0.05 : 0, 'YXZ'); at.scale.set(...BUILDS[p.tribe]).multiplyScalar(size);
-      // Hunger and cold show on the body: thin and bent, and shaking.
-      const thin = p.carried ? 0 : Math.max(0, 0.85 - p.strength) / 0.85; if (thin) { at.scale.x *= 1 - 0.4 * thin; at.scale.z *= 1 - 0.4 * thin; if (!lies) at.rotation.x += 0.5 * thin; } s.lean = lies ? 0 : Math.sin(0.5 * thin) * LARGE * 1.5; if (!p.carried && p.wants[2] > 0.85) at.position.x += Math.sin(this.time * 45 + p.id) * 0.035;
+      // Hunger and cold show on the body: thin and bent, and shaking. So does the fat they have put on.
+      const thin = p.carried ? 0 : Math.max(0, 0.85 - p.strength) / 0.85; if (!p.carried) { const round = 0.9 + 0.11 * (p.fat ?? 1); at.scale.x *= round; at.scale.z *= round; } if (thin) { at.scale.x *= 1 - 0.4 * thin; at.scale.z *= 1 - 0.4 * thin; if (!lies) at.rotation.x += 0.5 * thin; } s.lean = lies ? 0 : Math.sin(0.5 * thin) * LARGE * 1.5; if (!p.carried && p.wants[2] > 0.85) at.position.x += Math.sin(this.time * 45 + p.id) * 0.035;
       at.updateMatrix(); const f = this.flung.get(p.id); if (f) this.hang(s, f, size);
       const rite = !f && this.rites.get(p.id), does = rite && pose(rite); if (does) { this.dance(s, does.move, size); at.updateMatrix(); }
       // Who trusts you hops towards your hand, who fears you ducks.
