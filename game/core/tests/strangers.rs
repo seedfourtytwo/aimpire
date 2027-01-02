@@ -1,7 +1,10 @@
 //! What two peoples become to each other has to come from what they live through, and the god can sway it.
 
 use aimpire_core::{
-    people::strangers::{DRIVES, GRABS, HANDS, LETS},
+    people::{
+        strangers::{DRIVES, GRABS, HANDS, LETS},
+        Goal, What,
+    },
     weather::DAY_STEPS,
     Deed, World,
 };
@@ -51,4 +54,34 @@ fn nobody_starts_out_as_friend_or_enemy_and_letting_be_is_no_deed_to_praise() {
     assert!(w.people.bodies.iter().all(|b| b.toward.iter().all(|t| !t.knows && t.warm == 0.0 && t.worth == [0.0; 5])));
     assert_eq!(w.people.stands(0, 1), None);
     assert!(w.people.bodies.iter().all(|b| b.dealt.is_none_or(|d| d.deed as usize != LETS)));
+}
+
+#[test]
+fn who_tries_to_drive_others_off_and_fails_runs_and_is_not_told_as_the_one_who_did_it() {
+    let (mut lost, mut all) = (0, 0);
+    for seed in 1..=3 {
+        let mut w = World::new(seed);
+        for _ in 0..20 * DAY_STEPS {
+            w.pass();
+            for b in w.people.bodies.iter().filter(|b| b.strength > 0.0) {
+                let Some(d) = b.dealt.filter(|d| d.step + 1 == w.step && d.deed as usize == DRIVES) else {
+                    continue;
+                };
+                all += 1;
+                if !d.won {
+                    lost += 1;
+                    assert!(matches!(b.goal, Goal::Flee { .. }), "land {seed}, {} did not run", b.id);
+                }
+            }
+        }
+        // Nobody shows or gives in vain.
+        let tales = w
+            .people
+            .tales
+            .iter()
+            .filter_map(|t| if let What::Dealt { deed, won, .. } = t.what { Some((deed as usize, won)) } else { None });
+        assert!(tales.into_iter().all(|(deed, won)| won || deed == GRABS || deed == DRIVES));
+    }
+    println!("{lost} of {all} who drove others off got the worst of it");
+    assert!(lost > 5 && lost < all);
 }

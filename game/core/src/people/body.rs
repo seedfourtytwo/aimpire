@@ -106,11 +106,6 @@ pub enum Goal {
         cell: usize,
         plan: Box<Plan<Thing>>,
     },
-    /// Walk to where others live.
-    Visit {
-        cell: usize,
-        until: u64,
-    },
     /// Make some moves at a spot, in metres, until a step. `led` is the one who began.
     Rite {
         at: [f32; 2],
@@ -123,6 +118,11 @@ pub enum Goal {
         led: bool,
         /// What they were at, to go on with afterwards.
         back: Box<Goal>,
+    },
+    /// Walk to where others live.
+    Visit {
+        cell: usize,
+        until: u64,
     },
 }
 
@@ -351,7 +351,6 @@ impl Body {
             Goal::Do { cell, until, then } => (2, *cell, *until, Some(then)),
             Goal::Flee { cell, until } => (3, *cell, *until, None),
             Goal::Look { cell, plan } => (4, *cell, plan.doing as u64, None),
-            Goal::Visit { cell, until } => (6, *cell, *until, None),
             Goal::Rite {
                 at,
                 moves,
@@ -368,6 +367,7 @@ impl Body {
                 digest.number(matches!(**back, Goal::Think).into());
                 (5, *lack as usize, *until, None)
             }
+            Goal::Visit { cell, until } => (6, *cell, *until, None),
         };
         [kind, cell as u64, until].iter().for_each(|n| digest.number(*n));
         if let Some(then) = then {

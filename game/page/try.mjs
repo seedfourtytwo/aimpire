@@ -9,13 +9,13 @@ import { when } from './winter.js';
 import { Chronicle, idea, place, since } from './chronicle.js';
 import { annals, complete } from './annals.js';
 import { Dreams } from './dreams.js';
-import { Rites, held, now, tally } from './rites.js';
+import { Rites, held, meetings, now, tally } from './rites.js';
 import { verdict } from './verdict.js';
 import { calls } from './calls.js';
 import { Works } from './works.js';
 import { between, cellsOf, knowing, usable, whole } from './cells.js';
 import { Gifts, use } from './gifts.js';
-import { causes, inventor, last, meanwhile, owned } from './words.js';
+import { between as stand, causes, inventor, last, meanwhile, owned } from './words.js';
 import { grow } from './tree.js';
 import { tradition } from './because.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -44,6 +44,13 @@ const tests = {
     ok('three who beg are worth a look', w.asks.length === 1 && /^3 of the Reds bow twice and turn round\./.test(w.asks[0].text.join('')) && /They want rain/.test(w.asks[0].text[1]) && !w.news.length, w.asks[0]?.text); on = on.map(r => ({ ...r, left: -1 })); w.watch(sim, 0, folk, 5.1); ok('also shortly after', w.asks.length === 1);
     god = 3; w.watch(sim, 0, folk, 5.2); ok('your answer is told, and nobody asks for it any more', w.news.length === 1 && /You answered the Reds/.test(w.news[0].text[0]) && !w.asks.length, w.news[0]?.text);
     w.news = []; w.watch(sim, 0, [...folk, { id: 9, tribe: 2, x: 0, z: 0 }], 5.3); ok('a people that splits off brings no old news', !w.news.length, w.news);
+  },
+  async 'two who meet'() {
+    const folk = [{ id: 1, tribe: 0, x: 0, z: 0 }, { id: 2, tribe: 1, x: 9, z: 0 }, { id: 3, tribe: 1, x: 2, z: 0 }], seen = new Map(), all = [{ who: 1, other: 1, deed: 3, step: 60 }, { who: 2, other: 0, deed: 0, step: 60 }], once = meetings(all, folk, seen);
+    ok('what one does to another is shown, and letting be is not', once.length === 1 && once[0].to.id === 3, once); const two = (x, y, p, q) => stand({ feels: x, lately: p }, { feels: y, lately: q }, [0, 1]), none = [0, 0, 0, 0, 0];
+    ok('nobody is said to like whom they dislike', !/like/.test(two(-0.1, -0.7, none, none)) && /like/.test(two(0.5, -0.3, none, none)), two(-0.1, -0.7, none, none));
+    ok('each other only where both do it', /the Reds take their food/.test(two(0, 0, [0, 0, 0, 5, 0], none)) && /take each other/.test(two(0, 0, [0, 0, 0, 5, 0], [0, 0, 0, 2, 0])), two(0, 0, [0, 0, 0, 5, 0], none));
+    ok('only once', !meetings(all, folk, seen).length && meetings([{ ...all[0], step: 99 }], folk, seen).length === 1);
   },
   async 'a dream you send'() {
     const sim = all => ({ dreamt: () => all.map((a, i) => ({ number: i + 1, who: 3, doing: 1, end: 1, better: 0, ...a })) }), d = new Dreams(), text = () => d.news.map(n => n.text.join('')).join();

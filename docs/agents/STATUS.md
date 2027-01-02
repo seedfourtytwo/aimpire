@@ -26,7 +26,8 @@ The project is now a god game, built in [`game/`](https://github.com/seedfourtyt
 - **Dreams, heads, tools, chronicle (RULES 30):** send somebody an idea; look inside a head and see what they expect and what comes; things shaped with things; the story told by season (`page/dreams.js`, `mind.js`, `annals.js`).
 - **Lands that differ, seldom events, Raise and Dig (world thread), `science()` in Compare (minds thread).**
 - **Rites (RULES 32):** whoever lacks something makes three moves drawn by chance and credits them with what follows; those near join and copy. The god can answer (`core/src/people/rites.rs`, `page/rites.js`, `lab rites 4 60 11 [god]`). On 4 lands 27 people alive with rites and 26 without.
-- **Next:** minds thread: what two peoples do to each other when they meet (RULES 34). World thread: gardens where old homes were, storms one can lead (33). Why: a cold tester found years 2 and 3 too much like year 1.
+- **Peoples who meet (RULES 34, minds thread):** let be, show, hand over food, take it, drive off; what came of it and hearsay make them friends or enemies (`core/src/people/strangers.rs`, `lab meet`). A deed that failed is kept apart (`Dealt::won`). Praise right after a meeting is about that meeting, and the card says so.
+- **Next:** world thread: falling stars with iron that peoples want from each other (RULES 35). Then something new for later years, and a cold try over several years.
 - **Last checks:** see the newest commit.
 
 ## Current state

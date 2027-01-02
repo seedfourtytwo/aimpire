@@ -99,10 +99,10 @@ pub struct People {
     pub between: strangers::Between,
     /// Whether beliefs change what people choose. Tests turn it off to see what beliefs cost or bring.
     pub superstitious: bool,
-    /// Whether people of different peoples deal with each other. Tests turn it off to see what that costs or brings.
-    pub mingles: bool,
     /// Whether people make moves against a lack. Tests turn it off to see what it costs.
     pub rites: bool,
+    /// Whether people of different peoples deal with each other. Tests turn it off to see what that costs or brings.
+    pub mingles: bool,
     /// Tests turn it on to see whether it matters who did what: then likings change as much, but towards anybody.
     pub shuffled: bool,
     /// What likings come from, in the order of `bonds::Tie`. Tests turn one off to see what it does.
@@ -133,8 +133,8 @@ impl People {
             heaps: heaps::Heaps::default(),
             between: strangers::Between::default(),
             superstitious: true,
-            mingles: true,
             rites: true,
+            mingles: true,
             shuffled: false,
             ties: [true; 4],
             signs: vec![],
@@ -520,9 +520,9 @@ impl Part for People {
             self.move_on(step, land);
             self.drift_apart(step, land);
             self.tell_stories(step, land);
+            self.customs(step);
             self.tell_of_strangers(step);
             self.borrows(step);
-            self.customs(step);
             self.look_around(land);
             self.spoil(step, land);
             self.heaps.rot(land);

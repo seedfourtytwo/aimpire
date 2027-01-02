@@ -84,6 +84,8 @@ pub enum What {
         who: u32,
         other: u8,
         deed: u8,
+        /// Food was really taken, or they really ran. Always so for the peaceful deeds.
+        won: bool,
     },
     /// Most of a people now say what another people said first.
     Loan {
@@ -94,6 +96,7 @@ pub enum What {
     /// By now two peoples are friends (1), enemies (-1) or neither again (0).
     Mood {
         other: u8,
+        was: i8,
         now: i8,
     },
     /// For the first time somebody here ate what was put by, and who had left it there.

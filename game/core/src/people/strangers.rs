@@ -14,7 +14,7 @@ use super::{
     ground::cell,
     life::{How, What, GROWN},
     signs::{Act, Sign},
-    stores::SCRAPS,
+    stores::{ARMS, SCRAPS},
     Goal, People, SEES,
 };
 use crate::{digest::Digest, land::Land, meet::Being, minds::person::Known, weather::DAY_STEPS};
@@ -81,6 +81,8 @@ pub struct Dealt {
     pub step: u64,
     pub other: u8,
     pub deed: u8,
+    /// False if they tried to take food or to drive somebody off, and got the worst of it.
+    pub won: bool,
 }
 
 /// What somebody has to tell in the evening.
@@ -121,6 +123,7 @@ fn pair(a: u8, b: u8) -> usize {
 }
 
 impl Between {
+    /// Only what came about is counted, not what was tried.
     fn count(&mut self, a: u8, b: u8, deed: usize) {
         self.lately.resize(PEOPLES * PEOPLES, [0.0; DEEDS]);
         self.ever.resize(PEOPLES * PEOPLES, [0; DEEDS]);
@@ -174,24 +177,24 @@ impl People {
             // Nobody is looking.
             if food.is_some() && self.chooses(i, people, [true, false, false, true, false]) == GRABS {
                 let good = self.grab(i, None, people);
-                self.done(i, step, people, GRABS, good);
+                self.done(i, step, people, (GRABS, true), good);
                 return true;
             }
             return false;
         };
-        let can = [!pressed, !pressed && self.has_to_show(i), !pressed && b.spare > SCRAPS, food.is_some(), !pressed];
+        let can = [!pressed, !pressed && self.has_to_show(i), !pressed && self.can_give(i, j), food.is_some(), !pressed];
         let deed = self.chooses(i, people, can);
         let before = self.bodies[i].toward[people as usize].warm;
-        let mut good = self.deal(i, j, deed, step);
+        let (mut good, won) = self.deal(i, j, deed, step);
         // The other answers, unless they run.
         let back = self.bodies[i].tribe;
         if free(&self.bodies[j]) && !matches!(self.bodies[j].goal, Goal::Flee { .. }) && deed != LETS {
             let food = self.within_grasp(j, Some(i), back).is_some();
-            let can = [true, self.has_to_show(j), self.bodies[j].spare > SCRAPS, food, true];
+            let can = [true, self.has_to_show(j), self.can_give(j, i), food, true];
             let answer = self.chooses(j, back, can);
             let lacked = self.bodies[i].wants[1];
-            let theirs = self.deal(j, i, answer, step);
-            self.done(j, step, back, answer, theirs);
+            let (theirs, won) = self.deal(j, i, answer, step);
+            self.done(j, step, back, (answer, won), theirs);
             // What the answer did to them belongs to what came of their own deed.
             good += lacked - self.bodies[i].wants[1];
             good += match answer {
@@ -205,7 +208,7 @@ impl People {
         if deed == DRIVES && matches!(self.bodies[j].goal, Goal::Flee { .. }) {
             good += (-before).max(0.0) * 0.2;
         }
-        self.done(i, step, people, deed, good);
+        self.done(i, step, people, (deed, won), good);
         // Whoever fears them and does nothing goes out of their way.
         if deed == LETS && before < -0.3 {
             let from = self.bodies[j].at;
@@ -238,8 +241,21 @@ impl People {
             .is_some_and(|(t, _)| t.gave.iter().sum::<f32>() > 0.3 && self.minds.works.contains_key(&t.work))
     }
 
+    /// How much more food somebody can take, in the belly and in their arms.
+    fn takes(&self, i: usize) -> f32 {
+        let b = &self.bodies[i];
+        b.wants[1] / STILLS + ARMS - b.spare
+    }
+
+    fn can_give(&self, i: usize, j: usize) -> bool {
+        self.bodies[i].spare > SCRAPS && self.takes(j) > SCRAPS
+    }
+
     /// Food somebody could grab here: what the stranger has in hand, or else a store of that people. The second is its place in `stores`.
     fn within_grasp(&self, i: usize, other: Option<usize>, people: u8) -> Option<Option<usize>> {
+        if self.takes(i) <= SCRAPS {
+            return None;
+        }
         if other.is_some_and(|j| self.bodies[j].spare > SCRAPS) {
             return Some(None);
         }
@@ -274,21 +290,22 @@ impl People {
         self.luck.unit() * (a + b) < a
     }
 
-    /// `i` does this to `j`. Returns the good that came of it for `i` at once.
-    fn deal(&mut self, i: usize, j: usize, deed: usize, step: u64) -> f32 {
+    /// `i` does this to `j`. Returns the good that came of it for `i` at once, and whether it came about.
+    fn deal(&mut self, i: usize, j: usize, deed: usize, step: u64) -> (f32, bool) {
         let (people, back) = (self.bodies[j].tribe, self.bodies[i].tribe);
-        let mut good = 0.0;
+        let (mut good, mut came) = (0.0, true);
         let warmer = match deed {
             SHOWS => 0.07 + 0.5 * self.show_to(i, j),
             HANDS => {
-                let much = self.bodies[i].spare.min(MEAL);
+                let much = self.bodies[i].spare.min(MEAL).min(self.takes(j));
                 self.bodies[i].spare -= much;
                 let was = self.bodies[j].wants[1];
                 self.fed(j, much);
                 0.1 + was - self.bodies[j].wants[1]
             }
             GRABS => {
-                if self.wins(i, j) {
+                came = self.wins(i, j);
+                if came {
                     good = self.grab(i, Some(j), people);
                     -0.3
                 } else {
@@ -304,6 +321,7 @@ impl People {
                 self.scare(loser, from, step);
                 let (tribe, at) = (self.bodies[loser].tribe as usize, self.bodies[loser].at);
                 self.tribes[tribe].shun(at, -0.5);
+                came = won;
                 good = if won { 0.0 } else { -0.4 };
                 -0.15
             }
@@ -317,7 +335,7 @@ impl People {
             warmer,
             did: None,
         });
-        good
+        (good, came)
     }
 
     /// Eat what fits and keep the rest in hand.
@@ -329,15 +347,16 @@ impl People {
 
     /// Take food from somebody's hand or from a store. Returns how good it was.
     fn grab(&mut self, i: usize, from: Option<usize>, people: u8) -> f32 {
+        let most = MEAL.min(self.takes(i));
         let much = match (self.within_grasp(i, from, people), from) {
             (Some(None), Some(j)) => {
-                let much = self.bodies[j].spare.min(MEAL);
+                let much = self.bodies[j].spare.min(most);
                 self.bodies[j].spare -= much;
                 much
             }
             (Some(Some(n)), _) => {
                 let store = &mut self.stores.all[n];
-                let much = store.food.min(MEAL);
+                let much = store.food.min(most);
                 store.food -= much;
                 self.stores.tally[1] += much;
                 much
@@ -366,23 +385,26 @@ impl People {
     }
 
     /// They have done it, and learn from what came of it.
-    fn done(&mut self, i: usize, step: u64, other: u8, deed: usize, good: f32) {
+    fn done(&mut self, i: usize, step: u64, other: u8, (deed, won): (usize, bool), good: f32) {
         let b = &mut self.bodies[i];
-        b.dealt = Some(Dealt { step, other, deed: deed as u8 });
+        b.dealt = Some(Dealt { step, other, deed: deed as u8, won });
         let to = &mut b.toward[other as usize];
         to.knows = true;
         to.worth[deed] += (good.clamp(-1.0, 1.0) - to.worth[deed]) * LEARNS;
         let (who, tribe) = (b.id, b.tribe);
-        self.between.count(tribe, other, deed);
+        if won {
+            self.between.count(tribe, other, deed);
+        }
         self.between.today.push(Met {
             who,
             other,
             warmer: 0.0,
             did: Some((deed as u8, good)),
         });
-        let told = |t: &super::Tale| t.tribe == tribe && t.step + NEWS * DAY_STEPS > step && matches!(t.what, What::Dealt { deed: d, other: o, .. } if d as usize == deed && o == other);
+        let told =
+            |t: &super::Tale| t.tribe == tribe && t.step + NEWS * DAY_STEPS > step && matches!(t.what, What::Dealt { deed: d, other: o, won: w, .. } if d as usize == deed && o == other && w == won);
         if deed != LETS && !self.tales.iter().rev().any(told) {
-            self.tell(step, tribe, What::Dealt { who, other, deed: deed as u8 });
+            self.tell(step, tribe, What::Dealt { who, other, deed: deed as u8, won });
         }
     }
 
@@ -448,7 +470,7 @@ impl People {
             };
             if now != had {
                 self.between.moods[pair(a, b)] = now;
-                self.tell(step, a, What::Mood { other: b, now });
+                self.tell(step, a, What::Mood { other: b, was: had, now });
             }
         }
     }
@@ -483,6 +505,12 @@ impl People {
                 ..Toward::default()
             };
         }
+    }
+
+    /// How many of their own people are near enough to hear what the god thinks of somebody.
+    pub fn hearers(&self, who: u32) -> usize {
+        let Some(b) = self.body(who) else { return 0 };
+        self.bodies.iter().filter(|o| o.id != who && o.tribe == b.tribe && far(o.at, b.at) < HEARD).count()
     }
 
     /// What somebody did to a stranger, if nothing they did since is fresher in mind.
@@ -520,9 +548,23 @@ impl People {
 
     pub(super) fn digest_strangers(&self, digest: &mut Digest) {
         for b in &self.bodies {
-            b.toward.iter().for_each(|t| t.worth.iter().chain([&t.warm]).for_each(|v| digest.real(*v)));
-            digest.number(b.dealt.map_or(0, |d| (d.step << 8) + u64::from(d.deed) + 1));
+            for t in &b.toward {
+                t.worth.iter().chain([&t.warm]).for_each(|v| digest.real(*v));
+                digest.number(t.knows.into());
+            }
+            digest.number(b.dealt.map_or(0, |d| (d.step << 16) + (u64::from(d.other) << 8) + u64::from(d.deed) * 2 + u64::from(d.won) + 1));
         }
-        self.between.lately.iter().flatten().for_each(|n| digest.real(*n));
+        let all = &self.between;
+        all.lately.iter().flatten().for_each(|n| digest.real(*n));
+        all.ever.iter().flatten().for_each(|n| digest.number((*n).into()));
+        all.moods.iter().for_each(|m| digest.number((*m + 1) as u64));
+        for m in &all.today {
+            digest.number(u64::from(m.who) << 8 | u64::from(m.other));
+            digest.real(m.warmer);
+            if let Some((deed, good)) = m.did {
+                digest.number(deed.into());
+                digest.real(good);
+            }
+        }
     }
 }

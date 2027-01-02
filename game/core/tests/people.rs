@@ -228,3 +228,14 @@ fn nobody_dies_because_a_bay_lies_on_the_way_home() {
     println!("{crossed} crossed a bay");
     assert!(crossed >= 2);
 }
+
+/// On four of 300 new lands a stone that was still rolling into place killed somebody before anything had happened.
+#[test]
+fn nobody_is_crushed_while_a_new_land_settles() {
+    for seed in [112, 243, 273, 283] {
+        let mut w = World::new(seed);
+        (0..600).for_each(|_| w.pass());
+        let struck = |t: &&aimpire_core::people::Tale| matches!(t.what, What::Died { how: How::Struck, .. });
+        assert_eq!(w.people.tales.iter().filter(struck).count(), 0, "land {seed}");
+    }
+}

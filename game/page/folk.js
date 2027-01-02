@@ -25,7 +25,7 @@ export class Folk {
     // Whoever stands behind a tree or a hill shows through it as a faint shape, or nobody could be found in a wood.
     this.veil = new T.InstancedMesh(mergeGeometries([this.skins.geometry, this.furs.geometry].map(g => g.index ? g.toNonIndexed() : g)), new T.MeshBasicMaterial({ transparent: true, opacity: 0.38, depthWrite: false, depthFunc: T.GreaterDepth, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -9000 }), MOST); this.veil.count = 0; this.veil.frustumCulled = false; this.veil.renderOrder = 1; this.veil.setColorAt(0, c.set('#fff')); scene.add(this.veil);
     // The chosen one shines through whatever stands in front.
-    this.ghost = new T.Mesh(this.furs.geometry, new T.MeshBasicMaterial({ color: '#ffe6b0', transparent: true, opacity: 0.4, depthTest: false })); this.ghost.add(new T.Mesh(this.skins.geometry, this.ghost.material)); this.ghost.renderOrder = 1; this.ghost.matrixAutoUpdate = false; this.ghost.visible = false; scene.add(this.ghost);
+    this.ghost = new T.Mesh(this.furs.geometry, new T.MeshBasicMaterial({ color: '#ffe6b0', transparent: true, opacity: 0.5, depthWrite: false, depthFunc: T.GreaterDepth, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -9000 })); this.ghost.add(new T.Mesh(this.skins.geometry, this.ghost.material)); this.ghost.renderOrder = 1; this.ghost.matrixAutoUpdate = false; this.ghost.visible = false; scene.add(this.ghost);
     this.ring = new T.Mesh(new T.RingGeometry(0.75, 0.95, 36).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffd48a', transparent: true, opacity: 0.95, depthTest: false })); this.ring.renderOrder = 2; this.ring.visible = false; scene.add(this.ring);
   }
 
@@ -88,6 +88,8 @@ export class Folk {
   /** Puts somebody where the simulator says their body is, eased, with their feet on the ground they fall to. */
   hang(s, f, size) { s.fly ??= new T.Vector3(...f.at); s.fly.lerp(v.set(...f.at), 0.5); s.x = s.fly.x; s.z = s.fly.z; q.set(...f.turn); (s.spin ??= q.clone()).slerp(q, 0.4); at.quaternion.copy(s.spin); at.position.set(0, -0.85 * size, 0).applyQuaternion(s.spin).add(s.fly); at.updateMatrix(); }
 
+  /** Turn two towards each other. */
+  faces(a, b) { const p = this.places.get(a), q = this.places.get(b); if (!p || !q) return; p.turn = Math.atan2(q.x - p.x, q.z - p.z); q.turn = p.turn + Math.PI; }
   /** The moves of a rite, in the order of `rites.js`. Everybody in it keeps the same time. */
   dance(s, move, size) {
     const t = this.time * 5, beat = Math.abs(Math.sin(t)), y = at.position.y; at.rotation.set(0, s.turn, 0);

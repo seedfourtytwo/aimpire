@@ -19,6 +19,14 @@ export const line = c => `For ${FOR[c.lack]} they ${moves(c.moves)}.`;
 /** Where in a rite somebody is: { move, t } with t the seconds into that move, or null while they still walk there. */
 export const now = r => r.left > HOLD * 3 ? null : { move: r.moves[Math.min(2, Math.floor((HOLD * 3 - r.left) / HOLD))], t: (HOLD * 3 - r.left) % HOLD };
 
+/** The stance somebody takes for two seconds while they deal with a stranger, as if it were a move: show, hand over, take, drive off, and the last two in vain. */
+const STANCE = [4, 0, 1, 5, 2, 5, 2];
+/** What was done to strangers since the last look: each { who, other, deed }. `seen` holds the steps already shown. */
+export function meetings(deals, folk, seen) {
+  const fresh = deals.filter(d => d.deed > 0 && seen.get(d.who) !== d.step); for (const d of fresh) seen.set(d.who, d.step);
+  return fresh.map(d => { const me = folk.find(p => p.id === d.who), far = p => Math.hypot(p.x - me.x, p.z - me.z); return { ...d, moves: [STANCE[d.deed], STANCE[d.deed], STANCE[d.deed]], to: me && folk.filter(p => p.tribe === d.other).sort((a, b) => far(a) - far(b))[0] }; });
+}
+
 /** Looks for rites that want an answer, and for answers that came. */
 export class Rites {
   constructor() { this.clear(); }
