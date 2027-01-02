@@ -172,7 +172,7 @@ impl People {
             return;
         }
         let who = on.map(|t| self.bodies[t].id);
-        let grave = matches!(act, Act::Healed | Act::Killed | Act::Starred);
+        let grave = matches!(act, Act::Healed | Act::Killed | Act::Starred | Act::Darkened);
         for (i, feels, about) in felt {
             let (b, tribe) = (&self.bodies[*i], self.bodies[*i].tribe);
             let before = kind(act).map_or(0.0, |k| self.tribes[tribe as usize].watch.lately[k]);

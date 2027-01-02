@@ -138,7 +138,7 @@ export function sun(w) {
 }
 const omen = t => `${tribe(t.tribe).replace('the', 'The')} said that ${sun(t.with).said}`;
 /** One act in a line, in the order of `core/src/people/signs.rs`: who did it, which act, and to whom, if anybody. */
-export const deed = (who, act, whom) => { const at = ['praised', 'scolded', 'lifted up', 'healed', 'hurt', 'killed'][act], alone = { 6: 'carved a stone', 7: 'made it rain', 8: 'sent lightning', 9: 'made plants spring up', 10: 'moved the ground', 11: 'brought down a star' }[act]; return at ? `${who} ${at} ${whom || 'somebody'}` : `${who} ${alone}${whom ? ` ${act === 8 ? 'against' : 'for'} ${whom}` : ''}`; };
+export const deed = (who, act, whom) => { const at = ['praised', 'scolded', 'lifted up', 'healed', 'hurt', 'killed'][act], alone = { 6: 'carved a stone', 7: 'made it rain', 8: 'sent lightning', 9: 'made plants spring up', 10: 'moved the ground', 11: 'brought down a star', 12: 'darkened the sun' }[act]; return at ? `${who} ${at} ${whom || 'somebody'}` : `${who} ${alone}${whom ? ` ${act === 8 ? 'against' : 'for'} ${whom}` : ''}`; };
 /** What goes on, and what you may do, as the people tell them apart, in the order of `core/src/people/guess.rs`. */
 export const WHEN = ['at any time', 'when they are thirsty', 'when they are hungry', 'when they are cold', 'when they ask for water', 'when they ask for food', 'when they ask for warmth or mercy', 'when one of them is dying', 'when they make something better', 'after trouble with strangers', 'right after something else you did'], COMES = ['rain', 'plants that spring up', 'kindness from you', 'harm from you', 'your hand in things'];
 /** What they worked out about you: sixteen for each kind of act, and when. */

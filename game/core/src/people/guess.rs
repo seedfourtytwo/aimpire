@@ -153,7 +153,7 @@ pub fn kind(act: Act) -> Option<usize> {
         Act::Praised | Act::Healed => KIND,
         Act::Scolded | Act::Hurt | Act::Killed | Act::Struck => HARM,
         Act::Lifted | Act::Carved | Act::Moulded => HAND,
-        Act::Starred => return None,
+        Act::Starred | Act::Darkened => return None,
     })
 }
 
