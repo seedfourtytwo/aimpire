@@ -13,6 +13,7 @@ import { Dark, meaning } from './omen.js';
 import { flows, told } from './flows.js';
 import { heirs, life } from './life.js';
 import { Keeping, LARGE } from './keeping.js';
+import { Places, place as site, says as home } from './places.js';
 import { about, pieces } from './cairns.js';
 import { pending } from './pending.js';
 import { account } from './account.js';
@@ -251,6 +252,11 @@ const tests = {
     const c = { tribe: 0, name: 7, x: 5, z: 5, moves: [1, 2, 3], who: 4, began: 10, since: 12, hold: 3, of: 9, harmed: -1, deep: 0.5 }, sim = more => ({ folk: () => Array.from({ length: 9 }, () => ({ tribe: 0 })), homes: () => [[0, 0]], sky: () => ({ year: 120 }), day: () => 30, step: () => 30 * 14400, rift: () => null, between: () => ({}), omen: () => ({}), gifts: () => [], creeds: () => [{ ...c, ...more }] });
     ok('one that fades is an open matter', /^Only 3 of 9 grown Reds still hold to “.+”\. Kindness/.test(pending(sim(), 0)) && /You did harm/.test(pending(sim({ harmed: 25 }), 0)) && pending(sim({ hold: 8 }), 0) === '', pending(sim(), 0));
     const heap = { x: 5, z: 5, stones: 12, last: 20, held: 3, tribe: 0 }; ok('a heap says whose it is', /of the Reds. 12 stones/.test(about(heap, [c], 30)) && /3 still hold to/.test(about(heap, [], 30)) && /Nobody holds/.test(about({ ...heap, held: 0 }, [], 30)), about(heap, [c], 30)); ok('and its look grows more slowly than the count', pieces(1) === 1 && pieces(100) < 30 && pieces(1e5) === 90);
+  },
+  async 'a home becomes a place'() {
+    const s = (x, long, doing = 1, since = 5) => ({ id: x, x, z: 0, long, doing, since, step: [0, 1] }), all = [s(1, 4), s(3, 2, 7, 40), s(50, 9)], w = new Places(), watch = (all, n = 6, day = 9) => w.watch(all, [[0, 0]], [n], day);
+    ok('room is counted at home only', home(site(all, [0, 0]), 9) === '2 things stand at their home, the oldest for 40 days. Under the roof there is room for 6 of 9.' && /All of them/.test(home(site(all, [0, 0]), 6)) && /Nothing/.test(home(site([], [0, 0]), 6)), home(site(all, [0, 0]), 9));
+    watch([s(1, 1)]); ok('what was so before is no news', !w.news.length); watch(all); watch(all); ok('a roof for everybody is, once', w.news.length === 1 && /All 6 Reds fit/.test(w.news[0].text.join('')), w.news); watch([s(1, 6)]); watch([s(1, 1)]); ok('and so is losing it', /room for 9 under a roof, there is room for 2/.test(w.news[1]?.text.join('')), w.news);
   },
   async 'keeping a large land'() {
     let n = 0, size = 10; const kept = [], k = new Keeping({ bytes: () => Object.assign(new Uint8Array(size), [++n]), warn: () => {}, lost: () => {}, rest: 200, store: { claim: async () => {}, fetch: async () => undefined, keep: async all => { kept.push(all); return true; } } }); await k.open();
