@@ -7,7 +7,6 @@ import * as words from './words.js';
 import * as winter from './winter.js';
 import { DOING, POWERS, SPOT } from './icons.js';
 import { chain } from './chain.js';
-import { beyond } from './shore.js';
 import { place, says as home } from './places.js';
 import { holds } from './cairns.js';
 import { guesses, reads } from './guess.js';
@@ -70,7 +69,7 @@ export function peoples(sim, which, today, go, carve, tree, pair, unlearn, hungr
   const marks = T.map(t => chain(sim, which, t));
   const own = [0, 1].map(t => sim.creeds(which).find(c => c.tribe === T[t])), same = own[0] && own[1] && own[0].name === own[1].name && Math.hypot(own[0].x - own[1].x, own[0].z - own[1].z) < 4;
   const head = d => { const h = el('th', { scope: 'row' }), i = el('span', { cls: 'ico' }); i.innerHTML = DOING[d]; h.append(i, cap(words.DOINGS[d].short)); return h; };
-  const w = winter.when(sim, which), facts = t => el('p', {}, all[t]?.people ? `${many[T[t]]} people${beyond(sim.homes(which)[T[t]]) ? ', across the water' : ''}. ${words.trusts(all[t].trust)}. ${(v => v ? `They go by what ${words.name(v.who)} says. ` : '')(sim.voices(which).find(v => v.tribe === T[t]))}${w.winter || w.to < 60 ? `${winter.outlook(sim, which, T[t])} ${winter.clad(sim, which, [T[t]]).text}` : ''} ${home(place(sim.standing(which), sim.homes(which)[T[t]]), many[T[t]])}` : `Nobody is left. ${lost(t)}`);
+  const w = winter.when(sim, which), facts = t => el('p', {}, all[t]?.people ? `${many[T[t]]} people${sim.across(which).homes[T[t]] ? ', across the water' : ''}. ${words.trusts(all[t].trust)}. ${(v => v ? `They go by what ${words.name(v.who)} says. ` : '')(sim.voices(which).find(v => v.tribe === T[t]))}${w.winter || w.to < 60 ? `${winter.outlook(sim, which, T[t])} ${winter.clad(sim, which, [T[t]]).text}` : ''} ${home(place(sim.standing(which), sim.homes(which)[T[t]]), many[T[t]])}` : `Nobody is left. ${lost(t)}`);
   const lost = t => { const own = sim.tales(which).filter(o => o.what === 1 && o.tribe === T[t]), end = own.at(-1)?.day ?? 0, late = own.filter(o => o.day > end - 30), why = words.causes(late) && words.cause(late); return why && `Most of the last died ${why}.`; };
   const spots = t => { const s = sim.spots(which, T[t]), good = s.filter(x => x.feels > 0).length, bad = s.length - good, say = (n, w) => n ? `${w} ${n} place${n > 1 ? 's' : ''}` : ''; return el('p', { cls: 'soft' }, s.length ? `They ${[say(good, 'love').replace(/$/, good ? good > 1 ? ' (gold rings)' : ' (gold ring)' : ''), say(bad, 'shun').replace(/$/, bad ? bad > 1 ? ' (dark rings)' : ' (dark ring)' : '')].filter(Boolean).join(' and ')} because of you.` : ''); };
   const gone = all.some(t => !t.people), so = gone ? '' : sim.step(which) < 28800 ? 'It is too early to tell them apart.' : apart > 0.3 ? 'They live very different lives by now.' : apart > 0.15 ? 'They live more and more differently.' : 'They still live much the same way.';

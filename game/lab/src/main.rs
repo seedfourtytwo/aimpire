@@ -52,6 +52,7 @@ mod legends;
 mod lively;
 mod meet;
 mod names;
+mod parched;
 mod paths;
 mod praise;
 mod rites;
@@ -207,6 +208,7 @@ fn main() {
         Some("hard") => hard::run(number(1) as usize, number(2) == 1),
         Some("lasts") => lasts::run(number(1)),
         Some("woods") => woods::run(number(1), number(2)),
+        Some("parched") => parched::run(number(1), number(2), number(3)),
         Some("chill") => chill::run(number(1), number(2) as u32),
         Some("shores") => shores::run(number(1), number(2)),
         Some("homes") => homes::run(number(1), number(2)),

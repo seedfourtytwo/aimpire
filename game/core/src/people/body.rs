@@ -204,6 +204,8 @@ pub struct Body {
     pub with: Option<u32>,
     /// They have a piece of a star in their arms.
     pub carries: bool,
+    /// The people they belonged to before the sea brought them to another.
+    pub left: Option<u8>,
     /// How they stand to each other people, and what they last did to one of them.
     pub toward: [Toward; PEOPLES],
     /// Whom they go by, in order of birth, and how much.
@@ -257,6 +259,7 @@ impl Body {
             called: None,
             with: None,
             carries: false,
+            left: None,
             toward: Default::default(),
             heed: vec![],
             dealt: None,
@@ -463,7 +466,10 @@ impl Body {
                 (5, *lack as usize, *until, None)
             }
             Goal::Visit { cell, until } => (6, *cell, *until, None),
-            Goal::Adrift { since, .. } => (8, 0, *since, None),
+            Goal::Adrift { thing, since, lost } => {
+                digest.number(crate::craft::looks(thing));
+                (8, usize::from(*lost), *since, None)
+            }
         };
         [kind, cell as u64, until].iter().for_each(|n| digest.number(*n));
         if let Some(then) = then {
@@ -479,6 +485,7 @@ impl Body {
         self.tongue.digest(digest);
         self.devout.digest(digest);
         digest.number(u64::from(self.carries));
+        digest.number(self.left.map_or(0, |l| u64::from(l) + 1));
         self.beliefs.iter().for_each(|b| b.digest(digest));
         self.pays.iter().chain(&self.usual).for_each(|p| digest.real(*p));
         digest.real(self.spare);

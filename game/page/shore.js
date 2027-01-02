@@ -1,11 +1,8 @@
 // The land across the water: where it is, and who lives there. Nobody on the land knows of it until somebody gets there.
-const OUT = 42; // metres from the middle, along either side, where the other shore begins, as SHORE in calls.js
 
-export const beyond = at => Math.max(Math.abs(at[0]), Math.abs(at[1])) > OUT;
-
-/** The middle of the other shore as [x, z], or null where there is none. `land` as world.js tells it. */
-export function shore({ side, gap, heights }) {
-  let n = 0, x = 0, z = 0; const half = (side - 1) * gap / 2; for (let i = 0; i < heights.length; i++) { const at = [i % side * gap - half, Math.floor(i / side) * gap - half]; if (heights[i] > 0.3 && beyond(at)) { n++; x += at[0]; z += at[1]; } }
+/** The middle of the other shore as [x, z], or null where there is none. `land` and `cells` as world.js tells them, `cells` from `across`. */
+export function shore({ side, gap, heights }, cells) {
+  let n = 0, x = 0, z = 0; const half = (side - 1) * gap / 2; for (let i = 0; i < heights.length; i++) { const at = [i % side * gap - half, Math.floor(i / side) * gap - half]; if (heights[i] > 0.3 && cells[i]) { n++; x += at[0]; z += at[1]; } }
   return n > 8 ? [x / n, z / n] : null;
 }
 

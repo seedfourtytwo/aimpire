@@ -148,6 +148,8 @@ pub struct People {
     pub carvings: Vec<Carving>,
     pub gifts: Vec<Gift>,
     pub omen: omens::Omen,
+    /// Whether anybody ever lived across the sea.
+    pub crossed: bool,
     /// What they call things that have no word, and how well that is understood.
     pub named: names::Named,
     luck: Chance,
@@ -186,6 +188,7 @@ impl People {
             carvings: vec![],
             gifts: vec![],
             omen: omens::Omen::default(),
+            crossed: false,
             named: names::Named::default(),
             luck: Chance::new(seed, "people", 0),
         };
@@ -666,6 +669,7 @@ impl Part for People {
         self.digest_legends(digest);
         self.digest_names(digest);
         digest.number(self.tales.len() as u64);
+        digest.number(u64::from(self.crossed));
         digest.number(self.luck.clone().draw());
     }
 }

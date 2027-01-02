@@ -2,7 +2,7 @@
 import { WARM, clad, when } from './winter.js';
 import * as words from './words.js';
 
-const WEARS = 9, EARLY = 45, FEW = 3, GROWN = 10, OLD = 105, FULL = 40, OVER = 12, SHORE = 42, YOUNG = 40; // days a people counts as new, and the doing, days before winter, how few is few; and ages and numbers, at home and beyond the sea, as in core/src/people/life.rs, and how many metres out the other shore begins
+const WEARS = 9, EARLY = 45, FEW = 3, GROWN = 10, OLD = 105, FULL = 40, OVER = 12, YOUNG = 40; // days a people counts as new, and the doing, days before winter, how few is few; and ages and numbers, at home and beyond the sea, as in core/src/people/life.rs
 
 /** Somebody who has just hung something warm around their shoulders, while most of their people have nothing. Praising it spreads it (core/tests/teaching.txt). */
 function warmly(sim, which, folk, w) {
@@ -15,7 +15,7 @@ function warmly(sim, which, folk, w) {
 
 /** A people of whom only a few are left, and whether there can be children. */
 export function last(sim, which, folk, tribes) {
-  const homes = sim.homes(which), over = t => Math.max(...homes[t].map(Math.abs)) > SHORE, full = t => folk.filter(p => over(p.tribe) === over(t)).length >= (over(t) ? OVER : FULL);
+  const homes = sim.across(which).homes, over = t => homes[t], full = t => folk.filter(p => over(p.tribe) === over(t)).length >= (over(t) ? OVER : FULL);
   return tribes.flatMap(t => {
     const own = folk.filter(p => p.tribe === t); if (!own.length || own.length > FEW || tribes.length < 2) return []; const can = own.filter(p => p.age < OLD).length, one = own.length === 1;
     const why = !can ? (one ? 'They are too old to have children.' : 'All of them are too old to have children.') : full(t) ? `${one ? 'One is enough here to have a child, but the' : 'The'} island is full, so a child can only come when somebody dies.` : own.some(p => p.age >= GROWN && p.age < OLD && p.strength > 0.9) ? one ? 'One is enough here to have a child, if they stay strong.' : 'If they stay strong, they can still have children.' : 'Only strong ones have children. Heal and Grow can help.';

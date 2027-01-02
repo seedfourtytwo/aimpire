@@ -593,6 +593,19 @@ impl People {
         self.between.roots.get(&tribe).copied().unwrap_or(tribe)
     }
 
+    /// The number of a people that is gone goes to another one: what anybody felt about the old one, or did to it, is not about them.
+    pub(super) fn forgotten(&mut self, t: usize) {
+        for b in &mut self.bodies {
+            b.toward[t] = Toward::default();
+            b.naming.known.retain(|k| k.topic != Topic::People(t as u8));
+        }
+        let about = |k: usize| k / PEOPLES == t || k % PEOPLES == t;
+        let m = &mut self.between;
+        m.lately.iter_mut().enumerate().filter(|(k, _)| about(*k)).for_each(|(_, v)| *v = [0.0; DEEDS]);
+        m.ever.iter_mut().enumerate().filter(|(k, _)| about(*k)).for_each(|(_, v)| *v = [0; DEEDS]);
+        m.moods.iter_mut().enumerate().filter(|(k, _)| about(*k)).for_each(|(_, v)| *v = 0);
+    }
+
     /// Those who leave and those who stay feel about each other as they did when they parted.
     pub(super) fn parted(&mut self, old: u8, new: u8) {
         self.between.roots.insert(new, self.root(old));
@@ -661,6 +674,7 @@ impl People {
         }
         let all = &self.between;
         all.lately.iter().flatten().for_each(|n| digest.real(*n));
+        all.roots.iter().for_each(|(t, root)| digest.number(u64::from(*t) << 8 | u64::from(*root)));
         all.ever.iter().flatten().for_each(|n| digest.number((*n).into()));
         digest.number(all.beside.into());
         all.moods.iter().for_each(|m| digest.number((*m + 1) as u64));

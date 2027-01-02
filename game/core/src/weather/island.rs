@@ -401,6 +401,7 @@ impl Island {
         [s.way, s.drift, s.mood, s.cloud, s.sea, s.veil, s.charge, b.strain, b.magma].iter().for_each(|v| digest.real(*v));
         digest.number(u64::from(b.open));
         self.bed.iter().for_each(|b| digest.number(*b as u64));
+        self.far.iter().for_each(|v| digest.real(*v));
         self.stars.iter().for_each(|s| s.digest(digest));
         digest.number(self.fell.map_or(0, |d| u64::from(d) + 1));
         for list in [
