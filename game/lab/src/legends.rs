@@ -98,11 +98,12 @@ fn live(seed: u64, years: u64, god: God, tells: bool) -> Life {
     life
 }
 
-/// With `on` or `off` only the first two gods, in lands where they tell stories or don't: for what it costs.
+/// With `on` or `off` only the harsh god, in lands where they tell stories or don't: for what it costs. With `kind` only the kind one.
 pub fn run(many: u64, years: u64, from: u64, cost: Option<&str>) {
     let off = cost == Some("off");
     for (god, tells) in [(God::Kind, !off), (God::Harsh, !off), (God::Sorry, !off)] {
-        if cost.is_some() && god == God::Sorry || cost == Some("kind") && god != God::Kind {
+        let only = if cost == Some("kind") { God::Kind } else { God::Harsh };
+        if cost.is_some() && god != only {
             continue;
         }
         let all = lands(many, from, |seed| live(seed, years, god, tells));
@@ -129,6 +130,7 @@ pub fn run(many: u64, years: u64, from: u64, cost: Option<&str>) {
             sum(|l| l.legends),
             all.iter().map(|l| l.oldest as u32).collect::<Vec<_>>()
         );
+        println!("  died of want in each land {:?}", all.iter().map(|l| l.starved).collect::<Vec<_>>());
         let w = [0, 1, 2, 3].map(|n| all.iter().map(|l| l.wrong[n]).sum::<usize>());
         let p = |far: usize, n: usize| all.iter().map(|l| l.pairs[far][n]).sum::<usize>();
         println!("  told by two peoples alike: {} of {} with the sea between, {} of {} on one land", p(0, 1), p(0, 0), p(1, 1), p(1, 0));
