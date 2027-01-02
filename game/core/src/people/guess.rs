@@ -75,6 +75,8 @@ const KNOWN: u32 = 8;
 /// How much the last act counts in how well they read the god, and where that starts.
 const LATELY: f32 = 0.08;
 const UNSURE: f32 = 0.5;
+/// What is left of an act in living memory after a day.
+const FORGETS: f32 = 0.97;
 /// How much trust or dread a god that nobody can make out loses in a day on which it did something.
 const UNEASY: f32 = 1.0;
 /// So long and from so far they stand and stare after a big surprise.
@@ -114,6 +116,8 @@ pub struct Watch {
     pub seen: [u32; KINDS],
     pub right: u32,
     pub common: u32,
+    /// How many of each kind they saw not long ago: a day counts a little less than the next one.
+    pub lately: [f32; KINDS],
     /// The share of late acts that they saw coming, 0 to 1.
     pub reads: f32,
     /// The last act and when it came.
@@ -131,6 +135,7 @@ impl Default for Watch {
             seen: [0; KINDS],
             right: 0,
             common: 0,
+            lately: [0.0; KINDS],
             reads: UNSURE,
             last: None,
             reckons: vec![],
@@ -209,7 +214,7 @@ impl Watch {
     pub(super) fn digest(&self, d: &mut Digest) {
         self.seen.iter().chain([&self.right, &self.common, &self.let_down]).for_each(|n| d.number(u64::from(*n)));
         d.real(self.reads);
-        self.now.iter().for_each(|x| d.real(*x));
+        self.now.iter().chain(&self.lately).for_each(|x| d.real(*x));
         d.number(self.last.map_or(0, |l| l.1 * 16 + u64::from(l.0) + 1));
         d.number(self.surprise.as_ref().map_or(0, |s| s.step * 16 + s.came.map_or(0, |k| u64::from(k) + 1)));
         self.reckons.iter().for_each(|r| d.number(r.since << 8 | u64::from(r.cue) << 4 | u64::from(r.kind)));
@@ -318,6 +323,7 @@ impl People {
                 });
             }
             watch.seen[k] += 1;
+            watch.lately[k] += 1.0;
             watch.last = Some((k as u8, step));
         }
     }
@@ -399,6 +405,7 @@ impl People {
             for (n, i) in own.iter().enumerate() {
                 mean.towards(&self.bodies[*i].reads, 1.0 / (n + 1) as f32);
             }
+            self.tribes[t].watch.lately.iter_mut().for_each(|n| *n *= FORGETS);
             let watch = &self.tribes[t].watch;
             // On a day without any act nothing unsettles them.
             let acted = watch.last.is_some_and(|l| l.1 + DAY_STEPS > step);

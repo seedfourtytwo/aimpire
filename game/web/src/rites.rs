@@ -5,6 +5,7 @@ use aimpire_core::{
     people::{
         creed::HOLDS as HOLDS_TO,
         guess::{only, KINDS},
+        legends::{Doer, Hero},
         rites::HOLDS,
         Goal,
     },
@@ -151,6 +152,49 @@ pub extern "C" fn watched(which: u32, tribe: u32) -> usize {
                 all.extend([f32::from(r.cue), f32::from(r.kind), r.since as f32 / DAY_STEPS as f32, sure]);
             }
             all
+        });
+        d.fill(all)
+    })
+}
+
+/// What a people tells of the god, most told first, eighteen numbers each. What really happened: the step, the act by its place in `signs.rs`, to whom
+/// and one more, or 0, over which doing and one more, or 0, and the spot along x and z. How most of them tell it now: who did it, as 0 the god, 1
+/// nobody, 2 somebody or 3 another people, and which; to whom, as 0 nobody, 1 somebody or 2 a whole people, and which; over what and one more,
+/// or 0; and how it feels on average, -1 to 1. Then how many tell it, how many they are, how many alive anywhere saw it, who of them tells it most, through how
+/// many mouths it came to them on average, and how many tell it just like that.
+#[no_mangle]
+pub extern "C" fn legends(which: u32, tribe: u32) -> usize {
+    with(|d| {
+        let more = |x: Option<u32>| x.map_or(0.0, |x| x as f32 + 1.0);
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| {
+            let (own, t) = (w.people.bodies.iter().filter(|b| u32::from(b.tribe) == tribe), tribe as u8);
+            let many = own.clone().count();
+            let row = |truth: &aimpire_core::people::legends::Truth| {
+                let (s, alike, tell) = w.people.version(t, truth.id).filter(|v| v.2 > 2 || v.2 * 3 > many)?;
+                let told = || own.clone().filter_map(|b| b.stories.iter().find(|s| s.of == truth.id).map(|s| (b.id, s)));
+                let mean = |of: fn(&aimpire_core::people::legends::Story) -> f32| told().map(|x| of(x.1)).sum::<f32>() / tell as f32;
+                let saw = w.people.bodies.iter().flat_map(|b| &b.stories).filter(|s| s.of == truth.id && s.mouths == 0).count();
+                let (doer, did) = match s.doer {
+                    Doer::God => (0, 0),
+                    Doer::Nobody => (1, 0),
+                    Doer::Somebody(who) => (2, who),
+                    Doer::Strangers(t) => (3, u32::from(t)),
+                };
+                let (hero, whom) = match s.hero {
+                    Hero::Land => (0, 0),
+                    Hero::Somebody(who) => (1, who),
+                    Hero::People(t) => (2, u32::from(t)),
+                };
+                let best = told().max_by(|a, b| a.1.strong.total_cmp(&b.1.strong))?.0;
+                let [x, z] = truth.at;
+                let was = [truth.step as f32, truth.act as u32 as f32, more(truth.on), more(truth.doing.map(u32::from)), x, z];
+                let now = [doer as f32, did as f32, hero as f32, whom as f32, more(s.about.map(u32::from)), mean(|s| s.feels)];
+                let who = [tell as f32, many as f32, saw as f32, best as f32, mean(|s| f32::from(s.mouths)), alike as f32];
+                Some([was, now, who].concat())
+            };
+            let mut rows: Vec<Vec<f32>> = w.people.truths.iter().filter_map(row).collect();
+            rows.sort_by(|a, b| b[12].total_cmp(&a[12]));
+            rows.concat()
         });
         d.fill(all)
     })
