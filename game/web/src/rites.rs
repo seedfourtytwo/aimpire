@@ -173,7 +173,7 @@ pub extern "C" fn legends(which: u32, tribe: u32) -> usize {
                 let (s, alike, tell) = w.people.version(t, truth.id).filter(|v| v.2 > 2 || v.2 * 3 > many)?;
                 let told = || own.clone().filter_map(|b| b.stories.iter().find(|s| s.of == truth.id).map(|s| (b.id, s)));
                 let mean = |of: fn(&aimpire_core::people::legends::Story) -> f32| told().map(|x| of(x.1)).sum::<f32>() / tell as f32;
-                let saw = w.people.bodies.iter().flat_map(|b| &b.stories).filter(|s| s.of == truth.id && s.mouths == 0).count();
+                let saw = w.people.saw(truth);
                 let (doer, did) = match s.doer {
                     Doer::God => (0, 0),
                     Doer::Nobody => (1, 0),

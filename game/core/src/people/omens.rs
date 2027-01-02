@@ -126,8 +126,9 @@ impl People {
             }
             let saw: Vec<usize> = felt.iter().map(|f| f.0).collect();
             self.met_you(step, Act::Darkened, &saw, None);
-            // Their children will hear of it.
-            self.struck(self.omen.since.unwrap_or(step), Act::Darkened, self.tribes[tribe as usize].home, None, &felt);
+            // Their children will hear of it. Nobody can have missed it.
+            let all: Vec<usize> = (0..self.bodies.len()).collect();
+            self.struck(self.omen.since.unwrap_or(step), Act::Darkened, self.tribes[tribe as usize].home, None, &felt, &all);
             let (cause, good) = (loud.cause, loud.feels > 0.0);
             let of = takes.len() as u8;
             self.tell(step, tribe, What::Omen { who: speaker, cause, good, many, of });
