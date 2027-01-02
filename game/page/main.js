@@ -82,7 +82,7 @@ async function start() {
   const hinted = {}, times = {}, idle = () => { if (!stopped && which === LIVE && !sim.folk(LIVE).length) return say('Nobody is left on this land. The menu has what can come next.', true); const h = which === LIVE && !stopped && hint(), now = performance.now(); if (h && (!learnt.meet || !(now - hinted[h] < 60000))) { hinted[h] ??= now; if (now - hinted[h] > 60000) { hinted[h] = now; times[h] = (times[h] ?? 0) + 1; } if (times[h] > 1) return write('say')(''); say(h, !learnt.meet); $('say').classList.add('hint'); } else write('say')(''); };
 
   // What the days bring.
-  let paused = false, left = 0, seen = -1, form = -1, flying = false;
+  let paused = false, left = 0, seen = -1, form = -1, counted = 0, flying = false;
   const DAY = 240 * RATE, FLY = 240; // a day a second, if the device keeps up
   const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
   const NEWS = { storm: 'A storm', flood: 'A flood', drought: 'A drought', wildfire: 'A wildfire', slide: 'Hillsides slid down', frost: 'Deep snow and hard frost', quake: 'The ground shook', lava: 'Lava runs from the mountain', blight: 'A sickness runs through the woods', seaice: 'The sea froze over', veil: 'Ash hides the sun', star: 'A star fell' };
@@ -90,6 +90,8 @@ async function start() {
     const s = sim.sky(which), hour = sim.hour(which), wet = look.dark > 0.3 ? 'the sun is dark' : look.heaven.showers.length ? 'your rain' : s.rain > 0.02 ? (s.heat < 1 ? 'snow' : s.rain > 0.12 ? 'heavy rain' : 'rain') : s.cloud > 0.6 ? 'clouds' : !look.still && look.day.light < 0.35 ? 'clear night' : 'sun', wind = Math.hypot(s.windX, s.windZ), d = seen % s.year;
     write('date')(`Year ${Math.floor((seen + s.year / 24) / s.year) - Math.round((seen - sim.step(which) / DAY) / s.year) + 1}, ${SEASONS[Math.floor((d + s.year / 24) / s.year * 4) % 4]}`);
     const n = sim.news(which).findLast(n => seen - n.day < 2 && NEWS[n.what]); const near = winter.sign(sim, which); write('day')(`${Math.round(look.still ? s.heat : hour.heat)}°, ${n ? NEWS[n.what].toLowerCase() : near || `${wet}${wind > 1.35 ? ', strong wind' : ''}`}`);
+    // The first hint stays until it is done, and counts days to winter: keep it true.
+    const five = Math.floor(sim.step(LIVE) / DAY / 5); if (five !== counted) { counted = five; if (!learnt.meet && $('say').classList.contains('hint')) idle(); }
   }
 
   const today = () => Math.floor((sim.step(which) - 1) / DAY), sound = new Sound(), bubbles = new Bubbles($('over'), look), needs = new Needs($('over'), look), moments = new Moments(m => { sound.play('tap'); if (m.gone !== undefined) return void parting(sim, which, m.gone); if (m.at) { card.leave(); if (m.power) { const b = document.querySelector(`[data-power=${m.power}]`); b?.classList.add('asked'); setTimeout(() => b?.classList.remove('asked'), 15000); } return look.goTo(m.at[0], m.at[1], m.near ?? 34); } if (m.who === undefined) return home(m.tribe); const now = sim.why(which, m.who); if (m.work && now?.work !== m.work && sim.line(which, m.work).length) return sheets.family(sim, which, m.work, today()); if (!look.folk.places.has(m.who)) { home(m.tribe ?? 0); return say(`${words.name(m.who)} is gone.`); } card.meet(m.who); });
