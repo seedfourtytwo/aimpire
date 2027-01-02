@@ -87,6 +87,8 @@ pub struct Shared {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Cairn {
     pub root: (u64, u32),
+    /// The people of whoever laid the first one.
+    pub tribe: u8,
     pub at: [f32; 2],
     pub stones: u32,
     pub last: u64,
@@ -147,7 +149,7 @@ impl People {
     }
 
     /// Somebody has made their moves at a spot that one of them holds to, and leaves a stone.
-    pub(super) fn leaves_stone(&mut self, creed: &Creed, step: u64) {
+    pub(super) fn leaves_stone(&mut self, creed: &Creed, tribe: u8, step: u64) {
         if creed.deep < HOLDS {
             return;
         }
@@ -161,6 +163,7 @@ impl People {
         }
         self.cairns.push(Cairn {
             root: creed.root,
+            tribe,
             at: creed.at,
             stones: 1,
             last: step,

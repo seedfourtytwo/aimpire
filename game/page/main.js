@@ -1,7 +1,7 @@
 // The page: time, saving, and passing on what your hand did. The world itself is in the simulator.
 import { openSimulator, LIVE, REPLAY, STEPS_PER_SECOND as RATE } from './world.js';
 import { Chronicle } from './chronicle.js';
-import { Keeping } from './keeping.js';
+import { Keeping, LARGE } from './keeping.js';
 import { Look } from './look.js';
 import { Hand } from './hand.js';
 import { Moments } from './moments.js';
@@ -18,7 +18,7 @@ import { Mind } from './mind.js';
 import * as away from './away.js';
 import { Dreams } from './dreams.js';
 import { Rites, meetings } from './rites.js';
-import { Dark } from './omen.js'; import { told as tied } from './flows.js'; import { ended } from './ended.js'; import { fed } from './fed.js'; import { Follow } from './follow.js'; import { DEALS, SUN } from './icons.js';
+import { Dark } from './omen.js'; import { told as tied } from './flows.js'; import { ended } from './ended.js'; import { fed } from './fed.js'; import { Follow } from './follow.js'; import { pending } from './pending.js'; import { DEALS, SUN } from './icons.js';
 import { LACKS } from './need.js';
 import { ideas } from './ideas.js';
 import { bench } from './shape.js';
@@ -188,14 +188,14 @@ async function start() {
     // Made under other rules, so it could never be brought back from the menu.
     if (before) { const now = sim.save(); if ([4, 5, 6, 7].some(i => before[i] !== now[i])) { const old = before; before = null; await keeping.setBeforeAside(old); } }
     if (sim.holding()) sim.drop(); // the page was closed with something in the hand
-    if (back) text = await meantime() || text; const pal = back ? follow.back() : (follow.clear(), ''); if (text) text += pal;
+    if (back) text = await meantime() || text; const pal = back ? follow.back() : (follow.clear(), ''); if (back) text += `${pal}${(open => open && ` ${open}`)(pending(sim, LIVE))}`;
     mood.remove('waking'); stopped = false; show(LIVE); if (text) say(text); else idle(); if (!sim.folk(LIVE).length) idle(); keeping.save();
   }
   press('here', wake);
   let kept = 0; setInterval(() => { const large = keeping.size > 1e6; // people remember a lot
     if (!stopped && !document.hidden) away.note();
-    if (!stopped && !document.hidden && (!large || ++kept % 4 === 0)) keeping.save(); }, 4000);
-  addEventListener('visibilitychange', () => { if (document.hidden) { if (!stopped) { hand.letGo(); keeping.save(); away.note(); } return; }
+    if (!stopped && !document.hidden && (!large || ++kept % (keeping.size > LARGE ? 10 : 4) === 0)) keeping.save(); }, 4000);
+  addEventListener('visibilitychange', () => { if (document.hidden) { if (!stopped) { hand.letGo(); keeping.save(null, true); away.note(); } return; }
     if (stopped || which !== LIVE || paused || !away.due()) return;
     quiet(); stopped = true; mood.add('waking'); meantime().then(text => { mood.remove('waking'); stopped = false; show(LIVE, true); if (text) say(text); else idle(); keeping.save(); }, e => { console.error(e); stopped = broken = true; keeping.ready = false; mood.remove('waking'); mood.add('broken'); say('The world stopped by mistake.', true); }); });
 

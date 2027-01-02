@@ -10,6 +10,7 @@ use aimpire_core::{
 const FOOD: [usize; 4] = [3, 4, 5, 6];
 
 fn live(seed: u64, days: u64, apart: bool) -> String {
+    let began = std::time::Instant::now();
     let mut w = World::new(seed);
     w.people.mingles = !apart;
     let (mut line, mut seen) = (
@@ -66,6 +67,8 @@ fn live(seed: u64, days: u64, apart: bool) -> String {
             }
         }
     }
+    let mean = w.people.bodies.iter().map(|b| b.days(w.step)).sum::<i64>() as f32 / w.people.bodies.len().max(1) as f32;
+    line += &format!("  mean age {mean:.0}, {:.3} s a day\n", began.elapsed().as_secs_f32() / days as f32);
     line
 }
 

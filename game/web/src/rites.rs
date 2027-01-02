@@ -63,9 +63,9 @@ pub extern "C" fn customs(which: u32, tribe: u32) -> usize {
     })
 }
 
-/// What half of a people holds to, thirteen numbers for each people that has such a thing: the people, its word for it, the spot along x and z, three
+/// What half of a people holds to, fourteen numbers for each people that has such a thing: the people, its word for it, the spot along x and z, three
 /// moves, who began it and the day, the day since which they all hold to it, how many of the grown ones do and how many grown ones there are, and
-/// the day of the last harm the god did there, or -1.
+/// the day of the last harm the god did there, or -1, and how deep it is for those who hold to it on average, 0 to 1.
 #[no_mangle]
 pub extern "C" fn creeds(which: u32) -> usize {
     with(|d| {
@@ -74,6 +74,7 @@ pub extern "C" fn creeds(which: u32) -> usize {
             let row = |(t, tribe): (usize, &aimpire_core::people::Tribe)| {
                 let c = tribe.creed.as_ref()?;
                 let own = w.people.bodies.iter().filter(|b| b.tribe as usize == t).filter_map(|b| b.creed.as_ref()).filter(|o| o.root == c.root);
+                let (sum, many) = own.clone().fold((0.0, 0.0f32), |s, o| (s.0 + o.deep, s.1 + 1.0));
                 let held = own.max_by(|a, b| a.deep.total_cmp(&b.deep))?;
                 let (hold, of) = w.people.holders(t as u8, c.root, w.step);
                 let [a, b, e] = held.moves.map(f32::from);
@@ -93,6 +94,7 @@ pub extern "C" fn creeds(which: u32) -> usize {
                     hold as f32,
                     of as f32,
                     harmed,
+                    sum / many.max(1.0),
                 ])
             };
             w.people.tribes.iter().enumerate().filter_map(row).flatten().collect()
@@ -101,7 +103,8 @@ pub extern "C" fn creeds(which: u32) -> usize {
     })
 }
 
-/// The heaps of stones, five numbers each: the spot along x and z, how many stones, the day of the last one, and how many people still hold to it.
+/// The heaps of stones, six numbers each: the spot along x and z, how many stones, the day of the last one, how many people
+/// still hold to it, and the people of whoever laid the first.
 #[no_mangle]
 pub extern "C" fn cairns(which: u32) -> usize {
     with(|d| {
@@ -109,7 +112,7 @@ pub extern "C" fn cairns(which: u32) -> usize {
             let row = |c: &aimpire_core::people::creed::Cairn| {
                 let near = |at: [f32; 2]| (at[0] - c.at[0]).hypot(at[1] - c.at[1]) < 4.0;
                 let held = w.people.bodies.iter().filter(|b| b.creed.as_ref().is_some_and(|o| o.deep > HOLDS_TO && near(o.at))).count();
-                [c.at[0], c.at[1], c.stones as f32, c.last as f32 / DAY_STEPS as f32, held as f32]
+                [c.at[0], c.at[1], c.stones as f32, c.last as f32 / DAY_STEPS as f32, held as f32, f32::from(c.tribe)]
             };
             w.people.cairns.iter().flat_map(row).collect()
         });

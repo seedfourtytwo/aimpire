@@ -309,7 +309,7 @@ impl People {
             goal => goal,
         };
         let heat = land.heat();
-        self.leaves_stone(&creed, step);
+        self.leaves_stone(&creed, self.bodies[i].tribe, step);
         self.bodies[i].devout.hope = Some(Hope {
             moves,
             lack,

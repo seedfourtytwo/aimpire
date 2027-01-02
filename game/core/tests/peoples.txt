@@ -13,3 +13,16 @@ The new run also had gardens, so this is not a clean test of `room` alone.
 
 Gardens, `lab gardens 4 360`: cells with a goodness above 0.3 went from 38 to 66 on day 60 to 60 to 109 on day 180. On 3 of 4 lands more
 grew on them than elsewhere, at most looks. Hardly any ground was baked (at most 4 cells), since hearths move.
+
+Longer lives and room for a people to grow (RULES 43, 2 January 2027)
+Before, the land stood at its cap of 28 nearly all year and `room` shared the places out evenly, so hunger hardly mattered and nobody could
+get ahead: children came when somebody old died. Now the old live to about 125 days instead of 62, the land holds 40, and a strong
+grown-up has children by how much fat it has (`BETWEEN`, `WELL_FED`, `LEAST` in life.rs). `lab ends 16 240 600`, no god:
+                              before (RULES 41)                     now
+  people on each land, end    0 0 9 12 15 18 20 25 25 25 26 26 28*4  0 7 12 13 23 25 27 29 38 39 39 40*5
+  largest people ever         12 to 17, one 28                      20 to 34
+  died of want                210 of 1613 born                      219 of 1227 born
+A people that grew too large for its winter loses many at once: 23 to 8 on one land, and another people took its place.
+Same seeds, 12 lands, 120 days (`lab apart`): ways of living 0.159 and 0.166, stuffs 0.301 and 0.318, how many they are 0.054 and 0.093.
+Best of every doing after 60 days (`lab tribes 12 60`): 13.6 and 14.0 in all, so they learn no slower.
+A day takes 0.47 s instead of 0.32 s here (one core), because there are more people: 35 on average instead of 26.

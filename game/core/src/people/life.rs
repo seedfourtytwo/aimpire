@@ -7,17 +7,22 @@ use serde::{Deserialize, Serialize};
 /// Days until a child walks by itself, until it can have children, and until it grows old.
 pub const WALKS: i64 = 4;
 pub const GROWN: i64 = 10;
-pub const OLD: i64 = 50;
+pub const OLD: i64 = 105;
+/// From then on, each day brings so much more chance to die: half of them see a little more than one whole year.
+const FADES: f32 = 0.004;
 /// The most people a land can have, whatever people they belong to. Every mind costs time, and a phone has to keep up.
-const MOST: usize = 28;
+pub const MOST: usize = 40;
 /// Where so many times as many live as in the other peoples on average, nobody has children.
-const CROWDED: f32 = 1.6;
+const CROWDED: f32 = 2.5;
 /// Crowding counts from this share of `MOST` on, and in full when the land is full. On a land with few people there is room for everybody.
 const ROOMY: f32 = 0.6;
 /// How many degrees colder it feels to stand in deep water.
 const CHILLS: f32 = 10.0;
-/// A strong grown-up has a child about once in this many days, if nothing is lacking.
+/// A strong grown-up has a child about once in this many days, if nothing is lacking and it has this much fat. Lean ones have fewer, but
+/// never less than `LEAST` of that, so that the last few of a people are not lost. So whoever lives well becomes many.
 const BETWEEN: f32 = 14.0;
+const WELL_FED: f32 = 1.5;
+const LEAST: f32 = 0.15;
 /// How many tales are kept: years of them, because the chronicle says who was first.
 const TOLD: usize = 6000;
 
@@ -212,9 +217,9 @@ impl People {
                 let worst = (0..3).fold(0, |w, n| if b.wants[n] > b.wants[w] { n } else { w });
                 let (how, god) = b.harmed.filter(|_| struck || b.wants[worst] < 0.97).unwrap_or(([How::Thirst, How::Hunger, How::Cold][worst], false));
                 gone.push((b.id, how, god));
-            } else if days > OLD && self.luck.unit() < (days - OLD) as f32 * 0.01 / turns_a_day {
+            } else if days > OLD && self.luck.unit() < (days - OLD) as f32 * FADES / turns_a_day {
                 gone.push((b.id, How::Age, false));
-            } else if (GROWN..OLD).contains(&days) && b.strength > 0.9 && self.luck.unit() < 1.0 / (BETWEEN * turns_a_day) {
+            } else if (GROWN..OLD).contains(&days) && b.strength > 0.9 && self.luck.unit() < (b.fat / WELL_FED).clamp(LEAST, 1.0) / (BETWEEN * turns_a_day) {
                 parents.push(i);
             }
         }

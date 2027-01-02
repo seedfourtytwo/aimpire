@@ -34,10 +34,10 @@ export class Cairns {
 
 const cap = s => s[0].toUpperCase() + s.slice(1), days = n => n < 1 ? 'today' : n < 2 ? 'yesterday' : `${Math.floor(n)} days ago`;
 /** What a people holds to, in words. `now` is the day. */
-export const holds = (c, now) => `They call it “${words.spell(c.name)}”. ${words.name(c.who)} began it ${days(now - c.began)}. When something gnaws at them, they go there and ${words.moves(c.moves)}. ${c.hold} of ${c.of} grown ones hold to it.`;
+export const holds = (c, now) => `They call it “${words.spell(c.name)}”. ${words.name(c.who)} began it ${days(now - c.began)}. When something gnaws at them, they go there and ${words.moves(c.moves)}. ${c.hold} of ${c.of} grown ones hold to it${c.deep > 0.7 ? ', and little could shake them' : c.deep < 0.4 ? ', but not firmly yet' : ''}.`;
 /** What a heap is, for whoever taps it. */
 export function about(heap, creeds, now) {
   const own = creeds.filter(c => Math.hypot(c.x - heap.x, c.z - heap.z) < 4), count = `${heap.stones} stone${heap.stones === 1 ? '' : 's'}, one for each time somebody stood here in need.`;
   if (own.length) return `${cap(words.list(own.map(c => `“${words.spell(c.name)}” of ${words.tribe(c.tribe)}`)))}. ${count} Be kind to them here and it goes deeper. Do harm here and they may give it up.`;
-  return `${count} ${heap.held ? `${heap.held} still hold${heap.held === 1 ? 's' : ''} to this place.` : `Nobody holds to this place any more. The last one was left ${days(now - heap.last)}.`}`;
+  return `${count} ${heap.held ? `${heap.held} still hold${heap.held === 1 ? 's' : ''} to this place.` : `Nobody holds to this place any more. Somebody of ${words.tribe(heap.tribe)} laid the first. The last one was left ${days(now - heap.last)}.`}`;
 }

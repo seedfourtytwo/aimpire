@@ -12,6 +12,8 @@ import { Dreams } from './dreams.js';
 import { Dark, meaning } from './omen.js';
 import { flows, told } from './flows.js';
 import { heirs, life } from './life.js';
+import { Keeping, LARGE } from './keeping.js';
+import { pending } from './pending.js';
 import { account } from './account.js';
 import { lasts, reading } from './fare.js';
 import { Rites, held, meetings, now, tally } from './rites.js';
@@ -129,7 +131,7 @@ const tests = {
     const p = (id, tribe, age = 20, more = {}) => ({ id, tribe, age, carried: false, strength: 1, ...more }), land = (folk, day, warm = []) => ({ folk: () => folk, sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400 + 2, homes: () => [[0, 0], [9, 9]], dressed: () => warm.map(who => ({ who, warm: 0.8 })), why: () => ({ doing: 9 }) });
     const reds = [1, 2, 3, 4, 5].map(id => p(id, 0)), said = (...a) => calls(land(...a), 0).map(c => c.text.join('')), t = (name, got, good) => ok(name, good.test(got.join('|')), got);
     t('whoever dresses warmly before winter is pointed out', said(reds, 60, [2]), /^\w+ put something warm on. Only 1 of 5 Reds is dressed for the cold. Praise it now, and more may do it.$/); t('but not in spring, and not once most do', [...said(reds, 20, [2]), ...said(reds, 60, [1, 2, 3])], /^$/);
-    t('the last of a people are told', said([...reds, p(8, 1, 55), p(9, 1, 60)], 20), /^Only 2 of the Blues are left. All of them are too old to have children.$/); t('and why no child comes', said([...Array(27)].map((_, i) => p(i, 0)).concat(p(40, 1)), 20), /^Only 1 of the Blues is left. The island is full/);
+    t('the last of a people are told', said([...reds, p(8, 1, 110), p(9, 1, 115)], 20), /^Only 2 of the Blues are left. All of them are too old to have children.$/); t('and why no child comes', said([...Array(39)].map((_, i) => p(i, 0)).concat(p(40, 1)), 20), /^Only 1 of the Blues is left. The island is full/);
   },
   async 'what they built'() {
     const w = Object.assign(Object.create(Works.prototype), { great: null, news: [], all: [] }), s = (id, long) => ({ id, x: 0, z: 0, doing: 1, long, since: 9, step: [1.63, 0], tribe: 0, works: 5, thing: { cells: [1], kinds: [{ from: 1 }] } }), watch = (all, t = 0) => w.watch(all, () => t !== null, () => true, 5);
@@ -239,6 +241,16 @@ const tests = {
     await p.reload(); await awake(p); await wait(700); ok('and still do after a reload', await p.isVisible('#pal') && (await text(p, 'pal')).includes(name), await text(p, 'pal')); await p.click('#pal'); await wait(500); ok('a tap goes to them', (await text(p, 'who')).startsWith(name), await text(p, 'who')); await p.click('#leave'); await wait(700);
     for (let i = 0; i < 40 && !await p.isVisible('#sheet'); i++) { await p.click('[data-power=bolt]'); const id = await p.evaluate(() => land.followed), at = id !== null && await p.evaluate(i => land.where(i), id); if (at) await p.mouse.click(at[0], at[1] + 22); await wait(700); } ok('when they die, their life is told', (await text(p, 'stitle')).startsWith(`The life of ${name}`), await text(p, 'stitle')); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/follow3.png` });
     await p.click('#shut'); await wait(300); ok('and then nobody is followed', !await p.isVisible('#pal'));
+  },
+  async 'what is open when you come back'() {
+    const sim = ({ n = [9, 9], deep = 0, feels = 0, day = 30, ...more }) => ({ folk: () => n.flatMap((k, tribe) => Array.from({ length: k }, () => ({ tribe }))), homes: () => n.map(() => [0, 0]), sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400, rift: () => deep ? { deep, group: [1] } : null, between: () => ({ feels }), omen: () => ({ earned: false, left: 0 }), gifts: () => [], ...more });
+    ok('a people of three comes first', /Blues are only 3/.test(pending(sim({ n: [9, 3], deep: 1 }), 0)) && /nobody is left of them/.test(pending(sim({ n: [9, 1] }), 0))); ok('then a split, winter, enemies', /may split/.test(pending(sim({ deep: 0.5, day: 70 }), 0)) && /^Winter comes in 15 days/.test(pending(sim({ day: 70, feels: -1 }), 0)) && /enemies/.test(pending(sim({ feels: -1 }), 0)), pending(sim({ day: 70 }), 0)); ok('and nothing if nothing is open', pending(sim({}), 0) === '' && pending(sim({ n: [0, 0] }), 0) === '');
+  },
+  async 'keeping a large land'() {
+    let n = 0, size = 10; const kept = [], k = new Keeping({ bytes: () => Object.assign(new Uint8Array(size), [++n]), warn: () => {}, lost: () => {}, rest: 200, store: { claim: async () => {}, fetch: async () => undefined, keep: async all => { kept.push(all); return true; } } }); await k.open();
+    await k.save(); await k.save(); ok('a small land is kept at once', kept.length === 2, kept.length); size = LARGE + 1; await k.save(); await k.save(); await k.save(); ok('quick acts on a large land share one save', kept.length === 3, kept.length);
+    await wait(300); ok('which comes soon after', kept.length === 4, kept.length); await k.save(); await k.save(null, true); ok('leaving waits for nothing', kept.length === 5, kept.length); await wait(300); ok('and nothing is kept twice', kept.length === 5, kept.length);
+    await k.save(); await k.save({ old: 1 }); ok('nor does putting a land aside', kept.length === 7 && kept[6].old === 1, kept.length);
   },
   async 'storage that fails'() {
     const p = await open(await fresh(), () => { const put = IDBObjectStore.prototype.put; window.fail = false; IDBObjectStore.prototype.put = function (...a) { const r = put.apply(this, a); if (window.fail) this.transaction.abort(); return r; }; });
