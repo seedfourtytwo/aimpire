@@ -66,6 +66,8 @@ pub struct Tribe {
     pub customs: Vec<super::rites::Custom>,
     /// What half of them hold to, if there is such a thing.
     pub creed: Option<super::creed::Shared>,
+    /// How they watch the god, and how well they guess it.
+    pub watch: super::guess::Watch,
     /// The best of what the last of them knew, by work and doing. New peoples may find it one day.
     pub legacy: Vec<(u32, u8)>,
     /// How they are fed, for the player.
@@ -132,6 +134,7 @@ impl Tribe {
             taught: vec![None; DOINGS],
             customs: vec![],
             creed: None,
+            watch: Default::default(),
         }
     }
     /// A people that left another. It remembers what it saw and did there, and has its own story from here on.
@@ -143,6 +146,7 @@ impl Tribe {
             taught: old.taught.clone(),
             customs: old.customs.clone(),
             creed: None,
+            watch: old.watch.clone(),
             best: old.best.clone(),
             spent: old.spent.clone(),
             spots: old.spots.clone(),
@@ -153,6 +157,7 @@ impl Tribe {
     pub fn digest(&self, digest: &mut Digest) {
         self.home.iter().chain(&self.best).for_each(|x| digest.real(*x));
         digest.number(u64::from(self.seen));
+        self.watch.digest(digest);
         self.have.iter().for_each(|n| digest.number(u64::from(*n)));
         digest.real(self.prizes);
         digest.number(self.place.around.iter().fold(0, |all, k| all | u64::from(k.from)));

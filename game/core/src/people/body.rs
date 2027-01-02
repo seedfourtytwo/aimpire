@@ -200,6 +200,8 @@ pub struct Body {
     pub devout: super::rites::Devout,
     /// The spot and the moves they hold to, if any.
     pub creed: Option<super::creed::Creed>,
+    /// What they expect the god to do, and when.
+    pub reads: super::guess::Reads,
 }
 
 pub fn far(a: [f32; 2], b: [f32; 2]) -> f32 {
@@ -240,6 +242,7 @@ impl Body {
             pays: vec![0.5; DOINGS],
             devout: Default::default(),
             creed: None,
+            reads: Default::default(),
         }
     }
 
@@ -387,6 +390,7 @@ impl Body {
         digest.number(u64::from(self.swims));
         digest.number(u64::from(self.parent.map_or(0, |p| p + 1)));
         self.at.iter().chain(&self.wants).chain([&self.strength, &self.trust, &self.fat]).for_each(|x| digest.real(*x));
+        self.reads.digest(digest);
         let (kind, cell, until, then) = match &self.goal {
             Goal::Think => (0, 0, 0, None),
             Goal::Walk { cell, tries, then } => (1, *cell, u64::from(*tries), Some(then)),

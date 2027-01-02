@@ -2,7 +2,12 @@
 
 use crate::with;
 use aimpire_core::{
-    people::{creed::HOLDS as HOLDS_TO, rites::HOLDS, Goal},
+    people::{
+        creed::HOLDS as HOLDS_TO,
+        guess::{only, KINDS},
+        rites::HOLDS,
+        Goal,
+    },
     weather::DAY_STEPS,
 };
 
@@ -115,6 +120,34 @@ pub extern "C" fn cairns(which: u32) -> usize {
                 [c.at[0], c.at[1], c.stones as f32, c.last as f32 / DAY_STEPS as f32, held as f32, f32::from(c.tribe)]
             };
             w.people.cairns.iter().flat_map(row).collect()
+        });
+        d.fill(all)
+    })
+}
+
+/// How one people reads you. First fourteen numbers: acts seen, how many of them it named beforehand, how many the commonest act so far would have
+/// hit, how well it reads you lately, 0 to 1, how often its hope came to nothing, the chance of each of the five kinds of act within half a minute
+/// from now on, and the last big surprise: its step or -1, what came and one more, or 0 if nothing did, what was expected, and how surely.
+/// Then four for each thing it counts on: when, what, the day since, and how sure it is. Numbers as in `core/src/people/guess.rs`.
+#[no_mangle]
+pub extern "C" fn watched(which: u32, tribe: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).and_then(|w| Some((w, w.people.tribes.get(tribe as usize)?))).map_or(vec![], |(w, t)| {
+            let (watch, id) = (&t.watch, tribe as u8);
+            let mut all = vec![watch.seen.iter().sum::<u32>() as f32, watch.right as f32, watch.common as f32, watch.reads, watch.let_down as f32];
+            let now: [f32; KINDS] = w.people.expects(id, &watch.now);
+            all.extend(now);
+            all.extend(
+                watch
+                    .surprise
+                    .as_ref()
+                    .map_or([-1.0, 0.0, 0.0, 0.0], |s| [s.step as f32, s.came.map_or(0.0, |k| f32::from(k) + 1.0), f32::from(s.instead), s.sure]),
+            );
+            for r in &watch.reckons {
+                let sure = w.people.expects(id, &only(r.cue as usize))[r.kind as usize];
+                all.extend([f32::from(r.cue), f32::from(r.kind), r.since as f32 / DAY_STEPS as f32, sure]);
+            }
+            all
         });
         d.fill(all)
     })

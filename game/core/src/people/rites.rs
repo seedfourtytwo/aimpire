@@ -167,11 +167,18 @@ impl People {
     /// Restless with a lack they can do little about, somebody begins. True if this one does, and takes those near along.
     pub(super) fn begs(&mut self, i: usize, step: u64, land: &Land) -> bool {
         let b = &self.bodies[i];
-        let rested = b.devout.last.is_none_or(|l| step >= l + RESTS);
-        if !self.rites || !rested || b.swims || b.devout.hope.is_some() || b.wants.iter().any(|w| *w > URGENT) || self.luck.unit() > RESTLESS {
+        let since = b.devout.last.map_or(u64::MAX, |l| step - l);
+        if !self.rites || b.swims || b.devout.hope.is_some() || b.wants.iter().any(|w| *w > URGENT) {
             return false;
         }
+        let restless = self.luck.unit();
         let Some(lack) = self.lack(i, step, land) else { return false };
+        // Whoever counts on an answer is quick to ask, whoever expects nothing or a blow hardly ever does. Nobody rests less than usual in between,
+        // or a whole people stands in rings half as often again (`tests/guess.txt`).
+        let minded = self.minded_to_ask(i, lack);
+        if restless > RESTLESS * minded || (since as f32) < RESTS as f32 / minded.min(1.0) {
+            return false;
+        }
         let moves = self.choose_moves(i, lack);
         let b = &self.bodies[i];
         let faith = b.devout.rites.iter().find(|r| r.moves == moves && r.lack == lack).map_or(0.0, |r| r.faith);
@@ -369,6 +376,9 @@ impl People {
                 continue;
             }
             let good = (came || kind) && !angry;
+            if !good && !angry {
+                self.let_down(i, step, hope.lack, hope.led);
+            }
             self.learns(i, &hope, good, god || kind, angry);
             let b = &mut self.bodies[i];
             b.devout.hope = None;

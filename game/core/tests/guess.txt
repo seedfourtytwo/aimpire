@@ -1,0 +1,41 @@
+Do people learn to read their god? 2 January 2027, RULES 46. `lab guess LANDS DAYS FROM [cost]`.
+
+Everybody has a very small brain for this alone: 5 kinds of acts (rain, plants, kindness, harm, the hand that lifts, carves or digs) times 11
+things that may be going on, 55 numbers. It starts blank and learns from each act they see and from every five seconds without one. Children
+start with part of it, and each evening a people's guesses move a little towards each other.
+
+The gods, in the same 12 lands, 24 days each:
+  steady  gives a ring what it asks for, praises new best things, heals the dying, scolds robbers, each at most once in half a day
+  fickle  the very same acts as the steady one did in that land, each at a time drawn by lot and to anybody
+  stern   scolds whoever begins a ring
+
+                              steady    fickle    stern    nobody
+  acts seen, days 13 to 24     539       455       247        0
+  named beforehand             373       185       246
+  the commonest would have hit 249       193       246
+  trust on day 24            +0.65     +0.38     -0.77     0.00
+  rings a person and day      0.31      0.27      0.15     0.35
+  what peoples count on       rain after asking for it, 21 peoples; plants, 10
+                                        nothing   6 peoples fear a scolding after asking
+  Without guessing the steady god ends with trust +0.78 and 0.30 rings.
+  The steady and the fickle god differ little in rings. What differs is trust, what they count on, and how well they read the god.
+
+Over 150 days (12 lands from 900) the steady god is named 4583 times of 6508, the commonest would have hit 2983.
+When they are wrong about timing: they miss by 8% fewer nats than somebody who knows only how often each act comes, in five-second steps.
+With the fickle god they miss by 2% more: they look for a pattern where there is none.
+
+What it costs: died of want with the steady god
+  12 lands from 600, 125 days   5 with guessing,  1 without
+  12 lands from 900, 150 days  26 with guessing, 44 without
+  Most of them fall in two to four lands, so the 31 against 45 shows no cost, and no gain either.
+  A land nobody touches goes exactly the same way with and without it (tests/guess.rs).
+
+Tried and dropped:
+  - "They ask" counted for as long as anybody still hoped. Somebody always does, so it was true all day and taught nothing.
+  - Learning from silence once in half a minute: a ring is shorter than that and was mostly missed.
+  - Less rest between rings for whoever counts on an answer: half as many rings again. 22 died of want against 1 (12 lands from 600, 150
+    days), though with so few lands hit that may have been chance.
+
+Not measured: real players, who do far more kinds of things than these gods, and whether two players get visibly different peoples.
+
+Saved lands are packed since this version (core/src/pack.rs): seed 1 on day 48 takes 2.6 MB instead of 9.8, and opens the same.

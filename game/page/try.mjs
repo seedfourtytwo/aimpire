@@ -225,7 +225,9 @@ const tests = {
     const spent = [0, 0, 8, 2, 0, 20, 0, 0, 0, 0, 0], yours = spent.map((_, d) => d === 5 ? 0.3 : 0), each = spent.map((n, d) => d === 5 ? 0.1 : d === 2 ? 0.5 : n ? 0.05 : null), r = reading({ share: 0.6, each }, { spent, yours });
     ok('what would feed them better is found', r.most.doing === 5 && r.better.doing === 2 && Math.abs(r.most.part - 2 / 3) < 1e-9, r); ok('and not from a try or two', !reading({ share: 0.6, each: each.map((v, d) => d === 2 ? 0.05 : d === 3 ? 2 : v) }, { spent: spent.map((n, d) => d === 3 ? 1 : n), yours }).better); ok('hours and days', lasts(0.5) === '12 hours' && lasts(1.5) === '1.5 days' && lasts(0) === 'nothing' && lasts(0.05) === '1 hour', lasts(0.05));
     const sim = await openSimulator(fs.readFileSync(new URL('../target/wasm32-unknown-unknown/release/aimpire_web.wasm', import.meta.url))); sim.begin(5); ok('nothing is said on the first day', sim.fare(LIVE, 0).share === null); for (let i = 0; i < 12 * 15; i++) sim.pass(960);
-    for (const t of [0, 1]) { const f = sim.fare(LIVE, t); ok('a people that lives eats about what it uses', f.share > 0.5 && f.share < 1.1, f); ok('and the tries account for food', f.each.some(v => v > 0.1) && f.each.every(v => v === null || v >= 0 && v < 20), [...f.each]); }
+    for (const t of [0, 1]) { const f = sim.fare(LIVE, t); ok('a people that lives eats about what it uses', f.share > 0.5 && f.share < 1.1, f); ok('and no try gives less than nothing or a feast', f.each.every(v => v === null || v >= 0 && v < 20), [...f.each]); }
+    // One people may live from bare hands, so three lands are asked, and each must have somebody who knows better.
+    for (const seed of [5, 6, 7]) { if (seed > 5) { sim.begin(seed); for (let i = 0; i < 12 * 15; i++) sim.pass(960); } const best = [0, 1].map(t => Math.max(...sim.fare(LIVE, t).each)); ok('and the tries account for food', Math.max(...best) > 0.1, seed, best); }
   },
   async 'what goes from people to people'() {
     const did = { '0|1': [0, 3, 2, 0, 1], '1|0': [0, 0, 0, 4, 0], '0|2': [0, 2, 0, 0, 0] }, r = flows([0, 1, 2], (a, b) => ({ lately: did[`${a}|${b}`] ?? [0, 0, 0, 0, 0] }));

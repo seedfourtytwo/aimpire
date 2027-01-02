@@ -200,6 +200,9 @@ pub extern "C" fn tales(which: u32) -> usize {
                 // One more than the people they have it from, or 0.
                 What::Creed { who, from, .. } => (19, who, from.map_or(0, |f| u32::from(f) + 1)),
                 What::Lapsed { .. } => (20, 0, 0),
+                // What goes on, and sixteen for each kind of act, as in `core/src/people/guess.rs`.
+                What::Reckons { who, cue, kind } => (21, who, u32::from(kind) * 16 + u32::from(cue)),
+                What::Doubts { cue, kind } => (22, 0, u32::from(kind) * 16 + u32::from(cue)),
                 What::Custom { who, lack, .. } => (13, who, u32::from(lack)),
                 What::Fetched { who, left } => (16, who, u32::from(left)),
             };
