@@ -8,10 +8,10 @@ use aimpire_core::{
     people::{Busy, Goal, How, People, What},
 };
 
-/// Fifteen numbers a person: number, tribe, x and z in metres, age in days, 0 thinking 1 walking 2 doing 3 running away 4 going to look at a gift, 5 making moves, 6 going to where others live, the doing (20 more if it is an
+/// Sixteen numbers a person: number, tribe, x and z in metres, age in days, 0 thinking 1 walking 2 doing 3 running away 4 going to look at a gift, 5 making moves, 6 going to where others live, the doing (20 more if it is an
 /// urge, -1 for none), strength, the lack of water, food and warmth, 1 if it is carried,
 /// 1 if they are doing it where the land gives nothing for it, such as fishing on dry ground, their trust in the god from -1 to 1,
-/// and the fat they live on when there is nothing to eat, in days.
+/// the fat they live on when there is nothing to eat, in days, and how tall and broad they are, 1 as usual.
 #[no_mangle]
 pub extern "C" fn folk(which: u32) -> usize {
     with(|d| {
@@ -53,6 +53,7 @@ pub extern "C" fn folk(which: u32) -> usize {
                     f32::from(u8::from(lost)),
                     b.trust,
                     b.fat,
+                    b.build,
                 ]
             };
             w.people.bodies.iter().flat_map(row).collect()
@@ -161,7 +162,7 @@ pub extern "C" fn why(which: u32, who: u32) -> usize {
 }
 
 /// What was worth telling, oldest first, seven numbers each: the day since the first, the tribe, what (0 born, 1 died, 2 did better, 3 met,
-/// 4 moved, 5 gone, 6 lit a fire, 7 the last fire went out, 8 brought down an animal, 9 left another people, 10 ate what was put by for the first time, 11 did something to a stranger, 12 stands otherwise to another people than before, 13 took on a custom, 14 made something of the dark sun, 15 took on a word of others, 16 fetched a piece of a star, 21 was carried out to sea, 22 washed ashore where no way leads home), who, with what (the parent, the cause of death, the doing, 1 for rubbed, the people they left, or who had put it there), the work or how many left, and 1 if the god's hand was behind it.
+/// 4 moved, 5 gone, 6 lit a fire, 7 the last fire went out, 8 brought down an animal, 9 left another people, 10 ate what was put by for the first time, 11 did something to a stranger, 12 stands otherwise to another people than before, 13 took on a custom, 14 made something of the dark sun, 15 took on a word of others, 16 fetched a piece of a star, 23 was carried out to sea, 24 washed ashore where no way leads home), who, with what (the parent, the cause of death, the doing, 1 for rubbed, the people they left, or who had put it there), the work or how many left, and 1 if the god's hand was behind it.
 #[no_mangle]
 pub extern "C" fn tales(which: u32) -> usize {
     with(|d| {

@@ -23,10 +23,10 @@ const worn = (sim, which, t) => sim.folk(which).filter(p => p.tribe === t && !p.
  * 13 cases, the others in 6 of 25 (RULES 21, `lab winter 16`). */
 const poorly = (sim, which, t, w) => w.winter ? worn(sim, which, t) * 3 >= sim.folk(which).filter(p => p.tribe === t).length : false;
 
-/** What winters are like here, known from the first day: 'hard', 'mild', or '' if either may come. Below 6.6 degrees 17 of 21 winters took a quarter
- * of the people or more, above 8.5 only 1 of 22 (`core/tests/winter.txt`). */
+/** What winters are like here, known from the first day: 'hard', 'mild', or '' if either may come. Below 6.6 degrees 13 of 31 winters took a quarter
+ * of the people or more, above 8.5 none of 33 (`core/tests/winter.txt`, RULES 49). */
 export function nature(sim, which) { const { winters } = sim.sky(which); return winters > 8.5 ? 'mild' : winters < 6.6 ? 'hard' : ''; }
-const SAYS = { mild: 'Winters are mild on this land and seldom take anybody.', hard: 'Winters are hard on this land, and most of them take many.', '': 'On this land one winter may be mild and the next one hard.' };
+const SAYS = { mild: 'Winters are mild on this land and seldom take anybody.', hard: 'Winters are hard on this land, and some of them take many.', '': 'On this land one winter may be mild and the next one hard.' };
 
 export const WARM = 0.5; // from here on clothes take a third or more off the cold
 /** How many of these peoples have warm clothes on. It counts: a cold body needs more food (RULES 20, core/tests/teaching.txt). */

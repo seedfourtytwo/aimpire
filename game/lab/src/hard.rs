@@ -60,7 +60,7 @@ fn winter(seed: u64, each: bool) -> (String, [usize; 2], Vec<f32>) {
     let went_in = w.people.bodies.len();
     let of = |w: &World| -> Vec<usize> { (0..w.people.tribes.len()).map(|t| w.people.bodies.iter().filter(|b| b.tribe as usize == t).count()).collect() };
     let many = of(&w);
-    let (mut lost, mut now, mut got) = (vec![0; 8], [0; 3], [0.0f32; 8]);
+    let (mut lost, mut now, mut got) = (vec![0; 8], [0; 7], [0.0f32; 8]);
     let mut person_days = 0;
     for d in FROM..TO {
         let (told, before) = (w.people.tales.len(), w.people.tribes.iter().map(|t| t.fare.gave).collect::<Vec<_>>());
@@ -75,10 +75,15 @@ fn winter(seed: u64, each: bool) -> (String, [usize; 2], Vec<f32>) {
                     How::Hunger => 0,
                     How::Cold => 1,
                     How::Thirst => 2,
-                    _ => continue,
+                    How::Age => 3,
+                    How::Struck | How::Fell => 4,
+                    How::Mauled => 5,
+                    How::Fought => 6,
                 };
                 now[k] += 1;
-                lost[t.tribe as usize] += 1;
+                if k < 3 {
+                    lost[t.tribe as usize] += 1;
+                }
             }
         }
         if (d + 1) % 3 != 0 || !each {
@@ -112,7 +117,7 @@ fn winter(seed: u64, each: bool) -> (String, [usize; 2], Vec<f32>) {
             gives.join(" "),
             l.ice.iter().copied().fold(0.0, f32::max)
         );
-        (now, got, person_days) = ([0; 3], [0.0; 8], 0);
+        (now, got, person_days) = ([0; 7], [0.0; 8], 0);
     }
     let shares = many.iter().zip(&lost).filter(|m| *m.0 > 2).map(|(m, l)| (*l as f32 / *m as f32).min(1.0)).collect();
     (out, [went_in, lost.iter().sum()], shares)

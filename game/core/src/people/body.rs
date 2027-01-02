@@ -395,11 +395,12 @@ impl Body {
         *food += puts_on - lives_on;
         self.fat += puts_on - lives_on;
         let worst = self.wants.iter().copied().fold(0.0, f32::max);
-        // A day and a half without water or warmth kills, and four and a half without food; a day of plenty heals.
+        // A day and a half without water or warmth kills, and about eight without food, a big body a little
+        // later than a small one; a day of plenty heals.
         let change = if self.wants[0].max(self.wants[2]) > 0.97 {
             -1.0 / 360.0
         } else if worst > 0.97 {
-            -1.0 / 1900.0
+            -1.0 / 1900.0 * burns / holds
         } else if worst < 0.8 {
             1.0 / 240.0
         } else {
