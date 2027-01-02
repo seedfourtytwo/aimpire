@@ -213,7 +213,8 @@ impl People {
         let (home, far_side) = (cell(self.tribes[tribe as usize].home), |t: usize| land.island.beyond(cell(self.tribes[t].home)));
         let (own_side, most) = (far_side(tribe as usize), if land.island.beyond(home) { BEYOND } else { MOST });
         let near = |t: usize| far_side(t) == own_side;
-        if self.bodies.iter().filter(|b| near(b.tribe as usize)).count() >= most {
+        // Those washed up beyond the sea leave room at home, so there is also a limit to both together.
+        if self.bodies.len() >= MOST + BEYOND || self.bodies.iter().filter(|b| near(b.tribe as usize)).count() >= most {
             return 0.0;
         }
         let size = |t: u8| self.bodies.iter().filter(|b| b.tribe == t).count();

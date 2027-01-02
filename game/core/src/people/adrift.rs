@@ -122,18 +122,29 @@ impl People {
         let there: Vec<usize> = (0..self.tribes.len()).filter(lives).collect();
         let kin = there.iter().find(|t| self.root(**t as u8) == self.root(old));
         let joins = kin.or(there.first().filter(|_| self.tribes.len() >= PEOPLES)).copied();
+        // There is only room for so many peoples in the story of a land. If kin once lived here and died out, whoever comes now takes their place.
+        let empty = |t: &usize| {
+            let home = cell(self.tribes[*t].home);
+            land.island.beyond(home) && land.reaches(here, home) && self.root(*t as u8) == self.root(old) && self.bodies.iter().all(|b| b.tribe as usize != *t)
+        };
         let to = match joins {
-            Some(t) => t as u8,
-            None if self.tribes.len() < PEOPLES => {
+            Some(t) => t,
+            None => {
+                let again = (0..self.tribes.len()).find(empty);
+                if again.is_none() && self.tribes.len() >= PEOPLES {
+                    return;
+                }
                 let offers = |i: usize| -> f32 { near(i).map(|j| self.ground.gives(land, j, RAW) + self.ground.gives(land, j, 0).min(0.5)).sum() };
                 let fit = |i: &usize| far(middle(*i), at) < INLAND && land.reaches(here, *i) && land.island.is_land(*i) && land.island.pool[*i] < WADES;
                 let best = (0..SIDE * SIDE).filter(fit).max_by(|a, b| offers(*a).total_cmp(&offers(*b)).then(b.cmp(a)));
                 let tribe = Tribe::from(middle(best.unwrap_or(here)), &self.tribes[old as usize]);
-                self.tribes.push(tribe);
-                (self.tribes.len() - 1) as u8
+                match again {
+                    Some(t) => self.tribes[t] = tribe,
+                    None => self.tribes.push(tribe),
+                }
+                again.unwrap_or(self.tribes.len() - 1)
             }
-            None => return,
-        };
+        } as u8;
         let b = &mut self.bodies[i];
         (b.tribe, b.heard, b.goal) = (to, None, Goal::Think);
         // A small child goes where it is carried.
