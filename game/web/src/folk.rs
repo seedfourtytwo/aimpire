@@ -8,9 +8,10 @@ use aimpire_core::{
     people::{Busy, Goal, How, People, What},
 };
 
-/// Fourteen numbers a person: number, tribe, x and z in metres, age in days, 0 thinking 1 walking 2 doing 3 running away 4 going to look at a gift, 5 making moves, 6 going to where others live, the doing (20 more if it is an
+/// Fifteen numbers a person: number, tribe, x and z in metres, age in days, 0 thinking 1 walking 2 doing 3 running away 4 going to look at a gift, 5 making moves, 6 going to where others live, the doing (20 more if it is an
 /// urge, -1 for none), strength, the lack of water, food and warmth, 1 if it is carried,
-/// 1 if they are doing it where the land gives nothing for it, such as fishing on dry ground, and their trust in the god from -1 to 1.
+/// 1 if they are doing it where the land gives nothing for it, such as fishing on dry ground, their trust in the god from -1 to 1,
+/// and the fat they live on when there is nothing to eat, in days.
 #[no_mangle]
 pub extern "C" fn folk(which: u32) -> usize {
     with(|d| {
@@ -50,6 +51,7 @@ pub extern "C" fn folk(which: u32) -> usize {
                     carried,
                     f32::from(u8::from(lost)),
                     b.trust,
+                    b.fat,
                 ]
             };
             w.people.bodies.iter().flat_map(row).collect()

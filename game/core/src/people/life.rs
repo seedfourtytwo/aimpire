@@ -12,6 +12,8 @@ pub const OLD: i64 = 50;
 const MOST: usize = 28;
 /// Where so many times as many live as in the other peoples on average, nobody has children.
 const CROWDED: f32 = 1.6;
+/// Crowding counts from this share of `MOST` on, and in full when the land is full. On a land with few people there is room for everybody.
+const ROOMY: f32 = 0.6;
 /// How many degrees colder it feels to stand in deep water.
 const CHILLS: f32 = 10.0;
 /// A strong grown-up has a child about once in this many days, if nothing is lacking.
@@ -175,7 +177,9 @@ impl People {
             return 1.0;
         }
         let usual = self.bodies.len() as f32 / peoples as f32;
-        ((CROWDED * usual - size(tribe) as f32) / usual).clamp(0.0, 1.0)
+        let full = ((self.bodies.len() as f32 / MOST as f32 - ROOMY) / (1.0 - ROOMY)).clamp(0.0, 1.0);
+        let crowd = ((size(tribe) as f32 - (CROWDED - 1.0) * usual) / usual).clamp(0.0, 1.0);
+        1.0 - crowd * full
     }
 
     /// Bodies wear, the weak and the old die, and the strong have children.

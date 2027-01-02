@@ -14,5 +14,5 @@ export function reading(fare, tribe) {
 /** The same in a few words. */
 export function why(r) {
   if (r.share === null) return 'It is too early to say.'; const pc = Math.round(r.share * 100);
-  return pc >= 97 ? 'Lately they ate as much as their bodies used up.' : `Lately they ate ${pc}% of what their bodies used up${pc < 85 ? ', and that is too little to live on for long' : ''}.`;
+  return pc >= 110 ? 'Lately they ate more than their bodies used up, and put on fat.' : pc >= 97 ? 'Lately they ate as much as their bodies used up.' : `Lately they ate ${pc}% of what their bodies used up${pc < 85 ? ', and that is too little to live on for long' : ''}.`;
 }

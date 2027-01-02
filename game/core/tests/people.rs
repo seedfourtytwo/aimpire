@@ -9,7 +9,7 @@ use aimpire_core::{
     marks::Wear,
     minds::person::{Liking, Source},
     part::{Part, Shared},
-    people::{How, People, What},
+    people::{Body, How, People, What},
     save,
     weather::{Dials, Weather, DAY_STEPS},
     world::Replay,
@@ -231,6 +231,50 @@ fn nobody_dies_because_a_bay_lies_on_the_way_home() {
     }
     println!("{crossed} crossed a bay");
     assert!(crossed >= 2);
+}
+
+/// What holds back the larger people on a full land must not hold back the last few on an empty one.
+#[test]
+fn a_few_survivors_have_children() {
+    let born: usize = (1..=6)
+        .map(|seed| {
+            let mut w = World::new(seed);
+            let first = |t: u8, n: usize| -> Vec<u32> { w.people.bodies.iter().filter(|b| b.tribe == t).take(n).map(|b| b.id).collect() };
+            let stay = [first(0, 4), first(1, 1)].concat();
+            w.people.bodies.retain(|b| stay.contains(&b.id));
+            (0..20 * DAY_STEPS).for_each(|_| w.pass());
+            w.people.tales.iter().filter(|t| t.tribe == 0 && matches!(t.what, What::Born { .. })).count()
+        })
+        .sum();
+    println!("{born} born on 6 lands");
+    assert!(born >= 10, "{born}");
+}
+
+/// Fat is what good days leave behind. It is paid for in hunger, and it is all gone before a body gets weaker.
+#[test]
+fn who_ate_well_lives_longer_without_food() {
+    let mild = 20.0;
+    let lasts = |plenty: usize| {
+        let mut b = Body::new(1, 0, 0, None, [0.0; 2]);
+        // Some days of all they want, a quarter of a second at a time as in the world.
+        let mut eaten = 0.0;
+        for _ in 0..plenty * 960 {
+            eaten += b.wants[1];
+            b.wants = [0.0; 3];
+            b.wear(mild, 0.25);
+        }
+        let mut days = 0.0;
+        while b.strength > 0.0 {
+            (b.wants[0], b.wants[2]) = (0.0, 0.0);
+            b.wear(mild, 0.25);
+            days += 1.0 / 960.0;
+        }
+        (days, eaten)
+    };
+    let ((thin, _), (round, eaten)) = (lasts(0), lasts(30));
+    println!("without food {thin:.1} days thin, {round:.1} days after good ones, for {eaten:.1} days of food");
+    assert!(round > thin + 2.0 && round < thin + 4.0, "{thin} {round}");
+    assert!(eaten > 30.0 * 0.96 + (round - thin) * 0.9, "fat comes from food: {eaten}");
 }
 
 /// On four of 300 new lands a stone that was still rolling into place killed somebody before anything had happened.

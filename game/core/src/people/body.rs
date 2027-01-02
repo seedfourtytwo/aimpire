@@ -41,6 +41,13 @@ const BURNS_MORE: f32 = 1.0;
 const MILD: f32 = 16.0;
 /// How much of a need one unit of good stills.
 pub(super) const STILLS: f32 = 0.3;
+/// Whoever lacks less food than `FED` puts on fat, at most so much a second, and that makes them hungry sooner. Above `LEAN` they live on it.
+/// Fat is counted in hunger: 1 is about a day without food, twice as fast in the cold.
+const FED: f32 = 0.45;
+const LEAN: f32 = 0.85;
+const FATTENS: f32 = 0.0012;
+/// The most fat a body has.
+pub const PLUMP: f32 = 3.0;
 /// What keeps less warm than this is not worth wearing.
 const RAGS: f32 = 0.15;
 /// Above this, bodies do what bodies do without being taught.
@@ -148,6 +155,8 @@ pub struct Body {
     pub used: f32,
     /// Water, food and warmth it lacks, 0 to 1.
     pub wants: [f32; NEEDS],
+    /// What they have put on in good days, and live on when there is nothing to eat. From 0 to `PLUMP`.
+    pub fat: f32,
     /// 1 is healthy. At 0 it dies.
     pub strength: f32,
     /// What they expect of the god, from -1, only harm, to 1, only good. Everybody starts at 0.
@@ -204,6 +213,7 @@ impl Body {
             ate: 0.0,
             used: 0.0,
             wants: [0.3; NEEDS],
+            fat: 0.0,
             strength: 1.0,
             trust: 0.0,
             harmed: None,
@@ -347,6 +357,11 @@ impl Body {
         for (want, grows) in self.wants.iter_mut().zip([DRIES, hungers, cold - if heat > MILD { COOLS } else { 0.0 }]) {
             *want = (*want + grows * seconds).clamp(0.0, 1.0);
         }
+        let food = &mut self.wants[1];
+        let puts_on = (FATTENS * (1.0 - *food / FED) * seconds).clamp(0.0, PLUMP - self.fat);
+        let lives_on = (*food - LEAN).clamp(0.0, self.fat);
+        *food += puts_on - lives_on;
+        self.fat += puts_on - lives_on;
         let worst = self.wants.iter().copied().fold(0.0, f32::max);
         // A day and a half without water or warmth kills, and four and a half without food; a day of plenty heals.
         let change = if self.wants[0].max(self.wants[2]) > 0.97 {
@@ -366,7 +381,7 @@ impl Body {
         digest.number(self.born as u64);
         digest.number(u64::from(self.swims));
         digest.number(u64::from(self.parent.map_or(0, |p| p + 1)));
-        self.at.iter().chain(&self.wants).chain([&self.strength, &self.trust]).for_each(|x| digest.real(*x));
+        self.at.iter().chain(&self.wants).chain([&self.strength, &self.trust, &self.fat]).for_each(|x| digest.real(*x));
         let (kind, cell, until, then) = match &self.goal {
             Goal::Think => (0, 0, 0, None),
             Goal::Walk { cell, tries, then } => (1, *cell, u64::from(*tries), Some(then)),
