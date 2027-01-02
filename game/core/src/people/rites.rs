@@ -11,6 +11,8 @@ use super::{
     body::far,
     bonds::SHUNS,
     life::{What, WALKS},
+    names::Topic,
+    senses::Sense,
     Act, Body, Busy, Goal, People,
 };
 use crate::{digest::Digest, land::Land, weather::DAY_STEPS, STEPS_PER_SECOND};
@@ -192,7 +194,12 @@ impl People {
         let (at, faith) = (b.at, faith.max(creed.deep));
         let until = step + TAKES + (far(middle, at) / 1.8 * STEPS_PER_SECOND as f32) as u64;
         // Friends of another people may stand with them.
-        let joins: Vec<usize> = self.company(i, NEAR).into_iter().filter(|j| self.would_join(*j, i, step)).collect();
+        let mut joins: Vec<usize> = self.company(i, NEAR).into_iter().filter(|j| self.would_join(*j, i, step)).collect();
+        if creed.deep > 0.0 {
+            // Whoever understands the name of the spot comes from further off.
+            let more = self.shouts(i, step, Topic::Spot(creed.root.0, creed.root.1), middle);
+            joins.extend(more.into_iter().filter(|j| far(self.bodies[*j].at, at) >= NEAR && self.bodies[*j].devout.hope.is_none()));
+        }
         let many = joins.len() + 1;
         let who = self.bodies[i].id;
         for (n, j) in std::iter::once(i).chain(joins).enumerate() {
@@ -320,6 +327,12 @@ impl People {
         };
         let heat = land.heat();
         self.leaves_stone(&creed, self.bodies[i].tribe, step);
+        if creed.deep > 0.0 {
+            let of = [Sense::Water, Sense::Food, Sense::Cold, Sense::Pain][lack as usize];
+            let heap = self.cairns.iter().any(|c| c.stones >= super::creed::TALL && far(c.at, creed.at) < 5.0);
+            let senses = if heap { vec![of, Sense::Stone] } else { vec![of] };
+            self.met_with(i, step, Topic::Spot(creed.root.0, creed.root.1), self.at_work(i), &senses);
+        }
         self.bodies[i].devout.hope = Some(Hope {
             moves,
             lack,

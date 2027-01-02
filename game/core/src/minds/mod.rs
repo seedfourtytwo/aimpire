@@ -9,6 +9,7 @@
 pub mod body;
 pub mod brain;
 pub mod choose;
+pub mod coin;
 pub mod memory;
 pub mod nature;
 pub mod person;

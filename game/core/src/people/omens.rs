@@ -124,6 +124,8 @@ impl People {
                 };
                 felt.push((i, take.feels, about));
             }
+            let saw: Vec<usize> = felt.iter().map(|f| f.0).collect();
+            self.met_you(step, Act::Darkened, &saw, None);
             // Their children will hear of it.
             self.struck(self.omen.since.unwrap_or(step), Act::Darkened, self.tribes[tribe as usize].home, None, &felt);
             let (cause, good) = (loud.cause, loud.feels > 0.0);

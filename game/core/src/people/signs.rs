@@ -131,7 +131,7 @@ impl People {
     }
 
     /// What somebody was at just now, or did last.
-    fn at_work(&self, i: usize) -> Option<usize> {
+    pub(super) fn at_work(&self, i: usize) -> Option<usize> {
         self.bodies[i].last.as_ref().map(|l| l.0.doing)
     }
 
@@ -180,6 +180,7 @@ impl People {
         self.share(&felt);
         self.struck(step, act, at, target, &struck);
         self.guessed(step, act, at, &saw);
+        self.met_you(step, act, &saw, target);
         let on = target.map(|t| (self.bodies[t].id, self.bodies[t].tribe));
         let doing = target.and_then(|t| self.at_work(t)).map(|d| d as u8);
         self.signs.push(Sign { step, act, at, on, doing, read });

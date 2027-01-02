@@ -167,6 +167,11 @@ pub enum What {
         many: u8,
         of: u8,
     },
+    /// Half of this people now has the same name for something that had no word.
+    Named {
+        topic: super::names::Topic,
+        name: crate::minds::coin::Name,
+    },
     /// The wind carried somebody out to sea on a thing that floats.
     Adrift {
         who: u32,
@@ -284,6 +289,7 @@ impl People {
             self.brought_up(parent, self.bodies.len() - 1);
             self.told_of_god(parent, self.bodies.len() - 1);
             self.cradle(parent, self.bodies.len() - 1);
+            self.taught_names(parent, self.bodies.len() - 1);
             self.tell(step, tribe, What::Born { who, parent });
         }
         for (who, how, god) in gone {

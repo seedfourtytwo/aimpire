@@ -57,7 +57,7 @@ const LOST: f32 = 0.25;
 const MISHEARS: f32 = 0.04;
 /// How many heaps of stones a land keeps, and from how many stones on one draws people who know nothing of it.
 const CAIRNS: usize = 16;
-const TALL: u32 = 24;
+pub(super) const TALL: u32 = 24;
 /// Days for which they blame the god when it ends.
 const BLAMES: u64 = 12;
 
