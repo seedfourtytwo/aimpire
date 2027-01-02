@@ -6,7 +6,7 @@ use super::{
     bonds::Rift,
     ground::{cell, middle, RANGE, RAW},
     hands::Hands,
-    life::{What, GROWN, OLD},
+    life::{What, DIFFER, GROWN, OLD},
     Body, People,
 };
 use crate::{
@@ -280,7 +280,11 @@ impl People {
                     p.likes.iter_mut().zip(own).for_each(|(l, v)| l.much = v);
                 }
                 let days = self.luck.between(GROWN as f32, OLD as f32 * 0.6);
-                self.bodies.push(Body::new(id, t as u8, step as i64 - (days * DAY_STEPS as f32) as i64, None, at));
+                let build = 1.0 + self.luck.between(-DIFFER, DIFFER);
+                self.bodies.push(Body {
+                    build,
+                    ..Body::new(id, t as u8, step as i64 - (days * DAY_STEPS as f32) as i64, None, at)
+                });
             }
         }
     }

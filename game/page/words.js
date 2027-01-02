@@ -45,6 +45,9 @@ export function madeOf(thing, most = 3) {
   return list(Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, most).map(([n]) => STUFFS[n])) || 'nothing';
 }
 
+/** How they are built, or '' if as usual. */
+export const build = b => b < 0.87 ? 'small' : b > 1.13 ? 'big' : '';
+
 export function doing(p, thing, called) {
   if (p.carried) return 'Too small to walk. Watching from an arm.';
   if (p.state === 3) return 'Running away!'; if (p.state === 4) return 'Going to look at what you gave them.'; if (p.state === 5) return 'Making moves that should bring what they lack.'; if (p.state === 8) return 'Adrift at sea, paddling for any shore they can see.'; if (p.state === 7) return p.iron ? 'Carrying home a piece of the fallen star.' : 'Off to where a star fell.'; if (p.state === 6) return 'Going to see those who live over there.'; if (p.state === 0 || p.doing < 0) return 'Thinking.';

@@ -59,7 +59,7 @@ fn nobody_starts_out_as_friend_or_enemy_and_letting_be_is_no_deed_to_praise() {
 #[test]
 fn who_tries_to_drive_others_off_and_fails_runs_and_is_not_told_as_the_one_who_did_it() {
     let (mut lost, mut all) = (0, 0);
-    for seed in 1..=3 {
+    for seed in 1..=9 {
         let mut w = World::new(seed);
         for _ in 0..20 * DAY_STEPS {
             w.pass();

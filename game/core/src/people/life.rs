@@ -25,6 +25,10 @@ const CHILLS: f32 = 10.0;
 const BETWEEN: f32 = 14.0;
 const WELL_FED: f32 = 1.5;
 const LEAST: f32 = 0.15;
+/// How small and how big people can be, how far the first ones are from the usual build at most, and a child from its parent.
+const BUILDS: [f32; 2] = [0.7, 1.35];
+pub(super) const DIFFER: f32 = 0.2;
+const CHANGES: f32 = 0.1;
 /// How many tales are kept: years of them, because the chronicle says who was first.
 const TOLD: usize = 6000;
 
@@ -283,7 +287,9 @@ impl People {
                 skill: 0.0,
             };
             let who = self.minds.birth(step, Some(parent), &hands);
+            let build = (self.bodies[i].build + self.luck.between(-CHANGES, CHANGES)).clamp(BUILDS[0], BUILDS[1]);
             self.bodies.push(Body::new(who, tribe, step as i64, Some(parent), at));
+            self.bodies.last_mut().expect("just born").build = build;
             self.hand_down(parent, self.bodies.len() - 1);
             self.raise(parent, self.bodies.len() - 1);
             self.brought_up(parent, self.bodies.len() - 1);

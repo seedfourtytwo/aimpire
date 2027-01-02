@@ -2,6 +2,7 @@
 import { picture } from './things.js';
 import * as words from './words.js';
 import * as winter from './winter.js';
+import { outlived } from './legends.js';
 import * as story from './chain.js';
 import { calls } from './calls.js';
 
@@ -74,6 +75,11 @@ export class Moments {
       if (t.what === 0 && folk.places.has(t.who)) out.push({ key, who: t.who, worth: 2, text: [words.name(t.who), ` was born, a child of ${words.name(t.with)}. The mind is blank, and learns by watching.`] });
     }
     for (const t of sim.homes(which).keys()) for (const b of sim.creed(which, t)) if (!b.god && b.cue && b.many * 2 > folk.all.filter(p => p.tribe === t).length && Math.abs(b.how) > 0.15) out.push({ key: `creed${t}|${b.cue}|${b.doing}|${b.how > 0}`, tribe: t, worth: 5.5, text: [cap(words.tribe(t)), ` have come to believe that ${words.belief(b)}. ${words.right(b)}`] });
+    // Bodies take after their parents, so who comes through a winter and who has children decides what a people looks like later.
+    for (const t of sim.homes(which).keys()) {
+      const own = folk.all.filter(p => p.tribe === t), mean = own.reduce((n, p) => n + p.build, 0) / own.length, kind = own.length < 6 ? '' : mean < 0.9 ? 'small' : mean > 1.1 ? 'big' : '';
+      if (kind) out.push({ key: `build${t}|${kind}`, tribe: t, worth: 16, text: [cap(words.tribe(t)), kind === 'small' ? ' have become small people. A small body needs less food, and children take after their parents.' : ' have become big people. A big body keeps warm and lasts longer without food, and children take after their parents.'] });
+    }
     for (const p of folk.all) {
       if (p.carried) continue;
       if (p.strength < 0.4) { const n = [0, 1, 2].reduce((a, b) => p.wants[b] > p.wants[a] ? b : a); if (p.wants[n] > 0.9) out.push({ key: `weak${p.id}|${Math.floor(sim.day(which) / 3)}`, who: p.id, worth: winter.when(sim, which).winter ? 14 : 8, text: [words.name(p.id), ` is dying of ${NEEDS[n]}. You could heal them.`] }); }
@@ -84,7 +90,7 @@ export class Moments {
     return out;
   }
   /** What became of your deeds, looked up four times a day. */
-  stories(sim, which, now) { const at = `${which}|${Math.floor(now * 4)}`; if (at !== this.storyAt) { this.storyAt = at; this.chains = story.news(sim, which, sim.homes(which).map((_, t) => t)); } return this.chains; }
+  stories(sim, which, now) { const at = `${which}|${Math.floor(now * 4)}`; if (at !== this.storyAt) { this.storyAt = at; const all = sim.homes(which).map((_, t) => t); this.chains = [...story.news(sim, which, all), ...outlived(sim, which, all)]; } return this.chains; }
   id(t) { return `${t.day}|${t.what}|${t.who}|${t.with}|${t.tribe}`; }
 
   show(m) {

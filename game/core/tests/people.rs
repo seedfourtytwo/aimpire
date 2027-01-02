@@ -49,8 +49,10 @@ fn tribes_live_have_children_and_keep_to_their_own_land() {
         let people = alone(seed, 24, |people, land| {
             born = born.max(people.bodies.iter().filter(|b| b.parent.is_some()).count());
             for b in &people.bodies {
-                // Only who found no other way home may be out there.
-                assert!(b.swims || land.height(b.at[0], b.at[1]) > -0.6, "somebody walked into the sea at {:?}", b.at);
+                // Only who found no other way home may be out there, or whom the wind took, with the child on their arm.
+                let out = |b: &aimpire_core::people::Body| b.swims || matches!(b.goal, aimpire_core::people::Goal::Adrift { .. });
+                let taken = out(b) || people.bodies.iter().any(|p| Some(p.id) == b.parent && p.at == b.at && out(p));
+                assert!(taken || land.height(b.at[0], b.at[1]) > -0.6, "somebody walked into the sea at {:?}", b.at);
                 let seen = people.tribes[b.tribe as usize].seen;
                 for k in people.minds.person(b.id).expect("a body has a mind").known.iter().flatten() {
                     let thing = &people.minds.works[&k.work].thing;

@@ -41,6 +41,7 @@ mod ends;
 mod grows;
 mod guess;
 mod habit;
+mod hard;
 mod heads;
 mod heaps;
 mod herds;
@@ -201,6 +202,7 @@ fn main() {
         Some("herds") => herds::run(number(1)),
         Some("hunted") => herds::hunted(number(1), number(2)),
         Some("events") => apart::events(number(1), number(2) as u32),
+        Some("hard") => hard::run(number(1) as usize, number(2) == 1),
         Some("chill") => chill::run(number(1), number(2) as u32),
         Some("shores") => shores::run(number(1), number(2)),
         Some("homes") => homes::run(number(1), number(2)),

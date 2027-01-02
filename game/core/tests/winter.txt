@@ -146,3 +146,18 @@ What decides it is the land, not the year: warmth and seasons are drawn once. Wi
 took a quarter or more: below 6.6 degrees 17 of 21, between 6.6 and 8.5 2 of 2, above 8.5 1 of 22. So the page can say it from the first day.
 How warm the sea and the last ten days were adds little. On 3 lands nobody was left
 by the second winter, all three with hard winters. Where winter bites, it takes more than half.
+
+WHY HARD WINTERS TOOK NEARLY EVERYBODY AT ONCE, AND BODIES THAT DIFFER (RULES 49, 2 January 2027)
+`lab hard 12 1` lives the first 12 lands from 900 on with hard winters and tells every third day what people eat. 40 people went in, needed
+4 to 6 food a day each and got 2 to 3, all alike. Their fat was gone within the same few days, and most died within a week of each other. The
+few who were left then got 8 a day: there had been food for some, but nobody had it for long enough.
+Dead of want in the first winter on those 12 hard lands:
+  RULES 47                                               236 of 478
+  bodies of different build, and a starving body slows   225 of 479
+  and it takes about eight days to starve, not 4.5       173 of 479
+  and a small body starves sooner than a big one         186 and 161 of 479 (kept; the same rule twice from other starts)
+So about 36 of 100 instead of 49, and by land from 0 to 77 of 100. Wolves take some of the weakest on top of that.
+Three winters on 24 lands (`lab chill 24 3`), dead of want: first 120 of 876 on the 22 lands that lived through it, second 92 of 888, third 102
+of 885. Two hard lands were empty after the first winter (three before).
+Build of a people's bodies after each winter, 1 as the first ones: hard lands 0.98, 0.92, 0.89; mild lands 0.96, 0.93, 0.93. Single lands after
+the third winter lie between 0.76 and 1.03. Small bodies win where food is short, which is nearly everywhere once 40 people live on a land.
