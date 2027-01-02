@@ -14,12 +14,12 @@ export class Follow {
   none() { this.now = null; this.keep(); this.show(); }
 
   take(id, line = 1) {
-    const p = this.look.folk.all.find(q => q.id === id); if (!p || this.which() !== 0) return; this.now = { id, tribe: p.tribe, born: Math.round(this.today() - p.age), line }; this.seen = own(this.sim().tales(0), id).length; this.weak = -99; this.keep();
+    const p = this.look.folk.all.find(q => q.id === id); if (!p || this.which() !== 0) return; this.now = { id, tribe: p.tribe, born: Math.round(this.today() - p.age), line, land: this.sim().seed() }; this.seen = own(this.sim().tales(0), id).length; this.weak = -99; this.keep();
     this.say(`You follow ${words.name(id)} now. Days slow down when something happens to them.`); this.show();
   }
   /** After a land was opened: the one you followed, if this is still their land. Returns what to say about them. */
   back() {
-    this.now = null; const was = read(), p = was && this.sim().folk(0).find(q => q.id === was.id && q.tribe === was.tribe && Math.abs(Math.round(this.today() - q.age) - was.born) < 2), tales = this.sim().tales(0), end = was && !p && tales.find(t => t.what === 1 && t.who === was.id && t.tribe === was.tribe);
+    this.now = null; const kept = read(), was = kept?.land === this.sim().seed() ? kept : null, p = was && this.sim().folk(0).find(q => q.id === was.id && q.tribe === was.tribe && Math.abs(Math.round(this.today() - q.age) - was.born) < 2), tales = this.sim().tales(0), end = was && !p && tales.find(t => t.what === 1 && t.who === was.id && t.tribe === was.tribe);
     this.weak = -99; if (!p && !end) { this.show(); return ''; } this.now = was; this.seen = own(tales, was.id).length; this.show(); return p ? ` ${words.name(p.id)}, whom you follow, is ${p.age} days old${p.strength < 0.6 ? ' and failing' : ''}.` : '';
   }
   clear() { this.now = null; this.show(); }
@@ -42,6 +42,6 @@ export class Follow {
     const { id, line } = this.now, sim = this.sim(), tales = sim.tales(0), folk = sim.folk(0), l = life(tales, folk, id), next = heirs(tales, folk, id), age = Math.round(l.died.day - this.now.born); this.none();
     const named = (work, doing) => { const all = sim.line(0, work).reverse(); return all.length ? words.owned(words.inventor(all, doing), doing, id) : ''; };
     sheets.open(`The life of ${words.name(id)}`, [el('p', { cls: 'big' }, `${words.name(id)} died ${words.cause([l.died])}${l.died.god ? ', by your hand' : ''}, ${age} day${age === 1 ? '' : 's'} old.${line > 1 ? ` You have followed this family for ${line} lives.` : ''}`), ...lines(l, id, named).map(t => el('p', { style: { marginBottom: '7px' } }, t)),
-      next.all.length > 0 && el('h3', {}, 'Go on with'), ...next.all.map(p => el('button', { cls: 'edge choice', onclick: () => { sheets.close(); this.take(p.id, next.kin === 'child' ? line + 1 : line); this.meet(p.id); } }, el('b', {}, words.name(p.id)), el('span', {}, `Their ${next.kin}, ${p.age} days old, ${words.trust(p.trust)}.`))), !next.all.length && el('p', { cls: 'soft' }, 'Nobody of their own is left. Tap somebody else and choose Follow.')]);
+      next.all.length > 0 && el('h3', {}, 'Go on with'), ...next.all.map(p => el('button', { cls: 'edge choice', onclick: () => { sheets.close(); this.take(p.id, next.kin !== 'sibling' ? line + 1 : line); this.meet(p.id); } }, el('b', {}, words.name(p.id)), el('span', {}, `Their ${next.kin}, ${p.age} days old, ${words.trust(p.trust)}.`))), !next.all.length && el('p', { cls: 'soft' }, 'Nobody of their own is left. Tap somebody else and choose Follow.')]);
   }
 }

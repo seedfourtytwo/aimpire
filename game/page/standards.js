@@ -28,14 +28,14 @@ export function knownFor(tribes, had = []) {
     if (!own) return null; const others = shares.filter((s, o) => s && o !== t), than = d => others.length ? others.reduce((s, o) => s + o[d], 0) / others.length : 0;
     const lead = d => own[d] >= LEAST && (!others.length || own[d] > than(d) * MORE) ? own[d] - than(d) + (d === had[t]?.doing ? STAYS : 0) : 0;
     const doing = own.map((_, d) => d).slice(2).sort((a, b) => lead(b) - lead(a))[0]; if (!lead(doing)) return null;
-    return { doing, share: own[doing], than: others.length ? than(doing) : null, yours: tribes[t].yours[doing] > Math.max(0.12, (tribes[t].likes?.[doing] ?? 0) / 2) };
+    return { doing, share: own[doing], than: others.length ? than(doing) : null, once: tribes[t].first?.[doing] >= 0, yours: tribes[t].yours[doing] > Math.max(0.12, (tribes[t].likes?.[doing] ?? 0) / 2) };
   });
 }
 
 /** The same in words. */
 export function says(t, k) {
   const much = Math.round(k.share * 100), them = words.tribe(t).replace('the', 'The');
-  return `${them} are known for ${words.DOINGS[k.doing].like}: ${much} of 100 things they do${k.than === null ? '' : `, against ${Math.round(k.than * 100)} elsewhere`}.${k.yours ? k.kept?.outlived ? ' You praised it, and it has outlived everybody who was there.' : k.kept ? ` They like it because of you${k.feathers ? `, for ${Math.floor(k.kept.days)} days now` : ''}.` : ' They like it because of how they took something you did.' : ' They came to it on their own.'}`;
+  return `${them} are known for ${words.DOINGS[k.doing].like}: ${much} of 100 things they do${k.than === null ? '' : `, against ${Math.round(k.than * 100)} elsewhere`}.${k.yours ? k.kept?.outlived ? ' You praised it, and it has outlived everybody who was there.' : k.kept ? ` They like it because of you${k.feathers ? `, for ${Math.floor(k.kept.days)} days now` : ''}.` : ' They like it because of how they took something you did.' : k.once ? ' You praised it once, and by now they have their own reasons for it.' : ' They came to it on their own.'}`;
 }
 
 export class Standards {

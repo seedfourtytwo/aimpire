@@ -12,10 +12,11 @@ export function life(tales, folk, id) {
   return { born: birth?.day ?? null, parent: birth?.with ?? null, died: end ?? null, kids: all.filter(t => t.what === BORN && t.with === id).map(t => ({ id: t.who, day: t.day, lives: folk.some(p => p.id === t.who) })), made: all.filter(t => t.what === BETTER), rest: all.filter(t => t.what > BETTER) };
 }
 
-/** Who could be followed next: their living children, or else whoever had the same parent. */
+/** Who could be followed next: their living children, or else their children’s, or else whoever had the same parent. */
 export function heirs(tales, folk, id) {
-  const l = life(tales, folk, id), kin = l.kids.length || l.parent === null ? [] : tales.filter(t => t.what === BORN && t.with === l.parent && t.who !== id).map(t => t.who), here = ids => folk.filter(p => ids.includes(p.id)).sort((a, b) => b.age - a.age);
-  const kids = here(l.kids.map(k => k.id)); return kids.length ? { kin: 'child', all: kids.slice(0, 4) } : { kin: l.parent === null ? '' : 'sibling', all: here(kin).slice(0, 4) };
+  const l = life(tales, folk, id), kin = l.parent === null ? [] : tales.filter(t => t.what === BORN && t.with === l.parent && t.who !== id).map(t => t.who), here = ids => folk.filter(p => ids.includes(p.id)).sort((a, b) => b.age - a.age);
+  const kids = here(l.kids.map(k => k.id)), grand = here(tales.filter(t => t.what === BORN && l.kids.some(k => k.id === t.with)).map(t => t.who));
+  return kids.length ? { kin: 'child', all: kids.slice(0, 4) } : grand.length ? { kin: 'grandchild', all: grand.slice(0, 4) } : { kin: l.parent === null ? '' : 'sibling', all: here(kin).slice(0, 4) };
 }
 
 /** The same in sentences. `inventions(work)` names a thing, or nothing if it was forgotten. */
