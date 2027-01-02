@@ -7,7 +7,7 @@ import { Blooms } from './blooms.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const FINE = 2, TREES = 3, FLAMES = 240, SMOKE = 260, DROPS = 900, CLOUDS = 26, { clamp, lerp, smoothstep } = T.MathUtils;
-const C = Object.fromEntries(Object.entries({ grass: '#8fbf55', pale: '#b9ab80', lush: '#6fae48', garden: '#4f9433', fed: '#84d650', brick: '#b4623c', dry: '#d6c070', soil: '#b08c5c', sand: '#ecdcae', bed: '#79c4bd', snow: '#f4f6f4', ash: '#3a3633', mud: '#6b5a3d', leaf: '#5fae48', pine: '#2f8a4a', gold: '#e2a63e', bare: '#7a6248', bush: '#7f9a3f', orchard: '#a3c940', ripe: '#e2562f', blossom: '#ffd3e2' }).map(([k, v]) => [k, new T.Color(v)]));
+const C = Object.fromEntries(Object.entries({ grass: '#8fbf55', pale: '#b9ab80', lush: '#6fae48', garden: '#4f9433', fed: '#84d650', brick: '#b4623c', dry: '#d6c070', soil: '#b08c5c', sand: '#ecdcae', bed: '#79c4bd', snow: '#f4f6f4', ash: '#3a3633', mud: '#6b5a3d', leaf: '#5fae48', pine: '#2f8a4a', gold: '#e2a63e', bare: '#7a6248', bush: '#7f9a3f', orchard: '#a3c940', ripe: '#e2562f', blossom: '#ffb3cf' }).map(([k, v]) => [k, new T.Color(v)]));
 C.snow.setRGB(1.1, 1.18, 1.28); // brighter and bluer than paint, or the sun turns it to sand
 const MOON = new T.Color('#9dbbff'), NIGHT = new T.Color('#8fb0e8');
 const BEDS = ['#a3a19a', '#dcd8c8', '#8aa48a', '#b07352'].map(c => new T.Color(c)); // granite, chalk, green ore, rust
@@ -108,7 +108,7 @@ export class Country {
         let left = chance(i, t + 53), n = 0; while (n < 3 && left >= now[SORTS[n]][i]) left -= now[SORTS[n++]][i];
         const sort = SORTS[n], s = grown * (0.75 + chance(i, t + 17) * 0.6) * (sort === 'bush' ? 1 : 0.4 + 0.7 * now.tall[i]); at.position.set(x, y - 0.05, z); at.rotation.set(0, chance(i, t + 19) * 6.3, 0); at.scale.set(s, s * (0.85 + chance(i, t + 23) * 0.4), s); at.updateMatrix();
         const cold = clamp((12 - this.air.heat) / 9, 0, 1), dry = clamp(1 - now.damp[i] * 3, 0, 1);
-        c.copy({ bush: C.bush, needle: C.pine, leaf: C.leaf, fruit: C.orchard }[sort]).lerp(C.blossom, sort === 'fruit' && spring ? 0.55 : 0).lerp(C.gold, clamp(dry * 0.7 + cold * chance(i, t + 29) * 0.9, 0, 0.9) * (sort === 'needle' ? 0.25 : 1)).offsetHSL((chance(i, t + 31) - 0.5) * 0.04, 0, (chance(i, t + 37) - 0.5) * 0.08).lerp(C.snow, clamp(now.snow[i] * 7, 0, 0.8)).lerp(C.ash, clamp(now.fire[i], 0, 0.8));
+        c.copy({ bush: C.bush, needle: C.pine, leaf: C.leaf, fruit: C.orchard }[sort]).lerp(C.blossom, sort === 'fruit' && spring ? 0.9 : 0).lerp(C.gold, clamp(dry * 0.7 + cold * chance(i, t + 29) * 0.9, 0, 0.9) * (sort === 'needle' ? 0.25 : 1)).offsetHSL((chance(i, t + 31) - 0.5) * 0.04, 0, (chance(i, t + 37) - 0.5) * 0.08).lerp(C.snow, clamp(now.snow[i] * 7, 0, 0.8)).lerp(C.ash, clamp(now.fire[i], 0, 0.8));
         put(sort === 'needle' ? trees : sort === 'bush' ? bushes : rounds, c); if (sort === 'fruit' && (spring || cold < 0.5)) put(fruits, spring ? C.blossom : C.ripe);
       }
     }
