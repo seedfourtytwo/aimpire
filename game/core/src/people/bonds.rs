@@ -229,6 +229,8 @@ impl People {
         for b in self.bodies.iter_mut() {
             if goes(b) {
                 (b.tribe, b.heard) = (new, None);
+                // What they hold to, they have from the people they leave.
+                b.creed.iter_mut().for_each(|c| c.of = t as u8);
                 many += 1;
             }
         }

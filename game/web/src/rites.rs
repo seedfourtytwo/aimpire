@@ -68,9 +68,9 @@ pub extern "C" fn customs(which: u32, tribe: u32) -> usize {
     })
 }
 
-/// What half of a people holds to, fourteen numbers for each people that has such a thing: the people, its word for it, the spot along x and z, three
+/// What half of a people holds to, fifteen numbers for each people that has such a thing: the people, its word for it, the spot most mean along x and z, three
 /// moves, who began it and the day, the day since which they all hold to it, how many of the grown ones do and how many grown ones there are, and
-/// the day of the last harm the god did there, or -1, and how deep it is for those who hold to it on average, 0 to 1.
+/// the day of the last harm the god did there, or -1, how deep it is for those who hold to it on average, 0 to 1, and how many hold to it at that very spot.
 #[no_mangle]
 pub extern "C" fn creeds(which: u32) -> usize {
     with(|d| {
@@ -80,7 +80,9 @@ pub extern "C" fn creeds(which: u32) -> usize {
                 let c = tribe.creed.as_ref()?;
                 let own = w.people.bodies.iter().filter(|b| b.tribe as usize == t).filter_map(|b| b.creed.as_ref()).filter(|o| o.root == c.root);
                 let (sum, many) = own.clone().fold((0.0, 0.0f32), |s, o| (s.0 + o.deep, s.1 + 1.0));
-                let held = own.max_by(|a, b| a.deep.total_cmp(&b.deep))?;
+                // Those who mean that spot know the moves that belong there.
+                let near = |o: &aimpire_core::people::creed::Creed| (o.at[0] - c.at[0]).hypot(o.at[1] - c.at[1]) < 3.5;
+                let held = own.max_by(|a, b| near(a).cmp(&near(b)).then(a.deep.total_cmp(&b.deep)))?;
                 let (hold, of) = w.people.holders(t as u8, c.root, w.step);
                 let [a, b, e] = held.moves.map(f32::from);
                 let harmed = c.harmed.map_or(-1.0, day);
@@ -88,8 +90,8 @@ pub extern "C" fn creeds(which: u32) -> usize {
                 Some([
                     t as f32,
                     f32::from(c.name),
-                    held.at[0],
-                    held.at[1],
+                    c.at[0],
+                    c.at[1],
                     a,
                     b,
                     e,
@@ -100,6 +102,7 @@ pub extern "C" fn creeds(which: u32) -> usize {
                     of as f32,
                     harmed,
                     sum / many.max(1.0),
+                    w.people.there(t as u8, c.root, c.at) as f32,
                 ])
             };
             w.people.tribes.iter().enumerate().filter_map(row).flatten().collect()

@@ -69,6 +69,8 @@ pub struct Creed {
     pub at: [f32; 2],
     pub moves: Moves,
     pub name: tongue::Sound,
+    /// The people they have it from: their own, or that of whoever led the ring in which they took it up.
+    pub of: u8,
     /// From 0 to 1.
     pub deep: f32,
 }
@@ -78,6 +80,8 @@ pub struct Creed {
 pub struct Shared {
     pub root: (u64, u32),
     pub name: tongue::Sound,
+    /// The spot most of them mean: some hold to the same thing elsewhere, where it helped them last.
+    pub at: [f32; 2],
     pub since: u64,
     /// When the god last did harm there.
     pub harmed: Option<u64>,
@@ -109,6 +113,7 @@ impl Creed {
     pub(super) fn digest(&self, d: &mut Digest) {
         d.number(self.root.0);
         d.number(u64::from(self.root.1) << 16 | u64::from(self.name));
+        d.number(super::rites::number(self.moves, self.of));
         self.at.iter().chain([&self.deep]).for_each(|x| d.real(*x));
     }
 }
@@ -131,11 +136,12 @@ impl People {
     /// do it otherwise, and `moves` what.
     pub(super) fn calls_to_mind(&mut self, i: usize, step: u64, here: [f32; 2], moves: Moves, land: &Land) -> Creed {
         let b = &self.bodies[i];
+        let of = b.tribe;
         let reach = |at: [f32; 2]| far(at, b.at) < COMES && land.footing(at[0], at[1]) > 0.0;
         if let Some(c) = b.creed.clone().filter(|_| self.creeds) {
             if self.luck.unit() < 0.3 + 0.7 * c.deep {
                 let at = if reach(c.at) { c.at } else { b.at };
-                return Creed { at, ..c };
+                return Creed { at, of, ..c };
             }
         }
         let heap = self.cairns.iter().filter(|c| c.stones >= TALL && far(c.at, b.at) < COMES / 2.0 && reach(c.at)).max_by_key(|c| c.stones);
@@ -144,6 +150,7 @@ impl People {
             at: heap.filter(|_| b.creed.is_none()).map_or(here, |c| c.at),
             moves,
             name: self.luck.below(tongue::SOUNDS as usize) as u16,
+            of,
             deep: 0.0,
         }
     }
@@ -158,7 +165,9 @@ impl People {
             return;
         }
         if self.cairns.len() >= CAIRNS {
-            let least = (0..self.cairns.len()).min_by_key(|n| (self.cairns[*n].stones, self.cairns[*n].last));
+            // What nobody holds to goes first, and of those what was left alone longest. A new one has few stones, so they say nothing.
+            let held = |c: &Cairn| self.bodies.iter().any(|b| b.creed.as_ref().is_some_and(|o| far(o.at, c.at) < ABOUT / 2.0));
+            let least = (0..self.cairns.len()).min_by_key(|n| (held(&self.cairns[*n]), self.cairns[*n].last));
             least.map(|n| self.cairns.remove(n));
         }
         self.cairns.push(Cairn {
@@ -214,8 +223,11 @@ impl People {
             let b = &mut self.bodies[n];
             let about = b.creed.as_ref().is_some_and(|c| far(c.at, at) < ABOUT);
             if about && far(b.at, at) < NOTICES {
+                let root = b.creed.as_ref().map(|c| c.root);
                 b.moved(much);
-                if let Some(s) = self.tribes[b.tribe as usize].creed.as_mut().filter(|_| much < 0.0) {
+                // Only what strikes what the whole people holds to is harm done to it. Hard words are none.
+                let harm = matches!(act, Act::Hurt | Act::Killed | Act::Struck);
+                if let Some(s) = self.tribes[b.tribe as usize].creed.as_mut().filter(|s| harm && Some(s.root) == root) {
                     s.harmed = Some(step);
                 }
             }
@@ -308,6 +320,24 @@ impl People {
         grown.fold((0, 0), |n, b| (n.0 + usize::from(b.holds_to(root)), n.1 + 1))
     }
 
+    /// How many of a people hold to something at this very spot.
+    pub fn there(&self, tribe: u8, root: (u64, u32), at: [f32; 2]) -> usize {
+        let own = self.bodies.iter().filter(|b| b.tribe == tribe && b.holds_to(root));
+        own.filter(|b| b.creed.as_ref().is_some_and(|c| far(c.at, at) < ABOUT / 2.0)).count()
+    }
+
+    /// The spot most of them mean. What they meant so far stays unless more of them mean another.
+    fn meant(&self, tribe: u8, root: (u64, u32), had: Option<[f32; 2]>) -> Option<[f32; 2]> {
+        let (mut best, mut most) = (had, had.map_or(0, |at| self.there(tribe, root, at)));
+        for c in self.bodies.iter().filter(|b| b.tribe == tribe && b.holds_to(root)).filter_map(|b| b.creed.as_ref()) {
+            let many = self.there(tribe, root, c.at);
+            if many > most {
+                (best, most) = (Some(c.at), many);
+            }
+        }
+        best
+    }
+
     /// Is there one that half of a people holds to, or is the one they had gone?
     fn shares_creed(&mut self, t: usize, step: u64) {
         let tribe = t as u8;
@@ -317,6 +347,7 @@ impl People {
                 let name = self.called(t, had.root);
                 self.tribes[t].creed = Some(Shared {
                     name: if hold > 0 { name } else { had.name },
+                    at: self.meant(tribe, had.root, Some(had.at)).unwrap_or(had.at),
                     ..had
                 });
                 return;
@@ -332,11 +363,19 @@ impl People {
         });
         let Some(root) = found else { return };
         let name = self.called(t, root);
-        // Whose it was before, if they have it from others.
-        let from = (0..self.tribes.len()).find(|o| *o != t && self.tribes[*o].creed.as_ref().is_some_and(|c| c.root == root));
+        // Whose it was before, if most have it from others.
+        let own: Vec<u8> = self
+            .bodies
+            .iter()
+            .filter(|b| b.tribe == tribe)
+            .filter_map(|b| b.creed.as_ref().filter(|c| c.root == root).map(|c| c.of))
+            .collect();
+        let of = own.iter().copied().max_by_key(|o| (own.iter().filter(|x| *x == o).count(), *o));
+        let at = self.meant(tribe, root, None).unwrap_or_default();
         self.tribes[t].creed = Some(Shared {
             root,
             name,
+            at,
             since: step,
             harmed: None,
         });
@@ -346,19 +385,78 @@ impl People {
             What::Creed {
                 who: root.1,
                 name,
-                from: from.map(|o| o as u8),
+                from: of.filter(|o| *o != tribe),
             },
         );
     }
 
     pub(super) fn digest_creeds(&self, d: &mut Digest) {
-        self.bodies.iter().filter_map(|b| b.creed.as_ref()).for_each(|c| c.digest(d));
+        for (b, c) in self.bodies.iter().filter_map(|b| Some((b, b.creed.as_ref()?))) {
+            d.number(u64::from(b.id));
+            c.digest(d);
+        }
         for c in &self.cairns {
-            d.number(u64::from(c.stones));
+            [u64::from(c.stones), u64::from(c.tribe), c.last, c.root.0, u64::from(c.root.1)].iter().for_each(|n| d.number(*n));
             c.at.iter().for_each(|x| d.real(*x));
         }
-        for c in self.tribes.iter().filter_map(|t| t.creed.as_ref()) {
-            [c.root.0, u64::from(c.root.1), c.since, c.harmed.map_or(0, |h| h + 1)].iter().for_each(|n| d.number(*n));
+        for (t, c) in self.tribes.iter().enumerate().filter_map(|(t, tribe)| Some((t, tribe.creed.as_ref()?))) {
+            c.at.iter().for_each(|x| d.real(*x));
+            [t as u64, u64::from(c.name), c.root.0, u64::from(c.root.1), c.since, c.harmed.map_or(0, |h| h + 1)]
+                .iter()
+                .for_each(|n| d.number(*n));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::World;
+
+    fn creed(n: u32, at: [f32; 2]) -> Creed {
+        Creed {
+            root: (1, n),
+            at,
+            moves: [0; 3],
+            name: 1,
+            of: 0,
+            deep: 0.5,
+        }
+    }
+
+    #[test]
+    fn a_new_heap_has_a_place_when_the_land_is_full() {
+        let mut w = World::new(1);
+        for n in 0..=CAIRNS as u32 {
+            let at = [n as f32 * 10.0, 0.0];
+            (0..40 - n).for_each(|_| w.people.leaves_stone(&creed(n, at), 0, u64::from(n)));
+            // Somebody still holds to the very first one.
+            if n == 0 {
+                w.people.bodies[0].creed = Some(creed(0, at));
+            }
+        }
+        let has = |n: u32| w.people.cairns.iter().any(|c| c.root.1 == n);
+        assert!(has(0) && !has(1) && has(CAIRNS as u32), "what nobody held to and nobody used longest had to go");
+    }
+
+    #[test]
+    fn only_harm_to_what_they_all_hold_to_is_remembered() {
+        let mut w = World::new(1);
+        let (own, other) = (creed(1, w.people.bodies[0].at), creed(2, [0.0; 2]));
+        let at = own.at;
+        let share = |c: &Creed| Shared {
+            root: c.root,
+            name: 1,
+            at: c.at,
+            since: 0,
+            harmed: None,
+        };
+        w.people.bodies[0].creed = Some(own.clone());
+        let harmed = |w: &mut World, act: Act, all: &Creed| {
+            w.people.tribes[0].creed = Some(share(all));
+            w.people.at_their_spot(9, act, at);
+            w.people.tribes[0].creed.as_ref().is_some_and(|c| c.harmed.is_some())
+        };
+        assert!(!harmed(&mut w, Act::Scolded, &own) && !harmed(&mut w, Act::Struck, &other) && harmed(&mut w, Act::Struck, &own));
     }
 }
