@@ -155,6 +155,12 @@ pub enum What {
         cue: u8,
         kind: u8,
     },
+    /// Half of this people tells of something the god did that nobody alive has seen: what it was, to whom, and on which day.
+    Legend {
+        act: super::Act,
+        on: Option<u32>,
+        day: u32,
+    },
     /// New peoples woke up on a land that was empty, this one among them.
     Woke,
     /// The sun went dark, and this is what they say it was about: `many` of the `of` grown ones. `who` said it first.
@@ -298,6 +304,7 @@ impl People {
             self.raise(parent, self.bodies.len() - 1);
             self.brought_up(parent, self.bodies.len() - 1);
             self.told_of_god(parent, self.bodies.len() - 1);
+            self.cradle(parent, self.bodies.len() - 1);
             self.tell(step, tribe, What::Born { who, parent });
         }
         for (who, how, god) in gone {

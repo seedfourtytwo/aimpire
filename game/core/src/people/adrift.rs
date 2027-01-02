@@ -151,6 +151,8 @@ impl People {
         } as u8;
         let b = &mut self.bodies[i];
         (b.tribe, b.heard, b.goal) = (to, None, Goal::Think);
+        // What they hold to, they have from the people they come from.
+        b.creed.iter_mut().for_each(|c| c.of = old);
         // A small child goes where it is carried.
         self.bodies.iter_mut().filter(|c| c.parent == Some(who) && Self::is_carried(c, step)).for_each(|c| c.tribe = to);
         if joins.is_none() {

@@ -2,6 +2,7 @@
 import { picture } from './things.js';
 import * as words from './words.js';
 import * as winter from './winter.js';
+import { outlived } from './legends.js';
 import * as story from './chain.js';
 import { calls } from './calls.js';
 
@@ -63,6 +64,7 @@ export class Moments {
       if (t.what === 19) out.push({ key, tribe: t.tribe, worth: 20, text: [`“${words.spell(t.work)}”.`, ` At least half of ${words.tribe(t.tribe)} hold to one place now, and that is their word for it. ${t.with ? `They have it from ${words.tribe(t.with - 1)}` : `${words.name(t.who)} began it`}. What you do there counts more than anywhere else.`] });
       if (t.what === 21) out.push({ key: `reckon${t.tribe}|${t.with}|${Math.floor(t.day / 10)}`, tribe: t.tribe, worth: 17, text: [cap(words.tribe(t.tribe)), ` ${words.reckons(t.with)}. Nobody told them: they worked it out from what you did.`] });
       if (t.what === 22) out.push({ key: `reckon${t.tribe}|${t.with}|${Math.floor(t.day / 10)}|no`, tribe: t.tribe, worth: 12, text: [cap(words.tribe(t.tribe)), ` ${words.tale(t).replace(/^The \w+ /, '')}.`] });
+      if (t.what === 25) out.push({ key, tribe: t.tribe, worth: 19, text: [words.tale(t).split(',')[0], `, and half of ${words.tribe(t.tribe)} still tell of it. Compare shows how.`] });
       if (t.what === 20) out.push({ key, tribe: t.tribe, worth: 18, text: [cap(words.tribe(t.tribe)), ` ${words.tale(t).replace(/^The \w+ /, '')}.`] });
       if (t.what === 17) out.push({ key, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, worth: 10, text: [words.name(t.who), ` has the ear of ${words.tribe(t.tribe)} now: following them has paid. Whatever you teach this one, the others take to heart as well.`] });
       if (t.what === 12) out.push({ key, tribe: t.tribe, worth: 20, text: [`${cap(words.tribe(t.tribe))} and ${words.tribe(t.with >> 3)}`, ` ${words.MOODS[t.with & 7]}.`] });
@@ -87,7 +89,7 @@ export class Moments {
     return out;
   }
   /** What became of your deeds, looked up four times a day. */
-  stories(sim, which, now) { const at = `${which}|${Math.floor(now * 4)}`; if (at !== this.storyAt) { this.storyAt = at; this.chains = story.news(sim, which, sim.homes(which).map((_, t) => t)); } return this.chains; }
+  stories(sim, which, now) { const at = `${which}|${Math.floor(now * 4)}`; if (at !== this.storyAt) { this.storyAt = at; const all = sim.homes(which).map((_, t) => t); this.chains = [...story.news(sim, which, all), ...outlived(sim, which, all)]; } return this.chains; }
   id(t) { return `${t.day}|${t.what}|${t.who}|${t.with}|${t.tribe}`; }
 
   show(m) {

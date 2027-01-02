@@ -7,7 +7,10 @@
 //! A god can only do it once many of those born on the land feel strongly about it, in love or in fear, and seldom even then. The first people
 //! met the god by chance; it takes children who grew up with it.
 
-use super::{signs::About, People, What};
+use super::{
+    signs::{About, Act},
+    People, What,
+};
 use crate::{craft::doings::DOINGS, digest::Digest, land::Land, weather::DAY_STEPS, STEPS_PER_SECOND};
 use serde::{Deserialize, Serialize};
 
@@ -109,12 +112,20 @@ impl People {
             };
             let speaker = self.bodies[first].id;
             let mut many = 0;
+            let mut felt = vec![];
             for (i, own) in takes.iter().copied() {
                 let follows = i == first || self.luck.unit() < 0.65 + 0.35 * self.bodies[i].likes(speaker);
                 let take = if follows { loud } else { own };
                 many += u8::from(take.cause == loud.cause && take.feels * loud.feels > 0.0);
                 self.takes_to_heart(i, take);
+                let about = match take.cause {
+                    Cause::Ours(doing) => Some(About::Own(doing)),
+                    Cause::Them(_) => None,
+                };
+                felt.push((i, take.feels, about));
             }
+            // Their children will hear of it.
+            self.struck(self.omen.since.unwrap_or(step), Act::Darkened, self.tribes[tribe as usize].home, None, &felt);
             let (cause, good) = (loud.cause, loud.feels > 0.0);
             let of = takes.len() as u8;
             self.tell(step, tribe, What::Omen { who: speaker, cause, good, many, of });

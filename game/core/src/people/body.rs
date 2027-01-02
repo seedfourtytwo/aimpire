@@ -217,6 +217,8 @@ pub struct Body {
     pub creed: Option<super::creed::Creed>,
     /// What they expect the god to do, and when.
     pub reads: super::guess::Reads,
+    /// What they tell of the god.
+    pub stories: Vec<super::legends::Story>,
 }
 
 pub fn far(a: [f32; 2], b: [f32; 2]) -> f32 {
@@ -260,6 +262,7 @@ impl Body {
             devout: Default::default(),
             creed: None,
             reads: Default::default(),
+            stories: vec![],
         }
     }
 

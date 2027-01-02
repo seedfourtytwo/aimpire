@@ -89,7 +89,7 @@ impl Body {
     }
 
     /// Move a belief towards `to`, or begin one.
-    fn believe(&mut self, new: Belief, share: f32) {
+    pub(super) fn believe(&mut self, new: Belief, share: f32) {
         match self.beliefs.iter_mut().find(|b| b.same(&new)) {
             Some(b) => {
                 let was = b.how;

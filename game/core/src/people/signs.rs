@@ -46,6 +46,8 @@ pub enum Act {
     Grown,
     Moulded,
     Starred,
+    /// The sun went dark. Nobody takes this for an everyday sign: see `omens.rs`.
+    Darkened,
 }
 
 /// What somebody took an act to be about.
@@ -122,7 +124,7 @@ impl People {
             Act::Struck => -0.7,
             Act::Grown => 0.6,
             // These could mean anything. Whoever trusts the god, or thinks it likes what they were doing, takes them well.
-            Act::Lifted | Act::Carved | Act::Moulded | Act::Starred => (body.trust * 0.6 + self.deserves(i) * 0.5).clamp(-0.6, 0.6),
+            Act::Lifted | Act::Carved | Act::Moulded | Act::Starred | Act::Darkened => (body.trust * 0.6 + self.deserves(i) * 0.5).clamp(-0.6, 0.6),
             // Welcome to the thirsty, a nuisance to everybody else.
             Act::Rained => body.wants[0] - 0.35 + body.trust * 0.3,
         }
@@ -138,6 +140,7 @@ impl People {
         self.at_their_spot(step, act, at);
         let target = on.and_then(|id| self.bodies.iter().position(|b| b.id == id));
         let (mut read, mut felt, mut saw) = (vec![], vec![], vec![]);
+        let mut struck = vec![];
         for i in 0..self.bodies.len() {
             // The dead make nothing of it.
             if self.bodies[i].strength <= 0.0 || far(self.bodies[i].at, at) > SEEN || self.bodies[i].days(step) < super::life::WALKS && self.bodies[i].parent.is_some() {
@@ -158,12 +161,14 @@ impl People {
                     let share = if Some(i) == target { 1.0 } else { 0.5 };
                     self.credit(i, About::Own(doing as u8), feels * share);
                 }
+                struck.push((i, feels, target.and_then(|t| self.at_work(t)).map(|d| About::Own(d as u8))));
                 continue;
             }
             if feels.abs() < 0.08 {
                 continue;
             }
             let Some(about) = self.read(i, target, feels) else { continue };
+            struck.push((i, feels, Some(about)));
             self.credit(i, about, feels);
             let (who, tribe) = (self.bodies[i].id, self.bodies[i].tribe as usize);
             match about {
@@ -173,6 +178,7 @@ impl People {
             read.push(Reading { who, about, feels });
         }
         self.share(&felt);
+        self.struck(step, act, at, target, &struck);
         self.guessed(step, act, at, &saw);
         let on = target.map(|t| (self.bodies[t].id, self.bodies[t].tribe));
         let doing = target.and_then(|t| self.at_work(t)).map(|d| d as u8);
