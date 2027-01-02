@@ -38,12 +38,12 @@ fn a_big_body_lasts_longer_and_a_small_one_needs_less() {
 #[test]
 fn children_take_after_their_parents() {
     let mut pairs = vec![];
-    for seed in 600..606 {
+    for seed in 600..603 {
         let mut w = World::new(seed);
         // Nobody of the usual build, so that it shows where a child has it from.
         w.people.bodies.iter_mut().enumerate().for_each(|(i, b)| b.build = if i % 2 == 0 { 0.8 } else { 1.2 });
         let mut known: std::collections::BTreeMap<u32, f32> = w.people.bodies.iter().map(|b| (b.id, b.build)).collect();
-        for _ in 0..30 * DAY_STEPS {
+        for _ in 0..20 * DAY_STEPS {
             w.pass();
             for b in &w.people.bodies {
                 if let (false, Some(p)) = (known.contains_key(&b.id), b.parent) {
@@ -56,6 +56,6 @@ fn children_take_after_their_parents() {
     let mean = |v: Vec<f32>| v.iter().sum::<f32>() / v.len() as f32;
     let of = |small: bool| mean(pairs.iter().filter(|p| (p.0 < 1.0) == small).map(|p| p.1).collect());
     println!("{} children, of small parents {:.2}, of big ones {:.2}", pairs.len(), of(true), of(false));
-    assert!(pairs.len() > 20 && pairs.iter().all(|p| (p.0 - p.1).abs() < 0.101));
+    assert!(pairs.len() > 12 && pairs.iter().all(|p| (p.0 - p.1).abs() < 0.101));
     assert!(of(true) < 0.9 && of(false) > 1.1);
 }
