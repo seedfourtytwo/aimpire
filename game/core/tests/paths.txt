@@ -6,6 +6,8 @@ LANDS APART: `lab paths 12 9000 DAYS`, 12 lands, share of time two lands spend d
   day  60   0.16 | 0.43
   day 120   0.30 | 0.44
   day 240   0.22 | 0.37 | 0.58
+  RULES 36 (people meet, make up customs, borrow words), `lab paths 12 9000 120`, day 120: two lands 0.45, the same land with other luck 0.38, two
+  peoples of a land 0.34. Of the 12 lands, 10 still had a people of four or more.
   The same land with other luck, day 240: 0.18 | 0.37 | 0.47
   Why they were alike: a raft caught fish by itself, so 37% of all time went there on day 240 on every land. Now 16% +- 21.
   Something still leads on some lands: fishing in the shallows takes 30% +- 31.

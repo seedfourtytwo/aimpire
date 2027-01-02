@@ -54,6 +54,8 @@ pub struct Tribe {
     pub rift: Rift,
     /// Whether anybody here ever ate what was put by.
     pub kept: bool,
+    /// The one they all listen to, if there is one.
+    pub voice: Option<u32>,
     /// For each doing, the steps of the first and the last praise that made them like it. It begins anew once nothing of that is left.
     pub taught: Vec<Option<[u64; 2]>>,
     /// Rites done here, for the player.
@@ -109,6 +111,7 @@ impl Tribe {
             shuns: vec![],
             rift: Rift::default(),
             kept: false,
+            voice: None,
             taught: vec![None; DOINGS],
             customs: vec![],
         }
@@ -118,6 +121,7 @@ impl Tribe {
         Self {
             seen: old.seen,
             kept: old.kept,
+            voice: None,
             taught: old.taught.clone(),
             customs: old.customs.clone(),
             best: old.best.clone(),

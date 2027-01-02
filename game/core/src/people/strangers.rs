@@ -447,11 +447,13 @@ impl People {
         for met in std::mem::take(&mut self.between.today) {
             let Some((tribe, at)) = self.body(met.who).map(|b| (b.tribe, b.at)) else { continue };
             for b in self.bodies.iter_mut().filter(|b| b.tribe == tribe && b.id != met.who && far(b.at, at) < HEARD) {
+                // Whoever goes by the one who tells it takes more of it to heart.
+                let hearsay = HEARSAY * (1.0 + 3.0 * b.heeds(met.who));
                 let to = &mut b.toward[met.other as usize];
-                to.feel(met.warmer * HEARSAY);
+                to.feel(met.warmer * hearsay);
                 if let Some((deed, good)) = met.did {
                     let worth = &mut to.worth[deed as usize];
-                    *worth += (good.clamp(-1.0, 1.0) - *worth) * LEARNS * HEARSAY;
+                    *worth += (good.clamp(-1.0, 1.0) - *worth) * LEARNS * hearsay;
                 }
             }
         }

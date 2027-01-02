@@ -1,0 +1,17 @@
+Whose word counts? 2 January 2027. `lab voice LANDS DAYS [off]`, lands from seed 700 on.
+
+People heed whoever called them to work that went well, showed them a thing that did them good, or began moves that seemed answered, and of an
+evening they ask one they go by whom that one goes by. They have only so much heed to give (ATTENTION). Nobody is made a chief.
+"They listen to one" means: the grown ones heed one person by 0.3 on average, and the next one by far less.
+
+20 lands, 120 days, peoples of five or more:
+  day  20   0% listen to one       most heeded 0.19, the next 0.16
+  day  40  13%                     0.23            0.18
+  day  80  40%                     0.29            0.24
+  day 120  41%                     0.31            0.24
+  Of 71 peoples that lasted a month: 12 never listened to one, 23 to one, 36 to several in turn.
+  Alive on day 120: 16.6 +- 2.2, and 17.6 +- 2.1 where nobody heeds anybody. No cost that 20 lands could show.
+
+Praise for the most heeded person moves what the others like by 4.6, by 2.3 where nobody heeds anybody (12 lands, tests/heed.rs).
+
+Tried: without asking each other (12 lands, 80 days) 21 of 34 never listened to one; with less heed to give in all (0.9) 22 of 31.

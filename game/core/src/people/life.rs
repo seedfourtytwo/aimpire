@@ -87,6 +87,10 @@ pub enum What {
         /// Food was really taken, or they really ran. Always so for the peaceful deeds.
         won: bool,
     },
+    /// From now on a people goes by what this one says and does.
+    Voice {
+        who: u32,
+    },
     /// Most of a people now say what another people said first.
     Loan {
         other: u8,

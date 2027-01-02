@@ -192,16 +192,18 @@ impl People {
         let about = self.bodies[i].beliefs.iter().filter(|b| b.doing as usize == doing);
         let Some(most) = about.max_by(|a, b| a.how.abs().total_cmp(&b.how.abs())).cloned() else { return };
         for o in onlookers {
-            if self.luck.unit() > most.how.abs() {
-                continue;
-            }
+            let roll = self.luck.unit();
             if let Ok(j) = self.bodies.binary_search_by_key(o, |b| b.id) {
+                let heeds = self.bodies[j].heeds(who);
+                if roll > most.how.abs() * (1.0 + heeds) {
+                    continue;
+                }
                 let holds = self.bodies[j].holds(most.cue, most.doing, most.god);
                 if !self.compare(i, j, most.how, holds) {
                     continue;
                 }
                 let told = Belief { from: Some(who), ..most.clone() };
-                self.bodies[j].believe(told, TELLS);
+                self.bodies[j].believe(told, TELLS * (1.0 + 2.0 * heeds));
             }
         }
     }

@@ -14,6 +14,7 @@
 //! - `speech.rs`: calling others, understanding calls, helping each other, and words carved by the god.
 //! - `harm.rs`: stones, falls and the god's hand.
 //! - `hunt.rs`: blows that reach an animal.
+//! - `heed.rs`: whom people go by.
 //! - `loans.rs`: a hand with the work and words, between peoples on good terms.
 //! - `rites.rs`: gestures against a lack, and what people credit them with.
 //! - `signs.rs`: what people make of what the god does.
@@ -33,6 +34,7 @@ pub mod ground;
 mod hands;
 mod harm;
 pub mod heaps;
+pub mod heed;
 pub mod hunt;
 pub mod insight;
 mod life;
@@ -100,6 +102,8 @@ pub struct People {
     pub between: strangers::Between,
     /// Whether beliefs change what people choose. Tests turn it off to see what beliefs cost or bring.
     pub superstitious: bool,
+    /// Whether people find out whose word is worth following. Tests turn it off to see what that changes.
+    pub listens: bool,
     /// Whether people make moves against a lack. Tests turn it off to see what it costs.
     pub rites: bool,
     /// Whether people of different peoples deal with each other. Tests turn it off to see what that costs or brings.
@@ -136,6 +140,7 @@ impl People {
             between: strangers::Between::default(),
             superstitious: true,
             rites: true,
+            listens: true,
             mingles: true,
             shuffled: false,
             ties: [true; 4],
@@ -429,6 +434,9 @@ impl People {
                     self.hit(i, step, &thing, tried.doing, land);
                 }
                 self.throw_away(i, land, cell, heaps::scraps(tried.doing), tried.gave[1]);
+                if let Some(who) = tried.shown_by.filter(|_| doing != stores::PUTS) {
+                    self.follows(i, who, if tried.gave.iter().sum::<f32>() > 0.3 { heed::SHOWED } else { 0.0 });
+                }
                 self.remember(i, &tried);
                 self.bodies[i].last = Some((tried, thing));
                 food
@@ -491,6 +499,7 @@ impl Part for People {
                     self.praised(step, *who);
                 }
                 self.minds.praise(step, *who, (*much).clamp(-1000, 1000) as f32 / 1000.0);
+                self.through(*who, (*much).clamp(-1000, 1000) as f32 / 1000.0);
                 if let Some(at) = self.body(*who).map(|b| b.at) {
                     self.sign(step, if *much > 0 { Act::Praised } else { Act::Scolded }, at, Some(*who));
                 }
@@ -531,6 +540,7 @@ impl Part for People {
             self.customs(step);
             self.tell_of_strangers(step);
             self.borrows(step);
+            self.listen(step);
             self.look_around(land);
             self.spoil(step, land);
             self.heaps.rot(land);
@@ -566,6 +576,7 @@ impl Part for People {
         self.digest_signs(digest);
         self.digest_gifts(digest);
         self.digest_strangers(digest);
+        self.bodies.iter().for_each(|b| b.digest_heed(digest));
         self.digest_omen(digest);
         digest.number(self.tales.len() as u64);
         digest.number(self.luck.clone().draw());

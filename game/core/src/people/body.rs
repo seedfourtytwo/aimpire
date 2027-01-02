@@ -116,6 +116,8 @@ pub enum Goal {
         /// How much the one who began believes in it.
         faith: f32,
         led: bool,
+        /// Who that is.
+        by: u32,
         /// What they were at, to go on with afterwards.
         back: Box<Goal>,
     },
@@ -167,6 +169,8 @@ pub struct Body {
     pub with: Option<u32>,
     /// How they stand to each other people, and what they last did to one of them.
     pub toward: [Toward; PEOPLES],
+    /// Whom they go by, in order of birth, and how much.
+    pub heed: Vec<(u32, f32)>,
     pub dealt: Option<Dealt>,
     /// For each doing: how often calling others to it brought them help, 0 to 1.
     pub pays: Vec<f32>,
@@ -203,6 +207,7 @@ impl Body {
             called: None,
             with: None,
             toward: Default::default(),
+            heed: vec![],
             dealt: None,
             pays: vec![0.5; DOINGS],
             devout: Default::default(),
@@ -359,11 +364,13 @@ impl Body {
                 until,
                 faith,
                 led,
+                by,
                 back,
             } => {
                 at.iter().chain([faith]).for_each(|x| digest.real(*x));
                 digest.number(super::rites::number(*moves, *lack) * 2 + u64::from(*led));
                 digest.number(*began);
+                digest.number(u64::from(*by));
                 digest.number(matches!(**back, Goal::Think).into());
                 (5, *lack as usize, *until, None)
             }
