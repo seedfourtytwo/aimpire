@@ -33,6 +33,7 @@ mod apart;
 mod beliefs;
 mod carved;
 mod causes;
+mod chill;
 mod creed;
 mod ends;
 mod grows;
@@ -194,6 +195,7 @@ fn main() {
         Some("herds") => herds::run(number(1)),
         Some("hunted") => herds::hunted(number(1), number(2)),
         Some("events") => apart::events(number(1), number(2) as u32),
+        Some("chill") => chill::run(number(1), number(2) as u32),
         Some("shores") => shores::run(number(1), number(2)),
         Some("homes") => homes::run(number(1), number(2)),
         Some("heaps") => heaps::run(number(1), number(2)),

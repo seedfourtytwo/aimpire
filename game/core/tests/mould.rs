@@ -39,7 +39,7 @@ fn a_hollow_fills_and_a_hill_runs_dry() {
     for seed in 1..13 {
         let mut w = World::new(seed);
         // The wettest spot inland. In a dry spell not every hollow fills.
-        let inland = |w: &World, i: usize| (8..SIDE - 8).contains(&(i % SIDE)) && (8..SIDE - 8).contains(&(i / SIDE)) && w.land.heights[i] > 2.2;
+        let inland = |w: &World, i: usize| (20..SIDE - 20).contains(&(i % SIDE)) && (20..SIDE - 20).contains(&(i / SIDE)) && w.land.heights[i] > 2.2;
         let Some(i) = (0..SIDE * SIDE).filter(|i| inland(&w, *i)).max_by(|a, b| w.land.island.flow[*a].total_cmp(&w.land.island.flow[*b])) else {
             continue;
         };

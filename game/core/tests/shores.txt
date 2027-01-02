@@ -1,0 +1,20 @@
+Another shore (RULES 47, 2 January 2027), `lab shores 16 300`, no god.
+
+  reached            8 of 16 lands, the first between day 67 and day 297
+  people there       12, 16, 12, 12 and 12 on five lands on day 300; 1 or 2 on two; on one they died out again
+  lost at sea        19 in all, 0 to 4 a land
+  came home again    3 times
+  empty by day 300   1 land (nobody ever settled beyond the sea there); another had 5 people left
+
+How far pairs of peoples are apart on day 300: ways of living (0 the same, 1 nothing in common), and for how many doings they say the same
+  from one people, the sea between   0.26   21 of 85 (25%), 14 pairs
+  from one people, one land          0.20   39 of 126 (31%), 19 pairs
+  strangers, the sea between         0.30    2 of 61, 11 pairs
+  strangers, one land                0.25   32 of 218, 33 pairs
+So the sea sets them apart, but not by much, and with so few pairs part of it may be chance.
+
+Tried before
+  Without the current round the land and sight of 13.5 m nobody ever arrived; the wind drove them to the rim of the sea.
+  After a loss nobody goes out in a storm for `DAUNTED` days. With 6 days one land saw 20 and more crossings, and peoples from one home were hardly
+  further apart with the sea between them (0.19 against 0.16). With 15 days crossings are rarer and the difference larger.
+Cost: the sea of 64 by 64 instead of 40 by 40 makes a day about 9% dearer (8 lands, 30 days: 13.0 to 13.3 s against 11.9 to 12.2 s).

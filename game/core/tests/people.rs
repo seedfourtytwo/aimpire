@@ -5,7 +5,7 @@ use aimpire_core::{
     beasts::{Wild, MOMENT},
     deed::Deed,
     fires::{self, Burning},
-    land::Land,
+    land::{Land, SIDE},
     marks::Wear,
     minds::person::{Liking, Source},
     part::{Part, Shared},
@@ -201,7 +201,8 @@ fn nobody_dies_because_a_bay_lies_on_the_way_home() {
         let wet = |p: [f32; 2], w: &World| w.land.height(p[0], p[1]) < -0.2;
         let bay = |from: [f32; 2], w: &World| (1..20).filter(|k| wet([0, 1].map(|n| from[n] + (home[n] - from[n]) * *k as f32 / 20.0), w)).count();
         // Dry ground with water between it and home.
-        let Some(from) = (0..1600).map(middle).find(|p| !wet(*p, &w) && w.land.height(p[0], p[1]) > 0.2 && bay(*p, &w) >= 2) else {
+        let there = |i: &usize| w.land.reaches(*i, cell(home));
+        let Some(from) = (0..SIDE * SIDE).filter(there).map(middle).find(|p| !wet(*p, &w) && w.land.height(p[0], p[1]) > 0.2 && bay(*p, &w) >= 2) else {
             continue;
         };
         let b = w.people.bodies.iter_mut().find(|b| b.tribe == 0).expect("somebody");
