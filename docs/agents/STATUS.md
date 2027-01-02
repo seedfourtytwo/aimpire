@@ -32,7 +32,10 @@ The project is now a god game, built in [`game/`](https://github.com/seedfourtyt
 - **Forgetting, new ages (RULES 40):** `core/src/people/ages.rs`. The player can make a people forget what it was taught (`Deed::Forget`). When nobody is left, `page/ended.js` gives an account of the land and `Deed::Wake` lets two new peoples wake there, who find the best of what the last ones knew and guess what it was for. At most four peoples live at once, eight in a land's history.
 - **Why they go hungry:** `core/src/people/fare.rs` counts what people eat against what they use up, and what each way to get food brings; `page/fed.js` shows it. Nothing in the rules looks at it.
 - **Ties on the land:** `page/ties.js` draws what goes from people to people between their homes.
-- **Next:** a cold try over several years, and the world thread's mending of stars (RULES 41).
+- **RULES 41 and 42:** stars mended, food at left homes (world thread); hungry people weigh what fed them lately, so a praised habit no longer starves them (minds thread, `tests/habit.rs`).
+- **Somebody to follow:** `page/follow.js`.
+- **Cold tester 11 (AI, almost three years):** alive as peoples, thin as persons; loved the first winter, the dark sun, their own hide coat changed by an enemy. Tomorrow yes, next week no, because nothing builds up by year 3.
+- **Next:** RULES 43, world thread: lives of over a year and places that grow. RULES 44, minds thread: customs that last, bound to a place.
 - **Last checks:** see the newest commit.
 
 ## Current state

@@ -26,7 +26,7 @@ export class Ties {
   draw(dt) {
     this.time += dt; this.spots = []; let n = 0; const ground = (x, z) => Math.max(0, this.look.height(x, z)), big = Math.max(1, this.look.away / 34), side = { '#ffcf4d': 0.7, '#d8342a': -0.7, '#e8f4ff': 0 };
     for (const l of this.lines) {
-      const [ax, az] = this.homes[l.from], [bx, bz] = this.homes[l.to], far = Math.hypot(bx - ax, bz - az); if (far < 3) continue; const many = Math.max(3, Math.round(far / APART * (0.35 + 0.65 * l.many / LATELY))), px = -(bz - az) / far, pz = (bx - ax) / far, off = side[l.colour] * (l.from < l.to ? 1 : -1);
+      const [ax, az] = this.homes[l.from], [bx, bz] = this.homes[l.to], far = Math.hypot(bx - ax, bz - az); if (far < 3) continue; const many = Math.max(3, Math.round(far / APART * (0.25 + 0.6 * l.many / LATELY))), px = -(bz - az) / far, pz = (bx - ax) / far, off = side[l.colour] * (l.from < l.to ? 1 : -1);
       for (let i = 0; i < many && n < DOTS; i++) { const k = (this.time * SPEED / far + i / many) % 1, x = ax + (bx - ax) * k + px * off, z = az + (bz - az) * k + pz * off; at.position.set(x, ground(x, z) + 0.6 + Math.sin(k * Math.PI) * HIGH, z); at.rotation.set(0, 0, 0); at.scale.setScalar(l.size * big * Math.min(1, Math.sin(k * Math.PI) * 4)); at.updateMatrix(); this.dots.setMatrixAt(n, at.matrix); this.spots.push({ at: at.position.toArray(), two: [l.from, l.to] }); this.dots.setColorAt(n++, c.set(l.colour)); }
     }
     this.dots.count = n; this.dots.instanceMatrix.needsUpdate = true; if (this.dots.instanceColor) this.dots.instanceColor.needsUpdate = true;

@@ -7,7 +7,7 @@ import { Blooms } from './blooms.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const FINE = 2, TREES = 3, FLAMES = 240, SMOKE = 260, DROPS = 900, CLOUDS = 26, { clamp, lerp, smoothstep } = T.MathUtils;
-const C = Object.fromEntries(Object.entries({ grass: '#8fbf55', lush: '#6fae48', garden: '#4f9433', fed: '#84d650', brick: '#b4623c', dry: '#d6c070', soil: '#b08c5c', sand: '#ecdcae', bed: '#79c4bd', snow: '#f4f6f4', ash: '#3a3633', mud: '#6b5a3d', leaf: '#5fae48', pine: '#2f8a4a', gold: '#e2a63e', bare: '#7a6248' }).map(([k, v]) => [k, new T.Color(v)]));
+const C = Object.fromEntries(Object.entries({ grass: '#8fbf55', pale: '#b9ab80', lush: '#6fae48', garden: '#4f9433', fed: '#84d650', brick: '#b4623c', dry: '#d6c070', soil: '#b08c5c', sand: '#ecdcae', bed: '#79c4bd', snow: '#f4f6f4', ash: '#3a3633', mud: '#6b5a3d', leaf: '#5fae48', pine: '#2f8a4a', gold: '#e2a63e', bare: '#7a6248' }).map(([k, v]) => [k, new T.Color(v)]));
 C.snow.setRGB(1.1, 1.18, 1.28); // brighter and bluer than paint, or the sun turns it to sand
 const MOON = new T.Color('#9dbbff'), NIGHT = new T.Color('#8fb0e8');
 const BEDS = ['#a3a19a', '#dcd8c8', '#8aa48a', '#b07352'].map(c => new T.Color(c)); // granite, chalk, green ore, rust
@@ -71,6 +71,7 @@ export class Country {
     const at = (k, x, z) => this.between(now[k] ?? this.goal[k], x, z);
     // The mean of four places around, so that an edge runs softly over the land instead of along the cells.
     const soft = (k, x, z) => (at(k, x - 0.9, z - 0.9) + at(k, x + 0.9, z - 0.9) + at(k, x - 0.9, z + 0.9) + at(k, x + 0.9, z + 0.9)) / 4;
+    const cold = clamp((12 - this.air.heat) / 9, 0, 1); // the grass fades before the snow comes and after it has gone
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i), steep = 1 - n.getY(i), plant = at('plant', x, z), damp = at('damp', x, z), grain = chance(i, 1) - 0.5;
       if (y < 0.25) c.copy(C.sand).lerp(C.bed, clamp(-y / 3, 0, 1));
@@ -78,6 +79,7 @@ export class Country {
         c.copy(C.soil).lerp(BEDS[this.goal.bed[this.cell(x, z)]], clamp(steep * 2.6 + (y - 5.5) * 0.25, 0, 1));
         c.lerp(this.c2.copy(C.dry).lerp(C.grass, clamp(damp * 2.4 - at('sandy', x, z) * 0.7, 0, 1)).lerp(C.lush, clamp(plant - 0.4, 0, 0.6)), clamp(plant * 2.4, 0, 1)).lerp(C.sand, clamp(1 - y / 0.7, 0, 1));
         c.lerp(C.garden, clamp(at('rich', x, z) * 0.9, 0, 0.75) * clamp(plant * 3, 0.25, 1)).lerp(C.fed, clamp(at('fresh', x, z) * 1.0, 0, 0.85)).lerp(C.brick, clamp(at('baked', x, z) * 1.1, 0, 0.85));
+        c.lerp(C.pale, cold * 0.75 * clamp(plant * 3, 0, 1));
         c.lerp(C.ash, clamp(soft('ash', x + Math.sin(z * 1.7) * 0.5, z + Math.sin(x * 1.9) * 0.5) * 0.75, 0, 0.8));
       }
       c.offsetHSL(0, 0, grain * 0.045);
@@ -100,7 +102,7 @@ export class Country {
         const need = 0.3 + chance(i, t + 3) * 0.6, grown = clamp((now.plant[i] - need) * 3.2, 0, 1); if (grown < 0.06) continue;
         const x = x0 + (chance(i, t + 7) - 0.5) * gap, z = z0 + (chance(i, t + 11) - 0.5) * gap, y = look.height(x, z); if (y < 0.3) continue;
         const s = grown * (0.75 + chance(i, t + 17) * 0.6) * 0.85; at.position.set(x, y - 0.05, z); at.rotation.set(0, chance(i, t + 19) * 6.3, 0); at.scale.set(s, s * (0.85 + chance(i, t + 23) * 0.4), s); at.updateMatrix(); const pine = chance(Math.floor(i / 160) * 7 + Math.floor((i % side) / 5), 83) * 0.7 + chance(i, t + 41) * 0.3 > 0.5;
-        const cold = clamp((9 - this.air.heat) / 9, 0, 1), dry = clamp(1 - now.damp[i] * 3, 0, 1);
+        const cold = clamp((12 - this.air.heat) / 9, 0, 1), dry = clamp(1 - now.damp[i] * 3, 0, 1);
         c.copy(pine ? C.pine : C.leaf).lerp(C.gold, clamp(dry * 0.7 + cold * chance(i, t + 29) * 0.9, 0, 0.9) * (pine ? 0.25 : 1)).offsetHSL((chance(i, t + 31) - 0.5) * 0.04, 0, (chance(i, t + 37) - 0.5) * 0.08).lerp(C.snow, clamp(now.snow[i] * 7, 0, 0.8)).lerp(C.ash, clamp(now.fire[i], 0, 0.8)); if (pine) { trees.setMatrixAt(k, at.matrix); trees.setColorAt(k++, c); } else { rounds.setMatrixAt(r, at.matrix); rounds.setColorAt(r++, c); }
       }
     }
