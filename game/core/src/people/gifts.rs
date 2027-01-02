@@ -16,7 +16,7 @@ use crate::{
 use serde::{Deserialize, Serialize};
 
 /// How many gifts lie on the land at once. The oldest makes room.
-const MOST: usize = 6;
+pub(super) const MOST: usize = 6;
 /// From how far somebody with nothing urgent to do comes to look, in metres, and how many uses one person tries.
 const DRAWS: f32 = 14.0;
 const TRIES: usize = 2;

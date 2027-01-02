@@ -66,7 +66,7 @@ impl People {
 
     pub fn can_darken(&self, step: u64, land: &Land) -> bool {
         let (strong, left) = self.awe(step);
-        (self.omen.earned || strong >= ENOUGH) && left <= 0.0 && land.light() > DAY
+        !self.bodies.is_empty() && (self.omen.earned || strong >= ENOUGH) && left <= 0.0 && land.light() > DAY
     }
 
     pub(super) fn darken(&mut self, step: u64, land: &Land) {

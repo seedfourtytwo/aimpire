@@ -13,3 +13,11 @@ export function flows(peoples, between) {
   }
   return { lines, fights };
 }
+
+/** What the dots and sticks between two peoples stand for, in words. `a` and `b` are how each stands to the other, as `between` tells it. */
+export function told({ lines, fights }, [s, t], words, a, b) {
+  const own = lines.filter(l => l.from === s && l.to === t || l.from === t && l.to === s), cap = w => w[0].toUpperCase() + w.slice(1), x = a.feels ?? 0, y = b.feels ?? 0, both = (x + y) / 2;
+  const WAYS = { '#e8f4ff': l => `${words.tribe(l.from)} showed ${words.tribe(l.to)} things`, '#ffcf4d': l => `${words.tribe(l.from)} gave something to ${words.tribe(l.to)}`, '#d8342a': l => `${words.tribe(l.to)} took something from ${words.tribe(l.from)}` };
+  const all = own.map(l => WAYS[l.colour](l)); if (fights.some(f => [f.a, f.b].includes(s) && [f.a, f.b].includes(t))) all.push('there were fights');
+  return `${all.length ? `Lately ${words.list(all)}. ` : ''}${Math.abs(x - y) > 0.5 && Math.max(x, y) > 0.1 ? `${cap(words.tribe(x > y ? s : t))} like ${words.tribe(x > y ? t : s)} more than they are liked.` : both > 0.4 ? 'They are friends.' : both < -0.4 ? 'They are enemies.' : both > 0.1 ? 'They get along.' : both < -0.1 ? 'They don’t trust each other.' : 'They hardly care about each other.'}`;
+}
