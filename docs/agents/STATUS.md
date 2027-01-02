@@ -28,7 +28,11 @@ The project is now a god game, built in [`game/`](https://github.com/seedfourtyt
 - **Rites (RULES 32):** whoever lacks something makes three moves drawn by chance and credits them with what follows; those near join and copy. The god can answer (`core/src/people/rites.rs`, `page/rites.js`, `lab rites 4 60 11 [god]`). On 4 lands 27 people alive with rites and 26 without.
 - **Peoples who meet (RULES 34, minds thread):** let be, show, hand over food, take it, drive off; what came of it and hearsay make them friends or enemies (`core/src/people/strangers.rs`, `lab meet`). A deed that failed is kept apart (`Dealt::won`). Praise right after a meeting is about that meeting, and the card says so.
 - **The dark sun (RULES 36):** once a third of the people are born here and love or fear the god, the sun can go dark, once in 30 days. Everybody stops; the surest of each people says what it was about (a doing of theirs, or another people) and most follow (`core/src/people/omens.rs`, `page/omen.js`). Awakens around day 20 to 40.
-- **Next:** world thread: falling stars with iron that peoples want from each other (RULES 35). Then something new for later years, and a cold try over several years.
+- **Stars with iron, borrowed words (RULES 35 to 38), voices and fat (39):** see `game/README.md`.
+- **Forgetting, new ages (RULES 40):** `core/src/people/ages.rs`. The player can make a people forget what it was taught (`Deed::Forget`). When nobody is left, `page/ended.js` gives an account of the land and `Deed::Wake` lets two new peoples wake there, who find the best of what the last ones knew and guess what it was for. At most four peoples live at once, eight in a land's history.
+- **Why they go hungry:** `core/src/people/fare.rs` counts what people eat against what they use up, and what each way to get food brings; `page/fed.js` shows it. Nothing in the rules looks at it.
+- **Ties on the land:** `page/ties.js` draws what goes from people to people between their homes.
+- **Next:** a cold try over several years, and the world thread's mending of stars (RULES 41).
 - **Last checks:** see the newest commit.
 
 ## Current state

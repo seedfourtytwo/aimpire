@@ -207,7 +207,7 @@ impl People {
         // A carved word weighs more the more they trust the god.
         let eager = match heard.from {
             // They come for a friend more easily than for somebody they can't stand.
-            Some(who) => TEMPTED * (1.0 + self.bodies[i].likes(who)),
+            Some(who) => TEMPTED * (1.0 + self.bodies[i].likes(who) + 2.0 * self.bodies[i].heeds(who)),
             None => (0.7 + 0.6 * self.bodies[i].trust).max(0.0),
         };
         let hands = Hands {
@@ -354,6 +354,7 @@ impl People {
         self.speech.helped += u64::from(more > 0.0);
         self.speech.extra += extra.iter().sum::<f32>();
         let Some(sound) = called else { return extra[1] };
+        let id = self.bodies[i].id;
         let body = &mut self.bodies[i];
         body.pays[doing] += (f32::from(u8::from(felt)) - body.pays[doing]) * 0.1;
         if felt {
@@ -361,6 +362,10 @@ impl People {
             if let Some(other) = with.and_then(|w| self.bodies.iter_mut().find(|b| b.id == w)) {
                 other.tongue.link(sound, doing, DOINGS, HELPED);
             }
+        }
+        // Whoever came to the call found out whether it was worth it.
+        if let Some(j) = with.and_then(|w| self.bodies.iter().position(|b| b.id == w)) {
+            self.follows(j, id, if felt { super::heed::CALLED } else { 0.0 });
         }
         extra[1]
     }

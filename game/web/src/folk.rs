@@ -189,12 +189,14 @@ pub extern "C" fn tales(which: u32) -> usize {
                 What::Caught { who, kind } => (8, who, u32::from(kind)),
                 What::Left { from, who, .. } => (9, who, u32::from(from)),
                 What::Kept { who, maker } => (10, who, maker),
+                What::Voice { who } => (17, who, 0),
                 What::Loan { other, doing, .. } => (15, 0, u32::from(other) * 32 + u32::from(doing)),
                 // Friends who cool off are another story than enemies who do.
                 What::Mood { other, was, now } => (12, 0, u32::from(other) * 8 + if now == 0 && was > 0 { 3 } else { (now + 1) as u32 }),
                 What::Dealt { who, other, deed, won, star } => (11, who, u32::from(other) * 16 + crate::bonds::told(deed, won, star)),
                 // A doing, or 16 and up for another people; 32 more if it was a blessing.
                 What::Omen { who, cause, good, .. } => (14, who, crate::omens::cause(cause) + if good { 32 } else { 0 }),
+                What::Woke => (18, 0, 0),
                 What::Custom { who, lack, .. } => (13, who, u32::from(lack)),
                 What::Fetched { who, left } => (16, who, u32::from(left)),
             };
@@ -284,4 +286,22 @@ pub extern "C" fn praise(who: u32, much: i32) {
             w.act(Deed::Praise { who, much });
         }
     });
+}
+
+/// 1 if new peoples can wake up here, because nobody is left and there is room for more in its history.
+#[no_mangle]
+pub extern "C" fn wakes(which: u32) -> u32 {
+    with(|d| d.world(which).is_some_and(|w| w.people.can_wake()).into())
+}
+
+/// What outlasted each people that is gone, three numbers each: the people, the work and the doing. The best first.
+#[no_mangle]
+pub extern "C" fn legacy(which: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).map_or(vec![], |w| {
+            let of = |(t, people): (usize, &aimpire_core::people::Tribe)| people.legacy.iter().flat_map(|l| [t as f32, l.0 as f32, f32::from(l.1)]).collect::<Vec<_>>();
+            w.people.tribes.iter().enumerate().flat_map(of).collect()
+        });
+        d.fill(all)
+    })
 }

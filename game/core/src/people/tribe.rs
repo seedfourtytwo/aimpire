@@ -58,10 +58,16 @@ pub struct Tribe {
     pub rift: Rift,
     /// Whether anybody here ever ate what was put by.
     pub kept: bool,
+    /// The one they all listen to, if there is one.
+    pub voice: Option<u32>,
     /// For each doing, the steps of the first and the last praise that made them like it. It begins anew once nothing of that is left.
     pub taught: Vec<Option<[u64; 2]>>,
     /// Rites done here, for the player.
     pub customs: Vec<super::rites::Custom>,
+    /// The best of what the last of them knew, by work and doing. New peoples may find it one day.
+    pub legacy: Vec<(u32, u8)>,
+    /// How they are fed, for the player.
+    pub fare: super::fare::Fare,
 }
 
 /// How many stuffs there are.
@@ -118,6 +124,9 @@ impl Tribe {
             shuns: vec![],
             rift: Rift::default(),
             kept: false,
+            legacy: vec![],
+            fare: super::fare::Fare::default(),
+            voice: None,
             taught: vec![None; DOINGS],
             customs: vec![],
         }
@@ -127,6 +136,7 @@ impl Tribe {
         Self {
             seen: old.seen,
             kept: old.kept,
+            voice: None,
             taught: old.taught.clone(),
             customs: old.customs.clone(),
             best: old.best.clone(),
@@ -190,7 +200,7 @@ impl People {
     }
 
     /// Choose where the first people wake up: spots where something grows and water is near, as unlike each other as the land allows.
-    pub(super) fn settle(&mut self, land: &Land) {
+    pub(super) fn settle(&mut self, step: u64, land: &Land) {
         let good = |i: usize| {
             let l = &land.island;
             // Dry and level if the land has such a spot today. It always finds one, also after a flood.
@@ -229,9 +239,10 @@ impl People {
             }
             homes.push(spots.swap_remove(at));
         }
-        self.tribes = homes.iter().map(|h| Tribe::new(h.0)).collect();
+        let first = self.tribes.len();
+        self.tribes.extend(homes.iter().map(|h| Tribe::new(h.0)));
         self.look_around(land);
-        for t in 0..self.tribes.len() {
+        for t in first..self.tribes.len() {
             // Each people comes from somewhere: it is like itself, and has its own small likes and dislikes.
             let like = Nature::default().near(0.8, &mut self.luck);
             let tastes: [f32; DOINGS] = std::array::from_fn(|_| self.luck.between(-TASTES, TASTES));
@@ -245,14 +256,14 @@ impl People {
                     stands: false,
                     skill: 0.0,
                 };
-                let id = self.minds.birth(0, None, &hands);
+                let id = self.minds.birth(step, None, &hands);
                 let (nature, own): (_, [f32; DOINGS]) = (like.near(0.3, &mut self.luck), tastes.map(|v| v + self.luck.between(-TASTES, TASTES) / 2.0));
                 for p in self.minds.people.iter_mut().filter(|p| p.id == id) {
                     p.nature = nature;
                     p.likes.iter_mut().zip(own).for_each(|(l, v)| l.much = v);
                 }
                 let days = self.luck.between(GROWN as f32, OLD as f32 * 0.6);
-                self.bodies.push(Body::new(id, t as u8, -((days * DAY_STEPS as f32) as i64), None, at));
+                self.bodies.push(Body::new(id, t as u8, step as i64 - (days * DAY_STEPS as f32) as i64, None, at));
             }
         }
     }

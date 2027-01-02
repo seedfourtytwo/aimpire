@@ -121,6 +121,8 @@ pub extern "C" fn act(kind: u32, x: i32, y: i32, z: i32) {
         25 => Deed::Lead { at: [x, y, z] },
         26 => Deed::Star { at: [x, y, z] },
         30 => Deed::Darken,
+        31 => Deed::Forget { tribe: x as u8, doing: y as u8 },
+        32 => Deed::Wake,
         _ => return,
     };
     with(|d| {

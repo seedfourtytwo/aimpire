@@ -18,9 +18,15 @@ export async function openSimulator(bytes) {
     begin: seed => sim.begin(seed),
     raise: ([x, z]) => sim.act(23, mm(x), 0, mm(z)),
     lead: ([x, z]) => sim.act(25, mm(x), 0, mm(z)),
+    /** Let a people forget what it thinks you want of a doing. */
+    forget: (tribe, doing) => sim.act(31, tribe, doing, 0),
+    /** New peoples on a land where nobody is left. */
+    wake: () => sim.act(32, 0, 0, 0), wakes: which => !!sim.wakes(which),
+    /** What outlasted each people that is gone: { tribe, work, doing }. */
+    legacy(which) { const a = reals(sim.legacy(which)), out = []; for (let i = 0; i < a.length; i += 3) out.push({ tribe: a[i], work: a[i + 1], doing: a[i + 2] }); return out; },
     darken: () => sim.act(30, 0, 0, 0),
     /** The dark sun: the share of people with strong feelings about you, the share it takes, days until it can be done again, how dark it is, and whether it can be done now. */
-    omen(which) { const [strong, takes, left, dark, can] = reals(sim.omen(which)); return { strong, takes, left, dark: dark ?? 0, can: !!can }; },
+    omen(which) { const [strong, takes, left, dark, can, earned] = reals(sim.omen(which)); return { strong, takes, left, dark: dark ?? 0, can: !!can, earned: !!earned }; },
     /** True while everybody stands and looks up. */
     gazing: which => !!sim.gazing(which),
     star: ([x, z]) => sim.act(26, mm(x), 0, mm(z)),
@@ -49,7 +55,7 @@ export async function openSimulator(bytes) {
     stuffs() { const a = reals(sim.stuffs()), size = 1 + 15 + 121; return Array.from({ length: a.length / size }, (_, i) => thing(a.slice(i * size, (i + 1) * size))); },
     lands: which => [...reals(sim.lands(which))],
     /** Gifts that lie there: { work, x, z, day, uses }, each use { who, tribe, doing, gave, better, day }. */
-    gifts(which) { const a = reals(sim.gifts(which)), out = []; for (let i = 0; i < a.length;) { const g = { work: a[i], x: a[i + 1], z: a[i + 2], day: a[i + 3], uses: [] }, n = a[i + 4]; i += 5; for (let k = 0; k < n; k++, i += 8) g.uses.push({ who: a[i], tribe: a[i + 1], doing: a[i + 2], gave: a.slice(i + 3, i + 6), better: a[i + 6], day: a[i + 7] }); out.push(g); } return out; },
+    gifts(which) { const a = reals(sim.gifts(which)), out = []; for (let i = 0; i < a.length;) { const g = { work: a[i], x: a[i + 1], z: a[i + 2], day: a[i + 3], of: a[i + 4], uses: [] }, n = a[i + 5]; i += 6; for (let k = 0; k < n; k++, i += 8) g.uses.push({ who: a[i], tribe: a[i + 1], doing: a[i + 2], gave: a.slice(i + 3, i + 6), better: a[i + 6], day: a[i + 7] }); out.push(g); } return out; },
     holding: () => sim.holding() === 1,
     drop: () => sim.act(2, 0, 0, 0),
     stone: ([x, y, z]) => sim.act(3, mm(x), mm(y), mm(z)),
@@ -124,13 +130,15 @@ export async function openSimulator(bytes) {
     signs(which) { const a = reals(sim.signs(which)), out = []; for (let i = 0; i < a.length;) { const s = { step: a[i], act: a[i + 1], x: a[i + 2], z: a[i + 3], on: a[i + 4] ? a[i + 4] - 1 : null, tribe: a[i + 5], doing: a[i + 6] - 1, read: [] }; let n = a[i + 7]; i += 8; for (; n > 0; n--, i += 4) s.read.push({ who: a[i], about: a[i + 1], doing: a[i + 2], feels: a[i + 3] }); out.push(s); } return out; },
     carvings(which) { const a = reals(sim.carvings(which)), out = []; for (let i = 0; i < a.length; i += 6) out.push({ stone: a[i], doing: a[i + 1], work: a[i + 2], maker: a[i + 3], day: a[i + 4], read: a[i + 5] }); return out; },
     /** A thing and everything it grew from, newest first. */
-    line(which, work) { const a = reals(sim.line(which, work)), out = []; for (let i = 0; i < a.length; i += 9) out.push({ work: a[i], maker: a[i + 1], doing: a[i + 2], day: a[i + 3], gave: a.slice(i + 4, i + 7), praised: !!(a[i + 7] & 1), scolded: !!(a[i + 7] & 2), carved: !!(a[i + 7] & 4), given: !!(a[i + 7] & 8), dreamt: !!(a[i + 7] & 16), tool: a[i + 8] }); return out; },
+    line(which, work) { const a = reals(sim.line(which, work)), out = []; for (let i = 0; i < a.length; i += 9) out.push({ work: a[i], maker: a[i + 1], doing: a[i + 2], day: a[i + 3], gave: a.slice(i + 4, i + 7), praised: !!(a[i + 7] & 1), scolded: !!(a[i + 7] & 2), carved: !!(a[i + 7] & 4), given: !!(a[i + 7] & 8), dreamt: !!(a[i + 7] & 16), found: !!(a[i + 7] & 32), tool: a[i + 8] }); return out; },
     work: (which, work) => thing(reals(sim.work(which, work))),
     /** How a tribe lives: `spent` and `likes` have one number a doing, `yours` is the part of the likes that goes back to you, `first` and `last` the days you praised it, or -1. */
     /** Two groups in a people that keep apart: how deep the rift is, 1 when they leave, and who the smaller group is. */
     rift(which, t) { const a = reals(sim.rift(which, t)); return a.length ? { deep: a[0], group: [...a.slice(1)] } : null; },
     likings(which, who) { const a = reals(sim.likings(which, who)), out = []; for (let i = 0; i < a.length; i += 2) out.push({ who: a[i], much: a[i + 1] }); return out; },
     tribe(which, t) { const a = reals(sim.tribe(which, t)); if (!a.length) return null; const n = a[0]; return { people: a[1], trust: a[2], spent: a.slice(3, 3 + n), likes: a.slice(3 + n, 3 + 2 * n), yours: a.slice(3 + 2 * n, 3 + 3 * n), first: a.slice(3 + 3 * n, 3 + 4 * n), last: a.slice(3 + 4 * n) }; },
+    /** How a people is fed: { share: of what they use up, eaten, or null, each: [for how many days one try of a doing fed one person, lately] }. */
+    fare(which, t) { const a = reals(sim.fare(which, t)), spent = this.tribe(which, t)?.spent; if (!a.length || !spent) return null; return { share: a[0] < 0 ? null : a[0], each: [...spent].map((n, d) => n > 0.5 ? a[2 + d] * a[1] / n : null) }; },
     spots(which, t) { const a = reals(sim.spots(which, t)), out = []; for (let i = 0; i < a.length; i += 3) out.push({ x: a[i], z: a[i + 1], feels: a[i + 2] }); return out; },
     /** What was called out in the last seconds: how many heard it, took it for what was meant, or for something else. */
     calls(which) { const a = reals(sim.calls(which)), out = []; for (let i = 0; i < a.length; i += 5) out.push({ who: a[i], sound: a[i + 1], heard: a[i + 2], right: a[i + 3], wrong: a[i + 4] }); return out; },
@@ -146,6 +154,8 @@ export async function openSimulator(bytes) {
     /** What they have understood about a doing: `thinks` is how much more they expect of such a change, `is` how much more it gives. */
     insight(which, who, doing) { const a = reals(sim.insight(which, who, doing)); return a.length ? { judges: a[0] < 0 ? null : a[0], rules: Array.from({ length: (a.length - 1) / 3 }, (_, i) => ({ about: a[1 + i * 3], thinks: a[2 + i * 3], is: a[3 + i * 3] })) } : null; },
     /** How people `a` stands to people `b`: from -1, they hate them, to 1, they are fond of them, or null if they never met; and how often they let them be, showed them something, gave food, grabbed food and drove them off lately. */
+    /** Whom the peoples go by: { who, tribe, much, many }, `many` of theirs heed them. */
+    voices(which) { const a = reals(sim.voices(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ who: a[i], tribe: a[i + 1], much: a[i + 2], many: a[i + 3] }); return out; },
     between(which, a, b) { const v = reals(sim.between(which, a, b)); return { feels: v[0] < -1 ? null : v[0], lately: v.slice(1, 6) }; },
     /** What people did to strangers in the last two seconds: { who, other, deed, step }. */
     deals(which) { const a = reals(sim.deals(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ who: a[i], other: a[i + 1], deed: a[i + 2], step: a[i + 3] }); return out; },

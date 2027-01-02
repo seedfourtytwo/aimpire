@@ -17,7 +17,9 @@ use crate::{digest::Digest, land::Land};
 use serde::{Deserialize, Serialize};
 
 /// The most peoples one land ever sees. A people keeps its number, also when it is gone.
-pub const PEOPLES: usize = 4;
+pub const PEOPLES: usize = 8;
+/// How many can live at once.
+const AT_ONCE: usize = 4;
 /// How much one moment changes a liking.
 pub const HELPED: f32 = 0.05;
 pub const FED: f32 = 0.08;
@@ -184,6 +186,8 @@ impl People {
             b.bonds.iter_mut().for_each(|o| o.1 = (o.1 - alike) * KEEPS);
         }
         for t in 0..self.tribes.len() {
+            let living = (0..self.tribes.len()).filter(|t| self.bodies.iter().any(|b| b.tribe as usize == *t)).count();
+            let parts = living < AT_ONCE && self.tribes.len() < PEOPLES;
             let grown: Vec<usize> = (0..self.bodies.len()).filter(|i| self.bodies[*i].tribe as usize == t && self.bodies[*i].days(step) >= GROWN).collect();
             let both = |i: &usize, j: &usize| (self.bodies[*i].likes(self.bodies[*j].id) + self.bodies[*j].likes(self.bodies[*i].id)) / 2.0;
             let likes: Vec<Vec<f32>> = grown.iter().map(|i| grown.iter().map(|j| both(i, j)).collect()).collect();
@@ -196,7 +200,7 @@ impl People {
             rift.deep = if same { rift.deep } else { rift.deep * 0.5 };
             rift.deep += (points - rift.deep) * WIDENS;
             rift.group = group;
-            if rift.deep >= 1.0 && self.tribes.len() < PEOPLES {
+            if rift.deep >= 1.0 && parts {
                 self.leave(t, step, land);
             }
         }

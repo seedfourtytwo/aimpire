@@ -33,7 +33,7 @@ const ASIDE: [(f32, f32); 7] = [(1.0, 0.0), (0.9397, 0.342), (0.9397, -0.342), (
 const PACE: f32 = 1.8;
 /// How much thirst and hunger grow in a second, and cold at freezing point.
 const DRIES: f32 = 0.0035;
-const HUNGERS: f32 = 0.004;
+pub(super) const HUNGERS: f32 = 0.004;
 const COOLS: f32 = 0.008;
 /// How much more food a naked body needs at freezing point, against a mild day: it burns food to stay warm.
 const BURNS_MORE: f32 = 1.0;
@@ -129,6 +129,8 @@ pub enum Goal {
         /// How much the one who began believes in it.
         faith: f32,
         led: bool,
+        /// Who that is.
+        by: u32,
         /// What they were at, to go on with afterwards.
         back: Box<Goal>,
     },
@@ -148,6 +150,9 @@ pub struct Body {
     pub parent: Option<u32>,
     /// Metres from the middle of the land.
     pub at: [f32; 2],
+    /// Hunger stilled and grown since this morning, for `fare.rs`.
+    pub ate: f32,
+    pub used: f32,
     /// Water, food and warmth it lacks, 0 to 1.
     pub wants: [f32; NEEDS],
     /// What they have put on in good days, and live on when there is nothing to eat. From 0 to `PLUMP`.
@@ -184,6 +189,8 @@ pub struct Body {
     pub carries: bool,
     /// How they stand to each other people, and what they last did to one of them.
     pub toward: [Toward; PEOPLES],
+    /// Whom they go by, in order of birth, and how much.
+    pub heed: Vec<(u32, f32)>,
     pub dealt: Option<Dealt>,
     /// For each doing: how often calling others to it brought them help, 0 to 1.
     pub pays: Vec<f32>,
@@ -203,6 +210,8 @@ impl Body {
             born,
             parent,
             at,
+            ate: 0.0,
+            used: 0.0,
             wants: [0.3; NEEDS],
             fat: 0.0,
             strength: 1.0,
@@ -222,6 +231,7 @@ impl Body {
             with: None,
             carries: false,
             toward: Default::default(),
+            heed: vec![],
             dealt: None,
             pays: vec![0.5; DOINGS],
             devout: Default::default(),
@@ -313,9 +323,11 @@ impl Body {
     }
 
     pub fn feel(&mut self, gave: [f32; NEEDS]) {
+        let hungry = self.wants[1];
         for (want, gave) in self.wants.iter_mut().zip(gave) {
             *want = (*want - STILLS * gave).clamp(0.0, 1.0);
         }
+        self.ate += hungry - self.wants[1];
     }
 
     /// Put it on and keep it on, if it keeps warm at all.
@@ -341,6 +353,7 @@ impl Body {
         // What they wear keeps the cold out wherever they go.
         let chill = ((MILD - heat) / MILD).clamp(0.0, 1.5) / (1.0 + self.worn.as_ref().map_or(0.0, |w| w.warm));
         let (cold, hungers) = (COOLS * chill, HUNGERS * (1.0 + BURNS_MORE * chill));
+        self.used += hungers * seconds;
         for (want, grows) in self.wants.iter_mut().zip([DRIES, hungers, cold - if heat > MILD { COOLS } else { 0.0 }]) {
             *want = (*want + grows * seconds).clamp(0.0, 1.0);
         }
@@ -390,11 +403,13 @@ impl Body {
                 until,
                 faith,
                 led,
+                by,
                 back,
             } => {
                 at.iter().chain([faith]).for_each(|x| digest.real(*x));
                 digest.number(super::rites::number(*moves, *lack) * 2 + u64::from(*led));
                 digest.number(*began);
+                digest.number(u64::from(*by));
                 digest.number(matches!(**back, Goal::Think).into());
                 (5, *lack as usize, *until, None)
             }

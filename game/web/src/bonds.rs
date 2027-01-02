@@ -81,3 +81,21 @@ pub extern "C" fn deals(which: u32) -> usize {
         d.fill(all)
     })
 }
+
+/// Whom the peoples go by, four numbers for each that has somebody: who, the people, how much the grown ones heed them on average, 0 to 1, and how
+/// many of their people heed them at all.
+#[no_mangle]
+pub extern "C" fn voices(which: u32) -> usize {
+    with(|d| {
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| {
+            let row = |(t, tribe): (usize, &aimpire_core::people::Tribe)| {
+                let who = tribe.voice.filter(|v| w.people.body(*v).is_some())?;
+                let much = w.people.voices(t as u8, w.step).iter().find(|v| v.0 == who).map_or(0.0, |v| v.1);
+                let many = w.people.bodies.iter().filter(|b| b.tribe as usize == t && b.heeds(who) > 0.15).count();
+                Some([who as f32, t as f32, much, many as f32])
+            };
+            w.people.tribes.iter().enumerate().filter_map(row).flatten().collect()
+        });
+        d.fill(all)
+    })
+}

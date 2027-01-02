@@ -6,7 +6,7 @@ import { now as pose } from './rites.js';
 import { Clothes } from './clothes.js';
 
 // People and what they make are drawn 1.7 times as large as they are, or a phone could not show them.
-const LARGE = 1.7, CELL = 0.1 * LARGE, MOST = 40, LIES = 14, PARTS = 900, TRIBES = ['#d9583f', '#3f68c9', '#dba02c', '#8a55bd'], SKINS = ['#8d5a3c', '#a9714b', '#6f4630', '#c08a5e'];
+const LARGE = 1.7, CELL = 0.1 * LARGE, MOST = 40, LIES = 14, PARTS = 900, TRIBES = ['#d9583f', '#3f68c9', '#dba02c', '#8a55bd', '#5a9a3a', '#e0789f', '#2a9f9b', '#858b96'], SKINS = ['#8d5a3c', '#a9714b', '#6f4630', '#c08a5e'];
 const BUILDS = [[1.1, 0.93, 1.1], [0.93, 1.1, 0.93], [1.02, 1.02, 1.02], [1, 0.97, 1]], HAIR = ['#3a2a20', '#5a3b24', '#241c18', '#7a5a38'];
 const NONE = new T.Matrix4().makeScale(0, 0, 0), at = new T.Object3D(), c = new T.Color(), v = new T.Vector3(), q = new T.Quaternion();
 
@@ -21,7 +21,7 @@ export class Folk {
     // The two peoples are built and wear their hair differently, so nobody needs the colours. The band shows what each uses most.
     this.hair = [new T.SphereGeometry(0.21, 7, 5).scale(1, 0.72, 1.05).translate(0, 1.58, -0.03), mergeGeometries([new T.SphereGeometry(0.185, 7, 5).scale(1, 0.6, 1).translate(0, 1.59, -0.02), new T.ConeGeometry(0.1, 0.34, 6).rotateX(-0.35).translate(0, 1.8, -0.08)].map(g => g.toNonIndexed())),
       mergeGeometries([new T.SphereGeometry(0.19, 7, 5).scale(1, 0.7, 1).translate(0, 1.57, -0.03), new T.SphereGeometry(0.08, 6, 4).translate(-0.19, 1.62, 0), new T.SphereGeometry(0.08, 6, 4).translate(0.19, 1.62, 0)]), mergeGeometries([new T.SphereGeometry(0.185, 7, 5).scale(1, 0.6, 1).translate(0, 1.59, -0.02), new T.CapsuleGeometry(0.07, 0.4, 2, 5).rotateX(0.12).translate(0, 1.36, -0.2)])].map(g => many(g, MOST));
-    this.bands = many(new T.CylinderGeometry(0.222, 0.235, 0.12, 9).translate(0, 0.84, 0), MOST); this.uses = Array(4).fill('#cbb58a');
+    this.bands = many(new T.CylinderGeometry(0.222, 0.235, 0.12, 9).translate(0, 0.84, 0), MOST); this.plumes = many(mergeGeometries([new T.ConeGeometry(0.1, 0.72, 5).scale(1, 1, 0.45).rotateZ(0.22).translate(-0.12, 2.04, -0.06), new T.ConeGeometry(0.1, 0.9, 5).scale(1, 1, 0.45).translate(0, 2.14, -0.06), new T.ConeGeometry(0.1, 0.72, 5).scale(1, 1, 0.45).rotateZ(-0.22).translate(0.12, 2.04, -0.06)]), 4); this.voices = new Set(); /* whom a people goes by wears three feathers */ this.uses = Array(4).fill('#cbb58a');
     // Whoever stands behind a tree or a hill shows through it as a faint shape, or nobody could be found in a wood.
     this.veil = new T.InstancedMesh(mergeGeometries([this.skins.geometry, this.furs.geometry].map(g => g.index ? g.toNonIndexed() : g)), new T.MeshBasicMaterial({ transparent: true, opacity: 0.38, depthWrite: false, depthFunc: T.GreaterDepth, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -9000 }), MOST); this.veil.count = 0; this.veil.frustumCulled = false; this.veil.renderOrder = 1; this.veil.setColorAt(0, c.set('#fff')); scene.add(this.veil);
     // The chosen one shines through whatever stands in front.
@@ -59,7 +59,7 @@ export class Folk {
 
   /** Eases everybody to where they are. */
   draw(dt) {
-    this.time += dt; let up = 0; this.clothes.begin(); const k = 1 - Math.exp(-dt * 9), { look } = this; let n = 0; const heads = [0, 0, 0, 0]; this.held.start(); this.ring.visible = this.ghost.visible = false; for (const g of this.glows) g.age += dt; this.glows = this.glows.filter(g => g.age < 1.6);
+    this.time += dt; let up = 0; this.clothes.begin(); const k = 1 - Math.exp(-dt * 9), { look } = this; let n = 0; const heads = [0, 0, 0, 0]; let plumed = 0; this.held.start(); this.ring.visible = this.ghost.visible = false; for (const g of this.glows) g.age += dt; this.glows = this.glows.filter(g => g.age < 1.6);
     for (const p of this.all) {
       if (n >= MOST) break; const s = this.places.get(p.id), dx = p.x - s.x, dz = p.z - s.z, far = Math.hypot(dx, dz);
       s.x += dx * k; s.z += dz * k; if (far > 0.03) s.turn += Math.atan2(Math.sin(Math.atan2(dx, dz) - s.turn), Math.cos(Math.atan2(dx, dz) - s.turn)) * k;
@@ -73,7 +73,7 @@ export class Folk {
       // Who trusts you hops towards your hand, who fears you ducks.
       const near = this.god && !does && !p.carried && !lies && !f ? Math.max(0, 1 - Math.hypot(this.god.x - s.x, this.god.z - s.z) / 9) : 0; if (near > 0 && Math.abs(p.trust) > 0.15) { if (p.trust > 0) at.position.y += Math.abs(Math.sin(this.time * 7 + p.id)) * 0.5 * near; else { at.scale.y *= 1 - 0.35 * Math.min(1, near * 2); at.rotation.x = 0.45 * near; at.position.x += Math.sin(this.time * 40 + p.id) * 0.03; } at.updateMatrix(); }
       if (!f) s.fly = s.spin = null; const weak = 1 - p.strength, lit = this.glows.find(g => g.id === p.id), glow = lit ? Math.sin(lit.age / 1.6 * Math.PI) : 0;
-      this.clothes.put(p.id, at.matrix); this.top(p.tribe, heads, at.matrix, HAIR[(p.id * 3) % 4]); this.bands.setMatrixAt(n, at.matrix); this.bands.setColorAt(n, c.set(this.uses[p.tribe])); this.skins.setMatrixAt(n, does?.move === 0 ? NONE : at.matrix); if (does?.move === 0) { this.raised.setMatrixAt(up, at.matrix); this.raised.setColorAt(up++, c.set(SKINS[p.id % 4])); } this.furs.setMatrixAt(n, at.matrix); this.veil.setMatrixAt(n, at.matrix); this.veil.setColorAt(n, c.set(TRIBES[p.tribe])); this.skins.setColorAt(n, c.set(SKINS[p.id % 4]).lerp(v2('#b9b2a4'), weak * 0.7)); this.furs.setColorAt(n++, c.set(TRIBES[p.tribe]).lerp(v2('#8d877c'), weak * 0.6).lerp(v2(lit?.good ? '#fff0a8' : '#14203a'), glow * 0.85));
+      this.clothes.put(p.id, at.matrix); if (this.voices.has(p.id) && plumed < 4) { this.plumes.setMatrixAt(plumed, at.matrix); this.plumes.setColorAt(plumed++, c.set('#fff3d6')); } this.top(p.tribe, heads, at.matrix, HAIR[(p.id * 3) % 4]); this.bands.setMatrixAt(n, at.matrix); this.bands.setColorAt(n, c.set(this.uses[p.tribe])); this.skins.setMatrixAt(n, does?.move === 0 ? NONE : at.matrix); if (does?.move === 0) { this.raised.setMatrixAt(up, at.matrix); this.raised.setColorAt(up++, c.set(SKINS[p.id % 4])); } this.furs.setMatrixAt(n, at.matrix); this.veil.setMatrixAt(n, at.matrix); this.veil.setColorAt(n, c.set(TRIBES[p.tribe])); this.skins.setColorAt(n, c.set(SKINS[p.id % 4]).lerp(v2('#b9b2a4'), weak * 0.7)); this.furs.setColorAt(n++, c.set(TRIBES[p.tribe]).lerp(v2('#8d877c'), weak * 0.6).lerp(v2(lit?.good ? '#fff0a8' : '#14203a'), glow * 0.85));
       if (p.id === this.chosen) { this.ring.visible = this.ghost.visible = true; this.ghost.matrix.copy(at.matrix); this.ghost.matrixWorldNeedsUpdate = true; this.ring.position.set(s.x, look.footing(s.x, s.z) + 0.1, s.z); }
       const thing = this.things.get(p.id); if (thing && !p.carried && !f) { const out = lies || d === 5 || d === 2 ? 0 : 0.75, low = lies || d === 5 || d === 2 ? 0 : busy ? 0.7 : 0.55; this.held.add(thing, s.x + Math.sin(s.turn) * out, y + low, s.z + Math.cos(s.turn) * out, s.turn - Math.PI / 2, busy && d === 3 ? beat * 0.8 : 0); }
     }
@@ -81,7 +81,7 @@ export class Folk {
     // The dead lie where they died for a while, and then the ground takes them.
     this.fallen = this.fallen.filter(f => (f.age += dt) < LIES);
     for (const f of this.fallen) { if (n >= MOST) break; at.position.set(f.x, Math.max(0, look.footing(f.x, f.z)) + 0.25 - Math.max(0, f.age - LIES + 2) * 0.4, f.z); at.rotation.set(-Math.PI / 2, f.turn, 0, 'YXZ'); at.scale.setScalar(f.size); at.updateMatrix(); this.top(f.tribe, heads, at.matrix, HAIR[(f.id * 3) % 4]); for (const m of [this.skins, this.furs, this.bands]) m.setMatrixAt(n, at.matrix); this.bands.setColorAt(n, c.set(this.uses[f.tribe])); this.skins.setColorAt(n, c.set('#b9b2a4')); this.furs.setColorAt(n, c.set(TRIBES[f.tribe]).lerp(v2('#8d877c'), 0.55)); at.scale.setScalar(0); at.updateMatrix(); this.veil.setMatrixAt(n++, at.matrix); }
-    this.raised.count = up; this.raised.instanceMatrix.needsUpdate = this.raised.instanceColor.needsUpdate = true; this.skins.count = this.furs.count = this.bands.count = this.veil.count = n; this.hair.forEach((m, t) => m.count = heads[t]); for (const m of [this.skins, this.furs, this.bands, this.veil, ...this.hair]) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; this.held.finish();
+    this.plumes.count = plumed; if (plumed) this.plumes.instanceMatrix.needsUpdate = this.plumes.instanceColor.needsUpdate = true; this.raised.count = up; this.raised.instanceMatrix.needsUpdate = this.raised.instanceColor.needsUpdate = true; this.skins.count = this.furs.count = this.bands.count = this.veil.count = n; this.hair.forEach((m, t) => m.count = heads[t]); for (const m of [this.skins, this.furs, this.bands, this.veil, ...this.hair]) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; this.held.finish();
   }
   top(tribe, heads, matrix, colour) { const m = this.hair[tribe]; m.setMatrixAt(heads[tribe], matrix); m.setColorAt(heads[tribe]++, c.set(colour)); }
 

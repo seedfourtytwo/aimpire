@@ -74,6 +74,8 @@ pub struct Hope {
     heat: f32,
     /// The one who began counts for everybody.
     led: bool,
+    /// Who that was.
+    by: u32,
 }
 
 /// What became of a rite in one people, for the player to see. Nobody in the land counts like this.
@@ -150,7 +152,7 @@ impl Devout {
             d.real(r.faith);
         }
         if let Some(h) = &self.hope {
-            [number(h.moves, h.lack), h.began, h.since, u64::from(h.led)].iter().for_each(|n| d.number(*n));
+            [number(h.moves, h.lack), h.began, h.since, u64::from(h.led), u64::from(h.by)].iter().for_each(|n| d.number(*n));
             d.real(h.heat);
         }
         d.number(self.last.map_or(0, |l| l + 1));
@@ -191,6 +193,7 @@ impl People {
                 until,
                 faith,
                 led: n == 0,
+                by: who,
                 back: Box::new(back),
             };
         }
@@ -244,7 +247,7 @@ impl People {
             && far(b.at, lead.at) < NEAR
             && b.wants.iter().all(|w| *w < URGENT)
             && b.devout.hope.is_none()
-            && b.likes(lead.id) > SHUNS
+            && b.likes(lead.id) + b.heeds(lead.id) > SHUNS
     }
 
     /// A turn of somebody in a rite. At its end they begin to hope.
@@ -257,6 +260,7 @@ impl People {
             until,
             faith,
             led,
+            by,
             back,
         } = goal
         else {
@@ -278,6 +282,7 @@ impl People {
                 until,
                 faith,
                 led,
+                by,
                 back,
             };
             return;
@@ -298,6 +303,7 @@ impl People {
             since: step,
             heat,
             led,
+            by,
         });
         // Whoever joined takes over some of the faith of the one who began, and not always the right moves.
         if !led && faith > 0.0 {
@@ -347,7 +353,11 @@ impl People {
             }
             let b = &mut self.bodies[i];
             b.devout.hope = None;
-            if (came || kind) && !angry {
+            let good = (came || kind) && !angry;
+            if self.listens && !hope.led {
+                b.followed(hope.by, if good { super::heed::ANSWERED } else { 0.0 });
+            }
+            if good {
                 b.devout.sway(hope.moves, hope.lack, GAINS, 1.0);
                 if god || kind {
                     b.trust = (b.trust + 0.08).min(1.0);
