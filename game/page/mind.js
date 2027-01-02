@@ -41,7 +41,7 @@ export class Mind {
     }
     const D = words.DOINGS[t.doing], most = Math.max(0.25, Math.abs(t.came ?? 0), ...t.ideas.flatMap(i => [Math.abs(i.hope), Math.abs(i.now)])), done = t.came !== null;
     const bar = (v, cls) => { const b = el('i', cls); b.style.left = `${50 + Math.min(0, v / most) * 50}%`; b.style.width = `${Math.max(2, Math.abs(v) / most * 50)}%`; return b; };
-    const say = v => Math.abs(v) < 0.03 ? 'no better than what they have' : `${v > 0 ? 'better' : 'worse'} than what they have`;
+    const say = v => Math.abs(v) < 0.03 ? `no better than ${t.from ? 'what they have' : 'doing without'}` : `${v > 0 ? 'better' : 'worse'} than ${t.from ? 'what they have' : 'doing without'}`;
     const tiles = t.ideas.map((idea, i) => {
       const li = el('li', i ? '' : 'tries', pic(sim.imagined(which, who, i), `An idea, made of ${words.madeOf(sim.imagined(which, who, i))}: they expect it to be ${say(idea.hope)}`), el('div', 'scale', bar(idea.hope, 'hope'), !i && done && bar(t.came, 'came')));
       if (!i) li.append(el('b', '', done || t.lost ? 'Tried' : 'Tries it')); if (idea.dreamt) li.append(el('span', 'you', 'Your dream')); return li;

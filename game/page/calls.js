@@ -17,7 +17,7 @@ function warmly(sim, which, folk, w) {
 function last(sim, which, folk, tribes) {
   return tribes.flatMap(t => {
     const own = folk.filter(p => p.tribe === t); if (!own.length || own.length > FEW || tribes.length < 2) return []; const can = own.filter(p => p.age < OLD).length, one = own.length === 1;
-    const why = !can ? (one ? 'They are too old to have children.' : 'All of them are too old to have children.') : folk.length >= FULL ? 'The island is full, so a child can only come when somebody dies.' : own.some(p => p.age >= GROWN && p.age < OLD && p.strength > 0.9) ? 'If they stay strong, they can still have children.' : 'Only strong ones have children. Heal and Grow can help.';
+    const why = !can ? (one ? 'They are too old to have children.' : 'All of them are too old to have children.') : folk.length >= FULL ? 'The island is full, so a child can only come when somebody dies.' : own.some(p => p.age >= GROWN && p.age < OLD && p.strength > 0.9) ? one ? 'One is enough here to have a child, if they stay strong.' : 'If they stay strong, they can still have children.' : 'Only strong ones have children. Heal and Grow can help.';
     return [{ key: `last${t}|${own.length}`, who: own.sort((a, b) => a.age - b.age)[0].id, tribe: t, worth: 11, text: [`Only ${own.length} of ${words.tribe(t)} ${one ? 'is' : 'are'} left.`, ` ${why}`] }];
   });
 }
