@@ -32,7 +32,7 @@ const RUNS: f32 = 0.5;
 pub(super) const IDLES: f32 = 0.5;
 /// Steps in which others of the same people are taken by the same gust, and for how long nobody goes out in such a wind afterwards.
 const TOGETHER: u64 = DAY_STEPS / 30;
-const DAUNTED: u64 = DAY_STEPS * 6;
+const DAUNTED: u64 = DAY_STEPS * 15;
 /// How far inland somebody washed up looks for a place to stay.
 const INLAND: f32 = 12.0;
 
@@ -54,7 +54,7 @@ fn sea(land: &Land, [x, z]: [f32; 2]) -> bool {
 
 impl People {
     /// Somebody just fished from `thing` at a spot. True if the wind takes them out.
-    pub(super) fn carried_off(&mut self, i: usize, step: u64, doing: usize, thing: &Thing, land: &Land) -> bool {
+    pub fn carried_off(&mut self, i: usize, step: u64, doing: usize, thing: &Thing, land: &Land) -> bool {
         let wind = land.island.sky.wind;
         let gust = land.island.sky.gust();
         if doing != FLOATS || gust * DRIVES < PADDLES * 1.05 || !thing.floats(LOAD).is_some_and(|f| f.2 > 0) {

@@ -206,9 +206,9 @@ pub extern "C" fn tales(which: u32) -> usize {
                 What::Reckons { who, cue, kind } => (21, who, u32::from(kind) * 16 + u32::from(cue)),
                 What::Doubts { cue, kind } => (22, 0, u32::from(kind) * 16 + u32::from(cue)),
                 What::Custom { who, lack, .. } => (13, who, u32::from(lack)),
-                What::Adrift { who } => (21, who, 0),
+                What::Adrift { who } => (23, who, 0),
                 // The people they come from, and 1 more in the work if they are the first there.
-                What::Ashore { who, from, .. } => (22, who, u32::from(from)),
+                What::Ashore { who, from, .. } => (24, who, u32::from(from)),
                 What::Fetched { who, left } => (16, who, u32::from(left)),
             };
             let work = match t.what {

@@ -168,6 +168,7 @@ impl Tribe {
         digest.real(self.prizes);
         digest.number(self.place.around.iter().fold(0, |all, k| all | u64::from(k.from)));
         digest.number(self.met.map_or(0, |m| m + 1));
+        digest.number(self.swept.map_or(0, |s| s + 1));
         digest.number(u64::from(self.kept));
         self.taught.iter().flatten().flatten().for_each(|t| digest.number(*t));
         self.rift.digest(digest);
