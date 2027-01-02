@@ -2,7 +2,7 @@
 import { WARM, clad, when } from './winter.js';
 import * as words from './words.js';
 
-const WEARS = 9, EARLY = 45, FEW = 3, GROWN = 10, OLD = 50, FULL = 28; // the doing, days before winter, how few is few; and ages and number as in core/src/people/life.rs
+const WEARS = 9, EARLY = 45, FEW = 3, GROWN = 10, OLD = 105, FULL = 40; // the doing, days before winter, how few is few; and ages and number as in core/src/people/life.rs
 
 /** Somebody who has just hung something warm around their shoulders, while most of their people have nothing. Praising it spreads it (core/tests/teaching.txt). */
 function warmly(sim, which, folk, w) {

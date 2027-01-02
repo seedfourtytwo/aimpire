@@ -47,8 +47,12 @@ fn a_flake_can_hollow_a_log_that_then_holds_water_and_a_stick_cannot() {
 fn a_tool_whose_origin_is_forgotten_can_be_taken_up_again() {
     let mut w = aimpire_core::World::new(3);
     let mut found = None;
-    for _ in 0..60 * aimpire_core::weather::DAY_STEPS {
+    for step in 1..60 * aimpire_core::weather::DAY_STEPS {
         w.pass();
+        // People live long, so a death every second day has to help.
+        if step.is_multiple_of(2 * aimpire_core::weather::DAY_STEPS) && w.people.bodies.len() > 8 {
+            w.people.bodies[0].strength = 0.0;
+        }
         let works = &w.people.minds.works;
         found = works.iter().find(|(_, o)| o.from.is_some_and(|f| !works.contains_key(&f))).map(|(n, o)| (*n, o.doing, o.gave));
         if found.is_some() {
