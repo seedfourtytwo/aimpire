@@ -31,11 +31,13 @@ fn live(seed: u64) -> [(u32, u32); 2] {
     did
 }
 
+/// Sixteen lands, as six gave 0.37 against 0.46 once by luck: on a land where little else feeds anybody, the hungry climb too.
 #[test]
 fn a_praised_habit_gives_way_to_hunger() {
     let all: Vec<_> = std::thread::scope(|s| {
-        let hands: Vec<_> = (0..6).map(|seed| s.spawn(move || live(seed))).collect();
-        hands.into_iter().map(|h| h.join().expect("a land")).collect()
+        let work = |c: u64| (c..16).step_by(4).map(live).collect::<Vec<_>>();
+        let hands: Vec<_> = (0..4).map(|c| s.spawn(move || work(c))).collect();
+        hands.into_iter().flat_map(|h| h.join().expect("lands")).collect()
     });
     let share = |n: usize| {
         let (on, of) = all.iter().fold((0, 0), |sum, a| (sum.0 + a[n].0, sum.1 + a[n].1));

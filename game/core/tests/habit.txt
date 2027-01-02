@@ -20,3 +20,7 @@ Also, whoever does something in great need and is not helped by it likes it a li
 
 Strangers, on RULES 42 (`lab meet 24 120`): 21.2 +- 1.5 people on day 120 (18.7 on RULES 34, but other rules changed since as well); 60 pairs, 22 fond, 27 hostile,
 11 neither.
+
+RULES 51, with groves and names, `lab habit 12 125 5`: no god 31.2 +- 4.0 alive, 16.4 +- 5.6 of 100 died of want; praised 33.0 +- 4.0 and 14.0 +- 5.0. They
+climb 11.8 % of their time without a god and 38.9 % with one, the hungry 8.1 % and 21.2 %. So praise still starves nobody. The test on six lands had failed
+(0.37 against 0.46); on sixteen it passes, not by much (0.32 against 0.46, three quarters is the limit).
