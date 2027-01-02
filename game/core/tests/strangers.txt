@@ -28,3 +28,9 @@ WITH MOVES AGAINST A LACK AND ROOM FOR SEVERAL PEOPLES (the merge of 1 January, 
   meeting   14.4 and 23.0 people (18.7), 2.9 peoples, 0.3 and 0.2 killed by strangers; pairs 19 fond, 32 hostile, 31 neither
   apart     16.3 and 19.8 people (18.0), 3.0 peoples
   So meeting costs no lives that 24 lands could show, and peoples last as long.
+
+Long lives made enemies for good (RULES 43 and 45, 2 January 2027). With 40 people on a land somebody finds a spot picked over with strangers
+about far more often, and each time that turned them against those strangers (`GRUDGE` 0.05). `lab meet 12 240 500`: friends in the first
+summer, enemies after winter, and hardly a pair ever made up; 3 fond, 19 hostile, 5 neither. With `GRUDGE` 0.02 (200 days) 12 fond, 11 hostile,
+4 neither, some make up again, and friends say the same for 32 of 67 doings. Letting feelings fade faster (`LASTS` 0.92) helped less:
+9 fond, 15 hostile, 6 neither, 8 of 42.

@@ -23,7 +23,7 @@ pub fn run(lands: u64, days: u64) {
                         let until = w.step + DAY_STEPS;
                         while w.step < until {
                             w.pass();
-                            if w.step % 600 == 0 {
+                            if w.step.is_multiple_of(600) {
                                 looks += w.people.bodies.len() as f32;
                                 lee += w.people.bodies.iter().map(|b| w.land.marks.lee(b.at)).sum::<f32>();
                             }
