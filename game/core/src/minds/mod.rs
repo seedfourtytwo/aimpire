@@ -331,7 +331,11 @@ impl<T: Clone> Minds<T> {
             let gets = nature::gets(self.people[i].skill[doing]);
             let least = best.map_or(bare, |b| b.0);
             // Looking around takes a while, so only for what could be better at all.
-            let good = if k.gave[need] * gets > least { k.gave[need] * gets * place(doing) } else { 0.0 };
+            let good = if k.gave[need] * gets > least {
+                k.gave[need] * gets * place(doing).min(self.people[i].lately[doing])
+            } else {
+                0.0
+            };
             if good > least {
                 best = Some((good, doing, k));
             }
@@ -500,6 +504,9 @@ impl<T: Clone> Minds<T> {
         };
         if !changed {
             let had = plan.from?;
+            if !body.waits(doing) {
+                person.went_lately(doing, note.gave.iter().sum::<f32>() / had.worth().max(0.1));
+            }
             // On poor ground a thing does less than it can. They blame the ground, or everything they know would be lost in one winter.
             let poor = body.waits(doing) || body.place() < FAIR && note.gave.iter().sum::<f32>() < had.worth();
             let used = Known {
@@ -739,6 +746,16 @@ impl<T: Clone> Minds<T> {
     pub fn pain(&mut self, who: u32, doing: usize) {
         if let Some(i) = self.at(who) {
             self.people[i].likes[doing].sour(-TASTE, 0.1);
+        }
+    }
+
+    /// They did this, and what they need most is as bad as before. Whatever taste they have for it, from whomever, wears off a little.
+    pub fn pinch(&mut self, who: u32, doing: usize, share: f32) {
+        if let Some(i) = self.at(who) {
+            let like = &mut self.people[i].likes[doing];
+            if like.much > 0.0 {
+                like.sour(0.0, share);
+            }
         }
     }
 

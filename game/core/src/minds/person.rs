@@ -15,6 +15,9 @@ use std::collections::BTreeSet;
 const AT_HAND: usize = 2;
 /// How many tries somebody gives a thing the god praised, if it does not get any better.
 const PATIENCE: u8 = 30;
+/// How much one use tells about how a doing goes these days, and how fast a bad time with it is forgotten, for each other thing they do.
+const NOTICES: f32 = 0.3;
+const FORGETS: f32 = 0.02;
 /// Anything that does less good than this is not worth remembering.
 const WORTH_KEEPING: f32 = 0.2;
 
@@ -140,6 +143,8 @@ pub struct Person {
     pub known: Vec<Vec<Known>>,
     /// For each doing: the thing the god praised last. They like to go on from it, even if it does no good yet.
     pub treasure: Vec<Option<Known>>,
+    /// For each doing: how much of what they know it can give it gave them lately, 0 to 1. Picked trees and hard winters show here.
+    pub lately: Vec<f32>,
     /// How many more tries they give each of those.
     pub patience: Vec<u8>,
     /// For each doing: how much praise they saw for it lately.
@@ -168,6 +173,7 @@ impl Person {
             later: vec![false; doings],
             known: vec![vec![]; doings],
             treasure: vec![None; doings],
+            lately: vec![1.0; doings],
             patience: vec![PATIENCE; doings],
             praised: vec![0.0; doings],
             did: vec![0.0; doings],
@@ -179,6 +185,15 @@ impl Person {
 
     pub fn best(&self, doing: usize) -> f32 {
         self.known[doing].first().map_or(0.0, Known::worth)
+    }
+
+    /// They used what they have for it, and it gave this share of what they know it can give.
+    pub fn went_lately(&mut self, doing: usize, share: f32) {
+        // Only the doing itself tells how it goes now, so the others slowly come to seem worth another try.
+        for (d, l) in self.lately.iter_mut().enumerate() {
+            let (to, pace) = if d == doing { (share.clamp(0.0, 1.0), NOTICES) } else { (1.0, FORGETS) };
+            *l += (to - *l) * pace;
+        }
     }
 
     /// Any piece of work they have at hand, for whatever doing.
@@ -307,7 +322,7 @@ impl Person {
                 digest.number(k.shown_by.map_or(0, |p| u64::from(p) + 1));
             }
         }
-        self.praised.iter().chain(&self.did).for_each(|p| digest.real(*p));
+        self.praised.iter().chain(&self.did).chain(&self.lately).for_each(|p| digest.real(*p));
         self.patience.iter().for_each(|p| digest.number(u64::from(*p)));
         for treasure in &self.treasure {
             digest.number(treasure.as_ref().map_or(0, |k| u64::from(k.work)));

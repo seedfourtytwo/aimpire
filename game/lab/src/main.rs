@@ -34,6 +34,7 @@ mod carved;
 mod causes;
 mod ends;
 mod grows;
+mod habit;
 mod heads;
 mod heaps;
 mod herds;
@@ -203,6 +204,8 @@ fn main() {
         Some("heads") => heads::run(number(1), number(2), args.get(3).is_some()),
         Some("science") if args.len() < 4 => science::grows(number(1)),
         Some("science") => science::run(number(1), number(2)),
+        Some("habit") => habit::run(number(1), number(2), number(3) as usize),
+        Some("peace") => voice::peace(number(1), number(2)),
         Some("voice") => voice::run(number(1), number(2), args.get(3).is_some()),
         Some("meet") => meet::run(number(1), number(2), args.get(3).and_then(|a| a.parse().ok()).unwrap_or(500), args.get(4).is_some()),
         Some("dump") => heads::dump(number(1), number(2)),
@@ -229,5 +232,5 @@ fn fail(why: &str) -> ! {
     exit(1)
 }
 fn usage() -> ! {
-    fail("Use: lab replay FILE | lab script SEED STEPS | lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS | lab praise WORLDS DAYS | lab carved WORLDS DAYS | lab grows WORLDS DAYS | lab splits WORLDS DAYS | lab keep WORLDS FROM | lab skills LANDS FROM [few] | lab lively LANDS FROM | lab curve LANDS FROM SKILLS | lab taught LANDS FROM SKILLS DAY DAY OPEN | lab warm WORLDS FROM | lab years WORLDS YEARS | lab herds LANDS FROM | lab apart LANDS DAYS [FROM] | lab lands LANDS | lab gardens LANDS DAYS | lab heaps LANDS DAYS | lab ends LANDS DAYS [FROM [apart]] | lab stars LANDS DAYS [none] | lab meet LANDS DAYS [FROM [apart]] | lab events LANDS YEARS | lab traces LANDS DAYS | lab grazing LANDS YEARS | lab heads LANDS DAYS [silent] | lab science LANDS DAYS | lab rites LANDS DAYS FROM [god] | lab paths LANDS FROM DAYS | lab voice LANDS DAYS [off] | lab hunted LANDS DAYS")
+    fail("Use: lab replay FILE | lab script SEED STEPS | lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS | lab praise WORLDS DAYS | lab carved WORLDS DAYS | lab grows WORLDS DAYS | lab splits WORLDS DAYS | lab keep WORLDS FROM | lab skills LANDS FROM [few] | lab lively LANDS FROM | lab curve LANDS FROM SKILLS | lab taught LANDS FROM SKILLS DAY DAY OPEN | lab warm WORLDS FROM | lab years WORLDS YEARS | lab herds LANDS FROM | lab apart LANDS DAYS [FROM] | lab lands LANDS | lab gardens LANDS DAYS | lab heaps LANDS DAYS | lab ends LANDS DAYS [FROM [apart]] | lab stars LANDS DAYS [none] | lab meet LANDS DAYS [FROM [apart]] | lab events LANDS YEARS | lab traces LANDS DAYS | lab grazing LANDS YEARS | lab heads LANDS DAYS [silent] | lab science LANDS DAYS | lab rites LANDS DAYS FROM [god] | lab paths LANDS FROM DAYS | lab voice LANDS DAYS [off] | lab peace LANDS DAYS | lab habit LANDS DAYS DOING | lab hunted LANDS DAYS")
 }

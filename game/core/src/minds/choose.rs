@@ -74,7 +74,10 @@ fn good_now(gave: &[f32; NEEDS], wants: &[f32; NEEDS]) -> f32 {
 pub(super) fn why(person: &Person, wants: &[f32; NEEDS], d: usize) -> Why {
     Why {
         whim: false,
-        need: person.known[d].first().filter(|_| !person.later[d]).map_or(0.05, |k| good_now(&got(k.gave, person.skill[d]), wants)),
+        need: person.known[d]
+            .first()
+            .filter(|_| !person.later[d])
+            .map_or(0.05, |k| good_now(&got(k.gave, person.skill[d]).map(|g| g * person.lately[d]), wants)),
         puzzled: person.nature.puzzles() * person.puzzled[d].min(1.0),
         liking: person.likes[d].much.clamp(-0.6, 0.6),
         belief: person.leans[d],

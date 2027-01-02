@@ -12,3 +12,10 @@ Peoples that parted from each other share their words from before, so they are n
 24 lands: 23.8 +- 0.8 people, 3.0 +- 0.2 peoples, 79 pairs: 33 fond, 18 hostile, 28 neither. Worked side by side 64 +- 44 times a land: a few
 lands do it all the time, most hardly ever. Before (12 lands from 500, day 60): 14 fond, 13 hostile, 3 neither; not enough lands to say that
 working together makes more friends.
+
+2 January 2027, RULES 42. A tester was told "the Reds now say" of a word that 2 of 15 used. Now a word is a people's own only if at least half
+of them say it. That leaves fewer doings with a word to compare. `lab meet 24 60 500`, 47 pairs, 32 fond, 7 hostile, 8 neither:
+  fond       31 of 173
+  neither     0 of  28
+  hostile     0 of  44
+By day 120 (`lab meet 24 120`) fond 42 of 98, neither 3 of 28, hostile 28 of 107: whoever were friends first keep the words when they fall out.
