@@ -209,6 +209,9 @@ impl Watch {
     pub(super) fn digest(&self, d: &mut Digest) {
         self.seen.iter().chain([&self.right, &self.common, &self.let_down]).for_each(|n| d.number(u64::from(*n)));
         d.real(self.reads);
+        self.now.iter().for_each(|x| d.real(*x));
+        d.number(self.last.map_or(0, |l| l.1 * 16 + u64::from(l.0) + 1));
+        d.number(self.surprise.as_ref().map_or(0, |s| s.step * 16 + s.came.map_or(0, |k| u64::from(k) + 1)));
         self.reckons.iter().for_each(|r| d.number(r.since << 8 | u64::from(r.cue) << 4 | u64::from(r.kind)));
     }
 }

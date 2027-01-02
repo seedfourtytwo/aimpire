@@ -158,6 +158,7 @@ impl Devout {
         if let Some(h) = &self.hope {
             [number(h.moves, h.lack), h.began, h.since, u64::from(h.led), u64::from(h.by)].iter().for_each(|n| d.number(*n));
             d.real(h.heat);
+            h.creed.digest(d);
         }
         d.number(self.last.map_or(0, |l| l + 1));
     }
