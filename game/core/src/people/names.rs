@@ -6,12 +6,12 @@
 //! parts have long changed.
 
 use super::{
-    body::{far, Body, Busy, Goal},
-    ground::cell,
-    life::{What, GROWN, WALKS},
+    body::Body,
+    life::{What, WALKS},
     senses::{Sense, SENSES},
+    shouts::{PairRead, Shout},
     signs::Act,
-    People, SEES,
+    People,
 };
 use crate::{
     craft::doings::DOINGS,
@@ -21,7 +21,6 @@ use crate::{
         tongue::{Tongue, SOUNDS},
     },
     weather::DAY_STEPS,
-    STEPS_PER_SECOND,
 };
 use serde::{Deserialize, Serialize};
 
@@ -31,13 +30,11 @@ const KNOWS: usize = 12;
 const ENOUGH: u16 = 3;
 /// The least that one more meeting counts against all before.
 const MEETS: f32 = 0.04;
-/// How far a shout carries, in metres, how long somebody shouts no other, and for how long the others come.
-const SHOUTS: f32 = 22.0;
-const RESTS: u64 = DAY_STEPS / 8;
-const COMES: u64 = 20 * STEPS_PER_SECOND;
+/// What was not met for so long is forgotten.
+const FORGETS: u64 = DAY_STEPS * 30;
 /// How much hearing what a name meant adds, what that takes from other names for it, and what using it oneself adds.
 const HEARD: f32 = 0.3;
-const SAID: f32 = 0.1;
+pub(super) const SAID: f32 = 0.1;
 /// Below this a name is forgotten, and what is left of one overnight.
 const FAINT: f32 = 0.05;
 const LASTS: f32 = 0.99;
@@ -117,7 +114,7 @@ pub struct Naming {
     /// Words for what they sense, as `tongue` has words for what they do.
     pub senses: Tongue,
     pub known: Vec<Known>,
-    shouted: Option<u64>,
+    pub(super) shouted: Option<u64>,
 }
 
 impl Naming {
@@ -150,7 +147,7 @@ impl Naming {
     }
 
     /// The name was used for this. Other names for it fade, and so does the name for other things.
-    fn hold(&mut self, step: u64, topic: Topic, name: Name, much: f32) {
+    pub(super) fn hold(&mut self, step: u64, topic: Topic, name: Name, much: f32) {
         self.place(step, topic);
         for k in &mut self.known {
             for n in &mut k.names {
@@ -190,24 +187,16 @@ pub struct Tally {
     pub shouts: [u32; 4],
 }
 
-/// What a shout came to, for the page.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Shout {
-    pub step: u64,
-    pub who: u32,
-    pub topic: Topic,
-    pub name: Name,
-    pub heard: u8,
-    pub right: u8,
-    pub wrong: u8,
-}
-
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Named {
     pub how: Names,
     pub tally: Tally,
+    /// When each people was last called to something.
+    pub(super) cried: Vec<(u8, Topic, u64)>,
     /// The latest shouts, oldest first.
     pub shouts: Vec<Shout>,
+    /// The latest readings of two carved words side by side, oldest first.
+    pub reads: Vec<PairRead>,
     /// What each people calls something, once told.
     pub told: Vec<(u8, Topic, Name)>,
 }
@@ -262,7 +251,7 @@ impl People {
     }
 
     /// What this one says for it. If they have no name yet, they make one up.
-    fn puts_name(&mut self, i: usize, step: u64, topic: Topic) -> Option<Name> {
+    pub(super) fn puts_name(&mut self, i: usize, step: u64, topic: Topic) -> Option<Name> {
         let b = &self.bodies[i];
         let k = b.naming.of(topic)?;
         if let Some((name, _)) = k.name() {
@@ -285,7 +274,7 @@ impl People {
     }
 
     /// Somebody hears a name. Gives what they take it to mean.
-    fn hears_name(&mut self, j: usize, name: Name, topic: Topic) -> Option<(Topic, f32)> {
+    pub(super) fn hears_name(&mut self, j: usize, name: Name, topic: Topic) -> Option<(Topic, f32)> {
         let b = &self.bodies[j];
         let took = b.makes_of(name);
         let new = b.naming.known.iter().all(|k| k.names.iter().all(|n| n.0 != name));
@@ -302,7 +291,7 @@ impl People {
     }
 
     /// They found out what a name meant.
-    fn finds_out(&mut self, j: usize, step: u64, name: Name, topic: Topic) {
+    pub(super) fn finds_out(&mut self, j: usize, step: u64, name: Name, topic: Topic) {
         let b = &mut self.bodies[j];
         let met: Vec<&Known> = b.naming.known.iter().filter(|k| k.met > 0).collect();
         if let Some(thing) = met.iter().position(|k| k.topic == topic) {
@@ -314,63 +303,6 @@ impl People {
         b.naming.hold(step, topic, name, HEARD);
     }
 
-    /// Somebody shouts that it is here. Whoever understands and is free comes; whoever is near sees what was meant. Gives those who come.
-    pub(super) fn shouts(&mut self, i: usize, step: u64, topic: Topic, at: [f32; 2]) -> Vec<usize> {
-        let rests = self.bodies[i].naming.shouted.is_some_and(|s| step < s + RESTS);
-        if self.named.how == Names::Off || rests {
-            return vec![];
-        }
-        let Some(name) = self.puts_name(i, step, topic) else { return vec![] };
-        let (who, tribe, from) = (self.bodies[i].id, self.bodies[i].tribe, self.bodies[i].at);
-        let hear = |b: &Body| b.id != who && b.tribe == tribe && far(b.at, from) < SHOUTS && !Self::is_carried(b, step) && b.strength > 0.0;
-        let ears: Vec<usize> = (0..self.bodies.len()).filter(|j| hear(&self.bodies[*j])).collect();
-        if ears.is_empty() {
-            return vec![];
-        }
-        self.bodies[i].naming.shouted = Some(step);
-        self.bodies[i].naming.hold(step, topic, name, SAID);
-        let mut shout = Shout {
-            step,
-            who,
-            topic,
-            name,
-            heard: ears.len() as u8,
-            right: 0,
-            wrong: 0,
-        };
-        let mut come = vec![];
-        for j in ears {
-            let took = self.hears_name(j, name, topic);
-            let sure = took.filter(|t| t.0 == topic).map_or(0.0, |t| t.1);
-            shout.right += u8::from(sure > 0.0);
-            shout.wrong += u8::from(took.is_some_and(|t| t.0 != topic));
-            let comes = self.luck.unit() < sure && self.may_come(j, who, step);
-            if comes || far(self.bodies[j].at, from) < SEES {
-                self.finds_out(j, step, name, topic);
-            }
-            if comes {
-                come.push(j);
-                let b = &mut self.bodies[j];
-                (b.called, b.with) = (None, None);
-                b.goal = Goal::Visit { cell: cell(at), until: step + COMES };
-            }
-        }
-        let t = &mut self.named.tally.shouts;
-        *t = [t[0] + 1, t[1] + u32::from(shout.heard), t[2] + u32::from(shout.right), t[3] + come.len() as u32];
-        self.named.shouts.push(shout);
-        if self.named.shouts.len() > 20 {
-            self.named.shouts.remove(0);
-        }
-        come
-    }
-
-    /// Nobody leaves a need or a friend's work for a shout.
-    fn may_come(&self, j: usize, who: u32, step: u64) -> bool {
-        let b = &self.bodies[j];
-        let free = matches!(&b.goal, Goal::Think | Goal::Walk { then: Busy::Try(_), .. });
-        free && !b.swims && b.strength > 0.3 && b.days(step) >= GROWN && b.wants.iter().all(|w| *w < 0.5) && b.likes(who) > super::bonds::SHUNS
-    }
-
     /// In the evening everybody listens to one of their own, who speaks of something that lately was on their mind.
     pub(super) fn speak_of_things(&mut self, step: u64) {
         if self.named.how == Names::Off {
@@ -378,6 +310,7 @@ impl People {
         }
         for b in &mut self.bodies {
             b.naming.known.iter_mut().flat_map(|k| &mut k.names).for_each(|n| n.1 *= LASTS);
+            b.naming.known.retain(|k| k.topic == Topic::You || step < k.last + FORGETS);
         }
         for i in 0..self.bodies.len() {
             let me = &self.bodies[i];
@@ -442,18 +375,10 @@ impl People {
         self.bodies[child].naming.known.iter_mut().flat_map(|k| &mut k.names).for_each(|n| n.1 *= RAISED);
     }
 
-    /// Where such a thing is, for somebody who wants to go there.
-    pub(super) fn whereabouts(&self, i: usize, topic: Topic) -> Option<[f32; 2]> {
-        match topic {
-            Topic::People(t) => self.bodies.iter().any(|b| b.tribe == t).then(|| self.tribes[t as usize].home),
-            Topic::Spot(step, who) => self.bodies[i].creed.as_ref().filter(|c| c.root == (step, who)).map(|c| c.at),
-            Topic::Gift(work) => self.gifts.iter().find(|g| g.work == work).map(|g| g.at),
-            _ => None,
-        }
-    }
-
     pub(super) fn digest_names(&self, d: &mut Digest) {
         self.bodies.iter().for_each(|b| b.naming.digest(d));
         d.number(self.named.told.len() as u64);
+        self.named.cried.iter().for_each(|c| d.number(c.2 << 8 | u64::from(c.0)));
+        self.named.reads.last().into_iter().for_each(|r| d.number(r.step << 16 | u64::from(r.who)));
     }
 }

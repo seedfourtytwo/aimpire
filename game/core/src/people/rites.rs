@@ -329,8 +329,10 @@ impl People {
         self.leaves_stone(&creed, self.bodies[i].tribe, step);
         if creed.deep > 0.0 {
             let of = [Sense::Water, Sense::Food, Sense::Cold, Sense::Pain][lack as usize];
-            let heap = self.cairns.iter().any(|c| c.stones >= super::creed::TALL && far(c.at, creed.at) < 5.0);
-            let senses = if heap { vec![of, Sense::Stone] } else { vec![of] };
+            // What there is at the spot tells it from others.
+            let place = |s: &Sense| matches!(s, Sense::Water | Sense::Stone | Sense::Fire | Sense::Beast | Sense::Rain);
+            let mut senses: Vec<Sense> = self.senses(i, step, land).into_iter().filter(place).collect();
+            senses.push(of);
             self.met_with(i, step, Topic::Spot(creed.root.0, creed.root.1), self.at_work(i), &senses);
         }
         self.bodies[i].devout.hope = Some(Hope {

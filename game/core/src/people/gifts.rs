@@ -153,13 +153,13 @@ impl People {
     }
 
     /// Somebody tried what they took from a gift. If it did them good, they go on from it.
-    pub(super) fn used_gift(&mut self, i: usize, step: u64, doing: usize, work: u32, gave: [f32; NEEDS], best: f32, saw: &[u32]) {
-        let Some(g) = self.gifts.iter_mut().find(|g| g.work == work) else { return };
+    pub(super) fn used_gift(&mut self, i: usize, step: u64, doing: usize, work: u32, gave: [f32; NEEDS], best: f32) -> bool {
+        let Some(g) = self.gifts.iter_mut().find(|g| g.work == work) else { return false };
         let (who, better) = (self.bodies[i].id, gave.iter().sum::<f32>() - best);
         if g.uses.iter().any(|u| u.who == who && u.doing as usize == doing) {
-            return;
+            return false;
         }
-        let (tribe, at) = (self.bodies[i].tribe, g.at);
+        let tribe = self.bodies[i].tribe;
         let first = g.uses.iter().all(|u| u.better < better);
         g.uses.push(Use {
             step,
@@ -179,12 +179,18 @@ impl People {
                 self.minds.found_use(step, who, work, doing, gave);
             }
         }
+        better > BETTER
+    }
+
+    /// Whoever saw it used has met the gift, and if it did them good they shout for the others.
+    pub(super) fn speaks_of_gift(&mut self, i: usize, step: u64, doing: usize, work: u32, good: bool, saw: &[u32]) {
+        let Some(at) = self.gifts.iter().find(|g| g.work == work).map(|g| g.at) else { return };
         for j in 0..self.bodies.len() {
             if j == i || saw.contains(&self.bodies[j].id) {
                 self.met_with(j, step, Topic::Gift(work), Some(doing), &[]);
             }
         }
-        if better > BETTER {
+        if good {
             self.shouts(i, step, Topic::Gift(work), at);
         }
     }
