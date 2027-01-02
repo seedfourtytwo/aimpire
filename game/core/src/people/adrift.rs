@@ -36,16 +36,17 @@ const DAUNTED: u64 = DAY_STEPS * 15;
 /// How far inland somebody washed up looks for a place to stay.
 const INLAND: f32 = 12.0;
 
+const ASLANT: f32 = std::f32::consts::FRAC_1_SQRT_2;
 /// Eight ways to look.
 const WAYS: [[f32; 2]; 8] = [
     [1.0, 0.0],
-    [0.7071, 0.7071],
+    [ASLANT, ASLANT],
     [0.0, 1.0],
-    [-0.7071, 0.7071],
+    [-ASLANT, ASLANT],
     [-1.0, 0.0],
-    [-0.7071, -0.7071],
+    [-ASLANT, -ASLANT],
     [0.0, -1.0],
-    [0.7071, -0.7071],
+    [ASLANT, -ASLANT],
 ];
 
 fn sea(land: &Land, [x, z]: [f32; 2]) -> bool {
@@ -77,7 +78,10 @@ impl People {
             since: step,
             lost: false,
         };
-        self.tribes[tribe].swept = Some(step).filter(|_| self.tribes[tribe].swept.is_none_or(|s| step - s >= DAUNTED)).or(self.tribes[tribe].swept);
+        let swept = &mut self.tribes[tribe].swept;
+        if swept.is_none_or(|s| step - s >= DAUNTED) {
+            *swept = Some(step);
+        }
         true
     }
 
