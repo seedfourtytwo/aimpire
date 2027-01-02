@@ -1,0 +1,36 @@
+Do the stories about a god outlive whoever saw it? 2 January 2027, RULES 48. `lab legends LANDS YEARS FROM [on|off|kind]`.
+
+A deed that strikes people becomes a story. They tell it to children and friends, and each telling may bend it: who did it, to whom, over what,
+and how good or bad it was. A child starts from the stories it is raised on. Everybody keeps three at most, and a story told by few fades.
+Nothing says what a story has to be about.
+
+The gods do one thing every two days in the first year (120 days), then stay away. People live 110 to 140 days, so after three years nobody is
+left who saw anything.
+  kind    heals somebody, or makes plants grow beside them
+  harsh   hard words, or lightning seven metres away
+  sorry   harsh in year 1, away in year 2, kind in year 3
+
+Trust, from -1 to 1 (before the other shore, RULES 46 with stories)
+                                day 240   day 360
+  kind, 12 lands from 100                  +0.89    nobody tells: -0.05
+  harsh, 12 lands from 100                 -0.76    nobody tells: -0.04
+  sorry, 8 lands from 50         -0.74     +0.45
+With the other shore, 12 lands from 200, day 360: kind +0.89, harsh -0.67; harsh and nobody tells: -0.05.
+The oldest stories are 359 days old. On 2 of those 12 lands nobody told any at the end.
+
+Does it cost lives? Died of want in three years, with stories and without
+  after a kind god, 20 lands     497    495
+  after a harsh god, 20 lands    592    478
+  after a harsh god, 12 more     356    469    (RULES 48 with the other shore)
+  harsh together, 32 lands       948    947
+No cost shown. Single lands lie between 0 and 91, so 20 lands can differ by a hundred and mean nothing.
+Tried: bad stories that don't put a child off the work they are about. 312 died on those 12 lands instead of 356, which may be chance. Left out.
+
+How they are told at the end (a version counts if three or more tell it)
+  after a kind god, 12 lands from 100     140 versions; wrong about who did it 11, to whom 8, over what 68
+  after a harsh god, 12 lands from 200    100 versions; wrong about who did it 13, to whom 13, over what 11
+
+Two peoples who tell of the same deed, how often they tell it alike (12 lands from 200, kind and harsh together)
+  with the sea between them   18 of 33
+  on one land                 91 of 146
+So stories are not shown to drift further across the sea. Few peoples there tell one at all: whoever arrives brings only what they remember.

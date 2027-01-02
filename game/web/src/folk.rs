@@ -206,6 +206,8 @@ pub extern "C" fn tales(which: u32) -> usize {
                 // What goes on, and sixteen for each kind of act, as in `core/src/people/guess.rs`.
                 What::Reckons { who, cue, kind } => (21, who, u32::from(kind) * 16 + u32::from(cue)),
                 What::Doubts { cue, kind } => (22, 0, u32::from(kind) * 16 + u32::from(cue)),
+                // One more than whom it befell, or 0, and the act by its place in `signs.rs`.
+                What::Legend { on, act, .. } => (25, on.map_or(0, |o| o + 1), act as u32),
                 What::Custom { who, lack, .. } => (13, who, u32::from(lack)),
                 What::Adrift { who } => (23, who, 0),
                 // The people they come from, and 1 more in the work if they are the first there.
@@ -217,6 +219,7 @@ pub extern "C" fn tales(which: u32) -> usize {
                 What::Creed { name, .. } | What::Lapsed { name, .. } => u32::from(name),
                 What::Loan { sound, .. } => u32::from(sound),
                 What::Left { many, .. } => u32::from(many),
+                What::Legend { day, .. } => day,
                 What::Ashore { first, .. } => u32::from(first),
                 What::Custom { moves, .. } => moves.iter().fold(0, |all, m| all * 7 + u32::from(*m)),
                 What::Omen { many, of, .. } => u32::from(many) * 256 + u32::from(of),

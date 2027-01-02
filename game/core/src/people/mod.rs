@@ -18,6 +18,7 @@
 //! - `heed.rs`: whom people go by.
 //! - `loans.rs`: a hand with the work and words, between peoples on good terms.
 //! - `rites.rs`: gestures against a lack, and what people credit them with.
+//! - `legends.rs`: what they tell of the god's deeds long after, and get wrong.
 //! - `guess.rs`: what they expect the god to do next, learnt from what it did.
 //! - `creed.rs`: customs that take root in a spot, are handed on and outlive those who began them.
 //! - `signs.rs`: what people make of what the god does.
@@ -45,6 +46,7 @@ pub mod heaps;
 pub mod heed;
 pub mod hunt;
 pub mod insight;
+pub mod legends;
 mod life;
 pub mod loans;
 pub mod omens;
@@ -121,6 +123,10 @@ pub struct People {
     pub creeds: bool,
     /// Whether people learn to guess what the god will do. Tests turn it off to see what that costs or changes.
     pub reads: bool,
+    /// Whether they tell each other what the god did. Tests turn it off to see what that costs or changes.
+    pub tells: bool,
+    /// What really happened, for every story somebody still tells.
+    pub truths: Vec<legends::Truth>,
     /// Heaps of stones where people hold to a spot, or once did.
     pub cairns: Vec<creed::Cairn>,
     /// Whether people of different peoples deal with each other. Tests turn it off to see what that costs or brings.
@@ -159,6 +165,8 @@ impl People {
             rites: true,
             creeds: true,
             reads: true,
+            tells: true,
+            truths: vec![],
             cairns: vec![],
             listens: true,
             mingles: true,
@@ -580,6 +588,7 @@ impl Part for People {
             self.customs(step);
             self.ponder(step);
             self.reckon(step);
+            self.tell_of_you(step);
             self.tell_of_strangers(step);
             self.weigh_stars();
             self.borrows(step);
@@ -632,6 +641,7 @@ impl Part for People {
         }
         self.digest_omen(digest);
         self.digest_creeds(digest);
+        self.digest_legends(digest);
         digest.number(self.tales.len() as u64);
         digest.number(self.luck.clone().draw());
     }
