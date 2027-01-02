@@ -227,6 +227,10 @@ const tests = {
     const did = { '0|1': [0, 3, 2, 0, 1], '1|0': [0, 0, 0, 4, 0], '0|2': [0, 2, 0, 0, 0] }, r = flows([0, 1, 2], (a, b) => ({ lately: did[`${a}|${b}`] ?? [0, 0, 0, 0, 0] }));
     ok('a gift goes to the other, what is taken comes to the taker', r.lines.length === 3 && r.lines.every(l => l.to !== l.from) && r.lines.filter(l => l.from === 0 && l.to === 1).length === 2 && r.lines.some(l => l.from === 0 && l.to === 2), r); ok('fights are told once', r.fights.length === 1, r.fights); const say = told(r, [0, 1], { tribe: t => `the ${'ABC'[t]}s`, list: a => a.join(' and ') }, { feels: 0 }, { feels: 0 }); ok('every dot is put into words', /As gave something to the Bs/.test(say) && /Bs took something from the As/.test(say) && /fights/.test(say), say);
   },
+  async 'several acts while time stands still'() {
+    const p = await open(await fresh()); await wait(1500); await p.click('#pause'); await p.click('[data-power=grow]'); for (let i = 0; i < 3; i++) { await p.mouse.click(190, 420); await wait(120); } await p.click('[data-power=rain]'); await p.locator('#tribes button').nth(1).click(); await wait(700);
+    ok('going to a people keeps the power in your hand', await p.getAttribute('[data-power=rain]', 'aria-pressed') === 'true'); await p.click('#pause'); await wait(2500); await p.click('#pause'); await wait(400); ok('the answer to them does not hide the next one', /Time stands still/.test(await text(p, 'say')), await text(p, 'say'));
+  },
   async 'storage that fails'() {
     const p = await open(await fresh(), () => { const put = IDBObjectStore.prototype.put; window.fail = false; IDBObjectStore.prototype.put = function (...a) { const r = put.apply(this, a); if (window.fail) this.transaction.abort(); return r; }; });
     await p.evaluate(() => { window.fail = true; }); await add(p, 1); await wait(200); ok('a failed save is said', /aren’t saved/.test(await text(p, 'warn')), await text(p, 'warn'));

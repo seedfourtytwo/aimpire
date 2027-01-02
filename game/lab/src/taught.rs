@@ -17,7 +17,7 @@ const ENDS: u64 = 118;
 const DAYS: [u64; 7] = [6, 10, 20, 30, 45, 60, 85];
 
 /// The same work for every land, on every core.
-fn lands<T: Send>(many: u64, from: u64, work: impl Fn(u64) -> T + Sync) -> Vec<T> {
+pub fn lands<T: Send>(many: u64, from: u64, work: impl Fn(u64) -> T + Sync) -> Vec<T> {
     let (next, work) = (AtomicU64::new(0), &work);
     let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
     let mut all: Vec<(u64, T)> = std::thread::scope(|s| {
@@ -38,7 +38,7 @@ fn everybody(w: &World, skill: &[usize]) -> f32 {
     (0..w.people.tribes.len()).map(|t| can(w, t, skill) * many(t)).sum::<f32>() / w.people.bodies.len().max(1) as f32
 }
 
-fn mean(v: &[f32]) -> (f32, f32) {
+pub fn mean(v: &[f32]) -> (f32, f32) {
     let many = v.len() as f32;
     let mean = v.iter().sum::<f32>() / many;
     (mean, (v.iter().map(|x| (x - mean) * (x - mean)).sum::<f32>() / (many - 1.0).max(1.0) / many).sqrt())

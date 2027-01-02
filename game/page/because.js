@@ -28,7 +28,7 @@ export function because(sim, which, today, DAY) {
     for (let d = 0; d < share[t].length; d++) {
       const here = share[t][d], kept = all[t].yours[d] > 0.1 ? tradition(all[t], folk, d, sim.step(which) / DAY) : null;
       if (kept?.outlived && here >= 0.07) { out.push({ key: `handed${t}|${d}`, tribe: t, doing: d, good: true, worth: 9.8, text: `You praised ${words.DOINGS[d].like} among ${them}, last ${ago(kept.since)}. Nobody who lived then is alive. Those who came after still spend ${part(here)} on it, because their elders handed it down.` }); continue; }
-      const mine = signs.filter(s => s.on !== null && s.tribe === t && s.doing === d && s.act < 2 && s.act === (all[t].yours[d] > 0 ? 0 : 1)), s = mine[0]; if (!s || Math.abs(all[t].yours[d]) < 0.1 || today - day(s) < 1) continue;
+      const mine = signs.filter(s => s.on !== null && s.tribe === t && s.doing === d && s.act < 2 && s.act === (all[t].yours[d] > 0 ? 0 : 1)), s = mine[0]; if (!s || Math.abs(all[t].yours[d]) < 0.1 || today - day(s) < 1 || today - day(s) > 120) continue;
       const there = next === undefined ? null : share[next][d], more = s.act === 0; if (more ? here < 0.1 || there !== null && here < there * 1.3 : there === null || here > there * 0.75) continue;
       out.push({ key: `habit${t}|${d}|${more}`, tribe: t, doing: d, good: more, worth: 6 + Math.abs(here - (there ?? 0)) * 8, text: `You ${more ? 'praised' : 'scolded'} ${words.name(s.on)} for ${words.DOINGS[d].like} ${ago(today - day(s))}. Now ${them} spend ${part(here)} on it${there === null ? '' : `, ${other} ${part(there).replace('their days', 'theirs')}`}.` });
     }

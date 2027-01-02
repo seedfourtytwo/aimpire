@@ -1,0 +1,22 @@
+Does praise for one way to get food starve a people? 2 January 2027. `lab habit 24 125 5`: 24 lands, a year, a god who praises whoever
+climbed best for food, four times a day in each people. All three on RULES 39 with the same lands, before joining RULES 40.
+
+                          alive         died of want, of 100   climbs, % of time   the hungry
+  before     no god       16.7 +- 1.8    6.4 +- 1.4            24.5                28.8
+             praised      13.9 +- 2.0   15.6 +- 3.3            56.0                57.1
+  only the taste wears off with hunger (PINCHES)
+             no god       19.6 +- 1.6    4.9 +- 1.4            16.8                15.3
+             praised      15.3 +- 2.1   12.0 +- 2.9            51.9                49.9
+  and they notice how it goes lately (RULES 42)
+             no god       18.1 +- 1.6    4.3 +- 1.8            12.0                 7.0
+             praised      17.2 +- 1.8    5.1 +- 1.9            39.8                18.9
+
+Why: the hungry did not climb because they liked it. Seven in ten of their tries were made in dire need, when people turn to the best way to
+eat they know. They expected 1.2 from it and got 0.13, as the whole people had picked the same trees, and nothing told them so. Now each person
+knows how much of what a doing can give it gave them lately (`Person.lately`), and weighs it by that, in dire need and on any other day. It is
+the same for every doing. While they do other things the bad time slowly fades, so they come back to it.
+
+Also, whoever does something in great need and is not helped by it likes it a little less, and doubts a little that the god wants it.
+
+Strangers, on RULES 42 (`lab meet 24 120`): 21.2 +- 1.5 people on day 120 (18.7 on RULES 34, but other rules changed since as well); 60 pairs, 22 fond, 27 hostile,
+11 neither.

@@ -30,11 +30,12 @@ impl People {
         self.between.beside += 1;
     }
 
-    /// The sound most of a people use for a doing, if at least two agree on one.
+    /// The sound a people uses for a doing: the one most of them say, if that is at least half of them, and two.
     pub fn says(&self, tribe: u8, doing: usize) -> Option<Sound> {
+        let people = self.bodies.iter().filter(|b| b.tribe == tribe).count();
         let all: Vec<Sound> = self.bodies.iter().filter(|b| b.tribe == tribe).filter_map(|b| Some(b.tongue.word_for(doing)?.0)).collect();
         let count = |s: Sound| all.iter().filter(|o| **o == s).count();
-        all.iter().copied().max_by_key(|s| (count(*s), *s)).filter(|s| count(*s) > 1)
+        all.iter().copied().max_by_key(|s| (count(*s), *s)).filter(|s| count(*s) > 1 && 2 * count(*s) >= people)
     }
 
     /// Once a day: has a people taken on a word that another one had before them?

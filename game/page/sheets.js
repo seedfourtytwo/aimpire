@@ -12,11 +12,11 @@ export const el = (tag, props = {}, ...inside) => { const { cls, style, ...rest 
 export const pic = (thing, label = '') => { const c = el('canvas', { cls: 'pic', width: 143, height: 143 }); c.setAttribute('role', 'img'); c.setAttribute('aria-label', label); picture(c, thing); return c; };
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
-let back = null, closed = null;
-export function open(title, inside, onClose) { inside = inside.filter(Boolean); back = back ?? document.activeElement; closed = onClose; $('stitle').textContent = title; $('inside').replaceChildren(...inside); $('shade').hidden = false; $('sheet').scrollTop = 0; $('sheet').focus(); }
+let back = null, closed = null, since = 0; // when it opened: a tap beside it just then was meant for the land
+export function open(title, inside, onClose) { inside = inside.filter(Boolean); back = back ?? document.activeElement; closed = onClose; if ($('shade').hidden) since = performance.now(); $('stitle').textContent = title; $('inside').replaceChildren(...inside); $('shade').hidden = false; $('sheet').scrollTop = 0; $('sheet').focus(); }
 export function close() { if ($('shade').hidden) return; $('shade').hidden = true; back?.focus?.({ preventScroll: true }); back = null; const f = closed; closed = null; f?.(); }
 export const isOpen = () => !$('shade').hidden;
-$('shut').onclick = close; $('shade').addEventListener('pointerdown', e => { if (e.target === $('shade')) close(); });
+$('shut').onclick = close; $('shade').addEventListener('pointerdown', e => { if (e.target === $('shade') && performance.now() - since > 1200) close(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') close(); if (e.key === 'Tab' && isOpen()) { const all = [...$('sheet').querySelectorAll('button:not(:disabled), [tabindex="0"]')], at = all.indexOf(document.activeElement); if (all.length && (e.shiftKey ? at <= 0 : at === all.length - 1)) { e.preventDefault(); all.at(e.shiftKey ? -1 : 0).focus(); } } });
 
 /** Where a thing came from: the first try at the top, what it is now at the end. */

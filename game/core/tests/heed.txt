@@ -15,3 +15,6 @@ evening they ask one they go by whom that one goes by. They have only so much he
 Praise for the most heeded person moves what the others like by 4.6, by 2.3 where nobody heeds anybody (12 lands, tests/heed.rs).
 
 Tried: without asking each other (12 lands, 80 days) 21 of 34 never listened to one; with less heed to give in all (0.9) 22 of 31.
+
+Does that person decide peace and war? No. `lab peace 24 5`: making the most heeded person fond or hostile moves what the others feel about
+the strangers by 0.04 +- 0.02 in five days, the same done to the least heeded by 0.01 +- 0.02 (22 lands).

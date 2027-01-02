@@ -255,9 +255,10 @@ async function start() {
     // Look where it happened: at whoever did it if they are still there, and at the home of their people if not.
     const { who, tribe } = chronicle.told, p = look.folk.all.find(p => p.id === who), h = sim.homes(REPLAY)[tribe]; if (p) look.goTo(p.x, p.z, 26); else if (h) look.goTo(h[0], h[1], 30); }
   /** Tell what everybody made of your last act, as soon as somebody saw it. */
-  const signKey = s => `${s.step}|${s.act}|${s.on}`, lastSign = () => { const s = sim.signs(which).at(-1); return s ? signKey(s) : ''; };
+  // While time stands still, several acts carry the same moment, so the place tells them apart, and the last of two alike counts.
+  const signKey = s => `${s.step}|${s.act}|${s.on}|${s.x}|${s.z}`, lastSign = () => { const s = sim.signs(which).at(-1); return s ? signKey(s) : ''; };
   function signs() {
-    const all = sim.signs(which), from = all.findIndex(s => signKey(s) === told), fresh = all.slice(from + 1).filter(s => s.act > 1); if (!all.length) return; told = signKey(all.at(-1)); if (which !== LIVE) return;
+    const all = sim.signs(which), from = all.findLastIndex(s => signKey(s) === told), fresh = all.slice(from + 1).filter(s => s.act > 1); if (!all.length) return; told = signKey(all.at(-1)); if (which !== LIVE) return;
     for (const s of fresh) { bubbles.sign(s); if (s.act === 5) sound.play('death'); else if (s.act === 4) sound.play('ouch'); const text = words.sign(s); if (!text) continue; if (hand.holding) later = text; else { say(text); fell = null; if (thrown?.person === s.on) thrown = null; } }
     answer();
   }

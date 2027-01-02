@@ -81,3 +81,47 @@ pub fn run(lands: u64, days: u64, off: bool) {
     let v = all.iter().map(|e| (e.alive - m) * (e.alive - m)).sum::<f32>() / (n - 1.0).max(1.0);
     println!("alive {m:.1} +- {:.1}", (v / n).sqrt());
 }
+
+/// Does the one they go by decide how a people stands with its neighbours? As soon as a people with neighbours has somebody, the same land lives on
+/// four times: that one, or the least heeded grown one, is made very fond or very hostile. How the people feels about the neighbours after `days`.
+pub fn peace(lands: u64, days: u64) {
+    let next = &AtomicU64::new(0);
+    let one = |k: u64| -> Option<[f32; 4]> {
+        let mut w = World::new((k + 700) * 7919 + 1);
+        let found = (0..90).find_map(|_| {
+            (0..DAY_STEPS).for_each(|_| w.pass());
+            (0..w.people.tribes.len() as u8).find_map(|t| {
+                let (who, least) = (w.people.tribes[t as usize].voice?, w.people.voices(t, w.step).last()?.0);
+                let other = (0..w.people.tribes.len() as u8).find(|o| *o != t && w.people.stands(t, *o).is_some() && w.people.bodies.iter().any(|b| b.tribe == *o))?;
+                Some((t, other, who, least))
+            })
+        });
+        let (t, other, who, least) = found?;
+        let saved = aimpire_core::save::save(&w);
+        let after = |who: u32, warm: f32| {
+            let mut w = aimpire_core::save::open(&saved).ok()?;
+            let b = w.people.bodies.iter_mut().find(|b| b.id == who)?;
+            b.toward[other as usize].warm = warm;
+            (0..days * DAY_STEPS).for_each(|_| w.pass());
+            // The one who was changed does not count.
+            let all: Vec<f32> = w.people.bodies.iter().filter(|b| b.tribe == t && b.id != who).map(|b| b.toward[other as usize].warm).collect();
+            (!all.is_empty()).then(|| all.iter().sum::<f32>() / all.len() as f32)
+        };
+        Some([after(who, 0.9)?, after(who, -0.9)?, after(least, 0.9)?, after(least, -0.9)?])
+    };
+    let all: Vec<[f32; 4]> = std::thread::scope(|s| {
+        let work = || std::iter::from_fn(|| Some(next.fetch_add(1, Relaxed)).filter(|k| *k < lands)).filter_map(one).collect::<Vec<_>>();
+        let hands: Vec<_> = (0..4).map(|_| s.spawn(work)).collect();
+        hands.into_iter().flat_map(|h| h.join().expect("a land")).collect()
+    });
+    for (name, n) in [("the one they go by", 0), ("the least heeded", 2)] {
+        let gaps: Vec<f32> = all.iter().map(|a| a[n] - a[n + 1]).collect();
+        let m = gaps.iter().sum::<f32>() / gaps.len().max(1) as f32;
+        let v = gaps.iter().map(|g| (g - m) * (g - m)).sum::<f32>() / (gaps.len() as f32 - 1.0).max(1.0);
+        println!(
+            "{name}: fond or hostile makes {m:+.2} +- {:.2} difference to the others after {days} days, {} lands",
+            (v / gaps.len().max(1) as f32).sqrt(),
+            gaps.len()
+        );
+    }
+}
