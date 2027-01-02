@@ -230,6 +230,7 @@ impl People {
         }
         let tribe = Tribe::from(middle(home), &self.tribes[t]);
         self.tribes.push(tribe);
+        self.shares_out(t as u8, new);
         self.parted(t as u8, new);
         self.tell(step, new, What::Left { from: t as u8, who: group[0], many });
     }

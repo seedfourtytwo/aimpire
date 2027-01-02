@@ -119,6 +119,7 @@ pub extern "C" fn act(kind: u32, x: i32, y: i32, z: i32) {
         22 => Deed::Grow { at: [x, y, z] },
         23 | 24 => Deed::Mould { at: [x, y, z], up: kind == 23 },
         25 => Deed::Lead { at: [x, y, z] },
+        26 => Deed::Star { at: [x, y, z] },
         30 => Deed::Darken,
         _ => return,
     };

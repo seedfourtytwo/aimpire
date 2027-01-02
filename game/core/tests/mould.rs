@@ -35,28 +35,34 @@ fn land_comes_out_of_the_sea_and_goes_back_under() {
 
 #[test]
 fn a_hollow_fills_and_a_hill_runs_dry() {
-    let (mut fills, mut dries) = (0, 0);
-    for seed in 1..7 {
+    let (mut ponds, mut dries, mut dug, mut left) = (0, 0, 0.0, 0.0);
+    for seed in 1..13 {
         let mut w = World::new(seed);
-        // The lowest wet spot inland.
+        // The wettest spot inland. In a dry spell not every hollow fills.
         let inland = |w: &World, i: usize| (8..SIDE - 8).contains(&(i % SIDE)) && (8..SIDE - 8).contains(&(i / SIDE)) && w.land.heights[i] > 2.2;
         let Some(i) = (0..SIDE * SIDE).filter(|i| inland(&w, *i)).max_by(|a, b| w.land.island.flow[*a].total_cmp(&w.land.island.flow[*b])) else {
             continue;
         };
         let at = middle(i);
-        let was = w.land.island.pool[i];
+        // The same days on the same land without a hand on it.
+        let mut same = World::new(seed);
+        (0..20).for_each(|_| same.land.pass_day());
+        let was = same.land.island.pool[i];
         touch(&mut w, at, false, 7);
         (0..20).for_each(|_| w.land.pass_day());
         println!(
-            "land {seed}: height {:.1}, was {was:.2}, now {:.2} deep, soil {:.2}",
+            "land {seed}: height {:.1}, {was:.2} deep without a hollow, {:.2} with one, soil {:.2}",
             w.land.heights[i], w.land.island.pool[i], w.land.island.soil[i]
         );
-        fills += u32::from(w.land.island.pool[i] > was + 0.05);
+        dug += w.land.island.pool[i];
+        left += was;
+        ponds += u32::from(w.land.island.pool[i] > was + 0.5);
         touch(&mut w, at, true, 12);
         dries += u32::from(w.land.island.pool[i] < 0.05);
     }
-    println!("{fills} of 6 hollows filled, {dries} of 6 hills ran dry");
-    assert!(fills >= 4 && dries >= 5);
+    println!("{dug:.1} m of water in all hollows, {left:.1} m without them, {ponds} ponds; {dries} of 12 hills ran dry");
+    // Many stay damp hollows for want of rain or of ground that holds water.
+    assert!(dug > left * 3.0 && ponds >= 3 && dries >= 10);
 }
 
 #[test]

@@ -142,6 +142,10 @@ impl Weather {
             Deed::Bolt { at } => bolt(shared.land, metres(at)),
             Deed::Grow { at } => grove(shared.land, metres(at)),
             Deed::Mould { at, up } => super::mould::mould(shared.land, metres(at), *up),
+            Deed::Star { at } => {
+                let [x, z] = metres(at);
+                Self::call(shared.land, cell(x, z));
+            }
             _ => {}
         }
     }

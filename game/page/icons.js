@@ -10,6 +10,7 @@ export const POWERS = {
   grow: svg('<path d="M12 21v-9M12 13C12 9 9 7 4.5 7c0 4 3 6 7.5 6zM12 11c0-4 2.5-6.5 7.5-6.5 0 4.5-3 6.5-7.5 6.5z"/>'),
   raise: svg('<path d="M3 20c4 0 5-8 9-8s5 8 9 8z"/><path d="M12 9V3M9 5.5 12 2.5l3 3"/>'),
   dig: svg('<path d="M3 12c4 0 5 8 9 8s5-8 9-8"/><path d="M12 3v10M9 10.5l3 3 3-3"/>'),
+  star: svg('<path d="M8.5 20.5l1-4.2-3.3-2.8 4.3-.4 1.7-4 1.7 4 4.3.4-3.3 2.8 1 4.2-3.7-2.2z"/><path d="M20.5 2.5l-4 4M14.5 2.5l-2 2M21.5 8l-2 2"/>'),
   stone: svg('<path d="M4 16l2-7 6-4 6 3 2 7-4 4H7z"/><path d="M6 9l6 3 6-4M12 12l-1 7"/>'),
 };
 
@@ -32,7 +33,7 @@ export const DOING = [
 export const SPOT = svg('<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>');
 /** The sun, with something dark before it. */
 export const SUN = svg('<circle cx="12" cy="12" r="4.6" fill="currentColor"/><circle cx="12" cy="12" r="7"/><path d="M12 1.5v1.8M12 20.7v1.8M1.5 12h1.8M20.7 12h1.8M4.6 4.6l1.2 1.2M18.2 18.2l1.2 1.2M4.6 19.4l1.2-1.2M18.2 5.8l1.2-1.2"/>');
-/** What one did to a stranger, in the order of `core/src/people/strangers.rs`: let be, show, hand over food, take food, drive off; then the last two in vain. */
+/** What one did to a stranger, in the order of `core/src/people/strangers.rs`: let be, show, hand over food, take food, drive off; then those two in vain, and a piece of a star handed over or taken. */
 export const DEALS = [
   '',
   svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>'),
@@ -41,4 +42,6 @@ export const DEALS = [
   svg('<path d="M6 12V8a2 2 0 0 1 4 0V7a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v5a5 5 0 0 1-5 5h-3a4 4 0 0 1-4-4z"/><path d="M10 8v3M14 8v3M6 12h6M9 18v3M15 17.5V21"/>'),
   svg('<path d="M7 4v6M11 3v7M15 4v6"/><path d="M5 11c0 6 3 9 7 9s6-3 6-7l2-3"/><path d="M3 21 21 3"/>'),
   svg('<path d="M9 5 4 10l5 5"/><path d="M4 10h10a5 5 0 0 1 0 10h-3"/>'),
+  svg('<path d="M12 2l1.6 3.4 3.7.4-2.8 2.4.8 3.6L12 10l-3.3 1.8.8-3.6-2.8-2.4 3.7-.4z"/><path d="M3 17h5l3 2h6a2 2 0 0 0 0-4h-4"/>'),
+  svg('<path d="M12 2l1.6 3.4 3.7.4-2.8 2.4.8 3.6L12 10l-3.3 1.8.8-3.6-2.8-2.4 3.7-.4z"/><path d="M6 12c0 6 3 9 6.500 9S18 18 18 14l2-3"/>'),
 ];

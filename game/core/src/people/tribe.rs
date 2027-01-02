@@ -38,6 +38,8 @@ pub struct Tribe {
     pub place: Place,
     /// Everything that ever lay within reach, one bit each in the order of `nature::ALL`.
     pub seen: u32,
+    /// Pieces of stuffs from elsewhere, in the order of `nature::ALL`. Only these are counted; what the own land has is there for all.
+    pub have: [u8; KINDS],
     /// The most good each doing ever did anyone here.
     pub best: Vec<f32>,
     /// What really happened when, for the player to compare with what they believe.
@@ -61,6 +63,9 @@ pub struct Tribe {
     /// Rites done here, for the player.
     pub customs: Vec<super::rites::Custom>,
 }
+
+/// How many stuffs there are.
+pub const KINDS: usize = nature::ALL.len();
 
 /// All stuffs that can lie on the ground, worked out once.
 pub(super) fn kinds() -> &'static [Kind] {
@@ -103,6 +108,7 @@ impl Tribe {
                 ..Place::new(Ways::earth(), &[])
             },
             seen: 0,
+            have: [0; KINDS],
             best: vec![0.0; DOINGS],
             record: Record::default(),
             met: None,
@@ -134,6 +140,7 @@ impl Tribe {
     pub fn digest(&self, digest: &mut Digest) {
         self.home.iter().chain(&self.best).for_each(|x| digest.real(*x));
         digest.number(u64::from(self.seen));
+        self.have.iter().for_each(|n| digest.number(u64::from(*n)));
         digest.number(self.place.around.iter().fold(0, |all, k| all | u64::from(k.from)));
         digest.number(self.met.map_or(0, |m| m + 1));
         digest.number(u64::from(self.kept));
@@ -178,6 +185,7 @@ impl People {
             let lies = lying(land, cell(tribe.home));
             tribe.seen |= lies;
             tribe.place.around = kinds().iter().filter(|k| k.from & lies != 0).cloned().collect();
+            tribe.reach();
         }
     }
 

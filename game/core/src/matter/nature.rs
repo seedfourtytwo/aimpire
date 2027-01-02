@@ -73,10 +73,18 @@ pub fn berry() -> Lump {
 pub fn water() -> Lump {
     made(&[], [0.0, 0.0, 0.0, 1.0, 0.0])
 }
+/// Iron that fell from the sky, with a little coal in it, cooled so fast that it is hard. Nothing on the land is as hard, as tough and as heavy.
+pub fn star() -> Lump {
+    Lump {
+        chill: 0.5,
+        carb: 0.009,
+        ..made(&[(Grey, 0.96), (Rock, 0.03), (Ember, 0.009)], [1.0, 0.05, 0.0, 0.0, 0.0])
+    }
+}
 
 type Make = fn() -> Lump;
-/// Everything above, by name.
-pub const ALL: [(&str, Make); 19] = [
+/// Everything above, by name. Add new ones at the end: saves and the page count on the order.
+pub const ALL: [(&str, Make); 20] = [
     ("granite", granite),
     ("flint", flint),
     ("sand", sand),
@@ -96,4 +104,5 @@ pub const ALL: [(&str, Make); 19] = [
     ("berry", berry),
     ("water", water),
     ("hide", hide),
+    ("star", star),
 ];

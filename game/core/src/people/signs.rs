@@ -45,6 +45,7 @@ pub enum Act {
     Struck,
     Grown,
     Moulded,
+    Starred,
 }
 
 /// What somebody took an act to be about.
@@ -121,7 +122,7 @@ impl People {
             Act::Struck => -0.7,
             Act::Grown => 0.6,
             // These could mean anything. Whoever trusts the god, or thinks it likes what they were doing, takes them well.
-            Act::Lifted | Act::Carved | Act::Moulded => (body.trust * 0.6 + self.deserves(i) * 0.5).clamp(-0.6, 0.6),
+            Act::Lifted | Act::Carved | Act::Moulded | Act::Starred => (body.trust * 0.6 + self.deserves(i) * 0.5).clamp(-0.6, 0.6),
             // Welcome to the thirsty, a nuisance to everybody else.
             Act::Rained => body.wants[0] - 0.35 + body.trust * 0.3,
         }
@@ -269,7 +270,7 @@ impl People {
     /// Somebody stands near a carved stone for the first time: they see the thing on it and may go on from it.
     pub(super) fn read_stones(&mut self, i: usize, land: &Land) {
         let (who, at) = (self.bodies[i].id, self.bodies[i].at);
-        let seen = self.tribes[self.bodies[i].tribe as usize].seen;
+        let tribe = self.bodies[i].tribe as usize;
         for c in &land.meet.carved {
             if far(c.at, at) > READS {
                 continue;
@@ -278,7 +279,7 @@ impl People {
                 continue;
             };
             carving.read_by.push(who);
-            let could = carving.thing.kinds.iter().all(|k| k.from & !seen == 0);
+            let could = self.tribes[tribe].can(&carving.thing);
             self.minds.shown(who, carving.doing, &carving.known, could);
         }
     }

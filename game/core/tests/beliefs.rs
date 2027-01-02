@@ -65,36 +65,43 @@ fn people_believe_true_and_false_things_and_two_peoples_differ() {
 /// The same bolt beside the same people. Those who are sure that the god hates what they do take it to be about that more often.
 #[test]
 fn an_act_of_the_god_is_read_through_what_they_believe() {
-    let own = |sure: bool| {
+    // What is read on one land hangs together, so six lands are asked: on three the difference came out at anything from 15 to 25 points.
+    let land = |sure: bool, seed: u64| {
         let (mut mine, mut all) = (0, 0);
-        for seed in 1..=3 {
-            live(seed, 8, |step, people, land| {
-                if step % 1200 != 600 || step < DAY_STEPS {
-                    return;
+        live(seed, 8, |step, people, land| {
+            if step % 1200 != 600 || step < DAY_STEPS {
+                return;
+            }
+            for b in &mut people.bodies {
+                let Some(doing) = b.last.as_ref().map(|l| l.0.doing as u8) else { continue };
+                b.beliefs.retain(|b| !b.god);
+                if sure {
+                    b.beliefs.push(Belief {
+                        cue: Cue::Always,
+                        doing,
+                        god: true,
+                        how: -1.0,
+                        from: None,
+                    });
                 }
-                for b in &mut people.bodies {
-                    let Some(doing) = b.last.as_ref().map(|l| l.0.doing as u8) else { continue };
-                    b.beliefs.retain(|b| !b.god);
-                    if sure {
-                        b.beliefs.push(Belief {
-                            cue: Cue::Always,
-                            doing,
-                            god: true,
-                            how: -1.0,
-                            from: None,
-                        });
-                    }
-                }
-                let Some([x, z]) = people.bodies.first().map(|b| b.at) else { return };
-                // Near enough to see and too far to hurt.
-                let at = [(x * 1000.0) as i32 + 6000, 0, (z * 1000.0) as i32];
-                people.deed(&Deed::Bolt { at }, &mut Shared { step, land });
-                for r in people.signs.last().map_or(&vec![], |s| &s.read) {
-                    all += 1;
-                    mine += usize::from(matches!(r.about, About::Own(_)));
-                }
-            });
-        }
+            }
+            let Some([x, z]) = people.bodies.first().map(|b| b.at) else { return };
+            // Near enough to see and too far to hurt.
+            let at = [(x * 1000.0) as i32 + 6000, 0, (z * 1000.0) as i32];
+            people.deed(&Deed::Bolt { at }, &mut Shared { step, land });
+            for r in people.signs.last().map_or(&vec![], |s| &s.read) {
+                all += 1;
+                mine += usize::from(matches!(r.about, About::Own(_)));
+            }
+        });
+        (mine, all)
+    };
+    let own = |sure: bool| {
+        let all: Vec<(usize, usize)> = std::thread::scope(|s| {
+            let hands: Vec<_> = (1..=6).map(|seed| s.spawn(move || land(sure, seed))).collect();
+            hands.into_iter().map(|h| h.join().expect("a land")).collect()
+        });
+        let (mine, all) = all.iter().fold((0, 0), |sum, a| (sum.0 + a.0, sum.1 + a.1));
         (mine as f32 / all.max(1) as f32, all)
     };
     let ((plain, a), (sure, b)) = (own(false), own(true));

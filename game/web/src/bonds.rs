@@ -3,9 +3,17 @@
 use crate::with;
 use aimpire_core::people::strangers::DEEDS;
 
-/// A deed's number for the page: as in `people/strangers.rs`, and 5 and 6 for trying in vain to take food or to drive somebody off.
-pub fn told(deed: u8, won: bool) -> u32 {
-    u32::from(deed) + if won { 0 } else { DEEDS as u32 - 3 }
+/// A deed's number for the page: as in `people/strangers.rs`, 5 and 6 for trying in vain to take something or to drive somebody off, and 7 and 8
+/// for a piece of a star given or taken.
+pub fn told(deed: u8, won: bool, star: bool) -> u32 {
+    u32::from(deed)
+        + if star {
+            DEEDS as u32
+        } else if won {
+            0
+        } else {
+            DEEDS as u32 - 3
+        }
 }
 
 /// The rift inside a people: how deep it is, from 0 to 1 when a group leaves, and then the smaller group, by number, eldest first. Everybody
@@ -56,7 +64,7 @@ pub extern "C" fn dealt(which: u32, who: u32) -> usize {
     with(|d| {
         let all = d.world(which).and_then(|w| w.people.dealt_just_now(w.step, who));
         d.fill(all.map_or(vec![], |o| {
-            vec![f32::from(o.other), told(o.deed, o.won) as f32, d.world(which).map_or(0, |w| w.people.hearers(who)) as f32]
+            vec![f32::from(o.other), told(o.deed, o.won, o.star) as f32, d.world(which).map_or(0, |w| w.people.hearers(who)) as f32]
         }))
     })
 }
@@ -68,7 +76,25 @@ pub extern "C" fn deals(which: u32) -> usize {
     with(|d| {
         let all = d.world(which).map_or(vec![], |w| {
             let now = w.people.bodies.iter().filter_map(|b| b.dealt.map(|o| (b.id, o))).filter(|(_, o)| w.step < o.step + 120);
-            now.flat_map(|(who, o)| [who as f32, f32::from(o.other), told(o.deed, o.won) as f32, o.step as f32]).collect()
+            now.flat_map(|(who, o)| [who as f32, f32::from(o.other), told(o.deed, o.won, o.star) as f32, o.step as f32]).collect()
+        });
+        d.fill(all)
+    })
+}
+
+/// Whom the peoples go by, four numbers for each that has somebody: who, the people, how much the grown ones heed them on average, 0 to 1, and how
+/// many of their people heed them at all.
+#[no_mangle]
+pub extern "C" fn voices(which: u32) -> usize {
+    with(|d| {
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| {
+            let row = |(t, tribe): (usize, &aimpire_core::people::Tribe)| {
+                let who = tribe.voice.filter(|v| w.people.body(*v).is_some())?;
+                let much = w.people.voices(t as u8, w.step).iter().find(|v| v.0 == who).map_or(0.0, |v| v.1);
+                let many = w.people.bodies.iter().filter(|b| b.tribe as usize == t && b.heeds(who) > 0.15).count();
+                Some([who as f32, t as f32, much, many as f32])
+            };
+            w.people.tribes.iter().enumerate().filter_map(row).flatten().collect()
         });
         d.fill(all)
     })

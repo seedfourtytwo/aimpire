@@ -80,6 +80,10 @@ pub enum Deed {
     Lead {
         at: Spot,
     },
+    /// Call a star down. Not again for a month after any has fallen.
+    Star {
+        at: Spot,
+    },
     /// Let the sun go dark for a while, for the whole land to see. In `people/omens.rs`.
     Darken,
 }

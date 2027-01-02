@@ -142,7 +142,10 @@ fn random_work(c: &mut Chance, ways: &Ways) -> (Lump, Vec<Lump>, [f64; COUNT], b
     let mut pick = |n: usize| (c.unit() * n as f32) as usize;
     let (mut t, mut beads, mut put, mut hot) = (Lump { bond: 0.0, ..Lump::default() }, vec![], [0.0; COUNT], false);
     for i in 0..=pick(4) {
-        let add = nature::ALL[pick(nature::ALL.len())].1().scale(0.05 + pick(100) as f64 / 100.0);
+        let kind = pick(nature::ALL.len());
+        // A star is metal as it falls: it has been through fire.
+        hot |= nature::ALL[kind].0 == "star";
+        let add = nature::ALL[kind].1().scale(0.05 + pick(100) as f64 / 100.0);
         (0..COUNT).for_each(|j| put[j] += add.of[j]);
         t = if i == 0 { add } else { mix(&t, &add) };
     }
