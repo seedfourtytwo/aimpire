@@ -23,3 +23,10 @@ Tried and not kept: a separate skill per doing, elders teaching children, everyb
 fewer ideas, choosing among ideas by weighted chance, keeping unrelated designs, thinking 24 steps on, and
 some water for leaky vessels. None was clearly better than chance would explain.
 Many settings were compared, so small differences mean little; only the first table was run on fresh seeds.
+
+Fewer imagined changes (2 January 2027, RULES 45, `lab tribes 36 60`): `IDEAS` in minds/choose.rs, best of every doing in all, time for the run.
+  24   13.80 +- 0.19   180 s
+  16   13.35 +- 0.17   141 s
+  12   13.25 +- 0.21   104 s
+12 makes a day two fifths cheaper and invention about 4% worse (0.55 +- 0.28, so perhaps chance). Left at 24. Giving up hopeless bends early and
+stopping when the pushed part has come off saved a fifth to two fifths of the steps but no measurable time.
