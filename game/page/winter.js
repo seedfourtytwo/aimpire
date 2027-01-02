@@ -63,7 +63,7 @@ export function fed(sim, which, t, w) {
 /** The winter just past, people by people: [{ tribe, text, share }], the hardest hit first. The food is only told while it is fresh. */
 export function account(sim, which) {
   const w = when(sim, which); if (w.since === null) return []; const from = w.lived - w.since - (ENDS - STARTS), tales = sim.tales(which);
-  const gone = tales.filter(o => o.what === 5 && o.day >= from).map(o => { const k = toll(sim, which, o.tribe, w), why = words.cause(tales.filter(x => x.tribe === o.tribe && x.what === 1 && x.day >= from)); return { tribe: o.tribe, share: 0, text: `${cap(words.tribe(o.tribe))} went in with ${k.before} and are gone${why ? `, most of them ${why}` : ''}.` }; });
+  const gone = tales.filter(o => o.what === 5 && o.day >= from).map(o => { const k = toll(sim, which, o.tribe, w), why = words.causes(tales.filter(x => x.tribe === o.tribe && x.what === 1 && x.day >= from)); return { tribe: o.tribe, share: 0, text: `${cap(words.tribe(o.tribe))} went in with ${k.before} and are gone${why}.` }; });
   return gone.concat(alive(sim, which).map(t => { const k = toll(sim, which, t, w), f = w.since < 5 && fed(sim, which, t, w), more = [k.cold && `${k.cold} died of want`, k.old && `${k.old} died of old age`, k.hurt && `${k.hurt} died of wounds`, k.went && `${k.went} left`, k.born && `${k.born} ${k.born > 1 ? 'were' : 'was'} born`].filter(Boolean).join(', '); return { tribe: t, share: k.now / k.before, mine: f?.mine, fed: f?.text ?? '', text: k.young ? `${cap(words.tribe(t))} are new, ${k.now} of them.` : `${cap(words.tribe(t))} went in with ${k.before} and came out with ${k.now}${more ? ` (${more})` : ''}.` }; })).sort((a, b) => a.share - b.share);
 }
 

@@ -16,6 +16,8 @@ export async function openSimulator(bytes) {
   const reals = length => new Float32Array(read(length).buffer);
   return {
     begin: seed => sim.begin(seed),
+    /** Tells one land from another. */
+    seed: () => sim.seed(),
     raise: ([x, z]) => sim.act(23, mm(x), 0, mm(z)),
     lead: ([x, z]) => sim.act(25, mm(x), 0, mm(z)),
     /** Let a people forget what it thinks you want of a doing. */

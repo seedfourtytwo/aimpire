@@ -11,6 +11,7 @@ export const LACKS = [
 ];
 const MOST = 10; // signs at once; more would hide the people
 const WEAK = 0.6, NEAR = 16; // strength from which somebody fails, and how close to a home an act counts as help, in metres
+const CALM = 3; // days a people must stay well before it counts as through
 const LATELY = 8; // days back in which your help still counts as lately
 // What you can do about it: the act, which lack it is for (none: any), and how to say it once or several times.
 const HELPS = [[3, null, 'healed one of them', 'healed them'], [7, 0, 'sent them rain', 'sent them rain'], [9, 1, 'made food grow by their home', 'made food grow by their home']];
@@ -46,7 +47,8 @@ export class Needs {
       if (low || weak.length >= 3 && weak.length * 3 >= own.length) {
         const now = low ?? { since: day, most: 0, lack: [0, 0, 0, 0] }; this.low.set(t, now); now.most = Math.max(now.most, weak.length); for (const p of weak) now.lack[lacks(p)]++;
       }
-      if (!low || weak.length * 6 > own.length) return;
+      if (!low) return; if (weak.length * 6 > own.length) { low.calm = null; return; } low.calm ??= day; if (day - low.calm < CALM) return; // a bad day often follows a good one
+     
       this.low.delete(t); const what = low.lack.indexOf(Math.max(...low.lack)), recent = signs.filter(s => s.step / 14400 > low.since - LATELY);
       const died = tales.filter(o => o.what === 1 && o.tribe === t && o.with < 3 && !o.god && o.day >= Math.floor(low.since)).length;
       const ways = HELPS.map(([act, lack, once, often]) => { const n = lack !== null && lack !== what ? 0 : recent.filter(s => s.act === act && (act === 3 ? s.tribe === t && s.on !== null : ((d, who) => d < NEAR && who === t)(...nearest(s)))).length; return n && (n > 1 ? often : once); }).filter(Boolean);

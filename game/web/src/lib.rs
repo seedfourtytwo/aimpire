@@ -89,6 +89,11 @@ pub extern "C" fn dream(who: u32, doing: u32) {
         }
     });
 }
+/// The number the played land grew from. It tells one land from another.
+#[no_mangle]
+pub extern "C" fn seed() -> u32 {
+    with(|d| d.played.as_ref().map_or(0, |w| w.seed as u32))
+}
 #[no_mangle]
 pub extern "C" fn begin(seed: u32) {
     with(|d| d.played = Some(World::new(u64::from(seed))));

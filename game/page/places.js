@@ -13,7 +13,7 @@ export function place(standing, [x, z]) {
 /** The same in words, for a people of so many. */
 export function says(p, many) {
   if (!p) return 'Nothing stands at their home.';
-  return `${p.things === 1 ? 'One thing stands' : `${p.things} things stand`} at their home, the oldest ${days(p.oldest)}. ${!p.roofs ? 'None of it is a roof.' : p.room >= many ? 'All of them fit under a roof.' : `Under the roof${p.roofs > 1 ? 's' : ''} there is room for ${p.room} of ${many}.`}`;
+  return `${p.things === 1 ? 'One thing stands' : `${p.things} things stand`} at their home, ${p.things === 1 ? `${days(p.oldest)} now` : `the oldest ${days(p.oldest)}`}. ${!p.roofs ? 'None of it is a roof.' : p.room >= many ? 'All of them fit under a roof.' : `Under the roof${p.roofs > 1 ? 's' : ''} there is room for ${p.room} of ${many}.`}`;
 }
 
 /** Tells when a whole people first fits under its roofs, and when it has lost most of that. */
@@ -23,7 +23,8 @@ export class Places {
   watch(standing, homes, many, day) {
     const first = !this.had; this.had ??= []; this.news = this.news.filter(n => day - n.day < 6);
     homes.forEach((h, t) => {
-      const room = many[t] ? place(standing, h)?.room ?? 0 : 0, was = this.had[t] ??= { full: first && many[t] > 0 && room >= many[t], most: room }, them = cap(words.tribe(t)); was.most = Math.max(was.most, room); if (!many[t]) return;
+      const old = this.had[t]; if (old && Math.hypot(h[0] - old.at[0], h[1] - old.at[1]) > 4) this.had[t] = undefined; // they moved: a new place, and no news
+      const moved = !!old && !this.had[t], room = many[t] ? place(standing, h)?.room ?? 0 : 0, was = this.had[t] ??= { at: h, full: (first || moved) && many[t] > 0 && room >= many[t], most: room }, them = cap(words.tribe(t)); was.most = Math.max(was.most, room); if (!many[t]) return;
       if (!was.full && many[t] > 5 && room >= many[t]) { was.full = true; this.news.push({ key: `roofs${t}|${Math.floor(day)}`, day, at: h, tribe: t, worth: 9, text: [`All ${many[t]} ${words.tribe(t).slice(4)}`, ' fit under a roof at home now. Nobody planned that. It grew piece by piece.'] }); }
       else if (was.most >= 8 && room < was.most * 0.4) { this.news.push({ key: `bare${t}|${Math.floor(day)}`, day, at: h, tribe: t, worth: 9, text: [`${them} lost their shelter.`, ` Where there was once room for ${was.most} under a roof, there is room for ${room || 'nobody'} now.`] }); was.most = room; was.full = false; }
     });
