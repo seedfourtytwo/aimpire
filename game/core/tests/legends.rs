@@ -1,6 +1,11 @@
 //! What a god did is told long after, and a child that never saw it thinks of the god as the stories do. Numbers in `legends.txt`.
 
-use aimpire_core::{save, weather::DAY_STEPS, Deed, World};
+use aimpire_core::{
+    people::legends::{Doer, Hero},
+    save,
+    weather::DAY_STEPS,
+    Deed, World,
+};
 
 const LANDS: u64 = 4;
 /// The god is there for the first days, and by the last one nobody is left who saw it then: nobody gets so old.
@@ -58,4 +63,50 @@ fn stories_are_kept_and_a_land_nobody_touches_has_none() {
         again.pass();
     }
     assert_eq!(a.digest(), again.digest());
+}
+
+/// A god who heals, praises and scolds, and every evening a look at all stories there are.
+#[test]
+fn stories_go_wrong_but_not_absurd_and_whoever_saw_it_is_known() {
+    let mut w = World::new(5);
+    let (mut forgot, mut steps) = (0, 0);
+    for day in 0..40u64 {
+        let b = &w.people.bodies[(day * 5) as usize % w.people.bodies.len()];
+        let who = b.id;
+        w.act(match day % 3 {
+            0 => Deed::Heal { who },
+            1 => Deed::Praise { who, much: 800 },
+            _ => Deed::Praise { who, much: -800 },
+        });
+        let before: Vec<(u32, u32, u16)> = held(&w);
+        (0..DAY_STEPS).for_each(|_| w.pass());
+        for t in w.people.truths.iter() {
+            // Whoever it was done to saw it, whether they still tell it or not.
+            if let Some(one) = t.on.and_then(|o| w.people.body(o)) {
+                assert!(w.people.saw(t) > 0 && t.saw.contains(&one.id), "{t:?}");
+                forgot += u32::from(!one.stories.iter().any(|s| s.of == t.id));
+            }
+            for s in w.people.bodies.iter().flat_map(|b| &b.stories).filter(|s| s.of == t.id) {
+                match (s.doer, s.hero) {
+                    (Doer::Somebody(a), Hero::Somebody(b)) => assert_ne!(a, b),
+                    (Doer::Strangers(a), Hero::People(b)) => assert_ne!(a, b),
+                    _ => {}
+                }
+            }
+        }
+        // In one evening a story goes through one more mouth than it had come through in the morning, never through two.
+        for (who, of, mouths) in held(&w) {
+            let most = before.iter().filter(|h| h.1 == of).map(|h| h.2).max();
+            if let Some(most) = most {
+                assert!(mouths <= most + 1, "{who} has {of} through {mouths} mouths, {most} before");
+                steps += 1;
+            }
+        }
+    }
+    println!("those it was done to who no longer tell it, day by day: {forgot}; stories looked at: {steps}");
+    assert!(forgot > 0 && steps > 500);
+}
+
+fn held(w: &World) -> Vec<(u32, u32, u16)> {
+    w.people.bodies.iter().flat_map(|b| b.stories.iter().map(|s| (b.id, s.of, s.mouths))).collect()
 }

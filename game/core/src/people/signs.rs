@@ -178,7 +178,7 @@ impl People {
             read.push(Reading { who, about, feels });
         }
         self.share(&felt);
-        self.struck(step, act, at, target, &struck);
+        self.struck(step, act, at, target, &struck, &saw);
         self.guessed(step, act, at, &saw);
         self.met_you(step, act, &saw, target);
         let on = target.map(|t| (self.bodies[t].id, self.bodies[t].tribe));

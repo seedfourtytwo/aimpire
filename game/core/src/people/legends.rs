@@ -62,6 +62,8 @@ pub struct Truth {
     pub doing: Option<u8>,
     /// The people that saw it.
     pub tribe: u8,
+    /// Everybody who saw it, also those it did not strike or who have long forgotten.
+    pub saw: Vec<u32>,
     /// Peoples where half tell it though nobody alive has seen it.
     pub legend: Vec<u8>,
 }
@@ -167,10 +169,11 @@ fn draw(luck: &mut Chance, weights: impl Iterator<Item = f32> + Clone) -> Option
 
 impl People {
     /// The god did something, and those who saw it felt so about it and took it to be about that. Whom it strikes, will tell of it.
-    pub(super) fn struck(&mut self, step: u64, act: Act, at: [f32; 2], on: Option<usize>, felt: &[(usize, f32, Option<About>)]) {
+    pub(super) fn struck(&mut self, step: u64, act: Act, at: [f32; 2], on: Option<usize>, felt: &[(usize, f32, Option<About>)], saw: &[usize]) {
         if !self.tells {
             return;
         }
+        let saw: Vec<u32> = saw.iter().map(|i| self.bodies[*i].id).collect();
         let who = on.map(|t| self.bodies[t].id);
         let grave = matches!(act, Act::Healed | Act::Killed | Act::Starred | Act::Darkened);
         for (i, feels, about) in felt {
@@ -184,8 +187,12 @@ impl People {
             }
             // The same again within a day is the same story.
             let again = |t: &Truth| t.act == act && t.on == who && t.tribe == tribe && step < t.step + DAY_STEPS;
-            let of = match self.truths.iter().rev().find(|t| again(t)) {
-                Some(t) => t.id,
+            let of = match self.truths.iter_mut().rev().find(|t| again(t)) {
+                Some(t) => {
+                    let more: Vec<u32> = saw.iter().copied().filter(|w| !t.saw.contains(w)).collect();
+                    t.saw.extend(more);
+                    t.id
+                }
                 None => {
                     // A number nothing ever had before, also when older ones are forgotten.
                     let id = self.truths.last().map_or(0, |t| t.id + 1).max(step as u32);
@@ -197,6 +204,7 @@ impl People {
                         on: who,
                         doing: on.and_then(|t| self.bodies[t].last.as_ref().map(|l| l.0.doing as u8)),
                         tribe,
+                        saw: saw.clone(),
                         legend: vec![],
                     });
                     id
@@ -236,7 +244,10 @@ impl People {
         match self.luck.below(4) {
             0 => {
                 // The one they dislike most did the bad things, and one of their own the good ones.
-                let worst = (0..self.tribes.len()).filter(|t| *t != b.tribe as usize).min_by(|x, y| b.toward[*x].warm.total_cmp(&b.toward[*y].warm));
+                // But nobody does it to themselves.
+                let other = |t: &usize| *t != b.tribe as usize && told.hero != Hero::People(*t as u8);
+                let theirs = theirs.filter(|w| told.hero != Hero::Somebody(*w));
+                let worst = (0..self.tribes.len()).filter(other).min_by(|x, y| b.toward[*x].warm.total_cmp(&b.toward[*y].warm));
                 told.doer = match (told.doer, worst.filter(|t| b.toward[*t].warm < 0.0)) {
                     (Doer::God, Some(t)) if told.feels < 0.0 => Doer::Strangers(t as u8),
                     (Doer::God, _) => theirs.filter(|_| told.feels > 0.0).map_or(Doer::Nobody, Doer::Somebody),
@@ -244,10 +255,11 @@ impl People {
                 };
             }
             1 => {
-                told.hero = if self.luck.unit() < 0.5 {
-                    Hero::People(b.tribe)
-                } else {
-                    theirs.map_or(Hero::People(b.tribe), Hero::Somebody)
+                let one = theirs.filter(|w| self.luck.unit() >= 0.5 && told.doer != Doer::Somebody(*w));
+                let hero = one.map_or(Hero::People(b.tribe), Hero::Somebody);
+                // Whoever tells it was not done to by their own people as a whole.
+                if told.doer != Doer::Strangers(b.tribe) {
+                    told.hero = hero;
                 }
             }
             2 => told.about = b.last.as_ref().map(|l| l.0.doing as u8),
@@ -257,14 +269,14 @@ impl People {
         told
     }
 
-    /// Somebody tells one of their stories to another.
-    fn tells_one(&mut self, by: usize, to: usize, step: u64) {
+    /// Somebody tells another one of the stories they `held` at dusk.
+    fn tells_one(&mut self, by: usize, held: &[Story], to: usize, step: u64) {
         let weigh = |s: &Story| s.strong * s.strong * (0.2 + s.feels.abs());
-        let Some(n) = draw(&mut self.luck, self.bodies[by].stories.iter().map(weigh)) else { return };
-        let story = self.bodies[by].stories[n].clone();
+        let Some(n) = draw(&mut self.luck, held.iter().map(weigh)) else { return };
+        let story = held[n].clone();
         // What moves nobody does not grow by being told.
         let alive = |s: &mut Story, much: f32| s.strong += (1.0 - s.strong) * much * s.feels.abs();
-        alive(&mut self.bodies[by].stories[n], RETOLD);
+        self.bodies[by].stories.iter_mut().filter(|s| s.of == story.of).for_each(|s| alive(s, RETOLD));
         let young = self.bodies[to].days(step) < GROWN;
         let close = (0.6 + self.bodies[to].likes(self.bodies[by].id) + self.bodies[to].heeds(self.bodies[by].id)).clamp(0.2, 1.0);
         if let Some(k) = self.bodies[to].stories.iter().position(|s| s.of == story.of) {
@@ -320,13 +332,15 @@ impl People {
             self.bodies[i].stories.iter_mut().for_each(|s| s.strong *= LASTS);
             self.bodies[i].stories.retain(|s| s.strong > FAINT);
         }
+        // Everybody tells what they held at dusk, so a story goes one step an evening, to older and younger alike.
+        let dusk: Vec<Vec<Story>> = self.bodies.iter().map(|b| b.stories.clone()).collect();
         for i in 0..self.bodies.len() {
             let me = &self.bodies[i];
             if me.days(step) < WALKS {
                 continue;
             }
             let weigh = |(j, b): (usize, &Body)| {
-                if j == i || b.stories.is_empty() {
+                if j == i || dusk[j].is_empty() {
                     0.0
                 } else if b.tribe == me.tribe {
                     (0.15 + me.likes(b.id) + me.heeds(b.id)).max(0.0) * if b.born < me.born { 1.0 } else { 0.4 }
@@ -337,7 +351,7 @@ impl People {
             };
             let who = draw(&mut self.luck, self.bodies.iter().enumerate().map(weigh));
             if let Some(j) = who {
-                self.tells_one(j, i, step);
+                self.tells_one(j, &dusk[j], i, step);
             }
         }
         for b in &mut self.bodies {
@@ -348,12 +362,17 @@ impl People {
         self.outlives(step);
     }
 
+    /// How many are alive who saw it.
+    pub fn saw(&self, truth: &Truth) -> usize {
+        truth.saw.iter().filter(|w| self.body(**w).is_some()).count()
+    }
+
     /// Half of a people tells of something that nobody alive has seen.
     fn outlives(&mut self, step: u64) {
         for n in 0..self.truths.len() {
             let of = self.truths[n].id;
             let knows = |b: &&Body| b.stories.iter().any(|s| s.of == of);
-            if self.bodies.iter().any(|b| b.stories.iter().any(|s| s.of == of && s.mouths == 0)) {
+            if self.saw(&self.truths[n]) > 0 {
                 continue;
             }
             for t in 0..self.tribes.len() as u8 {
@@ -390,7 +409,13 @@ impl People {
 
     pub(super) fn digest_legends(&self, d: &mut Digest) {
         for t in &self.truths {
-            [u64::from(t.id), t.step, t.act as u64, t.legend.len() as u64].iter().for_each(|n| d.number(*n));
+            let (on, doing) = (t.on.map_or(0, |o| u64::from(o) + 1), t.doing.map_or(0, |d| u64::from(d) + 1));
+            [u64::from(t.id), t.step, t.act as u64, on, doing, u64::from(t.tribe)].iter().for_each(|n| d.number(*n));
+            t.at.iter().for_each(|v| d.real(*v));
+            // How many come first, so that the two lists cannot run into each other.
+            d.number((t.saw.len() as u64) << 32 | t.legend.len() as u64);
+            t.saw.iter().for_each(|w| d.number(u64::from(*w)));
+            t.legend.iter().for_each(|p| d.number(u64::from(*p)));
         }
         for b in self.bodies.iter().filter(|b| !b.stories.is_empty()) {
             d.number(u64::from(b.id));
