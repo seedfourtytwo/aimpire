@@ -31,6 +31,8 @@ const RESTS: u64 = DAY_STEPS * 7 / 10;
 /// A lack begins to gnaw here. Above `URGENT` a body sees to itself and nothing else.
 const GNAWS: f32 = 0.42;
 const URGENT: f32 = 0.72;
+/// Above this they leave a ring. It lies well above `URGENT`, or the thirsty would walk off moments after they began.
+const DIRE: f32 = 0.88;
 /// How likely somebody who could is restless, each time they think of what to do next.
 const RESTLESS: f32 = 0.15;
 /// Degrees it must grow warmer to seem an answer.
@@ -273,7 +275,7 @@ impl People {
         else {
             return;
         };
-        if step < until && self.bodies[i].wants.iter().any(|w| *w > URGENT) {
+        if step < until && self.bodies[i].wants.iter().any(|w| *w > DIRE) {
             // No moves are worth dying for.
             self.bodies[i].goal = Goal::Think;
             return;

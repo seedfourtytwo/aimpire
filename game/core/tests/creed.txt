@@ -29,12 +29,15 @@ Rain every day is bad for them with or without this: on 12 lands 90 died of want
 
 Tried: a failure that costs 7% and an answer worth 10%: 3 in all on 8 lands in 120 days, none over 7 days.
 
-With RULES 43, where people live about twice as long and 40 fit on a land (16 lands from 400, 244 days). All numbers above are from before it.
-  day  61    2 of 36 peoples of four or more have one,  8% of all people hold to one
-  day 122   13 of 39                                   31%
-  day 183   11 of 43                                   29%
-  23 of 47 peoples that stayed a month ever had one, 5 of 16 lands had none. 37 in all, 20 ended, half lasted over 34 days, the longest 178.
-  35 were still held when whoever began them was dead, 14 came from another people.
-Much the same as before. It starts a little later, and that may be chance.
+With RULES 43, where people live about twice as long and 40 fit on a land, and as it is now: whoever is in a ring leaves it only when it is dire
+(DIRE 0.88). All numbers above are from before both. With the old limit, the one from which nobody begins (0.72), the thirsty left moments after
+they began, and a god who sent them rain was not credited with it; tests/rites.rs found that. 12 lands from 400, 244 days:
+  day  61    0 of 26 peoples of four or more have one,  4% of all people hold to one
+  day 122    6 of 28                                   22%
+  day 183    3 of 34                                   12%
+  18 of 38 peoples that stayed a month ever had one, 4 of 12 lands had none. 25 in all, 15 ended, half lasted over 37 days, the longest 169.
+  20 were still held when whoever began them was dead, 10 came from another people.
+  Died of thirst, hunger or cold: 118, and 124 on the same lands where nothing takes root.
+With the old limit (16 lands): 23 of 47, 5 lands without, 37 in all, 20 ended, half lasted over 34 days.
 
 Not measured: whether quarrels over two spots make peoples split more often, and what the god does to it with longer lives beyond tests/creed.rs.
