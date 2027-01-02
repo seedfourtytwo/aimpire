@@ -40,6 +40,8 @@ pub struct Tribe {
     pub seen: u32,
     /// Pieces of stuffs from elsewhere, in the order of `nature::ALL`. Only these are counted; what the own land has is there for all.
     pub have: [u8; KINDS],
+    /// How much good they think such a piece does them. It begins as mere curiosity.
+    pub prizes: f32,
     /// The most good each doing ever did anyone here.
     pub best: Vec<f32>,
     /// What really happened when, for the player to compare with what they believe.
@@ -107,6 +109,7 @@ impl Tribe {
             },
             seen: 0,
             have: [0; KINDS],
+            prizes: super::stars::WONDERS,
             best: vec![0.0; DOINGS],
             record: Record::default(),
             met: None,
@@ -137,6 +140,7 @@ impl Tribe {
         self.home.iter().chain(&self.best).for_each(|x| digest.real(*x));
         digest.number(u64::from(self.seen));
         self.have.iter().for_each(|n| digest.number(u64::from(*n)));
+        digest.real(self.prizes);
         digest.number(self.place.around.iter().fold(0, |all, k| all | u64::from(k.from)));
         digest.number(self.met.map_or(0, |m| m + 1));
         digest.number(u64::from(self.kept));

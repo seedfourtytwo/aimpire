@@ -27,6 +27,8 @@ const MEAL: f32 = 1.5;
 pub(super) const SCRAPS: f32 = 0.3;
 /// How far from home they know what is put by, in metres.
 const KNOWN: f32 = 8.0;
+/// How far the hungry go for what was left behind, in metres.
+const RECALLS: f32 = 30.0;
 /// The most places with food on a land. The emptiest makes room.
 const MOST: usize = 120;
 
@@ -182,6 +184,15 @@ impl People {
             );
         }
         true
+    }
+
+    /// Where the most lies that nobody lives beside any more, and how much of it somebody eats at once. They remember where people lived.
+    pub(super) fn left_behind(&self, i: usize) -> Option<(usize, f32)> {
+        let lived_in = |t: usize| self.bodies.iter().any(|b| b.tribe as usize == t);
+        let homes: Vec<[f32; 2]> = (0..self.tribes.len()).filter(|t| lived_in(*t)).map(|t| self.tribes[t].home).collect();
+        let (at, all) = (self.bodies[i].at, &self.stores);
+        all.fullest(|s| far(s.at, at) < RECALLS && homes.iter().all(|h| far(s.at, *h) >= KNOWN))
+            .map(|n| (cell(all.all[n].at), all.all[n].food.min(MEAL)))
     }
 
     fn tally_lost(&mut self, n: usize) {

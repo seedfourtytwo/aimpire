@@ -169,3 +169,43 @@ fn a_piece_can_be_taken_or_given() {
         assert!(times >= 2, "deed {deed}: only {times} of 8");
     }
 }
+
+/// One that is called down kills whoever stands there and hurts those beside them.
+#[test]
+fn it_kills_where_it_comes_down() {
+    let dead = |off: f32| {
+        (1..=6)
+            .filter(|seed| {
+                let mut w = World::new(*seed);
+                let (who, at) = w
+                    .people
+                    .bodies
+                    .iter()
+                    .map(|b| (b.id, b.at))
+                    .find(|(_, at)| w.land.height(at[0] + off, at[1]) > 0.5)
+                    .expect("somebody on dry ground");
+                w.act(Deed::Star {
+                    at: [at[0] + off, 0.0, at[1]].map(|v| (v * 1000.0) as i32),
+                });
+                (0..30).for_each(|_| w.pass());
+                w.people.body(who).is_none_or(|b| b.strength <= 0.0)
+            })
+            .count()
+    };
+    let (there, beside) = (dead(0.0), dead(4.0));
+    println!("{there} of 6 where it falls, {beside} of 6 four metres off");
+    assert!(there >= 5 && beside <= 2);
+}
+
+/// What draws people to it is what it did for them. Those it never helped lose interest, and nobody forgets that it did.
+#[test]
+fn a_piece_is_worth_what_it_did() {
+    let mut w = World::new(2);
+    let began = w.people.tribes[0].prizes;
+    w.people.tribes[0].have[STAR] = 1;
+    // They can't make anything good of it on the first evenings.
+    (0..3 * DAY_STEPS).for_each(|_| w.pass());
+    let (had, never) = (w.people.tribes[0].prizes, w.people.tribes[1].prizes);
+    println!("{began} at first, {had} for those who had one, {never} for the others");
+    assert!(had != began && never == began);
+}

@@ -20,8 +20,9 @@ const PIECES: [usize; 2] = [5, 9];
 const PIT: f32 = 1.1;
 const RIM: f32 = 0.45;
 const WIDE: f32 = 4.5;
-/// Metres around it in which it hurts.
-const HURTS: f32 = 4.0;
+/// Metres around it in which it kills, and in which it hurts.
+const CRUSHES: f32 = 2.2;
+const HURTS: f32 = 5.0;
 /// How many days after one fell the god can call another. Too many, and nobody would want a piece any more.
 const RESTS: u32 = 30;
 /// How likely the weather buries or rusts one more piece on a day.
@@ -44,6 +45,11 @@ impl Star {
 /// How many days until the god can call a star down.
 pub fn waits(l: &Island) -> u32 {
     l.fell.map_or(0, |d| (d + RESTS).saturating_sub(l.day))
+}
+
+/// Whether the god can call one down on this cell now.
+pub fn can(l: &Island, cell: usize) -> bool {
+    waits(l) == 0 && l.is_land(cell)
 }
 
 /// The law of a day.
@@ -111,20 +117,23 @@ pub(super) fn hits(land: &mut Land, god: bool) {
     let Some(at) = land.island.stars.iter().find(|s| s.day == today).map(|s| middle(s.cell as usize)) else {
         return;
     };
-    land.meet.blows.push(Blow {
-        at,
-        wide: HURTS,
-        force: 0.8,
-        speed: [0.0, 5.0, 0.0],
-        god,
-    });
+    // Whoever stands where it comes down is dead, and those around are thrown and hurt.
+    for (wide, force) in [(CRUSHES, 2.0), (HURTS, 0.6)] {
+        land.meet.blows.push(Blow {
+            at,
+            wide,
+            force,
+            speed: [0.0, 5.0, 0.0],
+            god,
+        });
+    }
     land.beasts.strike(at[0], at[1], HURTS * 0.7);
 }
 
 impl Weather {
     /// The god calls one down.
     pub(super) fn call(land: &mut Land, cell: usize) {
-        if waits(&land.island) > 0 || !land.island.is_land(cell) {
+        if !can(&land.island, cell) {
             return;
         }
         land_at(&mut land.island, cell);
