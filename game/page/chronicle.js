@@ -29,6 +29,8 @@ export class Chronicle {
       if (t.what === 18) add(10, 'woke', words.tale(t)); else if (t.what === 5) add(10, 'gone', `The last of ${them} died`); else if (t.what === 9) add(9, 'split', words.tale(t)); else if (t.what === 19 || t.what === 20) add(8, 'creed', words.tale(t)); else if (t.what === 25) add(8, 'legend', words.tale(t)); else if (t.what === 21 || t.what === 22) add(7, 'reads', words.tale(t)); else if (t.what === 14) add(9, 'sun', words.tale(t)); else if (t.what === 15) add(5, 'loan', words.tale(t)); else if (t.what === 17) add(6, 'voice', words.tale(t)); else if (t.what === 12) add(8, 'mood', words.tale(t)); else if (t.what === 11) { const star = (t.with & 15) > 6, key = `iron${t.tribe}|${t.with}|${Math.floor(t.day / 30)}`; if (!star || !this.ways.has(key)) { if (star) this.ways.add(key); add(star ? 6 : 3, 'dealt', words.tale(t)); } }
       else if (t.what === 6 && !this.fires.has(t.tribe)) { this.fires.add(t.tribe); add(7, 'fire', `${cap(them)} ${t.with ? 'made' : 'found'} their first fire`); }
       else if (t.what === 1) lost.set(t.tribe, [...lost.get(t.tribe) ?? [], t]);
+      else if (t.what === 23) add(7, 'adrift', words.tale(t));
+      else if (t.what === 24) add(t.work ? 11 : 7, 'ashore', words.tale(t));
       else if (t.what === 13) add(6, 'custom', words.tale(t));
       else if (t.what === 4) { if (t.day - (this.moved.get(t.tribe) ?? -99) > 20) add(2, 'moved', words.tale(t)); this.moved.set(t.tribe, t.day); }
       else if (t.what === 2) { const all = line(t.work).reverse(), text = idea(t, all, this.ways, line); if (text) add(4 + Math.min(2, all.length / 10), 'idea', text); }

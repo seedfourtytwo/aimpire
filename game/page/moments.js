@@ -6,7 +6,7 @@ import * as story from './chain.js';
 import { calls } from './calls.js';
 
 const $ = id => document.getElementById(id), SHOWN = 24, PAUSE = 9; // seconds one stays, and seconds of quiet after it
-const BIG = 12, APART = 20, KEPT = new Set([5, 9, 12, 14, 18, 19, 20, 21]); // from which worth on news interrupts flying days, seconds of quiet after it then, and the tales that wait longer to be told
+const BIG = 12, APART = 20, KEPT = new Set([5, 9, 12, 14, 18, 19, 20, 21, 24]); // from which worth on news interrupts flying days, seconds of quiet after it then, and the tales that wait longer to be told
 const AGAIN = 2, FADE = 40; // worth a kind of news loses each time it was told, and days until half of that is forgotten
 const NEEDS = ['thirst', 'hunger', 'cold'];
 
@@ -53,6 +53,8 @@ export class Moments {
       if (t.what === 6) out.push({ key, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, worth: 7.5, text: [words.name(t.who), t.with ? ` rubbed wood until it caught fire. ${cap(words.tribe(t.tribe))} have a fire now.` : ` brought fire home to ${words.tribe(t.tribe)}.`] });
       if (t.what === 7) out.push({ key, tribe: t.tribe, worth: 3, text: ['The last fire', ` of ${words.tribe(t.tribe)} went out.`] });
       if (t.what === 8) out.push({ key: `hunt${t.tribe}|${t.with}|${Math.floor(t.day / 6)}`, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, thing: folk.places.has(t.who) ? sim.made(which, t.who) : null, worth: 5 + t.with, text: [words.name(t.who), ` brought down ${words.BEASTS[t.with]}. All of ${words.tribe(t.tribe)} nearby eat, and its hide and bones stay for them.`] });
+      if (t.what === 23) out.push({ key, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, worth: 16, text: [words.name(t.who), ` of ${words.tribe(t.tribe)} was carried out to sea by the wind. Nobody knows what is out there.`] });
+      if (t.what === 24) out.push({ key, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, worth: t.work ? 45 : 14, text: [words.name(t.who), t.work ? ` came ashore beyond the sea, where nobody has lived. They are the first of ${words.tribe(t.tribe)}.` : ` came ashore beyond the sea and lives with ${words.tribe(t.tribe)} now.`] });
       if (t.what === 9) out.push({ key, tribe: t.tribe, worth: 50, text: [`${cap(words.tribe(t.with))} have split.`, ` ${words.name(t.who)} and ${t.work - 1} others grew apart from the rest and left. They are ${words.tribe(t.tribe)} now, with a home of their own.`] });
       if (t.what === 13) out.push({ key, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, worth: 9.5, text: [cap(words.tribe(t.tribe)), ` have a custom: ${words.tale(t).replace(/^It became the custom of the \w+ to /, 'they ')}.`] });
       if (t.what === 16) out.push({ key: `iron${t.tribe}|${Math.floor(t.day / 20)}`, who: folk.places.has(t.who) ? t.who : undefined, tribe: t.tribe, worth: 9, text: [words.name(t.who), ` of ${words.tribe(t.tribe)} fetched a piece of the fallen star. ${t.with ? `${t.with} ${t.with > 1 ? 'are' : 'is'} left.` : 'It was the last one.'}`] });

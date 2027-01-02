@@ -131,6 +131,8 @@ export class Look {
     // The sun is up for two thirds of the round, the moon for the rest. Neither sinks so low that shadows run across the land.
     const { hour, light } = this.day, up = (hour + 0.09) % 1, way = up < 0.66 ? up / 0.66 : (up - 0.66) / 0.34, a = Math.PI * (0.12 + 0.76 * way);
     sun.position.set(-Math.cos(a) * 72, 26 + Math.sin(a) * 40, -40); this.dome.material.uniforms.sun.value.copy(sun.position).setY(sun.position.y - 18).normalize(); this.dome.material.uniforms.up.value = light;
+    // Shadows reach over the home land. Over the far shore they go along, in big steps so that they don't crawl.
+    const k = Math.max(Math.abs(this.aim.x), Math.abs(this.aim.z)) > 34 ? 16 : Infinity, [x, z] = [this.aim.x, this.aim.z].map(v => k === Infinity ? 0 : Math.round(v / k) * k); sun.target.position.set(x, 0, z); sun.position.x += x; sun.position.z += z; sun.target.updateMatrixWorld();
   }
 
   /** `part`: how far we are between the last two steps, 0 to 1. */
@@ -171,7 +173,7 @@ export class Look {
   /** Fly to a spot. */
   goTo(x, z, away = Math.min(this.away, 34)) { this.focus.set(x, Math.max(0, this.height(x, z)) + 1, z); this.closer = away; }
   /** Drag the land along with one finger or the mouse, in pixels. */
-  pan(dx, dy) { const k = this.away * (innerWidth < innerHeight ? 1.6 : 1) * 0.69 / innerHeight, c = Math.cos(this.turn), s = Math.sin(this.turn), a = -dx * k, b = -dy * k / Math.sin(this.tilt), r = this.half * 0.85; this.focus.x += a * c + b * s; this.focus.z += b * c - a * s; const far = Math.hypot(this.focus.x, this.focus.z); if (far > r) { this.focus.x *= r / far; this.focus.z *= r / far; } this.focus.y += (Math.max(0, this.height(this.focus.x, this.focus.z)) + 1 - this.focus.y) * 0.2; this.aim.copy(this.focus); }
+  pan(dx, dy) { const k = this.away * (innerWidth < innerHeight ? 1.6 : 1) * 0.69 / innerHeight, c = Math.cos(this.turn), s = Math.sin(this.turn), a = -dx * k, b = -dy * k / Math.sin(this.tilt), r = this.half * 0.85; this.focus.x += a * c + b * s; this.focus.z += b * c - a * s; this.focus.x = T.MathUtils.clamp(this.focus.x, -r, r); this.focus.z = T.MathUtils.clamp(this.focus.z, -r, r); this.focus.y += (Math.max(0, this.height(this.focus.x, this.focus.z)) + 1 - this.focus.y) * 0.2; this.aim.copy(this.focus); }
   /** Where a place in the world is on the screen, in pixels, or null behind the eye. */
   onScreen(x, y, z) { const v = this.v ??= new T.Vector3(); v.set(x, y, z).project(this.cam); return v.z > 1 ? null : [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }
   /** The ground under a point on the screen, or null. */

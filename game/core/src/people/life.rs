@@ -1,6 +1,6 @@
 //! Birth, growing up, and death.
 
-use super::{body::far, hands::Hands, Body, People, SECONDS, TURN};
+use super::{body::far, ground::cell, hands::Hands, Body, People, SECONDS, TURN};
 use crate::{land::Land, weather::DAY_STEPS};
 use serde::{Deserialize, Serialize};
 
@@ -12,6 +12,8 @@ pub const OLD: i64 = 105;
 const FADES: f32 = 0.004;
 /// The most people a land can have, whatever people they belong to. Every mind costs time, and a phone has to keep up.
 pub const MOST: usize = 40;
+/// And on the small shore across the sea.
+const BEYOND: usize = 12;
 /// Where so many times as many live as in the other peoples on average, nobody has children.
 const CROWDED: f32 = 2.5;
 /// Crowding counts from this share of `MOST` on, and in full when the land is full. On a land with few people there is room for everybody.
@@ -165,6 +167,16 @@ pub enum What {
         many: u8,
         of: u8,
     },
+    /// The wind carried somebody out to sea on a thing that floats.
+    Adrift {
+        who: u32,
+    },
+    /// Somebody of another people came to a shore from which no way leads home, and stays. `first` if nobody they know lives there.
+    Ashore {
+        who: u32,
+        from: u8,
+        first: bool,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -202,14 +214,23 @@ impl People {
 
     /// How easily a people has children, 0 to 1. A home where many live is crowded, measured by the other peoples of the land. Without
     /// this the land fills up with whoever was a little luckier, and the others can never grow again.
-    fn room(&self, tribe: u8) -> f32 {
+    /// Only those on the same side of the sea count, and across it there is room for fewer.
+    fn room(&self, tribe: u8, land: &Land) -> f32 {
+        let (home, far_side) = (cell(self.tribes[tribe as usize].home), |t: usize| land.island.beyond(cell(self.tribes[t].home)));
+        let (own_side, most) = (far_side(tribe as usize), if land.island.beyond(home) { BEYOND } else { MOST });
+        let near = |t: usize| far_side(t) == own_side;
+        // Those washed up beyond the sea leave room at home, so there is also a limit to both together.
+        if self.bodies.len() >= MOST + BEYOND || self.bodies.iter().filter(|b| near(b.tribe as usize)).count() >= most {
+            return 0.0;
+        }
         let size = |t: u8| self.bodies.iter().filter(|b| b.tribe == t).count();
-        let peoples = (0..self.tribes.len()).filter(|t| size(*t as u8) > 0).count();
+        let peoples = (0..self.tribes.len()).filter(|t| size(*t as u8) > 0 && near(*t)).count();
         if peoples < 2 {
             return 1.0;
         }
-        let usual = self.bodies.len() as f32 / peoples as f32;
-        let full = ((self.bodies.len() as f32 / MOST as f32 - ROOMY) / (1.0 - ROOMY)).clamp(0.0, 1.0);
+        let all = self.bodies.iter().filter(|b| near(b.tribe as usize)).count() as f32;
+        let usual = all / peoples as f32;
+        let full = ((all / most as f32 - ROOMY) / (1.0 - ROOMY)).clamp(0.0, 1.0);
         let crowd = ((size(tribe) as f32 - (CROWDED - 1.0) * usual) / usual).clamp(0.0, 1.0);
         1.0 - crowd * full
     }
@@ -227,7 +248,11 @@ impl People {
             } else {
                 0.0
             };
-            b.wear(heat - chill + land.fires.warmth(b.at[0], b.at[1]), land.marks.lee(b.at), SECONDS);
+            b.wear(
+                heat - chill + land.fires.warmth(b.at[0], b.at[1]),
+                land.marks.lee(b.at),
+                if matches!(b.goal, super::Goal::Adrift { .. }) { SECONDS * super::adrift::IDLES } else { SECONDS },
+            );
             let days = b.days(step);
             if b.strength <= 0.0 {
                 let worst = (0..3).fold(0, |w, n| if b.wants[n] > b.wants[w] { n } else { w });
@@ -241,8 +266,8 @@ impl People {
         }
         for i in parents {
             let (parent, tribe, at) = (self.bodies[i].id, self.bodies[i].tribe, self.bodies[i].at);
-            let room = self.room(tribe);
-            if self.bodies.len() >= MOST || room < 1.0 && self.luck.unit() > room {
+            let room = self.room(tribe, land);
+            if room < 1.0 && self.luck.unit() > room {
                 continue;
             }
             let hands = Hands {

@@ -52,6 +52,12 @@ impl Nature {
         }
     }
 
+    /// How warm the winters of this land tend to be, in degrees. It tells from the first day how many a winter will take, far better than the
+    /// weather just before does (`lab chill 24 2`, numbers at the end of `core/tests/winter.txt`).
+    pub fn winters(&self) -> f32 {
+        14.0 + self.dials.warmth - 9.0 * self.dials.seasons
+    }
+
     /// The nature of this land. `wild` is how far it may be from the middle, 0 to 1.
     pub fn of(seed: u64, dials: Dials, wild: f32) -> Self {
         let mut c = Chance::new(seed, "nature", 0);

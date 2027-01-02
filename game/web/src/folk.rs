@@ -26,6 +26,7 @@ pub extern "C" fn folk(which: u32) -> usize {
                     Goal::Rite { .. } => (5.0, None),
                     Goal::Trip { .. } => (7.0, None),
                     Goal::Visit { .. } => (6.0, None),
+                    Goal::Adrift { .. } => (8.0, None),
                 };
                 // Whoever is hungry goes to what was put by, if there is some. The page shows that as a doing of its own, 30.
                 let eats = matches!(&b.goal, Goal::Walk { cell, then: Busy::Urge(1), .. } | Goal::Do { cell, then: Busy::Urge(1), .. } if w.people.stores.at(*cell).is_some());
@@ -79,6 +80,7 @@ pub extern "C" fn holds(which: u32, who: u32) -> usize {
             Goal::Walk { then: Busy::Try(plan), .. } | Goal::Do { then: Busy::Try(plan), .. } => picture(&plan.thing),
             Goal::Walk { .. } | Goal::Do { .. } => vec![],
             Goal::Rite { .. } | Goal::Trip { .. } => vec![],
+            Goal::Adrift { thing, .. } => picture(thing),
             Goal::Think | Goal::Flee { .. } | Goal::Look { .. } | Goal::Visit { .. } => b.last.as_ref().map_or(vec![], |l| picture(&l.1)),
         });
         d.fill(all)
@@ -159,7 +161,7 @@ pub extern "C" fn why(which: u32, who: u32) -> usize {
 }
 
 /// What was worth telling, oldest first, seven numbers each: the day since the first, the tribe, what (0 born, 1 died, 2 did better, 3 met,
-/// 4 moved, 5 gone, 6 lit a fire, 7 the last fire went out, 8 brought down an animal, 9 left another people, 10 ate what was put by for the first time, 11 did something to a stranger, 12 stands otherwise to another people than before, 13 took on a custom, 14 made something of the dark sun, 15 took on a word of others, 16 fetched a piece of a star), who, with what (the parent, the cause of death, the doing, 1 for rubbed, the people they left, or who had put it there), the work or how many left, and 1 if the god's hand was behind it.
+/// 4 moved, 5 gone, 6 lit a fire, 7 the last fire went out, 8 brought down an animal, 9 left another people, 10 ate what was put by for the first time, 11 did something to a stranger, 12 stands otherwise to another people than before, 13 took on a custom, 14 made something of the dark sun, 15 took on a word of others, 16 fetched a piece of a star, 21 was carried out to sea, 22 washed ashore where no way leads home), who, with what (the parent, the cause of death, the doing, 1 for rubbed, the people they left, or who had put it there), the work or how many left, and 1 if the god's hand was behind it.
 #[no_mangle]
 pub extern "C" fn tales(which: u32) -> usize {
     with(|d| {
@@ -206,6 +208,9 @@ pub extern "C" fn tales(which: u32) -> usize {
                 // One more than whom it befell, or 0, and the act by its place in `signs.rs`.
                 What::Legend { on, act, .. } => (25, on.map_or(0, |o| o + 1), act as u32),
                 What::Custom { who, lack, .. } => (13, who, u32::from(lack)),
+                What::Adrift { who } => (23, who, 0),
+                // The people they come from, and 1 more in the work if they are the first there.
+                What::Ashore { who, from, .. } => (24, who, u32::from(from)),
                 What::Fetched { who, left } => (16, who, u32::from(left)),
             };
             let work = match t.what {
@@ -214,6 +219,7 @@ pub extern "C" fn tales(which: u32) -> usize {
                 What::Loan { sound, .. } => u32::from(sound),
                 What::Left { many, .. } => u32::from(many),
                 What::Legend { day, .. } => day,
+                What::Ashore { first, .. } => u32::from(first),
                 What::Custom { moves, .. } => moves.iter().fold(0, |all, m| all * 7 + u32::from(*m)),
                 What::Omen { many, of, .. } => u32::from(many) * 256 + u32::from(of),
                 _ => 0,

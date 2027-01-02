@@ -75,6 +75,8 @@ pub struct Tribe {
     pub legacy: Vec<(u32, u8)>,
     /// How they are fed, for the player.
     pub fare: super::fare::Fare,
+    /// When the wind last took somebody of them out to sea.
+    pub swept: Option<u64>,
 }
 
 /// How many stuffs there are.
@@ -115,6 +117,7 @@ fn lying(land: &Land, home: usize) -> u32 {
 impl Tribe {
     fn new(home: usize) -> Self {
         Self {
+            swept: None,
             home: middle(home),
             place: Place {
                 fire: false,
@@ -165,6 +168,7 @@ impl Tribe {
         digest.real(self.prizes);
         digest.number(self.place.around.iter().fold(0, |all, k| all | u64::from(k.from)));
         digest.number(self.met.map_or(0, |m| m + 1));
+        digest.number(self.swept.map_or(0, |s| s + 1));
         digest.number(u64::from(self.kept));
         self.taught.iter().flatten().flatten().for_each(|t| digest.number(*t));
         self.rift.digest(digest);
@@ -191,7 +195,7 @@ impl People {
                 let to = [0, 1].map(|k| self.tribes[t].home[k] + self.luck.between(-WANDER, WANDER));
                 let there = cell(to);
                 let strangers = self.tribes.iter().enumerate().any(|(o, other)| o != t && far(other.home, to) < APART * 0.6);
-                if !strangers && land.island.is_land(there) && land.island.pool[there] < 0.05 && offers(there) > best.1 {
+                if !strangers && land.reaches(here, there) && land.island.is_land(there) && land.island.pool[there] < 0.05 && offers(there) > best.1 {
                     best = (there, offers(there));
                 }
             }
@@ -222,7 +226,7 @@ impl People {
             // What bare hands can pick here. The first people know nothing else, so this has to carry them until they do.
             let grows: f32 = near(i).map(|j| self.ground.gives(land, j, RAW)).sum();
             let wet: f32 = near(i).map(|j| self.ground.gives(land, j, 0)).sum();
-            (l.is_land(i) && l.lava[i] < 0.01).then(|| dry + room.min(0.7) * 3.0 + (grows / 40.0).min(1.0) * 3.0 + (wet / 20.0).min(1.0) * 2.0)
+            (l.is_land(i) && !l.beyond(i) && l.lava[i] < 0.01).then(|| dry + room.min(0.7) * 3.0 + (grows / 40.0).min(1.0) * 3.0 + (wet / 20.0).min(1.0) * 2.0)
         };
         // What a spot is like: which stuffs lie there and how much each doing gives.
         let like = |i: usize| -> Vec<f32> {

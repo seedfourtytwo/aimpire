@@ -272,13 +272,24 @@ pub extern "C" fn land_ice(which: u32) -> usize {
         d.fill(all)
     })
 }
-/// Warmth in degrees, cloud from 0 to 1, rain, wind along x and z, the cell lightning struck or -1, how hard the ground shook, days in a year.
+/// Warmth in degrees, cloud from 0 to 1, rain, wind along x and z, the cell lightning struck or -1, how hard the ground shook, days in a year,
+/// and the degrees this land's winters tend to have.
 #[no_mangle]
 pub extern "C" fn sky(which: u32) -> usize {
     with(|d| {
         let all = d.world(which).map(|w| {
             let (s, l) = (&w.land.island.sky, &w.land.island);
-            [s.heat, s.cloud, s.rain, s.wind[0], s.wind[1], s.bolt.map_or(-1.0, |b| b as f32), l.below.shake, YEAR as f32]
+            [
+                s.heat,
+                s.cloud,
+                s.rain,
+                s.wind[0],
+                s.wind[1],
+                s.bolt.map_or(-1.0, |b| b as f32),
+                l.below.shake,
+                YEAR as f32,
+                l.nature.winters(),
+            ]
         });
         d.fill(all.into_iter().flatten())
     })

@@ -86,7 +86,8 @@ impl People {
         }
         let at = self.bodies[i].at;
         let away = |s: &&Star| far(middle(s.cell as usize), at);
-        let Some(s) = land.island.stars.iter().min_by(|a, b| away(a).total_cmp(&away(b))) else {
+        let here = cell(at);
+        let Some(s) = land.island.stars.iter().filter(|s| land.reaches(here, s.cell as usize)).min_by(|a, b| away(a).total_cmp(&away(b))) else {
             return false;
         };
         if !self.bodies[i].free(step, away(&s)) {

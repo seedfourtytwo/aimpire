@@ -5,6 +5,7 @@ use crate::taught::{lands, mean};
 use aimpire_core::{
     chance::Chance,
     people::{
+        ground,
         legends::{Doer, Hero},
         What,
     },
@@ -33,6 +34,8 @@ struct Life {
     /// Versions told at the end by most of a people: how many, and how many of them have the doer, the hero, the meaning wrong.
     wrong: [usize; 4],
     oldest: f32,
+    /// Deeds told by two peoples each, and how many of those alike: with the sea between the two, and on one land.
+    pairs: [[usize; 2]; 2],
 }
 
 fn live(seed: u64, years: u64, god: God, tells: bool) -> Life {
@@ -76,6 +79,14 @@ fn live(seed: u64, years: u64, god: God, tells: bool) -> Life {
     life.legends = w.people.tales.iter().filter(|t| matches!(t.what, What::Legend { .. })).count();
     for t in &w.people.truths {
         life.oldest = life.oldest.max((w.step - t.step) as f32 / DAY_STEPS as f32);
+        let side = |t: u8| w.land.island.beyond(ground::cell(w.people.tribes[t as usize].home));
+        let tell: Vec<_> = (0..w.people.tribes.len() as u8).filter_map(|p| Some((p, w.people.version(p, t.id).filter(|v| v.2 > 2)?.0))).collect();
+        for (n, a) in tell.iter().enumerate() {
+            for b in &tell[..n] {
+                let of = &mut life.pairs[usize::from(side(a.0) == side(b.0))];
+                *of = [of[0] + 1, of[1] + usize::from(a.1.same(b.1))];
+            }
+        }
         for tribe in 0..w.people.tribes.len() as u8 {
             let Some((s, ..)) = w.people.version(tribe, t.id).filter(|v| v.2 > 2) else { continue };
             let hero = t.on.map_or(Hero::Land, Hero::Somebody);
@@ -91,7 +102,7 @@ fn live(seed: u64, years: u64, god: God, tells: bool) -> Life {
 pub fn run(many: u64, years: u64, from: u64, cost: Option<&str>) {
     let off = cost == Some("off");
     for (god, tells) in [(God::Kind, !off), (God::Harsh, !off), (God::Sorry, !off)] {
-        if cost.is_some() && god == God::Sorry {
+        if cost.is_some() && god == God::Sorry || cost == Some("kind") && god != God::Kind {
             continue;
         }
         let all = lands(many, from, |seed| live(seed, years, god, tells));
@@ -119,6 +130,8 @@ pub fn run(many: u64, years: u64, from: u64, cost: Option<&str>) {
             all.iter().map(|l| l.oldest as u32).collect::<Vec<_>>()
         );
         let w = [0, 1, 2, 3].map(|n| all.iter().map(|l| l.wrong[n]).sum::<usize>());
+        let p = |far: usize, n: usize| all.iter().map(|l| l.pairs[far][n]).sum::<usize>();
+        println!("  told by two peoples alike: {} of {} with the sea between, {} of {} on one land", p(0, 1), p(0, 0), p(1, 1), p(1, 0));
         println!("  versions at the end {}, wrong about who did it {}, to whom {}, over what {}", w[0], w[1], w[2], w[3]);
     }
 }

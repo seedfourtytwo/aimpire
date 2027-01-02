@@ -23,8 +23,8 @@ export class Country {
     const paint = (g, colour) => { const c = new T.Color(colour), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) c.toArray(a, i); g.setAttribute('color', new T.BufferAttribute(a, 3)); return g.index ? g.toNonIndexed() : g; };
     const tree = mergeGeometries([paint(new T.CylinderGeometry(0.09, 0.13, 0.7, 5).translate(0, 0.35, 0), '#8a7a66'), paint(new T.ConeGeometry(0.72, 1.3, 6).translate(0, 1.2, 0), '#e8e8e8'), paint(new T.ConeGeometry(0.5, 1.1, 6).translate(0, 1.95, 0), '#ffffff')]);
     const round = mergeGeometries([paint(new T.CylinderGeometry(0.1, 0.15, 1, 5).translate(0, 0.5, 0), '#8a6a4a'), paint(new T.IcosahedronGeometry(0.85, 1).scale(1, 0.92, 1).translate(0, 1.65, 0), '#ffffff')]);
-    this.rounds = this.many(round, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), 40 * 40 * TREES); this.rounds.castShadow = true;
-    this.trees = this.many(tree, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), 40 * 40 * TREES); this.trees.castShadow = true;
+    this.rounds = this.many(round, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), 48 * 48 * TREES); this.rounds.castShadow = true;
+    this.trees = this.many(tree, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), 48 * 48 * TREES); this.trees.castShadow = true;
     for (const m of [this.trees, this.rounds]) this.low(m);
     this.flames = this.many(new T.ConeGeometry(0.45, 1.6, 5).translate(0, 0.7, 0), new T.MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0.9, toneMapped: false }), FLAMES);
     this.puffs = this.many(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#4c4743', transparent: true, opacity: 0.42, roughness: 1, flatShading: true, depthWrite: false }), SMOKE);

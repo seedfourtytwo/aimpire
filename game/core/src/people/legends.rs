@@ -106,7 +106,8 @@ pub struct Story {
 }
 
 impl Story {
-    fn same(&self, other: &Story) -> bool {
+    /// Whether two tell it alike: who did it, to whom, over what, and for good or ill.
+    pub fn same(&self, other: &Story) -> bool {
         (self.doer, self.hero, self.about, self.feels > 0.0) == (other.doer, other.hero, other.about, other.feels > 0.0)
     }
     fn digest(&self, d: &mut Digest) {

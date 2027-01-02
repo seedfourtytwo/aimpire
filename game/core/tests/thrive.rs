@@ -43,5 +43,5 @@ fn the_old_have_seen_more_than_a_year_and_a_people_can_grow_to_twenty() {
     println!("ages {ages:?}, largest and most {:?}", lands.iter().map(|l| (l.1, l.2)).collect::<Vec<_>>());
     assert!(ages.len() > 20 && ages[0] > 100 && ages[ages.len() / 2] > 115, "the old die too young: {ages:?}");
     assert!(lands.iter().filter(|l| l.1 >= 18).count() >= 2, "nobody thrives");
-    assert!(lands.iter().any(|l| l.2 >= 36) && lands.iter().all(|l| l.2 <= 40), "the land holds too few or too many");
+    assert!(lands.iter().any(|l| l.2 >= 36) && lands.iter().all(|l| l.2 <= 52), "the land holds too few or too many");
 }

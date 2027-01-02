@@ -21,7 +21,7 @@
 //! `lab heads LANDS DAYS` says how well people judge changes as they grow older, and which rules they live by.
 //! `lab science LANDS DAYS` says which rules whole peoples share and where they hold the opposite.
 //! `lab guess LANDS DAYS FROM [cost]` says whether people learn to read a god who answers, one who does as it pleases and one who scolds.
-//! `lab legends LANDS YEARS FROM [on|off]` says whether what a god did in the first year still counts when nobody is left who saw it.
+//! `lab legends LANDS YEARS FROM [on|off|kind]` says whether what a god did in the first year still counts when nobody is left who saw it.
 //! `lab curve LANDS FROM SKILLS` says how many can do something, day by day, with each kind of teacher. Skills are doings, such as 2,6.
 //! `lab taught LANDS FROM SKILLS DAY DAY OPEN` lets only some doings give food on hard days and asks whether being taught saves lives.
 //! `lab causes LANDS FROM` changes one thing on day 80 of the same lands and says what would have saved people.
@@ -34,6 +34,7 @@ mod apart;
 mod beliefs;
 mod carved;
 mod causes;
+mod chill;
 mod creed;
 mod ends;
 mod grows;
@@ -51,6 +52,7 @@ mod paths;
 mod praise;
 mod rites;
 mod science;
+mod shores;
 mod skills;
 mod speech;
 mod splits;
@@ -195,6 +197,8 @@ fn main() {
         Some("herds") => herds::run(number(1)),
         Some("hunted") => herds::hunted(number(1), number(2)),
         Some("events") => apart::events(number(1), number(2) as u32),
+        Some("chill") => chill::run(number(1), number(2) as u32),
+        Some("shores") => shores::run(number(1), number(2)),
         Some("homes") => homes::run(number(1), number(2)),
         Some("heaps") => heaps::run(number(1), number(2)),
         Some("ends") => ends::run(number(1), number(2), args.get(3).and_then(|a| a.parse().ok()).unwrap_or(300), args.get(4).is_some()),

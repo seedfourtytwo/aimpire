@@ -14,6 +14,7 @@ import { flows, told } from './flows.js';
 import { heirs, life } from './life.js';
 import { Keeping, LARGE } from './keeping.js';
 import { chain, news as chains } from './chain.js';
+import { beyond, glimpse, shore } from './shore.js';
 import { Places, place as site, says as home } from './places.js';
 import { about, pieces } from './cairns.js';
 import { pending } from './pending.js';
@@ -128,7 +129,7 @@ const tests = {
     const none = await p.evaluate(() => land.knownFor([{ spent: [5, 5, 5, 5, 5], yours: [0, 0, 0, 0, 0] }, { spent: [5, 5, 5, 5, 5], yours: [0, 0, 0, 0, 0] }])); ok('peoples who live alike have no sign', none.every(k => k === null), none);
     const t = { first: [-1, 10], last: [-1, 20] }, at = ages => tradition(t, ages.map(age => ({ age })), 1, 60.5);
     ok('a habit has outlived them only when nobody living was there', !at([39, 40]).outlived && at([39, 12]).outlived && at([5]).days === 50.5 && !at([]).outlived && tradition(t, [], 0, 60) === null, [at([39, 40]), at([39, 12])]);
-    ok('the first words are whole', /^Two peoples just woke up on this island\. They know nothing, and winter comes in \d+ days\. Tap/.test(await p.evaluate(() => document.getElementById('say').textContent)), await p.evaluate(() => document.getElementById('say').textContent));
+    ok('the first words are whole', /^Two peoples just woke up on this island\. They know nothing, and (winter comes in \d+ days|winters are mild here)\. Tap/.test(await p.evaluate(() => document.getElementById('say').textContent)), await p.evaluate(() => document.getElementById('say').textContent));
   },
   async 'who needs you now'() {
     const p = (id, tribe, age = 20, more = {}) => ({ id, tribe, age, carried: false, strength: 1, ...more }), land = (folk, day, warm = []) => ({ folk: () => folk, sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400 + 2, homes: () => [[0, 0], [9, 9]], dressed: () => warm.map(who => ({ who, warm: 0.8 })), why: () => ({ doing: 9 }) });
@@ -270,6 +271,11 @@ const tests = {
   async 'who comes after them'() {
     const t = (what, who, w) => ({ what, who, with: w, day: 1, tribe: 0 }), tales = [t(0, 1, 9), t(0, 2, 9), t(0, 3, 1), t(0, 4, 3)], at = ids => ids.map(id => ({ id, age: 20 })), next = ids => { const h = heirs(tales, at(ids), 1); return h.kin + h.all.map(p => p.id); };
     ok('children, then theirs, then whoever had the same parent', next([2, 3, 4]) === 'child3' && next([2, 4]) === 'grandchild4' && next([2]) === 'sibling2' && next([]) === 'sibling', next([2]));
+  },
+  async 'a land across the water'() {
+    const side = 65, gap = 2, heights = new Float32Array(side * side).fill(-2), put = (x, z) => { heights[(z / gap + 32) * side + x / gap + 32] = 1; }; ok('no shore where there is only sea', shore({ side, gap, heights }) === null);
+    for (let x = -10; x < 10; x += 2) put(x, 0); ok('home is not across the water', shore({ side, gap, heights }) === null && !beyond([10, -30])); for (let x = 46; x < 56; x += 2) for (const z of [-2, 0, 2]) put(x, z); const at = shore({ side, gap, heights });
+    ok('the other shore is found', at?.[0] === 50 && at[1] === 0 && beyond(at), at); ok('and told once, early, while nobody lives there', glimpse(at, 4, false).length === 1 && !glimpse(at, 4, true).length && !glimpse(at, 20, false).length && !glimpse(false, 4, false).length);
   },
   async 'keeping a large land'() {
     let n = 0, size = 10; const kept = [], k = new Keeping({ bytes: () => Object.assign(new Uint8Array(size), [++n]), warn: () => {}, lost: () => {}, rest: 200, store: { claim: async () => {}, fetch: async () => undefined, keep: async all => { kept.push(all); return true; } } }); await k.open();

@@ -28,7 +28,7 @@ fn live(seed: u64, shuffled: bool, days: u64) -> People {
             Wild.turn(&mut Shared { step, land: &mut land });
         }
         people.turn(&mut Shared { step, land: &mut land });
-        assert!(people.bodies.iter().all(|b| (b.tribe as usize) < people.tribes.len()) && living(&people) <= 4 && people.bodies.len() <= 40);
+        assert!(people.bodies.iter().all(|b| (b.tribe as usize) < people.tribes.len()) && living(&people) <= 6 && people.bodies.len() <= 52);
     }
     people
 }
