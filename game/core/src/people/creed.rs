@@ -21,20 +21,20 @@ use serde::{Deserialize, Serialize};
 /// How often moves that were answered make somebody remember the spot, and how much more often if the god answered.
 const ROOTS: f32 = 0.06;
 /// How much an answer deepens it (share of what is missing), and how many times as much if the god gave it.
-const DEEPENS: f32 = 0.1;
-const DIVINE: f32 = 3.0;
+const DEEPENS: f32 = 0.25;
+const DIVINE: f32 = 2.5;
 /// How deep it is for somebody who just took it up.
-const FRESH: f32 = 0.15;
+const FRESH: f32 = 0.2;
 /// What a try without an answer takes from it, and how much of that a deep one shrugs off.
-const DOUBTS: f32 = 0.07;
+const DOUBTS: f32 = 0.03;
 const FIRM: f32 = 0.75;
 /// What an angry god takes from it.
 const SHAKEN: f32 = 0.4;
 /// What is left after a day, and below what it is forgotten.
-const LASTS: f32 = 0.985;
+const LASTS: f32 = 0.99;
 const FAINT: f32 = 0.05;
 /// From how far they walk to the spot, in metres. Further off they do it where they are, and if it helps there, that is the spot from then on.
-const COMES: f32 = 32.0;
+const COMES: f32 = 20.0;
 /// How near to the spot something must happen to be about it, and from how far they notice what the god does there.
 const ABOUT: f32 = 7.0;
 const NOTICES: f32 = 45.0;

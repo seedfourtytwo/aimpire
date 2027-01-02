@@ -273,6 +273,11 @@ impl People {
         else {
             return;
         };
+        if step < until && self.bodies[i].wants.iter().any(|w| *w > URGENT) {
+            // No moves are worth dying for.
+            self.bodies[i].goal = Goal::Think;
+            return;
+        }
         if step < until {
             let b = &mut self.bodies[i];
             if !b.there(at) {

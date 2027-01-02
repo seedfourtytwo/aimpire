@@ -197,18 +197,22 @@ pub extern "C" fn tales(which: u32) -> usize {
                 // A doing, or 16 and up for another people; 32 more if it was a blessing.
                 What::Omen { who, cause, good, .. } => (14, who, crate::omens::cause(cause) + if good { 32 } else { 0 }),
                 What::Woke => (18, 0, 0),
+                // One more than the people they have it from, or 0.
+                What::Creed { who, from, .. } => (19, who, from.map_or(0, |f| u32::from(f) + 1)),
+                What::Lapsed { .. } => (20, 0, 0),
                 What::Custom { who, lack, .. } => (13, who, u32::from(lack)),
                 What::Fetched { who, left } => (16, who, u32::from(left)),
             };
             let work = match t.what {
                 What::Better { work, .. } => work,
+                What::Creed { name, .. } | What::Lapsed { name, .. } => u32::from(name),
                 What::Loan { sound, .. } => u32::from(sound),
                 What::Left { many, .. } => u32::from(many),
                 What::Custom { moves, .. } => moves.iter().fold(0, |all, m| all * 7 + u32::from(*m)),
                 What::Omen { many, of, .. } => u32::from(many) * 256 + u32::from(of),
                 _ => 0,
             };
-            let god = matches!(t.what, What::Died { god: true, .. });
+            let god = matches!(t.what, What::Died { god: true, .. } | What::Lapsed { god: true, .. });
             let day = (t.step / aimpire_core::weather::DAY_STEPS) as f32;
             [day, f32::from(t.tribe), what as f32, who as f32, with as f32, work as f32, f32::from(u8::from(god))]
         };

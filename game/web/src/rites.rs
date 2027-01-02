@@ -2,7 +2,7 @@
 
 use crate::with;
 use aimpire_core::{
-    people::{rites::HOLDS, Goal},
+    people::{creed::HOLDS as HOLDS_TO, rites::HOLDS, Goal},
     weather::DAY_STEPS,
 };
 
@@ -58,6 +58,60 @@ pub extern "C" fn customs(which: u32, tribe: u32) -> usize {
                 ]
             };
             t.customs.iter().flat_map(one).collect()
+        });
+        d.fill(all)
+    })
+}
+
+/// What half of a people holds to, thirteen numbers for each people that has such a thing: the people, its word for it, the spot along x and z, three
+/// moves, who began it and the day, the day since which they all hold to it, how many of the grown ones do and how many grown ones there are, and
+/// the day of the last harm the god did there, or -1.
+#[no_mangle]
+pub extern "C" fn creeds(which: u32) -> usize {
+    with(|d| {
+        let day = |step: u64| step as f32 / DAY_STEPS as f32;
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| {
+            let row = |(t, tribe): (usize, &aimpire_core::people::Tribe)| {
+                let c = tribe.creed.as_ref()?;
+                let own = w.people.bodies.iter().filter(|b| b.tribe as usize == t).filter_map(|b| b.creed.as_ref()).filter(|o| o.root == c.root);
+                let held = own.max_by(|a, b| a.deep.total_cmp(&b.deep))?;
+                let (hold, of) = w.people.holders(t as u8, c.root, w.step);
+                let [a, b, e] = held.moves.map(f32::from);
+                let harmed = c.harmed.map_or(-1.0, day);
+                let who = c.root.1 as f32;
+                Some([
+                    t as f32,
+                    f32::from(c.name),
+                    held.at[0],
+                    held.at[1],
+                    a,
+                    b,
+                    e,
+                    who,
+                    day(c.root.0),
+                    day(c.since),
+                    hold as f32,
+                    of as f32,
+                    harmed,
+                ])
+            };
+            w.people.tribes.iter().enumerate().filter_map(row).flatten().collect()
+        });
+        d.fill(all)
+    })
+}
+
+/// The heaps of stones, five numbers each: the spot along x and z, how many stones, the day of the last one, and how many people still hold to it.
+#[no_mangle]
+pub extern "C" fn cairns(which: u32) -> usize {
+    with(|d| {
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| {
+            let row = |c: &aimpire_core::people::creed::Cairn| {
+                let near = |at: [f32; 2]| (at[0] - c.at[0]).hypot(at[1] - c.at[1]) < 4.0;
+                let held = w.people.bodies.iter().filter(|b| b.creed.as_ref().is_some_and(|o| o.deep > HOLDS_TO && near(o.at))).count();
+                [c.at[0], c.at[1], c.stones as f32, c.last as f32 / DAY_STEPS as f32, held as f32]
+            };
+            w.people.cairns.iter().flat_map(row).collect()
         });
         d.fill(all)
     })
