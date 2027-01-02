@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 /// The most peoples one land ever sees. A people keeps its number, also when it is gone.
 pub const PEOPLES: usize = 8;
 /// How many can live at once.
-const AT_ONCE: usize = 4;
+pub(super) const AT_ONCE: usize = 4;
 /// How much one moment changes a liking.
 pub const HELPED: f32 = 0.05;
 pub const FED: f32 = 0.08;

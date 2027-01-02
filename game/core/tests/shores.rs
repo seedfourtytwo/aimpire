@@ -6,6 +6,7 @@ use aimpire_core::{
     matter::{nature, Ways},
     people::{
         adrift,
+        body::far,
         ground::{cell, middle},
         Goal, What,
     },
@@ -126,4 +127,116 @@ fn a_world_with_somebody_at_sea_is_kept_as_it_is() {
         again.pass();
     }
     assert_eq!(again.digest(), w.digest());
+}
+
+/// A god's hand puts somebody down in the middle of dry land across the sea, or wherever it is, and they live there until next morning.
+fn put(w: &mut World, who: usize, spot: usize) -> (u8, What) {
+    let id = w.people.bodies[who].id;
+    (w.people.bodies[who].at, w.people.bodies[who].goal) = (middle(spot), Goal::Think);
+    let told = w.step;
+    let morning = (w.step / DAY_STEPS + 1) * DAY_STEPS + 2;
+    while w.step < morning {
+        w.pass();
+    }
+    let b = w.people.bodies.iter().find(|b| b.id == id).expect("alive the next day");
+    let ashore = |t: &&aimpire_core::people::Tale| t.step >= told && matches!(t.what, What::Ashore { who, .. } if who == id);
+    (b.tribe, w.people.tales.iter().rfind(ashore).expect("it is told").what.clone())
+}
+fn highest(w: &World) -> usize {
+    let (there, _) = beyond(&w.land);
+    *there.iter().max_by(|a, b| w.land.island.ground(**a).total_cmp(&w.land.island.ground(**b))).unwrap()
+}
+fn grown(w: &World, tribe: u8) -> Vec<usize> {
+    (0..w.people.bodies.len())
+        .filter(|i| w.people.bodies[*i].tribe == tribe && w.people.bodies[*i].born < -(20 * DAY_STEPS as i64))
+        .collect()
+}
+
+#[test]
+fn whoever_lands_there_has_a_home_also_when_the_story_is_full_of_peoples() {
+    let mut w = World::new(600);
+    // Eight peoples there ever were, six of them gone.
+    while w.people.tribes.len() < 8 {
+        let gone = aimpire_core::people::Tribe::from(w.people.tribes[1].home, &w.people.tribes[1]);
+        w.people.tribes.push(gone);
+    }
+    let (spot, who) = (highest(&w), grown(&w, 0)[0]);
+    let (tribe, what) = put(&mut w, who, spot);
+    let home = cell(w.people.tribes[tribe as usize].home);
+    assert!(w.land.reaches(home, spot), "their home is where they are");
+    assert_eq!(w.people.tribes.len(), 8);
+    assert_eq!(w.people.root(tribe), w.people.root(0), "and they are still kin to those they left");
+    assert!(
+        matches!(
+            what,
+            What::Ashore {
+                first: true,
+                beyond: true,
+                others: false,
+                before: false,
+                back: false,
+                ..
+            }
+        ),
+        "{what:?}"
+    );
+}
+
+#[test]
+fn it_is_told_who_lives_there_and_who_comes_back() {
+    let mut w = World::new(600);
+    let spot = highest(&w);
+    let (a, b) = (grown(&w, 0)[0], grown(&w, 1)[0]);
+    let (ida, idb) = (w.people.bodies[a].id, w.people.bodies[b].id);
+    let at = |w: &World, id: u32| w.people.bodies.iter().position(|b| b.id == id).expect("alive");
+    let (one, _) = put(&mut w, a, spot);
+    let who = at(&w, idb);
+    let (two, what) = put(&mut w, who, spot);
+    let homes = [one, two].map(|t| w.people.tribes[t as usize].home);
+    assert!(one == two || far(homes[0], homes[1]) >= 12.0, "two homes are never on one spot: {homes:?}");
+    assert!(matches!(what, What::Ashore { before: true, beyond: true, others, .. } if others == (one != two)), "{what:?}");
+    let (who, home) = (at(&w, ida), cell(w.people.tribes[0].home));
+    let (back, what) = put(&mut w, who, home);
+    assert_eq!(back, 0);
+    assert!(
+        matches!(
+            what,
+            What::Ashore {
+                first: false,
+                beyond: false,
+                others: true,
+                before: true,
+                back: true,
+                ..
+            }
+        ),
+        "{what:?}"
+    );
+}
+
+#[test]
+fn nothing_about_the_sea_is_left_out_when_worlds_are_compared() {
+    let mut w = World::new(600);
+    let adrift = |thing: Thing, lost: bool| Goal::Adrift {
+        thing: Box::new(thing),
+        since: 0,
+        lost,
+    };
+    let mut seen = vec![w.digest()];
+    for goal in [adrift(raft(), false), adrift(raft(), true), adrift(Thing::default(), true)] {
+        w.people.bodies[0].goal = goal;
+        seen.push(w.digest());
+    }
+    w.land.shores[0] += 1;
+    seen.push(w.digest());
+    w.land.island.far[2] += 1.0;
+    seen.push(w.digest());
+    w.people.crossed = true;
+    seen.push(w.digest());
+    w.people.bodies[0].left = Some(1);
+    seen.push(w.digest());
+    let all = seen.len();
+    seen.sort_unstable();
+    seen.dedup();
+    assert_eq!(seen.len(), all);
 }

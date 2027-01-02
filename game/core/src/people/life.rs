@@ -175,11 +175,20 @@ pub enum What {
     Adrift {
         who: u32,
     },
-    /// Somebody of another people came to a shore from which no way leads home, and stays. `first` if nobody they know lives there.
+    /// Somebody of another people came to a shore from which no way leads home, and stays.
     Ashore {
         who: u32,
         from: u8,
+        /// They make a home of their own, and did not join anybody.
         first: bool,
+        /// It is the shore across the sea, and not the home land.
+        beyond: bool,
+        /// Another people than the one they belong to now lives on that shore.
+        others: bool,
+        /// Somebody had lived there before.
+        before: bool,
+        /// They belong again to the people they once left that way.
+        back: bool,
     },
 }
 

@@ -189,6 +189,7 @@ impl Land {
         self.marks.digest(digest);
         self.meet.digest(digest);
         self.heights.iter().for_each(|h| digest.real(*h));
+        self.shores.iter().for_each(|s| digest.number(u64::from(*s)));
     }
 }
 

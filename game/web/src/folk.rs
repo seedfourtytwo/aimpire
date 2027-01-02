@@ -4,8 +4,9 @@ use crate::with;
 use aimpire_core::{
     craft::Thing,
     deed::Deed,
+    land::SIDE,
     minds::person::Source,
-    people::{Busy, Goal, How, People, What},
+    people::{ground::cell, Busy, Goal, How, People, What},
 };
 
 /// Sixteen numbers a person: number, tribe, x and z in metres, age in days, 0 thinking 1 walking 2 doing 3 running away 4 going to look at a gift, 5 making moves, 6 going to where others live, the doing (20 more if it is an
@@ -210,7 +211,7 @@ pub extern "C" fn tales(which: u32) -> usize {
                 What::Legend { on, act, .. } => (25, on.map_or(0, |o| o + 1), act as u32),
                 What::Custom { who, lack, .. } => (13, who, u32::from(lack)),
                 What::Adrift { who } => (23, who, 0),
-                // The people they come from, and 1 more in the work if they are the first there.
+                // The people they come from, and in the work five yes or no: see `SHORE` in `page/world.js`.
                 What::Ashore { who, from, .. } => (24, who, u32::from(from)),
                 What::Fetched { who, left } => (16, who, u32::from(left)),
             };
@@ -220,7 +221,9 @@ pub extern "C" fn tales(which: u32) -> usize {
                 What::Loan { sound, .. } => u32::from(sound),
                 What::Left { many, .. } => u32::from(many),
                 What::Legend { day, .. } => day,
-                What::Ashore { first, .. } => u32::from(first),
+                What::Ashore {
+                    first, beyond, others, before, back, ..
+                } => [first, beyond, others, before, back].iter().rev().fold(0, |all, yes| all * 2 + u32::from(*yes)),
                 What::Custom { moves, .. } => moves.iter().fold(0, |all, m| all * 7 + u32::from(*m)),
                 What::Omen { many, of, .. } => u32::from(many) * 256 + u32::from(of),
                 _ => 0,
@@ -291,6 +294,19 @@ pub extern "C" fn wears(which: u32, who: u32) -> usize {
 pub extern "C" fn homes(which: u32) -> usize {
     with(|d| {
         let all: Vec<f32> = d.world(which).map_or(vec![], |w| w.people.tribes.iter().flat_map(|t| t.home).collect());
+        d.fill(all)
+    })
+}
+
+/// For each tribe 1 if its home is on the shore across the sea, and after those 1 for every cell of the land that is.
+#[no_mangle]
+pub extern "C" fn across(which: u32) -> usize {
+    with(|d| {
+        let all: Vec<f32> = d.world(which).map_or(vec![], |w| {
+            let l = &w.land.island;
+            let homes = w.people.tribes.iter().map(|t| cell(t.home));
+            homes.chain(0..SIDE * SIDE).map(|i| f32::from(u8::from(l.beyond(i)))).collect()
+        });
         d.fill(all)
     })
 }

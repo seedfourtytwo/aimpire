@@ -2,6 +2,9 @@
 
 export const LIVE = 0, REPLAY = 1, STEPS_PER_SECOND = 60;
 const COVER = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow', 'sandy', 'bed', 'worn'], EVENTS = ['storm', 'flood', 'drought', 'wildfire', 'slide', 'frost', 'quake', 'lava', 'blight', 'seaice', 'veil', 'star'];
+/** Who came ashore: `work` is 1 if they founded a home, and then whether it is across the sea, whether another people lives there, whether anybody ever did,
+ *  and whether they are back with the people they once left. */
+const shore = n => ({ work: n & 1, beyond: !!(n & 2), others: !!(n & 4), before: !!(n & 8), back: !!(n & 16) });
 const mm = metres => Math.round(metres * 1000);
 
 /** Its stuffs, and 121 cells that say which one is there, 0 for none. */
@@ -123,7 +126,7 @@ export async function openSimulator(bytes) {
     /** Who just read a word you carved, what they took it for, and if they are off to do it. */
     readings(which) { const a = reals(sim.readings(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ who: a[i], sound: a[i + 1], took: a[i + 2], went: a[i + 3] === 1 }); return out; },
     /** `what`: 0 born, 1 died, 2 did better, 3 met, 4 moved on, 5 the last one is gone. `day` counts from the first. */
-    tales(which) { const a = reals(sim.tales(which)), out = []; for (let i = 0; i < a.length; i += 7) out.push({ day: a[i], tribe: a[i + 1], what: a[i + 2], who: a[i + 3], with: a[i + 4], work: a[i + 5], god: a[i + 6] === 1 }); return out; },
+    tales(which) { const a = reals(sim.tales(which)), out = []; for (let i = 0; i < a.length; i += 7) out.push({ day: a[i], tribe: a[i + 1], what: a[i + 2], who: a[i + 3], with: a[i + 4], ...(a[i + 2] === 24 ? shore(a[i + 5]) : { work: a[i + 5] }), god: a[i + 6] === 1 }); return out; },
     /** Who wears something: { who, look, warm }, where `look` changes with what it looks like and `warm` is how much it helps. */
     dressed(which) { const a = reals(sim.dressed(which)), out = []; for (let i = 0; i < a.length; i += 3) out.push({ who: a[i], look: a[i + 1], warm: a[i + 2] }); return out; },
     wears: (which, who) => thing(reals(sim.wears(which, who))),
@@ -131,6 +134,8 @@ export async function openSimulator(bytes) {
     stores(which) { const a = reals(sim.stores(which)), out = []; for (let i = 0; i < a.length; i += 7) out.push({ id: a[i], x: a[i + 1], z: a[i + 2], food: a[i + 3], age: a[i + 4], work: a[i + 5], maker: a[i + 6] }); return out; },
     keeps: (which, id) => thing(reals(sim.keeps(which, id))),
     standing(which) { const a = reals(sim.standing(which)), out = []; for (let i = 0; i < a.length; i += 10) out.push({ id: a[i], x: a[i + 1], z: a[i + 2], doing: a[i + 3], long: a[i + 4], since: a[i + 5], step: [a[i + 6], a[i + 7]], tribe: a[i + 8], works: a[i + 9] }); return out.map(s => ({ ...s, thing: thing(reals(sim.stands(which, s.id))) })); },
+    /** Whether each people has its home across the sea, and which cells of the land lie there. */
+    across(which) { const a = reals(sim.across(which)), n = reals(sim.homes(which)).length / 2; return { homes: Array.from(a.subarray(0, n), v => v === 1), cells: a.slice(n) }; },
     homes(which) { const a = reals(sim.homes(which)); return Array.from({ length: a.length / 2 }, (_, i) => [a[i * 2], a[i * 2 + 1]]); },
     /** From 1000, the warmest praise, to -1000. */
     praise: (who, much) => sim.praise(who, much),
