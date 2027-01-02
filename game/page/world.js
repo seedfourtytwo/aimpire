@@ -137,6 +137,8 @@ export async function openSimulator(bytes) {
     rift(which, t) { const a = reals(sim.rift(which, t)); return a.length ? { deep: a[0], group: [...a.slice(1)] } : null; },
     likings(which, who) { const a = reals(sim.likings(which, who)), out = []; for (let i = 0; i < a.length; i += 2) out.push({ who: a[i], much: a[i + 1] }); return out; },
     tribe(which, t) { const a = reals(sim.tribe(which, t)); if (!a.length) return null; const n = a[0]; return { people: a[1], trust: a[2], spent: a.slice(3, 3 + n), likes: a.slice(3 + n, 3 + 2 * n), yours: a.slice(3 + 2 * n, 3 + 3 * n), first: a.slice(3 + 3 * n, 3 + 4 * n), last: a.slice(3 + 4 * n) }; },
+    /** How a people is fed: { share: of what they use up, eaten, or null, each: [for how many days one try of a doing fed one person, lately] }. */
+    fare(which, t) { const a = reals(sim.fare(which, t)), spent = this.tribe(which, t)?.spent; if (!a.length || !spent) return null; return { share: a[0] < 0 ? null : a[0], each: [...spent].map((n, d) => n > 0.5 ? a[2 + d] * a[1] / n : null) }; },
     spots(which, t) { const a = reals(sim.spots(which, t)), out = []; for (let i = 0; i < a.length; i += 3) out.push({ x: a[i], z: a[i + 1], feels: a[i + 2] }); return out; },
     /** What was called out in the last seconds: how many heard it, took it for what was meant, or for something else. */
     calls(which) { const a = reals(sim.calls(which)), out = []; for (let i = 0; i < a.length; i += 5) out.push({ who: a[i], sound: a[i + 1], heard: a[i + 2], right: a[i + 3], wrong: a[i + 4] }); return out; },

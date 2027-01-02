@@ -30,6 +30,7 @@ pub mod ages;
 pub mod beliefs;
 pub mod body;
 pub mod bonds;
+pub mod fare;
 mod flame;
 pub mod gifts;
 pub mod ground;
@@ -416,6 +417,7 @@ impl People {
                 }
                 let food = nature::got(tried.gave, skill)[1] + self.helped(i, tried.doing, tried.gave);
                 self.tribes[self.bodies[i].tribe as usize].spent[tried.doing] += 1.0;
+                self.tribes[self.bodies[i].tribe as usize].fare.gave[tried.doing] += food.max(0.0);
                 if tried.doing == BURNS && gives > 0.5 {
                     Ground::cut(land, self.home(i), &mut self.luck);
                 }
@@ -552,6 +554,7 @@ impl Part for People {
             self.spoil(step, land);
             self.heaps.rot(land);
             self.bodies.iter_mut().for_each(Body::fray);
+            self.day_of_meals();
             for (t, tribe) in self.tribes.iter_mut().enumerate() {
                 tribe.fade();
                 Ground::tread(land, tribe.home, self.bodies.iter().filter(|b| b.tribe as usize == t).count());

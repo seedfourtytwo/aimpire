@@ -314,6 +314,7 @@ impl super::Tribe {
     /// A day passes, and memories fade.
     pub(super) fn fade(&mut self) {
         self.spent.iter_mut().for_each(|s| *s *= 0.8);
+        self.fare.fade();
         for (spots, left) in [(&mut self.spots, 0.97), (&mut self.shuns, 0.93)] {
             spots.iter_mut().for_each(|s| s.feels *= left);
             spots.retain(|s| s.feels.abs() > 0.05);

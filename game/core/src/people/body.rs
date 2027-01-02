@@ -33,7 +33,7 @@ const ASIDE: [(f32, f32); 7] = [(1.0, 0.0), (0.9397, 0.342), (0.9397, -0.342), (
 const PACE: f32 = 1.8;
 /// How much thirst and hunger grow in a second, and cold at freezing point.
 const DRIES: f32 = 0.0035;
-const HUNGERS: f32 = 0.004;
+pub(super) const HUNGERS: f32 = 0.004;
 const COOLS: f32 = 0.008;
 /// How much more food a naked body needs at freezing point, against a mild day: it burns food to stay warm.
 const BURNS_MORE: f32 = 1.0;
@@ -143,6 +143,9 @@ pub struct Body {
     pub parent: Option<u32>,
     /// Metres from the middle of the land.
     pub at: [f32; 2],
+    /// Hunger stilled and grown since this morning, for `fare.rs`.
+    pub ate: f32,
+    pub used: f32,
     /// Water, food and warmth it lacks, 0 to 1.
     pub wants: [f32; NEEDS],
     /// 1 is healthy. At 0 it dies.
@@ -198,6 +201,8 @@ impl Body {
             born,
             parent,
             at,
+            ate: 0.0,
+            used: 0.0,
             wants: [0.3; NEEDS],
             strength: 1.0,
             trust: 0.0,
@@ -308,9 +313,11 @@ impl Body {
     }
 
     pub fn feel(&mut self, gave: [f32; NEEDS]) {
+        let hungry = self.wants[1];
         for (want, gave) in self.wants.iter_mut().zip(gave) {
             *want = (*want - STILLS * gave).clamp(0.0, 1.0);
         }
+        self.ate += hungry - self.wants[1];
     }
 
     /// Put it on and keep it on, if it keeps warm at all.
@@ -336,6 +343,7 @@ impl Body {
         // What they wear keeps the cold out wherever they go.
         let chill = ((MILD - heat) / MILD).clamp(0.0, 1.5) / (1.0 + self.worn.as_ref().map_or(0.0, |w| w.warm));
         let (cold, hungers) = (COOLS * chill, HUNGERS * (1.0 + BURNS_MORE * chill));
+        self.used += hungers * seconds;
         for (want, grows) in self.wants.iter_mut().zip([DRIES, hungers, cold - if heat > MILD { COOLS } else { 0.0 }]) {
             *want = (*want + grows * seconds).clamp(0.0, 1.0);
         }

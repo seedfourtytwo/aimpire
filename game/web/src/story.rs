@@ -134,6 +134,18 @@ pub extern "C" fn tribe(which: u32, tribe: usize) -> usize {
     })
 }
 
+/// How a people is fed: what share of what their bodies used up lately they also ate, or -1, for how many mild days a unit of food feeds one
+/// person, and then the units each doing gave them lately, next to how often they did it in `tribe`.
+#[no_mangle]
+pub extern "C" fn fare(which: u32, tribe: usize) -> usize {
+    with(|d| {
+        let all = d.world(which).and_then(|w| w.people.tribes.get(tribe)).map_or(vec![], |t| {
+            [t.fare.share().unwrap_or(-1.0), aimpire_core::people::fare::feeds()].into_iter().chain(t.fare.gave).collect()
+        });
+        d.fill(all)
+    })
+}
+
 /// Places a tribe is drawn to or shuns, three numbers each: x, z and how it feels, from -1 to 1.
 #[no_mangle]
 pub extern "C" fn spots(which: u32, tribe: usize) -> usize {

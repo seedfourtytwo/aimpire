@@ -64,6 +64,8 @@ pub struct Tribe {
     pub customs: Vec<super::rites::Custom>,
     /// The best of what the last of them knew, by work and doing. New peoples may find it one day.
     pub legacy: Vec<(u32, u8)>,
+    /// How they are fed, for the player.
+    pub fare: super::fare::Fare,
 }
 
 /// How many stuffs there are.
@@ -120,6 +122,7 @@ impl Tribe {
             rift: Rift::default(),
             kept: false,
             legacy: vec![],
+            fare: super::fare::Fare::default(),
             voice: None,
             taught: vec![None; DOINGS],
             customs: vec![],

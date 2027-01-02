@@ -11,6 +11,7 @@ import { annals, complete } from './annals.js';
 import { Dreams } from './dreams.js';
 import { Dark, meaning } from './omen.js';
 import { account } from './account.js';
+import { lasts, reading } from './fare.js';
 import { Rites, held, meetings, now, tally } from './rites.js';
 import { verdict } from './verdict.js';
 import { calls } from './calls.js';
@@ -214,6 +215,12 @@ const tests = {
   async 'a people forgets what you taught'() {
     const sim = await openSimulator(fs.readFileSync(new URL('../target/wasm32-unknown-unknown/release/aimpire_web.wasm', import.meta.url))); sim.begin(3); for (let i = 0; i < 180; i++) { sim.pass(960); const p = sim.folk(LIVE)[i % sim.folk(LIVE).length]; sim.praise(p.id, 1000); }
     const top = () => [...sim.tribe(LIVE, 0).yours].map((v, d) => [v, d]).sort((a, b) => b[0] - a[0])[0], [had, d] = top(); sim.forget(0, d); ok('the taste you taught is gone', had > 0.1 && Math.abs(sim.tribe(LIVE, 0).yours[d]) < 0.01, had, sim.tribe(LIVE, 0).yours[d]);
+  },
+  async 'how a people is fed'() {
+    const spent = [0, 0, 8, 2, 0, 20, 0, 0, 0, 0, 0], yours = spent.map((_, d) => d === 5 ? 0.3 : 0), each = spent.map((n, d) => d === 5 ? 0.1 : d === 2 ? 0.5 : n ? 0.05 : null), r = reading({ share: 0.6, each }, { spent, yours });
+    ok('what would feed them better is found', r.most.doing === 5 && r.better.doing === 2 && Math.abs(r.most.part - 2 / 3) < 1e-9, r); ok('and not from a try or two', !reading({ share: 0.6, each: each.map((v, d) => d === 2 ? 0.05 : d === 3 ? 2 : v) }, { spent: spent.map((n, d) => d === 3 ? 1 : n), yours }).better); ok('hours and days', lasts(0.5) === '12 hours' && lasts(1.5) === '1.5 days' && lasts(0) === 'nothing' && lasts(0.05) === '1 hour', lasts(0.05));
+    const sim = await openSimulator(fs.readFileSync(new URL('../target/wasm32-unknown-unknown/release/aimpire_web.wasm', import.meta.url))); sim.begin(5); ok('nothing is said on the first day', sim.fare(LIVE, 0).share === null); for (let i = 0; i < 12 * 15; i++) sim.pass(960);
+    for (const t of [0, 1]) { const f = sim.fare(LIVE, t); ok('a people that lives eats about what it uses', f.share > 0.5 && f.share < 1.1, f); ok('and the tries account for food', f.each.some(v => v > 0.1) && f.each.every(v => v === null || v >= 0 && v < 20), [...f.each]); }
   },
   async 'storage that fails'() {
     const p = await open(await fresh(), () => { const put = IDBObjectStore.prototype.put; window.fail = false; IDBObjectStore.prototype.put = function (...a) { const r = put.apply(this, a); if (window.fail) this.transaction.abort(); return r; }; });
