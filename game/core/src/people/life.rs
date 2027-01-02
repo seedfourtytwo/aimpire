@@ -79,6 +79,11 @@ pub enum What {
         who: u32,
         many: u8,
     },
+    /// Somebody took a piece of a star that fell, and so many are left there.
+    Fetched {
+        who: u32,
+        left: u8,
+    },
     /// Somebody did something to people of another tribe, as listed in `strangers.rs`, for the first time in days.
     Dealt {
         who: u32,
@@ -86,6 +91,8 @@ pub enum What {
         deed: u8,
         /// Food was really taken, or they really ran. Always so for the peaceful deeds.
         won: bool,
+        /// It was a piece of a star and no food.
+        star: bool,
     },
     /// Most of a people now say what another people said first.
     Loan {
@@ -166,7 +173,7 @@ impl People {
     }
 
     /// Bodies wear, the weak and the old die, and the strong have children.
-    pub(super) fn age(&mut self, step: u64, land: &Land) {
+    pub(super) fn age(&mut self, step: u64, land: &mut Land) {
         let heat = land.heat();
         let turns_a_day = (DAY_STEPS / TURN) as f32;
         let mut gone: Vec<(u32, How, bool)> = vec![];
@@ -211,10 +218,12 @@ impl People {
         }
         for (who, how, god) in gone {
             let Some(i) = self.bodies.iter().position(|b| b.id == who) else { continue };
+            self.lets_fall(i, land);
             let tribe = self.bodies.remove(i).tribe;
             self.minds.death(who);
             self.tell(step, tribe, What::Died { who, how, god });
             if !self.bodies.iter().any(|b| b.tribe == tribe) {
+                self.leaves_behind(tribe, land);
                 self.tell(step, tribe, What::Gone);
             }
         }

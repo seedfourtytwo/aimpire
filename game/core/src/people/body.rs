@@ -5,6 +5,7 @@ use super::{
     bonds::PEOPLES,
     ground::WADES,
     speech::Heard,
+    stars::Errand,
     strangers::{Dealt, Toward},
 };
 use crate::{
@@ -101,6 +102,11 @@ pub enum Goal {
         cell: usize,
         until: u64,
     },
+    /// On the way to a star or home from there. In `stars.rs`.
+    Trip {
+        errand: Errand,
+        since: u64,
+    },
     /// Go and look at what the god set down there, with an idea what it may be good for.
     Look {
         cell: usize,
@@ -165,6 +171,8 @@ pub struct Body {
     pub called: Option<Sound>,
     /// Who does the same beside them right now.
     pub with: Option<u32>,
+    /// They have a piece of a star in their arms.
+    pub carries: bool,
     /// How they stand to each other people, and what they last did to one of them.
     pub toward: [Toward; PEOPLES],
     pub dealt: Option<Dealt>,
@@ -202,6 +210,7 @@ impl Body {
             heard: None,
             called: None,
             with: None,
+            carries: false,
             toward: Default::default(),
             dealt: None,
             pays: vec![0.5; DOINGS],
@@ -350,6 +359,13 @@ impl Body {
             Goal::Walk { cell, tries, then } => (1, *cell, u64::from(*tries), Some(then)),
             Goal::Do { cell, until, then } => (2, *cell, *until, Some(then)),
             Goal::Flee { cell, until } => (3, *cell, *until, None),
+            Goal::Trip { errand, since } => {
+                let to = match errand {
+                    Errand::Star { cell } => *cell as usize + 1,
+                    Errand::Home => 0,
+                };
+                (7, to, *since, None)
+            }
             Goal::Look { cell, plan } => (4, *cell, plan.doing as u64, None),
             Goal::Rite {
                 at,
@@ -382,6 +398,7 @@ impl Body {
         }
         self.tongue.digest(digest);
         self.devout.digest(digest);
+        digest.number(u64::from(self.carries));
         self.beliefs.iter().for_each(|b| b.digest(digest));
         self.pays.iter().chain(&self.usual).for_each(|p| digest.real(*p));
         digest.real(self.spare);

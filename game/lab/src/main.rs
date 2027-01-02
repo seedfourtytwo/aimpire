@@ -45,6 +45,7 @@ mod science;
 mod skills;
 mod speech;
 mod splits;
+mod stars;
 mod taught;
 mod teacher;
 mod traces;
@@ -184,6 +185,7 @@ fn main() {
         Some("herds") => herds::run(number(1)),
         Some("hunted") => herds::hunted(number(1), number(2)),
         Some("events") => apart::events(number(1), number(2) as u32),
+        Some("stars") => stars::run(number(1), number(2), args.get(3).is_some()),
         Some("gardens") => apart::gardens(number(1), number(2)),
         Some("lands") => apart::lands(number(1)),
         Some("apart") => apart::run(number(1), number(2)),
@@ -221,5 +223,5 @@ fn fail(why: &str) -> ! {
     exit(1)
 }
 fn usage() -> ! {
-    fail("Use: lab replay FILE | lab script SEED STEPS | lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS | lab praise WORLDS DAYS | lab carved WORLDS DAYS | lab grows WORLDS DAYS | lab splits WORLDS DAYS | lab keep WORLDS FROM | lab skills LANDS FROM [few] | lab lively LANDS FROM | lab curve LANDS FROM SKILLS | lab taught LANDS FROM SKILLS DAY DAY OPEN | lab warm WORLDS FROM | lab years WORLDS YEARS | lab herds LANDS FROM | lab apart LANDS DAYS [FROM] | lab lands LANDS | lab gardens LANDS DAYS | lab events LANDS YEARS | lab traces LANDS DAYS | lab grazing LANDS YEARS | lab heads LANDS DAYS [silent] | lab science LANDS DAYS | lab rites LANDS DAYS FROM [god] | lab paths LANDS FROM DAYS | lab meet LANDS DAYS [FROM [apart]] | lab hunted LANDS DAYS")
+    fail("Use: lab replay FILE | lab script SEED STEPS | lab each SEEDS STEPS | lab whole WORLDS DAYS | lab many WORLDS STEPS | lab tribes WORLDS DAYS | lab speech WORLDS DAYS | lab beliefs WORLDS DAYS | lab praise WORLDS DAYS | lab carved WORLDS DAYS | lab grows WORLDS DAYS | lab splits WORLDS DAYS | lab keep WORLDS FROM | lab skills LANDS FROM [few] | lab lively LANDS FROM | lab curve LANDS FROM SKILLS | lab taught LANDS FROM SKILLS DAY DAY OPEN | lab warm WORLDS FROM | lab years WORLDS YEARS | lab herds LANDS FROM | lab apart LANDS DAYS [FROM] | lab lands LANDS | lab gardens LANDS DAYS | lab stars LANDS DAYS [none] | lab meet LANDS DAYS [FROM [apart]] | lab events LANDS YEARS | lab traces LANDS DAYS | lab grazing LANDS YEARS | lab heads LANDS DAYS [silent] | lab science LANDS DAYS | lab rites LANDS DAYS FROM [god] | lab paths LANDS FROM DAYS | lab hunted LANDS DAYS")
 }

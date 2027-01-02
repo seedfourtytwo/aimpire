@@ -41,7 +41,7 @@ pub(super) fn mould(land: &mut Land, at: [f32; 2], up: bool) {
 }
 
 /// The rock comes up with everything that stands on it. What was the floor of the sea is wet sand at first.
-fn raise(l: &mut Island, i: usize, by: f32) {
+pub(super) fn raise(l: &mut Island, i: usize, by: f32) {
     let was = l.is_land(i);
     l.rock[i] = (l.rock[i] + by).min((TOP / TALL).max(l.rock[i]));
     if !was && l.is_land(i) {
@@ -53,7 +53,7 @@ fn raise(l: &mut Island, i: usize, by: f32) {
 }
 
 /// Soil goes first, and what grew in it with it; then rock. Below the sea's edge the sea comes in.
-fn dig(l: &mut Island, i: usize, by: f32) {
+pub(super) fn dig(l: &mut Island, i: usize, by: f32) {
     let soil = by.min(l.soil[i]);
     let left = 1.0 - soil / l.soil[i].max(1e-3);
     for list in [&mut l.plant, &mut l.dead, &mut l.damp] {

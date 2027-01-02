@@ -221,6 +221,10 @@ fn nobody_dies_because_a_bay_lies_on_the_way_home() {
                 swam |= b.swims;
             }
         }
+        // A rock that rolled onto them says nothing about the bay.
+        if w.people.tales.iter().any(|t| matches!(t.what, What::Died { who: d, how: How::Struck, .. } if d == who)) {
+            continue;
+        }
         // Some find a way round, and that is just as good.
         assert!(nearest < 6.0, "land {seed}: swam {swam}, came no nearer than {nearest} m");
         crossed += usize::from(swam);

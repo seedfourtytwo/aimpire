@@ -14,6 +14,7 @@ use super::{
     ground::cell,
     life::{How, What, GROWN},
     signs::{Act, Sign},
+    stars::STAR,
     stores::{ARMS, SCRAPS},
     Goal, People, SEES,
 };
@@ -27,6 +28,11 @@ pub const SHOWS: usize = 1;
 pub const HANDS: usize = 2;
 pub const GRABS: usize = 3;
 pub const DRIVES: usize = 4;
+/// How good it feels to come away with such a piece, and how bad to have lost one.
+const SHINES: f32 = 0.6;
+const MISSED: f32 = 0.45;
+/// How much a people draws others by having more of it than they have.
+const DRAWS: f32 = 0.35;
 /// How much easier each comes to whom one likes, and harder to whom one does not.
 const KIND: [f32; DEEDS] = [0.0, 0.3, 0.6, -0.6, -0.5];
 /// How much of it is a whim of the moment.
@@ -83,6 +89,8 @@ pub struct Dealt {
     pub deed: u8,
     /// False if they tried to take food or to drive somebody off, and got the worst of it.
     pub won: bool,
+    /// It was a piece of a star and no food.
+    pub star: bool,
 }
 
 /// What somebody has to tell in the evening.
@@ -110,6 +118,8 @@ pub struct Between {
     roots: std::collections::BTreeMap<u8, u8>,
     /// What each people said for each doing yesterday.
     pub(super) said: Vec<Vec<Option<crate::minds::tongue::Sound>>>,
+    /// Whether it was a piece of a star that just changed hands.
+    star: bool,
     /// How each two stood when it was last told: 1 friends, -1 enemies, 0 neither.
     moods: Vec<i8>,
 }
@@ -170,27 +180,32 @@ impl People {
         // A strong need leaves no time for manners, only for food.
         let pressed = b.wants.iter().any(|w| *w > 0.8);
         let food = self.within_grasp(i, other, people);
+        let star = !pressed && self.star_near(i, other, people);
         if pressed && (b.wants[1] < 0.8 || food.is_none()) {
             return false;
         }
         let Some(j) = other else {
             // Nobody is looking.
-            if food.is_some() && self.chooses(i, people, [true, false, false, true, false]) == GRABS {
+            if (food.is_some() || star) && self.chooses(i, people, [true, false, false, true, false]) == GRABS {
                 let good = self.grab(i, None, people);
                 self.done(i, step, people, (GRABS, true), good);
                 return true;
             }
             return false;
         };
-        let can = [!pressed, !pressed && self.has_to_show(i), !pressed && self.can_give(i, j), food.is_some(), !pressed];
+        let gives = self.can_give(i, j) || self.star_to_give(i, j);
+        let can = [!pressed, !pressed && self.has_to_show(i), !pressed && gives, food.is_some() || star, !pressed];
         let deed = self.chooses(i, people, can);
         let before = self.bodies[i].toward[people as usize].warm;
         let (mut good, won) = self.deal(i, j, deed, step);
+        let star = std::mem::take(&mut self.between.star);
         // The other answers, unless they run.
         let back = self.bodies[i].tribe;
         if free(&self.bodies[j]) && !matches!(self.bodies[j].goal, Goal::Flee { .. }) && deed != LETS {
-            let food = self.within_grasp(j, Some(i), back).is_some();
-            let can = [true, self.has_to_show(j), self.can_give(j, i), food, true];
+            let food = self.within_grasp(j, Some(i), back).is_some() || self.star_near(j, Some(i), back);
+            let gives = self.can_give(j, i) || self.star_to_give(j, i);
+            let can = [true, self.has_to_show(j), gives, food, true];
+            let empty = !self.bodies[i].carries;
             let answer = self.chooses(j, back, can);
             let lacked = self.bodies[i].wants[1];
             let (theirs, won) = self.deal(j, i, answer, step);
@@ -198,6 +213,7 @@ impl People {
             // What the answer did to them belongs to what came of their own deed.
             good += lacked - self.bodies[i].wants[1];
             good += match answer {
+                HANDS if empty && self.bodies[i].carries => SHINES,
                 SHOWS => 0.1,
                 GRABS => -0.3,
                 DRIVES => -0.4,
@@ -208,6 +224,7 @@ impl People {
         if deed == DRIVES && matches!(self.bodies[j].goal, Goal::Flee { .. }) {
             good += (-before).max(0.0) * 0.2;
         }
+        self.between.star = star;
         self.done(i, step, people, (deed, won), good);
         // Whoever fears them and does nothing goes out of their way.
         if deed == LETS && before < -0.3 {
@@ -264,6 +281,30 @@ impl People {
         (far(super::ground::middle(spot), self.bodies[i].at) < YARD).then(|| self.stores.at(spot)).flatten().map(Some)
     }
 
+    /// Whether somebody could take a piece of a star here: out of the stranger's arms, or from the heap at that people's home.
+    fn star_near(&self, i: usize, other: Option<usize>, people: u8) -> bool {
+        let (b, t) = (&self.bodies[i], &self.tribes[people as usize]);
+        !b.carries && (other.is_some_and(|j| self.bodies[j].carries) || t.have[STAR] > 0 && far(t.home, b.at) < YARD)
+    }
+
+    /// Whether somebody has a piece they could hand over: in their arms, or at home, where there has to be more than one. Nobody gives
+    /// any to those who have as much, or whose arms are full.
+    fn star_to_give(&self, i: usize, to: usize) -> bool {
+        let o = &self.bodies[to];
+        let (b, t) = (&self.bodies[i], &self.tribes[self.bodies[i].tribe as usize]);
+        let more = t.have[STAR] > self.tribes[o.tribe as usize].have[STAR];
+        !o.carries && more && (b.carries || t.have[STAR] > 1 && far(t.home, b.at) < YARD)
+    }
+
+    /// A piece goes from somebody's arms, or from that people's heap, into the arms of `to`.
+    fn passes_star(&mut self, from: Option<usize>, to: usize, people: u8) {
+        let arms = from.is_some_and(|j| std::mem::take(&mut self.bodies[j].carries));
+        if arms || self.loses(people) {
+            self.bodies[to].carries = true;
+            self.between.star = true;
+        }
+    }
+
     /// What comes to them: what they expect of it, how they feel about these people, and a whim.
     fn chooses(&mut self, i: usize, people: u8, can: [bool; DEEDS]) -> usize {
         let b = &self.bodies[i];
@@ -296,6 +337,10 @@ impl People {
         let (mut good, mut came) = (0.0, true);
         let warmer = match deed {
             SHOWS => 0.07 + 0.5 * self.show_to(i, j),
+            HANDS if !self.can_give(i, j) => {
+                self.passes_star(Some(i), j, back);
+                0.1 + SHINES
+            }
             HANDS => {
                 let much = self.bodies[i].spare.min(MEAL).min(self.takes(j));
                 self.bodies[i].spare -= much;
@@ -307,7 +352,11 @@ impl People {
                 came = self.wins(i, j);
                 if came {
                     good = self.grab(i, Some(j), people);
-                    -0.3
+                    if self.between.star {
+                        -MISSED
+                    } else {
+                        -0.3
+                    }
                 } else {
                     self.hurt(step, i, BRUISE, How::Fought, false);
                     good = -0.3;
@@ -347,6 +396,11 @@ impl People {
 
     /// Take food from somebody's hand or from a store. Returns how good it was.
     fn grab(&mut self, i: usize, from: Option<usize>, people: u8) -> f32 {
+        // Whoever is hungry reaches for food, if there is some. Otherwise what shines comes first.
+        if self.star_near(i, from, people) && (self.bodies[i].wants[1] < 0.6 || self.within_grasp(i, from, people).is_none()) {
+            self.passes_star(from, i, people);
+            return SHINES;
+        }
         let most = MEAL.min(self.takes(i));
         let much = match (self.within_grasp(i, from, people), from) {
             (Some(None), Some(j)) => {
@@ -371,9 +425,8 @@ impl People {
     /// `j` sees how `i` does something. Returns how much better that is than what they had.
     fn show_to(&mut self, i: usize, j: usize) -> f32 {
         let Some((tried, thing)) = self.bodies[i].last.as_ref() else { return 0.0 };
-        let seen = self.tribes[self.bodies[j].tribe as usize].seen;
         let (who, doing) = (self.bodies[j].id, tried.doing);
-        if !thing.kinds.iter().all(|k| k.from & !seen == 0) {
+        if !self.tribes[self.bodies[j].tribe as usize].can(thing) {
             return 0.0;
         }
         let known = Known {
@@ -386,8 +439,15 @@ impl People {
 
     /// They have done it, and learn from what came of it.
     fn done(&mut self, i: usize, step: u64, other: u8, (deed, won): (usize, bool), good: f32) {
+        let star = std::mem::take(&mut self.between.star);
         let b = &mut self.bodies[i];
-        b.dealt = Some(Dealt { step, other, deed: deed as u8, won });
+        b.dealt = Some(Dealt {
+            step,
+            other,
+            deed: deed as u8,
+            won,
+            star,
+        });
         let to = &mut b.toward[other as usize];
         to.knows = true;
         to.worth[deed] += (good.clamp(-1.0, 1.0) - to.worth[deed]) * LEARNS;
@@ -401,10 +461,21 @@ impl People {
             warmer: 0.0,
             did: Some((deed as u8, good)),
         });
-        let told =
-            |t: &super::Tale| t.tribe == tribe && t.step + NEWS * DAY_STEPS > step && matches!(t.what, What::Dealt { deed: d, other: o, won: w, .. } if d as usize == deed && o == other && w == won);
+        let told = |t: &super::Tale| {
+            t.tribe == tribe && t.step + NEWS * DAY_STEPS > step && matches!(t.what, What::Dealt { deed: d, other: o, won: w, star: s, .. } if d as usize == deed && (o, w, s) == (other, won, star))
+        };
         if deed != LETS && !self.tales.iter().rev().any(told) {
-            self.tell(step, tribe, What::Dealt { who, other, deed: deed as u8, won });
+            self.tell(
+                step,
+                tribe,
+                What::Dealt {
+                    who,
+                    other,
+                    deed: deed as u8,
+                    won,
+                    star,
+                },
+            );
         }
     }
 
@@ -415,16 +486,19 @@ impl People {
             return false;
         }
         let Some(nature) = self.minds.person(b.id).map(|p| p.nature) else { return false };
+        // Everybody has heard where there is more of what fell from the sky.
+        let own = self.tribes[b.tribe as usize].have[STAR];
+        let shines = |t: usize| if self.tribes[t].have[STAR] > own && b.toward[t].knows { DRAWS } else { 0.0 };
         let draw = |t: &Toward| (t.warm + 2.0 * t.worth.iter().skip(1).copied().fold(0.0, f32::max) * if b.wants[1] > 0.6 { 1.5 } else { 1.0 }).max(0.0);
         let living = |t: &usize| *t != b.tribe as usize && self.bodies.iter().any(|o| o.tribe as usize == *t);
         // Whoever fears them stays away.
         let pulls: Vec<(usize, f32)> = (0..self.tribes.len())
             .filter(living)
-            .map(|t| (t, &b.toward[t]))
-            .map(|(t, to)| {
+            .map(|t| (t, &b.toward[t], shines(t)))
+            .map(|(t, to, star)| {
                 (
                     t,
-                    ROAMS * (1.0 + 0.7 * nature.curious + 0.3 * nature.daring) * if to.warm < -0.2 && draw(to) < 0.1 { 0.2 } else { 1.0 + 6.0 * draw(to) },
+                    ROAMS * (1.0 + 0.7 * nature.curious + 0.3 * nature.daring) * if to.warm < -0.2 && draw(to) + star < 0.1 { 0.2 } else { 1.0 + 6.0 * (draw(to) + star) },
                 )
             })
             .collect();
@@ -552,7 +626,10 @@ impl People {
                 t.worth.iter().chain([&t.warm]).for_each(|v| digest.real(*v));
                 digest.number(t.knows.into());
             }
-            digest.number(b.dealt.map_or(0, |d| (d.step << 16) + (u64::from(d.other) << 8) + u64::from(d.deed) * 2 + u64::from(d.won) + 1));
+            digest.number(
+                b.dealt
+                    .map_or(0, |d| (d.step << 16) + (u64::from(d.other) << 8) + u64::from(d.deed) * 4 + u64::from(d.star) * 2 + u64::from(d.won) + 1),
+            );
         }
         let all = &self.between;
         all.lately.iter().flatten().for_each(|n| digest.real(*n));

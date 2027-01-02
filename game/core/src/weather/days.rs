@@ -3,12 +3,12 @@
 use super::{
     fertile,
     island::{around, Island, SIDE, YEAR},
-    seldom,
+    seldom, star,
 };
 use crate::maths::{cos, pow, sin, sqrt};
 
 type Law = fn(&mut Island);
-pub const DAY: [(&str, Law); 14] = [
+pub const DAY: [(&str, Law); 15] = [
     ("sky", sky),
     ("years", seldom::years),
     ("rain", rain),
@@ -23,6 +23,7 @@ pub const DAY: [(&str, Law); 14] = [
     ("sea ice", seldom::sea_ice),
     ("sickness", seldom::sickness),
     ("ground", fertile::fades),
+    ("stars", star::falls),
 ];
 
 pub(super) fn unit(v: f32) -> f32 {

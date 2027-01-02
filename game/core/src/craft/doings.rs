@@ -57,11 +57,12 @@ pub fn outcome(o: &Thing, doing: usize) -> [f32; 3] {
             let left = o.held(g, load, false);
             let end: Vec<usize> = (0..S).map(|y| spot(tip(&left), y)).filter(|i| left.full(*i)).collect();
             let hard = end.iter().map(|i| left.at(*i).map_or(0.0, |k| k.hard)).fold(f32::MAX, f32::min);
+            let keen = end.iter().map(|i| left.at(*i).map_or(1.0, keen)).fold(f32::MAX, f32::min);
             let food = if doing == 3 {
-                let blow = swing(&left) * tired * hard / 8.0 / (end.len() as f32).sqrt();
+                let blow = swing(&left) * tired * keen * hard / 8.0 / (end.len() as f32).sqrt();
                 0.1 + 2.7 * blow / (blow + 14.0)
             } else {
-                0.15 + 2.4 * ((tip(&left) as f32 - hand) / 9.0).min(1.0) * (hard / 5.0).min(1.0) / end.len() as f32 * tired
+                0.15 + 2.4 * ((tip(&left) as f32 - hand) / 9.0).min(1.0) * (hard / 5.0).min(1.0) * keen / end.len() as f32 * tired
             };
             [0.0, food, 0.0]
         }
@@ -112,6 +113,12 @@ pub fn outcome(o: &Thing, doing: usize) -> [f32; 3] {
             [0.0, 0.0, 1.3 * fuel / (fuel + 2.0)]
         }
     }
+}
+
+/// How much better an edge of this does than one of stone. Stone chips, so its edge has to stay thick. What is tough and hard at once can be thin.
+/// Nothing that lies on the land is both.
+fn keen(k: &super::Kind) -> f32 {
+    1.0 + ((k.pull - 5.5) / 2.5).clamp(0.0, 1.0) * ((k.hard - 3.0) / 2.0).clamp(0.0, 1.0)
 }
 
 /// More room gives more, but ever less so: a belly fills, and only so many fish swim by. `most` is never reached, `half` cells give half of it.

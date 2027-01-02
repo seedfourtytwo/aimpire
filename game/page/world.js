@@ -1,7 +1,7 @@
 // The page's only way to the simulator. Turns plain numbers and bytes into something pleasant to use.
 
 export const LIVE = 0, REPLAY = 1, STEPS_PER_SECOND = 60;
-const COVER = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow', 'sandy', 'bed', 'worn'], EVENTS = ['storm', 'flood', 'drought', 'wildfire', 'slide', 'frost', 'quake', 'lava', 'blight', 'seaice', 'veil'];
+const COVER = ['pool', 'damp', 'snow', 'plant', 'dead', 'ash', 'fire', 'lava', 'flow', 'sandy', 'bed', 'worn'], EVENTS = ['storm', 'flood', 'drought', 'wildfire', 'slide', 'frost', 'quake', 'lava', 'blight', 'seaice', 'veil', 'star'];
 const mm = metres => Math.round(metres * 1000);
 
 /** Its stuffs, and 121 cells that say which one is there, 0 for none. */
@@ -23,6 +23,11 @@ export async function openSimulator(bytes) {
     omen(which) { const [strong, takes, left, dark, can] = reals(sim.omen(which)); return { strong, takes, left, dark: dark ?? 0, can: !!can }; },
     /** True while everybody stands and looks up. */
     gazing: which => !!sim.gazing(which),
+    star: ([x, z]) => sim.act(26, mm(x), 0, mm(z)),
+    /** Days until another star can be called, what lies there of those that fell, and who has or carries how much. */
+    starWaits: which => sim.star_waits(which),
+    stars(which) { const a = reals(sim.stars(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ x: a[i], z: a[i + 1], day: a[i + 2], left: a[i + 3] }); return out; },
+    iron(which) { const n = reals(sim.homes(which)).length / 2, a = [...reals(sim.iron(which))]; return { has: a.slice(0, n), carried: a.slice(n) }; },
     dig: ([x, z]) => sim.act(24, mm(x), 0, mm(z)),
     pass: steps => sim.pass(steps),
     lift: thing => sim.act(0, thing, 0, 0),
@@ -79,7 +84,7 @@ export async function openSimulator(bytes) {
     /** Everybody alive. `doing` is -1 for nothing and 20 more for an urge; `state` is 0 thinking, 1 walking, 2 doing, 3 running away. `trust` in you, from -1 to 1. */
     /** What meals left behind: fishbones, bones, root tops, fruit and husks are kinds 0 to 4, `much` is the food they are from. */
     heaps(which) { const a = reals(sim.heaps(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ x: a[i], z: a[i + 1], kind: a[i + 2], much: a[i + 3] }); return out; },
-    folk(which) { const a = reals(sim.folk(which)), out = []; for (let i = 0; i < a.length; i += 14) out.push({ id: a[i], tribe: a[i + 1], x: a[i + 2], z: a[i + 3], age: a[i + 4], state: a[i + 5], doing: a[i + 6], strength: a[i + 7], wants: a.slice(i + 8, i + 11), carried: a[i + 11] === 1, lost: a[i + 12] === 1, trust: a[i + 13] }); return out; },
+    folk(which) { const a = reals(sim.folk(which)), out = [], iron = this.iron(which).carried; for (let i = 0; i < a.length; i += 14) out.push({ id: a[i], tribe: a[i + 1], x: a[i + 2], z: a[i + 3], age: a[i + 4], state: a[i + 5], doing: a[i + 6], strength: a[i + 7], wants: a.slice(i + 8, i + 11), carried: a[i + 11] === 1, lost: a[i + 12] === 1, trust: a[i + 13], iron: iron.includes(a[i]) }); return out; },
     /** Everybody in a rite: { who, lack, led, moves, left }, with the seconds left, or -1 for those who are done and look out for an answer. */
     rites(which) { const a = reals(sim.rites(which)), out = []; for (let i = 0; i < a.length; i += 7) out.push({ who: a[i], lack: a[i + 1], led: a[i + 2] === 1, moves: [...a.slice(i + 3, i + 6)], left: a[i + 6] }); return out; },
     /** The rites of a people: what for, the moves, who began it, first and last day, how often it was done, came true, and came from you, how often you were kind instead, and how many hold to it. */

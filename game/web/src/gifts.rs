@@ -4,7 +4,7 @@ use crate::{folk::picture, with};
 use aimpire_core::{
     craft::{thing::spot, Thing},
     minds::End,
-    people::gifts,
+    people::{gifts, ground::middle, stars::STAR},
     weather::DAY_STEPS,
 };
 
@@ -23,11 +23,11 @@ pub extern "C" fn stuffs() -> usize {
     })
 }
 
-/// For each people the stuffs its land ever had, one bit each.
+/// For each people the stuffs its land ever had, and those it has from elsewhere, one bit each.
 #[no_mangle]
 pub extern "C" fn lands(which: u32) -> usize {
     with(|d| {
-        let all = d.world(which).map_or(vec![], |w| w.people.tribes.iter().map(|t| t.seen as f32).collect());
+        let all = d.world(which).map_or(vec![], |w| w.people.tribes.iter().map(|t| t.own() as f32).collect());
         d.fill(all)
     })
 }
@@ -81,6 +81,39 @@ pub extern "C" fn dreamt(which: u32) -> usize {
                 .iter()
                 .flat_map(|o| [o.number as f32, o.who as f32, o.doing as f32, end(o.end)[0], end(o.end)[1]])
                 .collect()
+        });
+        d.fill(all)
+    })
+}
+
+/// What lies there of stars that fell, four numbers each: x, z, the day it fell or 0 if somebody dropped it there, and how many pieces are left.
+#[no_mangle]
+pub extern "C" fn stars(which: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).map_or(vec![], |w| {
+            let one = |s: &aimpire_core::weather::star::Star| {
+                let [x, z] = middle(s.cell as usize);
+                [x, z, s.day as f32, f32::from(s.left)]
+            };
+            w.land.island.stars.iter().flat_map(one).collect()
+        });
+        d.fill(all)
+    })
+}
+
+/// How many days until you can call a star down.
+#[no_mangle]
+pub extern "C" fn star_waits(which: u32) -> u32 {
+    with(|d| d.world(which).map_or(0, |w| aimpire_core::weather::star::waits(&w.land.island)))
+}
+
+/// How many pieces of stars each people has, and then the numbers of those who carry one right now.
+#[no_mangle]
+pub extern "C" fn iron(which: u32) -> usize {
+    with(|d| {
+        let all = d.world(which).map_or(vec![], |w| {
+            let has = w.people.tribes.iter().map(|t| f32::from(t.have[STAR]));
+            has.chain(w.people.bodies.iter().filter(|b| b.carries).map(|b| b.id as f32)).collect()
         });
         d.fill(all)
     })
