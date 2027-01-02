@@ -17,5 +17,11 @@ export function told(l) {
   return `They say that ${words.deed(who, l.act, whom)}${over(l.about)}, ${sense(l.feels)}.`;
 }
 
+/** The one of yours that most tell: what a people will say of you to whoever comes next, or nothing. */
+export const loudest = (sim, which, t) => sim.legends(which, t).filter(l => l.tell > 1 && l.tell * 3 >= l.of).sort((a, b) => b.tell * Math.abs(b.feels) - a.tell * Math.abs(a.feels))[0];
+
+/** News, once for each story: the day nobody is left who saw it, and it is told all the same. */
+export const outlived = (sim, which, tribes) => tribes.flatMap(t => sim.legends(which, t).filter(l => !l.saw && l.tell > 2).map(l => { const today = sim.step(which) / 14400, bent = wrong(l); return { key: `myth${t}|${l.step}`, tribe: t, worth: 20, text: ['Nobody who saw it is alive,', ` and ${l.tell} of ${l.of} ${words.tribe(t).slice(4)} still tell it. ${told(l)} ${bent ? `What really happened, ${days(today - l.day).toLowerCase()}: ${words.deed('you', l.act, l.on === null ? '' : words.name(l.on))}${over(l.doing)}.` : 'And that is how it was.'}`] }; }));
+
 /** Who tells it. */
 export const tellers = l => `${l.tell} of ${l.of} tell it, ${words.name(l.best)} most of all. ${l.saw ? `${l.saw} who saw it ${l.saw > 1 ? 'are' : 'is'} still alive` : 'Nobody who saw it is alive'}.`;

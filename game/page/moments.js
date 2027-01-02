@@ -2,6 +2,7 @@
 import { picture } from './things.js';
 import * as words from './words.js';
 import * as winter from './winter.js';
+import { outlived } from './legends.js';
 import * as story from './chain.js';
 import { calls } from './calls.js';
 
@@ -88,7 +89,7 @@ export class Moments {
     return out;
   }
   /** What became of your deeds, looked up four times a day. */
-  stories(sim, which, now) { const at = `${which}|${Math.floor(now * 4)}`; if (at !== this.storyAt) { this.storyAt = at; this.chains = story.news(sim, which, sim.homes(which).map((_, t) => t)); } return this.chains; }
+  stories(sim, which, now) { const at = `${which}|${Math.floor(now * 4)}`; if (at !== this.storyAt) { this.storyAt = at; const all = sim.homes(which).map((_, t) => t); this.chains = [...story.news(sim, which, all), ...outlived(sim, which, all)]; } return this.chains; }
   id(t) { return `${t.day}|${t.what}|${t.who}|${t.with}|${t.tribe}`; }
 
   show(m) {
