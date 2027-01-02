@@ -4,7 +4,7 @@
 //! god can let new peoples wake up there, as blank as the first. They find what the old ones left and have to guess what it was for, in
 //! the same way as they guess about a gift (`gifts.rs`), and mostly they will guess something else.
 
-use super::{bonds::PEOPLES, ground, tribe::TRIBES, Gift, People, What};
+use super::{bonds::PEOPLES, gifts::MOST, ground, tribe::TRIBES, Gift, People, What};
 use crate::{land::Land, maths};
 
 /// How many things of the old peoples the new ones can make something of.
@@ -33,7 +33,7 @@ impl People {
             return;
         }
         // What the god had earned, it had earned from those who are gone.
-        self.omen.earned = false;
+        self.omen = super::omens::Omen::default();
         self.leave_relics(step, land);
         let first = self.tribes.len();
         self.settle(step, land);
@@ -51,6 +51,8 @@ impl People {
 
     /// The best thing of each people lies around its last home, then the next best of each, and the latest peoples come first.
     fn leave_relics(&mut self, step: u64, land: &Land) {
+        // What the god gave stays. What was found in an earlier age is found anew.
+        self.gifts.retain(|g| g.of.is_none());
         let all = (0..KEEPS).flat_map(|rank| (0..self.tribes.len()).rev().map(move |t| (rank, t)));
         let found: Vec<(u32, u8, [f32; 2])> = all
             .filter_map(|(rank, t)| {
@@ -58,9 +60,8 @@ impl People {
                 let work = tribe.legacy.get(rank)?.0;
                 Some((work, t as u8, lies(tribe.home, rank, land)?))
             })
-            .take(RELICS)
+            .take(RELICS.min(MOST - self.gifts.len()))
             .collect();
-        self.gifts.clear();
         for (old, of, at) in found {
             let Some(work) = self.minds.left_over(step, old) else { continue };
             let thing = self.minds.works[&work].thing.clone();

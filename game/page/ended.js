@@ -5,7 +5,7 @@ import * as words from './words.js';
 
 const { el, pic } = sheets, cap = s => s[0].toUpperCase() + s.slice(1);
 
-/** `yours`: lines about what the player caused. `does`: { wake, again, fresh, story }, where `wake` is missing if no more peoples can come. */
+/** `yours`: lines about what the player caused. `does`: { wake, again, fresh, story, old }, where `wake` is missing if no more peoples can come, and `old` says that `fresh` brings an older land back. */
 export function ended(sim, which, yours, does) {
   const a = account(sim, which); if (!a) return false; const today = Math.floor((sim.step(which) - 1) / 28800), thing = a.things[0];
   const button = (text, more, act, cls = 'edge') => act && el('button', { cls: `${cls} choice`, onclick: () => { sheets.close(); act(); } }, el('b', {}, text), el('span', {}, more));
@@ -17,6 +17,6 @@ export function ended(sim, which, yours, does) {
     yours.length > 0 && el('h3', {}, 'Because of you'), yours.length > 0 && el('ul', { cls: 'mine' }, ...yours.slice(0, 3).map(t => el('li', {}, t))),
     el('h3', {}, 'And now'),
     button('Let new people wake here', 'Two new peoples, as blank as the first. The land stays as it is, and they may find what the old ones left and wonder what it was for.', does.wake, 'gold'),
-    button('Watch it all again', 'From the first moment, just as it happened.', does.again), button('Read their story', 'Season by season.', does.story), button('New land', 'Another island. This one can be brought back until you touch the new one.', does.fresh)]);
+    button('Watch it all again', 'From the first moment, just as it happened.', does.again), button('Read their story', 'Season by season.', does.story), !does.wake && el('p', { cls: 'soft' }, 'Eight peoples have lived here, and no more will come.'), does.old ? button('Bring my old land back', 'You have not touched this one.', does.fresh) : button('New land', 'Another island. This one can be brought back until you touch the new one.', does.fresh)]);
   return true;
 }

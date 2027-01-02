@@ -27,7 +27,7 @@ pub extern "C" fn omen(which: u32) -> usize {
                 left,
                 dark,
                 f32::from(u8::from(w.people.can_darken(w.step, &w.land))),
-                f32::from(u8::from(w.people.omen.earned)),
+                f32::from(u8::from(w.people.omen.earned && !w.people.bodies.is_empty())),
             ]
         });
         d.fill(all)
