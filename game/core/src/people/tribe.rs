@@ -62,6 +62,8 @@ pub struct Tribe {
     pub taught: Vec<Option<[u64; 2]>>,
     /// Rites done here, for the player.
     pub customs: Vec<super::rites::Custom>,
+    /// What half of them hold to, if there is such a thing.
+    pub creed: Option<super::creed::Shared>,
     /// The best of what the last of them knew, by work and doing. New peoples may find it one day.
     pub legacy: Vec<(u32, u8)>,
     /// How they are fed, for the player.
@@ -126,6 +128,7 @@ impl Tribe {
             voice: None,
             taught: vec![None; DOINGS],
             customs: vec![],
+            creed: None,
         }
     }
     /// A people that left another. It remembers what it saw and did there, and has its own story from here on.
@@ -136,6 +139,7 @@ impl Tribe {
             voice: None,
             taught: old.taught.clone(),
             customs: old.customs.clone(),
+            creed: None,
             best: old.best.clone(),
             spent: old.spent.clone(),
             spots: old.spots.clone(),

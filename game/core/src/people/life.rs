@@ -123,6 +123,17 @@ pub enum What {
         lack: u8,
         moves: [u8; 3],
     },
+    /// Half of this people now holds to a spot and what `who` once did there, and `name` is their word for it. They may have it from others.
+    Creed {
+        who: u32,
+        name: crate::minds::tongue::Sound,
+        from: Option<u8>,
+    },
+    /// What they held to is given up, and whether the god had done harm there just before.
+    Lapsed {
+        name: crate::minds::tongue::Sound,
+        god: bool,
+    },
     /// New peoples woke up on a land that was empty, this one among them.
     Woke,
     /// The sun went dark, and this is what they say it was about: `many` of the `of` grown ones. `who` said it first.
@@ -224,6 +235,7 @@ impl People {
             self.bodies.push(Body::new(who, tribe, step as i64, Some(parent), at));
             self.hand_down(parent, self.bodies.len() - 1);
             self.raise(parent, self.bodies.len() - 1);
+            self.brought_up(parent, self.bodies.len() - 1);
             self.tell(step, tribe, What::Born { who, parent });
         }
         for (who, how, god) in gone {

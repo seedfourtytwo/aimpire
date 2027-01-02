@@ -135,6 +135,7 @@ impl People {
 
     /// Everybody near enough sees an act and makes something of it.
     pub(super) fn sign(&mut self, step: u64, act: Act, at: [f32; 2], on: Option<u32>) {
+        self.at_their_spot(step, act, at);
         let target = on.and_then(|id| self.bodies.iter().position(|b| b.id == id));
         let (mut read, mut felt) = (vec![], vec![]);
         for i in 0..self.bodies.len() {

@@ -13,6 +13,8 @@ pub type Sound = u16;
 const STARTS: [&str; 12] = ["b", "d", "g", "h", "k", "l", "m", "n", "r", "s", "t", "w"];
 const VOWELS: [&str; 5] = ["a", "e", "i", "o", "u"];
 const SYLLABLES: u16 = 60;
+/// A sound has two halves, and this many sounds share the first.
+pub const HALF: u16 = SYLLABLES;
 pub const SOUNDS: u16 = SYLLABLES * SYLLABLES;
 /// How many sounds somebody remembers. The weakest is forgotten first.
 const REMEMBERS: usize = 32;

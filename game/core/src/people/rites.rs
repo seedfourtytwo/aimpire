@@ -76,6 +76,8 @@ pub struct Hope {
     led: bool,
     /// Who that was.
     by: u32,
+    /// What the one who began holds to, or what may come of this.
+    pub creed: super::creed::Creed,
 }
 
 /// What became of a rite in one people, for the player to see. Nobody in the land counts like this.
@@ -174,10 +176,15 @@ impl People {
         let (at, tribe) = (b.at, &self.tribes[b.tribe as usize]);
         let loved = tribe.spots.iter().filter(|s| s.feels > 0.1 && far(s.at, at) < DRAWN && land.footing(s.at[0], s.at[1]) > 0.0);
         let middle = loved.max_by(|a, b| a.feels.total_cmp(&b.feels)).map_or(at, |s| s.at);
+        let creed = self.calls_to_mind(i, step, middle, moves, land);
+        let (middle, moves) = (creed.at, creed.moves);
+        let (b, home) = (&self.bodies[i], self.bodies[i].tribe as usize);
+        let (at, faith) = (b.at, faith.max(creed.deep));
         let until = step + TAKES + (far(middle, at) / 1.8 * STEPS_PER_SECOND as f32) as u64;
-        let joins: Vec<usize> = (0..self.bodies.len()).filter(|j| *j != i && self.would_join(*j, i, step)).collect();
+        // Friends of another people may stand with them.
+        let joins: Vec<usize> = self.company(i, NEAR).into_iter().filter(|j| self.would_join(*j, i, step)).collect();
         let many = joins.len() + 1;
-        let (who, tribe) = (self.bodies[i].id, self.bodies[i].tribe as usize);
+        let who = self.bodies[i].id;
         for (n, j) in std::iter::once(i).chain(joins).enumerate() {
             let around = n as f32 / many as f32 * std::f32::consts::TAU;
             let wide = if many > 1 { APART.max(many as f32 * 0.35) } else { 0.0 };
@@ -194,10 +201,11 @@ impl People {
                 faith,
                 led: n == 0,
                 by: who,
+                creed: Box::new(creed.clone()),
                 back: Box::new(back),
             };
         }
-        self.tribes[tribe].custom(moves, lack, who, step).times += 1;
+        self.tribes[home].custom(moves, lack, who, step).times += 1;
         true
     }
 
@@ -240,11 +248,9 @@ impl People {
     fn would_join(&self, j: usize, i: usize, step: u64) -> bool {
         let (b, lead) = (&self.bodies[j], &self.bodies[i]);
         let free = matches!(&b.goal, Goal::Think | Goal::Walk { then: Busy::Try(_), .. } | Goal::Do { then: Busy::Try(_), .. });
-        free && b.tribe == lead.tribe
-            && !(b.parent.is_some() && b.days(step) < WALKS)
+        free && !(b.parent.is_some() && b.days(step) < WALKS)
             && !b.swims
             && b.strength > 0.3
-            && far(b.at, lead.at) < NEAR
             && b.wants.iter().all(|w| *w < URGENT)
             && b.devout.hope.is_none()
             && b.likes(lead.id) + b.heeds(lead.id) > SHUNS
@@ -261,6 +267,7 @@ impl People {
             faith,
             led,
             by,
+            creed,
             back,
         } = goal
         else {
@@ -283,6 +290,7 @@ impl People {
                 faith,
                 led,
                 by,
+                creed,
                 back,
             };
             return;
@@ -296,6 +304,7 @@ impl People {
             goal => goal,
         };
         let heat = land.heat();
+        self.leaves_stone(&creed, step);
         self.bodies[i].devout.hope = Some(Hope {
             moves,
             lack,
@@ -304,6 +313,7 @@ impl People {
             heat,
             led,
             by,
+            creed: *creed,
         });
         // Whoever joined takes over some of the faith of the one who began, and not always the right moves.
         if !led && faith > 0.0 {
@@ -351,9 +361,10 @@ impl People {
             if !angry && !came && !kind && !over {
                 continue;
             }
+            let good = (came || kind) && !angry;
+            self.learns(i, &hope, good, god || kind, angry);
             let b = &mut self.bodies[i];
             b.devout.hope = None;
-            let good = (came || kind) && !angry;
             if self.listens && !hope.led {
                 b.followed(hope.by, if good { super::heed::ANSWERED } else { 0.0 });
             }
