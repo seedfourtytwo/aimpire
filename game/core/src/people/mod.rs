@@ -270,7 +270,7 @@ impl People {
         self.weigh_beliefs(i, step, land);
         let known = self.minds.person(self.bodies[i].id).map(|p| &p.known);
         let urge = self.bodies[i].urge(known);
-        let kept = urge.filter(|n| *n == 1).and_then(|_| self.stores.near(self.home(i)));
+        let kept = urge.filter(|n| *n == 1).and_then(|_| self.stores.near(self.home(i)).or_else(|| self.left_behind(i)));
         let then = match urge {
             Some(need) => {
                 // Whoever starves reaches for what they know works here, and only without that for bare hands.
@@ -548,6 +548,7 @@ impl Part for People {
             self.tell_stories(step, land);
             self.customs(step);
             self.tell_of_strangers(step);
+            self.weigh_stars();
             self.borrows(step);
             self.listen(step);
             self.look_around(land);

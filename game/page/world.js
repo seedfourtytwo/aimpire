@@ -31,7 +31,7 @@ export async function openSimulator(bytes) {
     gazing: which => !!sim.gazing(which),
     star: ([x, z]) => sim.act(26, mm(x), 0, mm(z)),
     /** Days until another star can be called, what lies there of those that fell, and who has or carries how much. */
-    starWaits: which => sim.star_waits(which),
+    starWaits: which => sim.star_waits(which), starCan: (which, x, z) => sim.star_can(which, x, z) === 1,
     stars(which) { const a = reals(sim.stars(which)), out = []; for (let i = 0; i < a.length; i += 4) out.push({ x: a[i], z: a[i + 1], day: a[i + 2], left: a[i + 3] }); return out; },
     iron(which) { const n = reals(sim.homes(which)).length / 2, a = [...reals(sim.iron(which))]; return { has: a.slice(0, n), carried: a.slice(n) }; },
     dig: ([x, z]) => sim.act(24, mm(x), 0, mm(z)),

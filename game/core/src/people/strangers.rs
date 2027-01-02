@@ -28,11 +28,12 @@ pub const SHOWS: usize = 1;
 pub const HANDS: usize = 2;
 pub const GRABS: usize = 3;
 pub const DRIVES: usize = 4;
-/// How good it feels to come away with such a piece, and how bad to have lost one.
-const SHINES: f32 = 0.6;
-const MISSED: f32 = 0.45;
-/// How much a people draws others by having more of it than they have.
-const DRAWS: f32 = 0.35;
+/// To lose a piece stings as any scuffle, and this much more for what it was worth to them.
+const MISSED: f32 = 0.5;
+/// How much a people draws others by having more of it than they have, for what it is worth to them.
+const DRAWS: f32 = 1.2;
+/// Nobody reaches for what is worth less to them.
+const TRIFLE: f32 = 0.05;
 /// How much easier each comes to whom one likes, and harder to whom one does not.
 const KIND: [f32; DEEDS] = [0.0, 0.3, 0.6, -0.6, -0.5];
 /// How much of it is a whim of the moment.
@@ -213,7 +214,7 @@ impl People {
             // What the answer did to them belongs to what came of their own deed.
             good += lacked - self.bodies[i].wants[1];
             good += match answer {
-                HANDS if empty && self.bodies[i].carries => SHINES,
+                HANDS if empty && self.bodies[i].carries => self.prizes(i),
                 SHOWS => 0.1,
                 GRABS => -0.3,
                 DRIVES => -0.4,
@@ -284,7 +285,7 @@ impl People {
     /// Whether somebody could take a piece of a star here: out of the stranger's arms, or from the heap at that people's home.
     fn star_near(&self, i: usize, other: Option<usize>, people: u8) -> bool {
         let (b, t) = (&self.bodies[i], &self.tribes[people as usize]);
-        !b.carries && (other.is_some_and(|j| self.bodies[j].carries) || t.have[STAR] > 0 && far(t.home, b.at) < YARD)
+        !b.carries && self.prizes(i) > TRIFLE && (other.is_some_and(|j| self.bodies[j].carries) || t.have[STAR] > 0 && far(t.home, b.at) < YARD)
     }
 
     /// Whether somebody has a piece they could hand over: in their arms, or at home, where there has to be more than one. Nobody gives
@@ -339,7 +340,7 @@ impl People {
             SHOWS => 0.07 + 0.5 * self.show_to(i, j),
             HANDS if !self.can_give(i, j) => {
                 self.passes_star(Some(i), j, back);
-                0.1 + SHINES
+                0.1 + self.prizes(j)
             }
             HANDS => {
                 let much = self.bodies[i].spare.min(MEAL).min(self.takes(j));
@@ -353,7 +354,7 @@ impl People {
                 if came {
                     good = self.grab(i, Some(j), people);
                     if self.between.star {
-                        -MISSED
+                        -0.3 - MISSED * self.prizes(j)
                     } else {
                         -0.3
                     }
@@ -399,7 +400,7 @@ impl People {
         // Whoever is hungry reaches for food, if there is some. Otherwise what shines comes first.
         if self.star_near(i, from, people) && (self.bodies[i].wants[1] < 0.6 || self.within_grasp(i, from, people).is_none()) {
             self.passes_star(from, i, people);
-            return SHINES;
+            return self.prizes(i);
         }
         let most = MEAL.min(self.takes(i));
         let much = match (self.within_grasp(i, from, people), from) {
@@ -488,7 +489,7 @@ impl People {
         let Some(nature) = self.minds.person(b.id).map(|p| p.nature) else { return false };
         // Everybody has heard where there is more of what fell from the sky.
         let own = self.tribes[b.tribe as usize].have[STAR];
-        let shines = |t: usize| if self.tribes[t].have[STAR] > own && b.toward[t].knows { DRAWS } else { 0.0 };
+        let shines = |t: usize| if self.tribes[t].have[STAR] > own && b.toward[t].knows { DRAWS * self.prizes(i) } else { 0.0 };
         let draw = |t: &Toward| (t.warm + 2.0 * t.worth.iter().skip(1).copied().fold(0.0, f32::max) * if b.wants[1] > 0.6 { 1.5 } else { 1.0 }).max(0.0);
         let living = |t: &usize| *t != b.tribe as usize && self.bodies.iter().any(|o| o.tribe as usize == *t);
         // Whoever fears them stays away.
