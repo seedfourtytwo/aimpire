@@ -87,10 +87,11 @@ fn live(seed: u64, years: u64, god: God, tells: bool) -> Life {
     life
 }
 
-/// With `off` only lands where nobody tells anything.
-pub fn run(many: u64, years: u64, from: u64, off: bool) {
+/// With `on` or `off` only the first two gods, in lands where they tell stories or don't: for what it costs.
+pub fn run(many: u64, years: u64, from: u64, cost: Option<&str>) {
+    let off = cost == Some("off");
     for (god, tells) in [(God::Kind, !off), (God::Harsh, !off), (God::Sorry, !off)] {
-        if off && god == God::Sorry {
+        if cost.is_some() && god == God::Sorry {
             continue;
         }
         let all = lands(many, from, |seed| live(seed, years, god, tells));

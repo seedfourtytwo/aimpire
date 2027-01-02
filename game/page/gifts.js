@@ -15,10 +15,10 @@ export function use(u) {
 
 export class Gifts {
   constructor(scene, look) {
-    this.look = look; this.all = []; this.key = ''; this.known = null; this.news = []; this.things = new Things(scene, 800, CELL);
+    this.look = look; this.all = []; this.key = ''; this.known = null; this.told = new Map(); this.news = []; this.things = new Things(scene, 800, CELL);
     this.rings = Array.from({ length: 6 }, () => { const m = new T.Mesh(new T.RingGeometry(1.5, 1.66, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffd76a', transparent: true, opacity: 0.85, depthWrite: false })); m.visible = false; scene.add(m); return m; });
   }
-  clear() { this.key = ''; this.all = []; this.known = null; this.news = []; this.things.start(); this.things.finish(); for (const r of this.rings) r.visible = false; }
+  clear() { this.key = ''; this.all = []; this.known = null; this.told = new Map(); this.news = []; this.things.start(); this.things.finish(); for (const r of this.rings) r.visible = false; }
 
   /** `all` as `gifts` in world.js tells them, `shape(work)` what one looks like, `day` the days since the land began. */
   show(all, shape, day) {
@@ -30,7 +30,7 @@ export class Gifts {
   /** News of every first use somebody thought of, the good ones above all. What was tried before the land was opened is none. */
   watch(all, day) {
     const tries = all.flatMap(g => g.uses.map(u => ({ ...u, work: g.work }))), id = u => `${u.work}|${u.who}|${u.doing}`, had = this.known; this.known = new Set(tries.map(id)); this.news = this.news.filter(n => day - n.day < 4); if (!had) return;
-    for (const u of tries) { if (had.has(id(u))) continue; const good = u.better > GOOD && u.gave.some(v => v > 0.15), before = all.find(g => g.work === u.work).uses.filter(o => had.has(id(o))); if (good ? before.some(o => o.doing === u.doing && o.better >= u.better) : before.length > 1 || before.some(o => o.doing === u.doing)) continue; this.news.push({ key: `gift${u.work}|${u.doing}|${good}`, day, who: u.who, tribe: u.tribe, worth: good ? 14 : 9, gift: u.work, text: [`${words.name(u.who)} tried ${all.find(g => g.work === u.work).of < 0 ? 'your gift' : 'what was left behind'} for`, ` ${use(u)}${good ? ' They will build on it.' : ''}`] }); }
+    for (const u of tries) { if (had.has(id(u))) continue; const good = u.better > GOOD && u.gave.some(v => v > 0.15), before = all.find(g => g.work === u.work).uses.filter(o => had.has(id(o))); if (good ? before.some(o => o.doing === u.doing && o.better >= u.better) : (this.told.get(u.work) ?? before.length) > 1 || before.some(o => o.doing === u.doing)) continue; if (!good) this.told.set(u.work, (this.told.get(u.work) ?? before.length) + 1); this.news.push({ key: `gift${u.work}|${u.doing}|${good}`, day, who: u.who, tribe: u.tribe, worth: good ? 14 : 9, gift: u.work, text: [`${words.name(u.who)} tried ${all.find(g => g.work === u.work).of < 0 ? 'your gift' : 'what was left behind'} for`, ` ${use(u)}${good ? ' They will build on it.' : ''}`] }); }
   }
 
   /** `hopes(gift)` says who may come, and is set from outside.

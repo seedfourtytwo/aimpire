@@ -204,7 +204,7 @@ pub extern "C" fn tales(which: u32) -> usize {
                 What::Reckons { who, cue, kind } => (21, who, u32::from(kind) * 16 + u32::from(cue)),
                 What::Doubts { cue, kind } => (22, 0, u32::from(kind) * 16 + u32::from(cue)),
                 // One more than whom it befell, or 0, and the act by its place in `signs.rs`.
-                What::Legend { on, act, .. } => (23, on.map_or(0, |o| o + 1), act as u32),
+                What::Legend { on, act, .. } => (25, on.map_or(0, |o| o + 1), act as u32),
                 What::Custom { who, lack, .. } => (13, who, u32::from(lack)),
                 What::Fetched { who, left } => (16, who, u32::from(left)),
             };
