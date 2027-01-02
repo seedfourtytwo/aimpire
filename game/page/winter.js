@@ -23,6 +23,11 @@ const worn = (sim, which, t) => sim.folk(which).filter(p => p.tribe === t && !p.
  * 13 cases, the others in 6 of 25 (RULES 21, `lab winter 16`). */
 const poorly = (sim, which, t, w) => w.winter ? worn(sim, which, t) * 3 >= sim.folk(which).filter(p => p.tribe === t).length : false;
 
+/** What winters are like here, known from the first day: 'hard', 'mild', or '' if either may come. Below 6.6 degrees 17 of 21 winters took a quarter
+ * of the people or more, above 8.5 only 1 of 22 (`core/tests/winter.txt`). */
+export function nature(sim, which) { const { winters } = sim.sky(which); return winters > 8.5 ? 'mild' : winters < 6.6 ? 'hard' : ''; }
+const SAYS = { mild: 'Winters are mild on this land and seldom take anybody.', hard: 'Winters are hard on this land, and most of them take many.', '': 'On this land one winter may be mild and the next one hard.' };
+
 export const WARM = 0.5; // from here on clothes take a third or more off the cold
 /** How many of these peoples have warm clothes on. It counts: a cold body needs more food (RULES 20, core/tests/teaching.txt). */
 export function clad(sim, which, tribes) {
@@ -78,8 +83,8 @@ export function toll(sim, which, t, w) {
 /** News of the year: { key, tribe, worth, text }. */
 export function news(sim, which) {
   const w = when(sim, which), out = [], all = alive(sim, which), n = Math.floor(sim.day(which) / w.year), poor = danger(sim, which), tribe = poor[0] ?? all[0]; if (!all.length) return out;
-  if (!w.winter && w.to <= NEAR) out.push({ key: `winter-near${n}`, tribe, worth: 30, text: [`Winter comes ${days(w.to)}.`, ` ${outlooks(sim, which)}`] });
-  if (w.winter && w.left > 20) out.push({ key: `winter${n}`, tribe, worth: 30, text: ['Winter is here.', ` It lasts ${w.left} more days. ${outlooks(sim, which)}`] });
+  if (!w.winter && w.to <= NEAR) out.push({ key: `winter-near${n}`, tribe, worth: nature(sim, which) === 'mild' ? 8 : 30, text: [`Winter comes ${days(w.to)}.`, ` ${SAYS[nature(sim, which)]}${nature(sim, which) === 'mild' ? '' : ` ${outlooks(sim, which)}`}`] });
+  if (w.winter && w.left > 20) out.push({ key: `winter${n}`, tribe, worth: nature(sim, which) === 'mild' ? 8 : 30, text: ['Winter is here.', ` It lasts ${w.left} more days. ${nature(sim, which) === 'mild' ? SAYS.mild : outlooks(sim, which)}`] });
   // Counted by the winter that ended, because the year turns while this is still news.
   if (w.since !== null && w.since <= 8) { const each = account(sim, which), yours = each.find(o => o.mine && o.share > 0); out.push({ key: `winter-over${Math.floor((w.lived - w.since) / w.year)}`, tribe: each.find(o => all.includes(o.tribe)).tribe, worth: 31, text: ['Winter is over.', ` ${each.map(o => o.text + (o === yours ? ` ${o.fed}` : '')).join(' ')}`] }); }
   return out;

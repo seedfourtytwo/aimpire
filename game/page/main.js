@@ -75,7 +75,7 @@ async function start() {
   const learn = what => { if (learnt[what]) return; learnt[what] = 1; try { localStorage.setItem('first-land-learnt', JSON.stringify(learnt)); } catch { /* shown again next time */ } };
   const hint = () => {
     const [what, text] = FIRST.find(([k]) => !learnt[k]) ?? [], w = winter.when(sim, LIVE); if (!what) return;
-    return (sim.step(LIVE) > 5 * DAY ? text.replace('Two peoples just woke up on this island. They know nothing', 'They work everything out by themselves') : text).replace('in # days winter comes', w.winter ? 'it is winter' : `winter comes ${winter.days(w.to)}`);
+    return (sim.step(LIVE) > 5 * DAY ? text.replace('Two peoples just woke up on this island. They know nothing', 'They work everything out by themselves') : text).replace('in # days winter comes', winter.nature(sim, LIVE) === 'mild' ? 'winters are mild here' : w.winter ? 'it is winter' : `winter comes ${winter.days(w.to)}`);
   };
   // The first one stays until it is done. The others go after a while and come back later.
   const hinted = {}, times = {}, idle = () => { if (!stopped && which === LIVE && !sim.folk(LIVE).length) return say('Nobody is left on this land. The menu has what can come next.', true); const h = which === LIVE && !stopped && hint(), now = performance.now(); if (h && (!learnt.meet || !(now - hinted[h] < 60000))) { hinted[h] ??= now; if (now - hinted[h] > 60000) { hinted[h] = now; times[h] = (times[h] ?? 0) + 1; } if (times[h] > 1) return write('say')(''); say(h, !learnt.meet); $('say').classList.add('hint'); } else write('say')(''); };

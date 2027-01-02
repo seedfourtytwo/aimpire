@@ -6,7 +6,7 @@ import * as story from './chain.js';
 import { calls } from './calls.js';
 
 const $ = id => document.getElementById(id), SHOWN = 24, PAUSE = 9; // seconds one stays, and seconds of quiet after it
-const BIG = 12, APART = 20, KEPT = new Set([5, 9, 12, 14, 18, 19, 20, 21]); // from which worth on news interrupts flying days, seconds of quiet after it then, and the tales that wait longer to be told
+const BIG = 12, APART = 20, KEPT = new Set([5, 9, 12, 14, 18, 19, 20, 21, 24]); // from which worth on news interrupts flying days, seconds of quiet after it then, and the tales that wait longer to be told
 const AGAIN = 2, FADE = 40; // worth a kind of news loses each time it was told, and days until half of that is forgotten
 const NEEDS = ['thirst', 'hunger', 'cold'];
 

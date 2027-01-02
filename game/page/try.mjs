@@ -128,7 +128,7 @@ const tests = {
     const none = await p.evaluate(() => land.knownFor([{ spent: [5, 5, 5, 5, 5], yours: [0, 0, 0, 0, 0] }, { spent: [5, 5, 5, 5, 5], yours: [0, 0, 0, 0, 0] }])); ok('peoples who live alike have no sign', none.every(k => k === null), none);
     const t = { first: [-1, 10], last: [-1, 20] }, at = ages => tradition(t, ages.map(age => ({ age })), 1, 60.5);
     ok('a habit has outlived them only when nobody living was there', !at([39, 40]).outlived && at([39, 12]).outlived && at([5]).days === 50.5 && !at([]).outlived && tradition(t, [], 0, 60) === null, [at([39, 40]), at([39, 12])]);
-    ok('the first words are whole', /^Two peoples just woke up on this island\. They know nothing, and winter comes in \d+ days\. Tap/.test(await p.evaluate(() => document.getElementById('say').textContent)), await p.evaluate(() => document.getElementById('say').textContent));
+    ok('the first words are whole', /^Two peoples just woke up on this island\. They know nothing, and (winter comes in \d+ days|winters are mild here)\. Tap/.test(await p.evaluate(() => document.getElementById('say').textContent)), await p.evaluate(() => document.getElementById('say').textContent));
   },
   async 'who needs you now'() {
     const p = (id, tribe, age = 20, more = {}) => ({ id, tribe, age, carried: false, strength: 1, ...more }), land = (folk, day, warm = []) => ({ folk: () => folk, sky: () => ({ year: 120 }), day: () => day, step: () => day * 14400 + 2, homes: () => [[0, 0], [9, 9]], dressed: () => warm.map(who => ({ who, warm: 0.8 })), why: () => ({ doing: 9 }) });

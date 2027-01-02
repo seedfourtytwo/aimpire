@@ -138,3 +138,11 @@ fat, which makes hungry sooner, and whoever has none goes first. Want still kill
 
 Fat does NOT foretell who will starve: 68 peoples on 24 lands (`lab ends 24 120 900`), by their mean fat on day 80, lost of want until day 115
 27 of 185 (up to 1.5 days), 50 of 200 (up to 2.1) and 20 of 173 (more). So the page shows it on bodies and promises nothing.
+
+HOW OFTEN A WINTER IS HARMLESS, AND HOW EARLY ONE CAN TELL (RULES 47, 2 January 2027, `lab chill 24 2`, no god)
+  first winter   24 lands: 7 lost nobody of want, 4 lost less than a tenth, 1 up to a quarter, 12 a quarter or more; 289 of 969 people died
+  second winter  21 lands: 11 lost nobody, 2 less than a tenth, 8 a quarter or more; 200 of 885 died
+What decides it is the land, not the year: warmth and seasons are drawn once. With 14 + warmth - 9 * seasons (`Nature::winters`), winters that
+took a quarter or more: below 6.6 degrees 17 of 21, between 6.6 and 8.5 2 of 2, above 8.5 1 of 22. So the page can say it from the first day.
+How warm the sea and the last ten days were adds little. On 3 lands nobody was left
+by the second winter, all three with hard winters. Where winter bites, it takes more than half.
