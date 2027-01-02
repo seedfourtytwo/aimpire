@@ -1,4 +1,5 @@
 // Two pages to read in peace: where a thing came from, and how the two peoples compare.
+import { meaning } from './omen.js';
 import { science } from './mind.js';
 import { picture } from './things.js';
 import { held, line, tally } from './rites.js';
@@ -59,6 +60,11 @@ export function peoples(sim, which, today, go, carve, tree, pair) {
 
 /** What an act of yours was about, as a small round picture. */
 export const badge = o => { const e = el('span', { cls: `badge ${o.good ? '' : 'bad'}` }); e.innerHTML = o.act === 5 ? POWERS.hand : o.act === 3 ? POWERS.heal : o.spot ? SPOT : DOING[o.doing] ?? POWERS.hand; return e; };
+
+/** What each people made of the dark sun. */
+export function meant(tales) {
+  open('What they made of it', [el('p', { cls: 'soft' }, 'Nobody told them. The surest of each people spoke, and the others listened or did not.'), ...tales.map(t => { const m = meaning(t); return el('div', { cls: 'creed', style: { marginTop: '12px' } }, el('h3', {}, el('span', { cls: 'dot', style: { background: COLOURS[t.tribe] } }), cap(words.tribe(t.tribe).slice(4))), el('p', { style: { fontSize: '18px' } }, `${words.name(t.who)} says that ${m.said}.`), el('p', { cls: 'soft' }, `${m.who} ${m.then}`)); })]);
+}
 
 /** The few things that are not play. */
 export function menu(items) { open('Menu', [el('div', { id: 'menu' }, ...items.filter(Boolean).map(([name, about, work, stay]) => { const b = el('button', { cls: 'edge', onclick: () => { if (!stay) close(); work(b); } }, name, el('small', {}, about)); return b; }))]); }

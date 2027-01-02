@@ -8,7 +8,7 @@
 //! met the god by chance; it takes children who grew up with it.
 
 use super::{signs::About, People, What};
-use crate::{digest::Digest, land::Land, weather::DAY_STEPS, STEPS_PER_SECOND};
+use crate::{craft::doings::DOINGS, digest::Digest, land::Land, weather::DAY_STEPS, STEPS_PER_SECOND};
 use serde::{Deserialize, Serialize};
 
 /// How long it stays dark, and how long everybody stands and looks before anybody speaks, in steps.
@@ -111,9 +111,11 @@ impl People {
     fn takes_it(&mut self, i: usize) -> Option<Take> {
         let b = &self.bodies[i];
         let mut causes: Vec<(Cause, f32, f32)> = vec![];
-        if let Some(doing) = b.last.as_ref().map(|l| l.0.doing) {
-            let likes = self.minds.person(b.id).map_or(0.0, |p| p.likes[doing].much);
-            causes.push((Cause::Ours(doing as u8), 1.0 + likes.abs(), self.deserves(i) + likes * 0.3));
+        // What they were just at, and what they love to do most.
+        let likes = |doing: usize| self.minds.person(b.id).map_or(0.0, |p| p.likes[doing].much);
+        let dearest = (0..DOINGS).max_by(|x, y| likes(*x).total_cmp(&likes(*y))).filter(|d| likes(*d) > 0.0);
+        for doing in b.last.as_ref().map(|l| l.0.doing).into_iter().chain(dearest) {
+            causes.push((Cause::Ours(doing as u8), 0.6 + likes(doing).max(0.0), self.holds_god(i, doing) + likes(doing) * 0.3));
         }
         for (t, to) in b
             .toward

@@ -49,9 +49,9 @@ const tests = {
   async 'the dark sun'() {
     const t = (w, many, of) => meaning({ with: w, work: many * 256 + of }), b = { classList: { add() {}, remove() {}, toggle() {} }, hidden: true }, said = [], did = [];
     ok('a blessing and a blame are told apart', /to bless the Blues/.test(t(16 + 1 + 32, 3, 5).said) && /because of the Blues/.test(t(16 + 1, 3, 5).said) && /3 of 5/.test(t(1, 3, 5).who) && /Nobody else/.test(t(1, 1, 5).who), t(17, 3, 5));
-    const d = new Dark({ button: b, veil: { style: {} }, look: {}, say: x => said.push(x), act: () => did.push(1) }), now = { strong: 0.1, takes: 0.33, left: 0, dark: 0, can: false };
+    const d = new Dark({ button: b, veil: { style: { setProperty() {} } }, look: {}, say: x => said.push(x), act: () => did.push(1), tales: () => heard, tell: all => told.push(...all) }), heard = [{ day: 1 }], told = [], now = { strong: 0.1, takes: 0.33, left: 0, dark: 0, can: false };
     d.watch(now, true); ok('no button while few care', b.hidden); d.watch({ ...now, strong: 0.5, can: true }, true); ok('it awakens and says so', !b.hidden && said.length === 1, said);
-    d.press(9000); ok('the first tap only asks', !did.length); d.press(9500); ok('the second does it', did.length === 1 && b.hidden); d.watch({ ...now, strong: 0.5, can: true }, false); ok('never in a replay', b.hidden);
+    d.press(9000); ok('the first tap only asks', !did.length); d.press(9500); ok('the second does it', did.length === 1 && b.hidden); d.watch(now, true); const early = told.length; heard.push({ day: 30 }, { day: 30 }); d.watch(now, true); d.watch(now, true); ok('what they made of it is shown once, all together', !early && told.length === 2, told); d.watch({ ...now, strong: 0.5, can: true }, false); ok('never in a replay', b.hidden);
   },
   async 'two who meet'() {
     const folk = [{ id: 1, tribe: 0, x: 0, z: 0 }, { id: 2, tribe: 1, x: 9, z: 0 }, { id: 3, tribe: 1, x: 2, z: 0 }], seen = new Map(), all = [{ who: 1, other: 1, deed: 3, step: 60 }, { who: 2, other: 0, deed: 0, step: 60 }], once = meetings(all, folk, seen);
