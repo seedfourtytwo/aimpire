@@ -170,6 +170,8 @@ pub struct Body {
     pub wants: [f32; NEEDS],
     /// What they have put on in good days, and live on when there is nothing to eat. From 0 to `PLUMP`.
     pub fat: f32,
+    /// Seeds of fruit they ate, which they leave wherever they go in the next day.
+    pub seeds: f32,
     /// How tall and broad it is, 1 as usual. It comes from the parent, a little changed, and stays for life.
     pub build: f32,
     /// 1 is healthy. At 0 it dies.
@@ -235,6 +237,7 @@ impl Body {
             used: 0.0,
             wants: [0.3; NEEDS],
             fat: 0.0,
+            seeds: 0.0,
             build: 1.0,
             strength: 1.0,
             trust: 0.0,
@@ -420,7 +423,7 @@ impl Body {
         self.at
             .iter()
             .chain(&self.wants)
-            .chain([&self.strength, &self.trust, &self.fat, &self.build])
+            .chain([&self.strength, &self.trust, &self.fat, &self.seeds, &self.build])
             .for_each(|x| digest.real(*x));
         self.reads.digest(digest);
         let (kind, cell, until, then) = match &self.goal {

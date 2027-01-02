@@ -79,8 +79,8 @@ export async function openSimulator(bytes) {
     shaped: which => sim.land_shaped(which),
     day: which => sim.day(which),
     /** One list a kind, one number a cell. */
-    cover(which) { const all = reals(sim.land_cover(which)).slice(), n = all.length / COVER.length, ground = reals(sim.land_ground(which)).slice(); return { ...Object.fromEntries(COVER.map((k, i) => [k, all.subarray(i * n, i * n + n)])), ...Object.fromEntries(['rich', 'baked', 'fresh'].map((k, i) => [k, ground.subarray(i * n, i * n + n)])), ice: reals(sim.land_ice(which)), trails: reals(sim.land_trails(which)) }; },
-    sky(which) { const [heat, cloud, rain, windX, windZ, bolt, shake, year, winters] = reals(sim.sky(which)); return { heat, cloud, rain, windX, windZ, bolt, shake, year, winters }; },
+    cover(which) { const all = reals(sim.land_cover(which)).slice(), n = all.length / COVER.length, ground = reals(sim.land_ground(which)).slice(); return { ...Object.fromEntries(COVER.map((k, i) => [k, all.subarray(i * n, i * n + n)])), ...Object.fromEntries(['rich', 'baked', 'fresh', 'tall', 'bush', 'needle', 'leaf', 'fruit'].map((k, i) => [k, ground.subarray(i * n, i * n + n)])), ice: reals(sim.land_ice(which)), trails: reals(sim.land_trails(which)) }; },
+    sky(which) { const [heat, cloud, rain, windX, windZ, bolt, shake, year, winters] = reals(sim.sky(which)); return { heat, cloud, rain, windX, windZ, bolt, shake, year, winters, spring: (sim.day(which) + 5) % year < 20 }; },
     /** How far today has come and how light it is, 0 to 1, and how warm. */
     hour(which) { const [hour, light, heat] = reals(sim.hour(which)); return { hour, light, heat }; },
     fires(which) { const a = reals(sim.fires(which)), out = []; for (let i = 0; i < a.length; i += 7) out.push({ id: Math.abs(a[i]), held: a[i] < 0, x: a[i + 1], z: a[i + 2], power: a[i + 3], heat: a[i + 4], smoke: a[i + 5], kg: a[i + 6] }); return out; },

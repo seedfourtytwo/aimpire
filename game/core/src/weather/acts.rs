@@ -1,7 +1,10 @@
 //! What a god's hand can do to the sky and the land. Nothing here is outside the laws: rain is water out of the same clouds,
 //! lightning needs something dry to catch, and what springs up lives on the soil and water that are there.
 
-use super::{Island, Weather};
+use super::{
+    woods::{BUSH, SORTS},
+    Island, Weather,
+};
 use crate::{
     beasts::cell,
     deed::{Deed, Spot},
@@ -115,6 +118,13 @@ fn bolt(land: &mut Land, at: [f32; 2]) {
     }
 }
 
+/// Bushes make room for whatever trees there are, by this share.
+fn trees(sorts: [f32; SORTS], share: f32) -> [f32; SORTS] {
+    let bush = sorts[BUSH] * (1.0 - 0.8 * share);
+    let more = (1.0 - bush) / (1.0 - sorts[BUSH]).max(1e-3);
+    [0, 1, 2, 3].map(|s| if s == BUSH { bush } else { sorts[s] * more })
+}
+
 /// Plants spring up as far as soil and water carry them. Where there is neither, hardly anything comes, and it withers.
 fn grove(land: &mut Land, at: [f32; 2]) {
     let l = &mut land.island;
@@ -123,6 +133,8 @@ fn grove(land: &mut Land, at: [f32; 2]) {
         let holds = (l.soil[i] * 1.2).min(1.0) * (1.0 + l.ash[i]) * wet;
         if l.pool[i] < 0.5 && l.lava[i] < 0.1 {
             l.plant[i] = l.plant[i].max((holds * (0.3 + near)).min(1.0));
+            l.tall[i] = l.tall[i].max(0.3 + 0.6 * near);
+            l.sorts[i] = trees(l.sorts[i], near);
             l.damp[i] *= 1.0 - 0.25 * near;
         }
     }

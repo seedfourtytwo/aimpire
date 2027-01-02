@@ -69,6 +69,7 @@ pub(super) fn dig(l: &mut Island, i: usize, by: f32) {
             &mut l.pool,
             &mut l.snow,
             &mut l.plant,
+            &mut l.tall,
             &mut l.dead,
             &mut l.ash,
             &mut l.fire,

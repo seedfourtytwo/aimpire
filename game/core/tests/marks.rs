@@ -79,9 +79,13 @@ fn what_many_keep_building_at_grows_and_what_is_given_up_falls() {
     land.marks.leave(at, &shelter(nature::wood()), 1, HOME, 0, false);
     let alone = land.marks.standing[0].gives(2);
     // Whoever builds something worse there still adds to it, and a better one takes the length over.
-    (0..200).for_each(|_| land.marks.leave([at[0] + 1.0, at[1]], &poor, 1, HOME, 0, false));
+    (0..200).for_each(|_| {
+        land.marks.leave([at[0] + 1.0, at[1]], &poor, 1, HOME, 0, false);
+    });
     let some = land.marks.standing[0].long;
-    (0..200).for_each(|_| land.marks.leave(at, &shelter(nature::wood()), 1, HOME, 0, false));
+    (0..200).for_each(|_| {
+        land.marks.leave(at, &shelter(nature::wood()), 1, HOME, 0, false);
+    });
     let all = &land.marks.standing;
     assert!(all.len() == 1 && some > 1.5 && all[0].long > some && all[0].long <= 8.0 && all[0].gives(2) > alone);
     let (long, before) = (all[0].long, all[0].thing.cells());
@@ -132,7 +136,9 @@ fn fire_and_stones_take_it_down() {
 
 /// Put the same thing there so often that it is as long as it gets.
 fn long(land: &mut Land, at: [f32; 2], home: [f32; 2]) {
-    (0..900).for_each(|_| land.marks.leave(at, &shelter(nature::wood()), 1, home, 0, false));
+    (0..900).for_each(|_| {
+        land.marks.leave(at, &shelter(nature::wood()), 1, home, 0, false);
+    });
 }
 
 #[test]

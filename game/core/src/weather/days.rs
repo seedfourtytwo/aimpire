@@ -8,13 +8,14 @@ use super::{
 use crate::maths::{cos, pow, sin, sqrt};
 
 type Law = fn(&mut Island);
-pub const DAY: [(&str, Law); 15] = [
+pub const DAY: [(&str, Law); 16] = [
     ("sky", sky),
     ("years", seldom::years),
     ("rain", rain),
     ("water", water),
     ("springs", springs),
     ("growth", growth),
+    ("woods", super::woods::woods),
     ("fire", fire),
     ("slide", slide),
     ("below", below),
@@ -161,17 +162,23 @@ fn springs(l: &mut Island) {
     }
 }
 
+/// How much what grows all around a spot helps what comes up there.
+const SEEDS: f32 = 0.15;
+
 /// Plants need warmth, water and soil. Ash feeds them.
 fn growth(l: &mut Island) {
+    let was = l.plant.clone();
     for &i in &l.order {
         let i = i as usize;
+        // A little comes up from seeds the wind brings, and much more beside a wood, so bare ground greens over from its edges.
+        let seeds = 0.015 + SEEDS * around(i).map(|(j, ..)| was[j]).sum::<f32>() / 8.0;
         let (heat, wet, p) = (l.sky.heat - l.rock[i] * 0.7, l.damp[i] / l.soil[i].max(0.05), l.plant[i]);
         let food = (l.soil[i] * 1.2).min(1.0) * (1.0 - 0.85 * unit(l.sandy[i] * 1.6 - 0.6)) * (1.0 + l.ash[i] + 0.6 * l.rich[i] + 0.6 * l.fresh[i]) * (1.0 - 0.9 * l.baked[i]);
         let mut now = p;
         if l.pool[i] > 0.5 {
             now -= 0.03 * p;
         } else if wet > 0.12 && heat > 4.0 {
-            now += 0.03 * l.vigour(i) * (p + 0.015) * (1.0 - p / food.clamp(0.05, 1.2)) * unit(wet * 2.2) * unit((heat - 4.0) / 12.0) * l.sky.sun;
+            now += 0.03 * l.vigour(i) * (p + seeds) * (1.0 - p / food.clamp(0.05, 1.2)) * unit(wet * 2.2) * unit((heat - 4.0) / 12.0) * l.sky.sun;
         } else if wet < 0.05 && heat > 8.0 {
             now -= 0.018 * p;
             l.dead[i] += 0.018 * p;
@@ -217,6 +224,7 @@ fn fire(l: &mut Island) {
             }
             l.ash[i] = unit(l.ash[i] + l.plant[i] * 0.4);
             l.plant[i] *= 0.45;
+            l.fell(i, 0.5);
             l.dead[i] *= 0.3;
             l.fire[i] -= 0.34;
             if l.plant[i] < 0.03 || l.fire[i] < 0.0 {
@@ -243,6 +251,7 @@ fn slide(l: &mut Island) {
             l.soil[i] -= gone;
             l.damp[i] *= 0.3;
             l.plant[i] *= 0.15;
+            l.fell(i, 0.8);
             if l.is_land(j) {
                 l.soil[j] += gone;
                 l.plant[j] *= 0.3;

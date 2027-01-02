@@ -24,6 +24,7 @@ pub mod nature;
 pub mod seldom;
 pub mod star;
 pub mod watch;
+pub mod woods;
 
 pub use days::DAY;
 pub use island::{Bed, Dials, Island, SIDE, YEAR};

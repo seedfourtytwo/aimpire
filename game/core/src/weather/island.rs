@@ -122,6 +122,9 @@ pub struct Island {
     pub flow: Vec<f32>,
     /// 0 bare, about 1 forest.
     pub plant: Vec<f32>,
+    /// What share each sort of plant has of it, and how tall the trees have grown, 0 to 1: see `woods.rs`.
+    pub sorts: Vec<[f32; super::woods::SORTS]>,
+    pub tall: Vec<f32>,
     pub dead: Vec<f32>,
     /// Goodness left by what rotted here, clay baked hard by fires, and a god's rain still at work. In `fertile.rs`.
     pub rich: Vec<f32>,
@@ -245,6 +248,8 @@ impl Island {
             ice: none(),
             flow: none(),
             plant: none(),
+            sorts: vec![[0.25; super::woods::SORTS]; SIDE * SIDE],
+            tall: none(),
             dead: none(),
             rich: none(),
             baked: none(),
@@ -269,6 +274,8 @@ impl Island {
             }
         }
         land.lay_ground();
+        // From a stream of its own, so that the weather stays as it was.
+        super::woods::begin(&mut land, &mut Chance::new(seed, "woods", 0));
         land.sort();
         land
     }
@@ -406,6 +413,7 @@ impl Island {
             &self.snow,
             &self.ice,
             &self.plant,
+            &self.tall,
             &self.dead,
             &self.rich,
             &self.baked,
@@ -417,5 +425,6 @@ impl Island {
         ] {
             list.iter().for_each(|v| digest.real(*v));
         }
+        self.sorts.iter().flatten().for_each(|v| digest.real(*v));
     }
 }

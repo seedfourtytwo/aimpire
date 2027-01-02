@@ -1,0 +1,26 @@
+How different a land looks after years, with people on it and without (`lab lasts 8`, 8 lands, 2 January 2027).
+Share of what one sees from afar that differs: three places for a tree in each cell (what sort, how tall), and ground worn bare.
+
+                 from day 30 to day      from the same day a year before
+                 150    270    390       day 270    day 390
+RULES 49 people  0.24   0.38   0.41      0.24       0.19
+         none    0.05   0.14   0.27      0.13       0.17
+RULES 50 people  0.45   0.59   0.63      0.30       0.19
+         none    0.10   0.32   0.40      0.27       0.16
+
+Before, there was one sort of plant, and the page drew needle or leaf trees by place alone, so a part of the gain is that there is more to see.
+From the second year to the third, a land does not change faster than before: small lands with forty people are worn down by then.
+
+Why lands looked alike in later years: on a small dry land with 40 people plants covered 313 of 410 cells on day 0, 126 on day 150 and the same
+on day 180. What grew was what a cell had grown already, so a bare one stayed bare. Seeds from the cells around now help it along.
+
+A first version cut three times as many trees as it should (every little piece put on a roof took as much as a whole tree), and large lands
+were stripped too: 769 covered cells to 390 in four months. Counted by what took the plants away (feet, animals, fires, slides, cutting).
+
+What is cut (`core/tests/woods.rs`), all woods cut down at once, after 60, 120, 180 and 240 days:
+bushes 0.82 0.59 0.37 0.16, needle trees 0.14 0.32 0.45 0.52, leaf trees 0.04 0.09 0.17 0.31. Left alone: needle 0.10, leaf 0.90.
+
+Trees with fruit after 50 days: 10 to 23 in 100 where people live, next to none on the same land without them.
+
+People, 12 lands, 150 days: 37 alive a land (32 before), 92 dead of hunger in all (131), best at each use within what chance gives.
+One run each, so this only says that it did not get worse.

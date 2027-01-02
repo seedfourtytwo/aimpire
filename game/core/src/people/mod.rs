@@ -93,6 +93,8 @@ const LOOK_ON: usize = 3;
 const BEARS: f32 = 0.2;
 /// The doing that burns something, by its place in `craft/doings.rs`.
 pub const BURNS: usize = 8;
+/// The bit that wood has in `Kind::from`, by its place in `matter/nature.rs`.
+const WOOD: u32 = 1 << 10;
 /// The doing that hangs something around the shoulders.
 pub const WEARS: usize = 9;
 /// How many tries somebody remembers. Enough for a third of a life, and it keeps saves small.
@@ -455,7 +457,7 @@ impl People {
                 self.tribes[self.bodies[i].tribe as usize].spent[tried.doing] += 1.0;
                 self.tribes[self.bodies[i].tribe as usize].fare.gave[tried.doing] += food.max(0.0);
                 if tried.doing == BURNS && gives > 0.5 {
-                    Ground::cut(land, self.home(i), &mut self.luck);
+                    Ground::cut(land, self.home(i), ground::FIREWOOD, &mut self.luck);
                 }
                 if doing == stores::PUTS {
                     self.put_by(i, ground::middle(cell), &tried, &thing, senses);
@@ -468,7 +470,10 @@ impl People {
                 self.talk(i, tried.doing, &onlookers);
                 if gives > 0.3 {
                     let tribe = self.bodies[i].tribe as usize;
-                    land.marks.leave(ground::middle(cell), &thing, doing, self.tribes[tribe].home, tribe, stands);
+                    let built = land.marks.leave(ground::middle(cell), &thing, doing, self.tribes[tribe].home, tribe, stands);
+                    if built > 0.0 && thing.kinds.iter().any(|k| k.from & WOOD != 0) {
+                        Ground::cut(land, self.home(i), ground::TIMBER * built.min(1.0), &mut self.luck);
+                    }
                 }
                 if tried.doing == WEARS {
                     self.bodies[i].dress(&thing, tried.gave[2]);
@@ -492,6 +497,10 @@ impl People {
         }
         self.ground.take(cell, doing, took);
         Ground::leave_behind(land, cell, self.home(i), doing, took);
+        // The seeds of fruit are in them until tomorrow.
+        if took > 0.0 && (doing == 5 || doing == ground::RAW && self.ground.gives(land, cell, 5) > 0.1) {
+            self.bodies[i].seeds = 1.0;
+        }
         self.read_stones(i, land);
     }
 
@@ -617,6 +626,7 @@ impl Part for People {
         if step.is_multiple_of(STEPS_PER_SECOND) {
             self.watch_god(step);
             self.look_out(step, land);
+            self.sow(land);
         }
         for i in 0..self.bodies.len() {
             self.live(i, step, land);
