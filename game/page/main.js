@@ -18,7 +18,7 @@ import { Mind } from './mind.js';
 import * as away from './away.js';
 import { Dreams } from './dreams.js';
 import { Rites, meetings } from './rites.js';
-import { Dark } from './omen.js'; import { told as tied } from './flows.js'; import { ended } from './ended.js'; import { fed } from './fed.js'; import { DEALS, SUN } from './icons.js';
+import { Dark } from './omen.js'; import { told as tied } from './flows.js'; import { ended } from './ended.js'; import { fed } from './fed.js'; import { Follow } from './follow.js'; import { DEALS, SUN } from './icons.js';
 import { LACKS } from './need.js';
 import { ideas } from './ideas.js';
 import { bench } from './shape.js';
@@ -92,6 +92,7 @@ async function start() {
 
   const today = () => Math.floor((sim.step(which) - 1) / DAY), sound = new Sound(), bubbles = new Bubbles($('over'), look), needs = new Needs($('over'), look), moments = new Moments(m => { sound.play('tap'); if (m.at) { card.leave(); if (m.power) { const b = document.querySelector(`[data-power=${m.power}]`); b?.classList.add('asked'); setTimeout(() => b?.classList.remove('asked'), 15000); } return look.goTo(m.at[0], m.at[1], m.near ?? 34); } if (m.who === undefined) return home(m.tribe); const now = sim.why(which, m.who); if (m.work && now?.work !== m.work && sim.line(which, m.work).length) return sheets.family(sim, which, m.work, today()); if (!look.folk.places.has(m.who)) { home(m.tribe ?? 0); return say(`${words.name(m.who)} is gone.`); } card.meet(m.who); });
   const card = new Card({ hungry: t => whyHungry(t), look, sim: () => sim, which: () => which, say, learn, idle, changed: () => keeping.save(), today, bubbles, press, sound });
+  const follow = new Follow({ look, sim: () => sim, which: () => which, say, meet: id => { const p = look.folk.all.find(q => q.id === id); if (!p) return; look.goTo(p.x, p.z, Math.min(look.away, 26)); card.meet(id); }, flying: () => flying, slow: () => slows() });
   const mind = new Mind({ meet: id => { card.meet(id); mind.look(id); }, sim: () => sim, which: () => which }); press('look', () => { const { id } = card; if (id !== null) { card.waits = false; mind.look(id); } }, false);
   // What the land does to them is worth a look, if there is still something to see.
   moments.land = () => Object.entries({ flood: 'The water rises over the land.', wildfire: 'The dry land burns.', lava: 'Lava runs down the mountain.', slide: 'A hillside slid down.', star: 'A star fell from the sky.' }).flatMap(([what, text]) => { const n = sim.news(which).findLast(n => n.what === what && seen - n.day < 2), at = n && look.place(what); return at ? [{ key: `land${what}|${Math.floor(n.day / 5)}`, at, worth: 9, text: [text, ' Tap to see it.'] }] : []; }).concat(needs.news, look.standards.news, look.works.news, dreams.news, rites.news, flying ? [] : rites.asks, look.gifts.news.map(n => ({ ...n, thing: sim.work(which, n.gift) })));
@@ -187,7 +188,7 @@ async function start() {
     // Made under other rules, so it could never be brought back from the menu.
     if (before) { const now = sim.save(); if ([4, 5, 6, 7].some(i => before[i] !== now[i])) { const old = before; before = null; await keeping.setBeforeAside(old); } }
     if (sim.holding()) sim.drop(); // the page was closed with something in the hand
-    if (back) text = await meantime() || text;
+    if (back) text = await meantime() || text; const pal = back ? follow.back() : (follow.clear(), ''); if (text) text += pal;
     mood.remove('waking'); stopped = false; show(LIVE); if (text) say(text); else idle(); if (!sim.folk(LIVE).length) idle(); keeping.save();
   }
   press('here', wake);
@@ -203,8 +204,8 @@ async function start() {
   async function fresh() {
     if (broken) { mood.add('waking'); sim = await openSimulator(code); broken = false; return wake(); }
     quiet();
-    if (untouched()) { const now = sim.save(); if (!sim.open(before)) return say('The old land couldn’t be opened.'); before = null; keeping.swap(now); show(LIVE); say('Your old land is back.'); }
-    else { before = sim.save(); sim.begin(newSeed()); keeping.swap(before); show(LIVE); say('A new land. The menu brings your old one back until you do something here.'); }
+    if (untouched()) { const now = sim.save(); if (!sim.open(before)) return say('The old land couldn’t be opened.'); before = null; keeping.swap(now); show(LIVE); say(`Your old land is back.${follow.back()}`); }
+    else { before = sim.save(); sim.begin(newSeed()); keeping.swap(before); show(LIVE); follow.back(); say('A new land. The menu brings your old one back until you do something here.'); }
   }
   // Watching it again: the simulator starts over and is handed the same deeds. Nothing was filmed.
   function again() {
@@ -283,16 +284,16 @@ async function start() {
     }
     if (!broken) mood.remove('broken');
     if (reading && !stopped) people(); // whoever is healed while time stands still gets up at once
-    look.draw(over && which === REPLAY ? 1 : owed, dt, which === LIVE ? hand.holding?.target.stone ?? null : null); bubbles.draw(dt); needs.draw(id => bubbles.all.some(b => b.who === id)); hand.draw(dt, { shows: !stopped && which === LIVE });
+    look.draw(over && which === REPLAY ? 1 : owed, dt, which === LIVE ? hand.holding?.target.stone ?? null : null); bubbles.draw(dt); follow.draw(); needs.draw(id => bubbles.all.some(b => b.who === id)); hand.draw(dt, { shows: !stopped && which === LIVE });
     if (now > hush && !stopped) { hush = Infinity; idle(); }
     if (resume && now > resume && !hand.holding && look.folk.chosen === null && !sheets.isOpen()) { resume = 0; if (!paused && !stopped && which === LIVE) fly(true); }
     if (now > age && !broken && !stopped) {
-      age = now + 200; card.show(); if (mind.open && card.id !== mind.who) card.id === null ? mind.close() : (card.waits = false, mind.look(card.id)); mind.show(); dreams.watch(sim, which, sim.step(which) / DAY); rites.watch(sim, which, look.folk.all, sim.step(which) / DAY); look.folk.rites = rites.now; look.folk.voices = new Set(sim.voices(which).map(v => v.who)); if (!flying) strangers(); dark.watch(sim.omen(which), which === LIVE); if (sim.gazing(which)) look.folk.rites = new Map(look.folk.all.filter(p => !p.carried).map(p => [p.id, { moves: [0, 0, 0], left: 6 }])); if (!flying) for (const r of rites.begun) bubbles.add(r.who, LACKS[r.lack]); signs(); if (!flying && which === LIVE && look.away < 60) bubbles.read(sim.readings(which)), bubbles.call(sim.calls(which), words.spell, sound, look.folk.chosen); const s = sim.sky(which); sound.air({ rain: s.rain, wind: Math.hypot(s.windX, s.windZ), light: look.day.light, fires: look.blaze.all.length, near: Math.max(0, Math.min(1, (45 - look.away) / 30)) }); if (++beat % 5 === 0) { counts(); if (which === REPLAY) caption(); if (which === LIVE && !reading) moments.look(sim, which, look.folk, mood.contains('meet') || !!hand.holding, flying); }
+      age = now + 200; card.show(); follow.watch(); if (mind.open && card.id !== mind.who) card.id === null ? mind.close() : (card.waits = false, mind.look(card.id)); mind.show(); dreams.watch(sim, which, sim.step(which) / DAY); rites.watch(sim, which, look.folk.all, sim.step(which) / DAY); look.folk.rites = rites.now; look.folk.voices = new Set(sim.voices(which).map(v => v.who)); if (!flying) strangers(); dark.watch(sim.omen(which), which === LIVE); if (sim.gazing(which)) look.folk.rites = new Map(look.folk.all.filter(p => !p.carried).map(p => [p.id, { moves: [0, 0, 0], left: 6 }])); if (!flying) for (const r of rites.begun) bubbles.add(r.who, LACKS[r.lack]); signs(); if (!flying && which === LIVE && look.away < 60) bubbles.read(sim.readings(which)), bubbles.call(sim.calls(which), words.spell, sound, look.folk.chosen); const s = sim.sky(which); sound.air({ rain: s.rain, wind: Math.hypot(s.windX, s.windZ), light: look.day.light, fires: look.blaze.all.length, near: Math.max(0, Math.min(1, (45 - look.away) / 30)) }); if (++beat % 5 === 0) { counts(); if (which === REPLAY) caption(); if (which === LIVE && !reading) moments.look(sim, which, look.folk, mood.contains('meet') || !!hand.holding, flying); }
       if (which === REPLAY) $('fill').style.width = `${sim.step(REPLAY) / Math.max(1, sim.step(LIVE)) * 100}%`;
     }
   }
   // For checks from outside: what is on the screen, without looking at it.
-  window.land = { knownFor, meet: id => { look.goTo(look.folk.all.find(p => p.id === id).x, look.folk.all.find(p => p.id === id).z, 26); card.meet(id); }, deals: () => sim.deals(which), get stores() { return look.pantry.all.map(s => look.onScreen(s.x, Math.max(0, look.height(s.x, s.z)), s.z)); }, get stones() { return sim.things(which); }, get deeds() { return sim.deeds(LIVE); }, get untouched() { return !!untouched(); }, where: id => { const h = look.folk.head(id); return h && look.onScreen(...h); }, carve: (x, y) => { hand.word = 7; wield('word'); hand.on.power('word', null, look.ground(x, y)); }, get carved() { return sim.carvedWords(LIVE).length; }, get people() { return look.folk.all.map(p => p.id); }, get step() { return sim.step(which); } };
+  window.land = { knownFor, get followed() { return follow.now?.id ?? null; }, meet: id => { look.goTo(look.folk.all.find(p => p.id === id).x, look.folk.all.find(p => p.id === id).z, 26); card.meet(id); }, deals: () => sim.deals(which), get stores() { return look.pantry.all.map(s => look.onScreen(s.x, Math.max(0, look.height(s.x, s.z)), s.z)); }, get stones() { return sim.things(which); }, get deeds() { return sim.deeds(LIVE); }, get untouched() { return !!untouched(); }, where: id => { const h = look.folk.head(id); return h && look.onScreen(...h); }, carve: (x, y) => { hand.word = 7; wield('word'); hand.on.power('word', null, look.ground(x, y)); }, get carved() { return sim.carvedWords(LIVE).length; }, get people() { return look.folk.all.map(p => p.id); }, get step() { return sim.step(which); } };
   await wake(); requestAnimationFrame(frame);
 }
 
