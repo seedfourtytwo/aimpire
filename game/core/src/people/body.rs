@@ -48,10 +48,12 @@ pub(super) const STILLS: f32 = 0.3;
 const FED: f32 = 0.45;
 const LEAN: f32 = 0.85;
 const FATTENS: f32 = 0.0012;
-/// The most fat a body has.
+/// The most fat a body of the usual build has.
 pub const PLUMP: f32 = 3.0;
 /// What keeps less warm than this is not worth wearing.
 const RAGS: f32 = 0.15;
+/// By how much less a starving body burns at most.
+const SLOWS: f32 = 0.35;
 /// Above this, bodies do what bodies do without being taught.
 const URGE: f32 = 0.7;
 /// How a need presses against the others. Thirst and cold kill three times sooner than hunger, so between two that are unbearable they
@@ -168,6 +170,8 @@ pub struct Body {
     pub wants: [f32; NEEDS],
     /// What they have put on in good days, and live on when there is nothing to eat. From 0 to `PLUMP`.
     pub fat: f32,
+    /// How tall and broad it is, 1 as usual. It comes from the parent, a little changed, and stays for life.
+    pub build: f32,
     /// 1 is healthy. At 0 it dies.
     pub strength: f32,
     /// What they expect of the god, from -1, only harm, to 1, only good. Everybody starts at 0.
@@ -229,6 +233,7 @@ impl Body {
             used: 0.0,
             wants: [0.3; NEEDS],
             fat: 0.0,
+            build: 1.0,
             strength: 1.0,
             trust: 0.0,
             harmed: None,
@@ -362,6 +367,13 @@ impl Body {
         }
     }
 
+    /// What its build does to a body: how much it burns, how much fat it can carry, and how fast it cools. Weight grows with the third power
+    /// of height and what a body burns a little slower than weight, so a big one lasts longer without food and a small one needs less each day.
+    /// Warmth is lost through the skin, which a big body has less of for its weight.
+    pub fn frame(build: f32) -> (f32, f32, f32) {
+        (build * build * (0.75 + 0.25 * build), build * build * build, 1.0 / build)
+    }
+
     /// Time wears on a body. `heat` is in degrees, `lee` is how much of the wind is kept off, 0 to 1.
     pub fn wear(&mut self, heat: f32, lee: f32, seconds: f32) {
         if self.strength <= 0.0 {
@@ -369,13 +381,16 @@ impl Body {
         }
         // What they wear keeps the cold out wherever they go.
         let chill = ((MILD - heat) / MILD).clamp(0.0, 1.5) * (1.0 - BITES * lee) / (1.0 + self.worn.as_ref().map_or(0.0, |w| w.warm));
-        let (cold, hungers) = (COOLS * chill, HUNGERS * (1.0 + BURNS_MORE * chill));
+        let (burns, holds, cools) = Self::frame(self.build);
+        // A body that lives on nothing any more goes slow and cold to last longer.
+        let slow = if self.fat > 0.0 { 0.0 } else { SLOWS * ((self.wants[1] - LEAN) / (1.0 - LEAN)).clamp(0.0, 1.0) };
+        let (cold, hungers) = (COOLS * chill * cools * (1.0 + slow), HUNGERS * burns * (1.0 + BURNS_MORE * chill) * (1.0 - slow));
         self.used += hungers * seconds;
         for (want, grows) in self.wants.iter_mut().zip([DRIES, hungers, cold - if heat > MILD { COOLS } else { 0.0 }]) {
             *want = (*want + grows * seconds).clamp(0.0, 1.0);
         }
         let food = &mut self.wants[1];
-        let puts_on = (FATTENS * (1.0 - *food / FED) * seconds).clamp(0.0, PLUMP - self.fat);
+        let puts_on = (FATTENS * burns * (1.0 - *food / FED) * seconds).clamp(0.0, (PLUMP * holds - self.fat).max(0.0));
         let lives_on = (*food - LEAN).clamp(0.0, self.fat);
         *food += puts_on - lives_on;
         self.fat += puts_on - lives_on;
@@ -384,7 +399,7 @@ impl Body {
         let change = if self.wants[0].max(self.wants[2]) > 0.97 {
             -1.0 / 360.0
         } else if worst > 0.97 {
-            -1.0 / 1080.0
+            -1.0 / 1900.0
         } else if worst < 0.8 {
             1.0 / 240.0
         } else {
@@ -398,7 +413,11 @@ impl Body {
         digest.number(self.born as u64);
         digest.number(u64::from(self.swims));
         digest.number(u64::from(self.parent.map_or(0, |p| p + 1)));
-        self.at.iter().chain(&self.wants).chain([&self.strength, &self.trust, &self.fat]).for_each(|x| digest.real(*x));
+        self.at
+            .iter()
+            .chain(&self.wants)
+            .chain([&self.strength, &self.trust, &self.fat, &self.build])
+            .for_each(|x| digest.real(*x));
         self.reads.digest(digest);
         let (kind, cell, until, then) = match &self.goal {
             Goal::Think => (0, 0, 0, None),
