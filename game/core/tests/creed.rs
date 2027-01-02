@@ -9,6 +9,9 @@ use aimpire_core::{
 
 const LANDS: u64 = 6;
 
+/// Peoples that hold to something and peoples in all, left alone, after rain and after lightning; heaps; and how many blamed the god.
+type Seen = ((usize, usize), (usize, usize), (usize, usize), usize, usize);
+
 fn mm(at: [f32; 2]) -> [i32; 3] {
     [(at[0] * 1000.0) as i32, 0, (at[1] * 1000.0) as i32]
 }
@@ -67,7 +70,7 @@ fn an_answering_god_makes_customs_last_and_lightning_ends_them() {
         (count(&alone), before, count(&fed), heaps, blamed)
     });
     println!("alone, fed, struck, heaps, blamed: {lands:?}");
-    let sum = |of: fn(&((usize, usize), (usize, usize), (usize, usize), usize, usize)) -> usize| lands.iter().map(of).sum::<usize>();
+    let sum = |of: fn(&Seen) -> usize| lands.iter().map(of).sum::<usize>();
     assert!(sum(|l| l.1 .0) >= sum(|l| l.0 .0) + 4, "a god who answers is held to");
     assert!(sum(|l| l.0 .0) * 2 < sum(|l| l.0 .1), "most peoples left alone have nothing of the kind so early");
     assert!(sum(|l| l.2 .0) * 2 <= sum(|l| l.1 .0), "and it is the god's to lose");

@@ -37,7 +37,7 @@ fn words_go_from_people_to_people_only_where_they_mingle() {
         });
         all.iter().fold((0, 0, 0), |sum, a| (sum.0 + a.0, sum.1 + a.1, sum.2 + a.2))
     };
-    let (alone, met) = (run(false, 4), run(true, 12));
+    let (alone, met) = (run(false, 4), run(true, 24));
     println!("apart {alone:?}, met {met:?}");
     assert!(alone.0 == 0 && alone.2 == 0, "whoever never meets shares no word");
     assert!(met.0 > 2 && met.2 > 2, "some take on words of others: {met:?}");

@@ -57,7 +57,7 @@ fn sounds_come_to_mean_something() {
     assert!(words > 75.0 && words > one_sound + 20.0);
 }
 
-/// Neighbours who met now and then take over a word: on 1 of 12 lands both said the same for water. So this counts four lands together.
+/// Neighbours who met now and then take over a word: on 1 of 12 lands both said the same for water. So this counts twelve lands together.
 #[test]
 fn two_peoples_have_words_of_their_own() {
     let one = |seed| {
@@ -71,9 +71,10 @@ fn two_peoples_have_words_of_their_own() {
         [a.iter().filter(|w| b.contains(w)).count(), a.len()]
     };
     let all: Vec<[usize; 2]> = std::thread::scope(|s| {
-        let hands: Vec<_> = (1..=4).map(|seed| s.spawn(move || one(seed))).collect();
+        let hands: Vec<_> = (1..=12).map(|seed| s.spawn(move || one(seed))).collect();
         hands.into_iter().map(|h| h.join().expect("a land crashed")).collect()
     });
+    println!("{all:?}");
     let [same, of] = [0, 1].map(|k| all.iter().map(|a| a[k]).sum::<usize>());
     assert!(same * 10 < of, "{same} of {of} words are the same");
 }

@@ -98,7 +98,12 @@ fn a_dropped_stone_kills_by_accident() {
 fn a_stone_kills(seed: u64) -> bool {
     let mut w = busy(seed);
     let still = |b: &&Body| matches!(b.goal, aimpire_core::people::Goal::Do { until, .. } if until > w.step + 90);
-    let Some(b) = w.people.bodies.iter().find(still) else {
+    // Beside a boulder the stone would land on that.
+    let open = |b: &&Body| {
+        let away = |n: usize| w.things.body(n).translation();
+        (0..w.things.all.len()).all(|n| (away(n).x - b.at[0]).hypot(away(n).z - b.at[1]) > w.things.all[n].wide + 1.0)
+    };
+    let Some(b) = w.people.bodies.iter().filter(still).find(open) else {
         return false;
     };
     let (who, at) = (b.id, b.at);
