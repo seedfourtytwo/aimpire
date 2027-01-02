@@ -1,0 +1,185 @@
+diff -ru -x node_modules -x dist -x styles.js -x looks.js /tmp/gamewt/game/page/away.js /tmp/gamewt/game/page-looks/away.js
+--- /tmp/gamewt/game/page/away.js	2027-01-02 15:22:35.804653711 +0000
++++ /tmp/gamewt/game/page-looks/away.js	2027-01-02 15:32:20.798337924 +0000
+@@ -4,7 +4,7 @@
+ import * as winter from './winter.js';
+ import * as words from './words.js';
+ 
+-const HOUR = 3600e3, MOST = 10, DAY = 14400, PART = 720, LEFT = 'first-land-left', SPOT = 'first-land-view'; // days at most, steps in a day, steps done between two looks at the clock
++const HOUR = 3600e3, MOST = 10, DAY = 14400, PART = 720, LEFT = 'looks-land-left', SPOT = 'looks-land-view'; // days at most, steps in a day, steps done between two looks at the clock
+ const ask = (f, other) => { try { return f(); } catch { return other; } }; // a browser that keeps nothing
+ 
+ /** Remember that you were here just now, with which land. */
+diff -ru -x node_modules -x dist -x styles.js -x looks.js /tmp/gamewt/game/page/build.mjs /tmp/gamewt/game/page-looks/build.mjs
+--- /tmp/gamewt/game/page/build.mjs	2027-01-02 15:22:35.804653711 +0000
++++ /tmp/gamewt/game/page-looks/build.mjs	2027-01-02 15:32:20.803027829 +0000
+@@ -7,5 +7,5 @@
+ const { outputFiles: [{ text }] } = await build({ entryPoints: [here('main.js').pathname], bundle: true, minify: true, format: 'iife', charset: 'utf8', write: false });
+ if (/<\/script/i.test(text)) throw Error('the code would end its own script tag');
+ fs.mkdirSync(here('dist'), { recursive: true });
+-fs.writeFileSync(here('dist/index.html'), fs.readFileSync(here('index.html'), 'utf8').replace('>SIMULATOR<', () => `>${wasm.toString('base64')}<`).replace('>PAGE<', () => `>${text}<`));
++fs.writeFileSync(here('dist/index.html'), fs.readFileSync(here('index.html'), 'utf8').replace('>SIMULATOR<', () => `>${wasm.toString('base64')}<`).replace('>VILLAGE<', () => `>${gzipSync(fs.readFileSync('/tmp/looks/land-21.bin'), { level: 9 }).toString('base64')}<`).replace('>PAGE<', () => `>${text}<`));
+ console.log(`dist/index.html: ${Math.round(fs.statSync(here('dist/index.html')).size / 1024)} KB, of which simulator ${Math.round(wasm.length * 4 / 3 / 1024)} KB`);
+diff -ru -x node_modules -x dist -x styles.js -x looks.js /tmp/gamewt/game/page/country.js /tmp/gamewt/game/page-looks/country.js
+--- /tmp/gamewt/game/page/country.js	2027-01-02 15:22:35.804653711 +0000
++++ /tmp/gamewt/game/page-looks/country.js	2027-01-02 15:28:36.789221029 +0000
+@@ -20,7 +20,7 @@
+   constructor(scene, look) {
+     this.scene = scene; this.look = look; this.time = 0; this.idle = true; this.at = new T.Object3D(); this.c = new T.Color(); this.c2 = new T.Color(); this.smoke = []; this.flash = 0;
+     this.waters = new Waters(); this.ice = new Ice(scene); this.blooms = new Blooms(scene); this.sea = new T.Mesh(new T.CircleGeometry(560, 64).rotateX(-Math.PI / 2), this.waters.sea());
+-    const deep = new T.Mesh(new T.CircleGeometry(560, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#2f8ea6' })); deep.position.y = -7; scene.add(this.sea, deep);
++    const deep = new T.Mesh(new T.CircleGeometry(560, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#2f8ea6' })); deep.position.y = -7; this.hideDeep = off => { deep.visible = !off; }; scene.add(this.sea, deep);
+     const paint = (g, colour) => { const c = new T.Color(colour), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) c.toArray(a, i); g.setAttribute('color', new T.BufferAttribute(a, 3)); return g.index ? g.toNonIndexed() : g; };
+     const tree = mergeGeometries([paint(new T.CylinderGeometry(0.09, 0.13, 0.7, 5).translate(0, 0.35, 0), '#8a7a66'), paint(new T.ConeGeometry(0.72, 1.3, 6).translate(0, 1.2, 0), '#e8e8e8'), paint(new T.ConeGeometry(0.5, 1.1, 6).translate(0, 1.95, 0), '#ffffff')]);
+     const round = mergeGeometries([paint(new T.CylinderGeometry(0.1, 0.15, 1, 5).translate(0, 0.5, 0), '#8a6a4a'), paint(new T.IcosahedronGeometry(0.85, 1).scale(1, 0.92, 1).translate(0, 1.65, 0), '#ffffff')]);
+diff -ru -x node_modules -x dist -x styles.js -x looks.js /tmp/gamewt/game/page/follow.js /tmp/gamewt/game/page-looks/follow.js
+--- /tmp/gamewt/game/page/follow.js	2027-01-02 15:22:35.804653711 +0000
++++ /tmp/gamewt/game/page-looks/follow.js	2027-01-02 15:32:20.796259473 +0000
+@@ -3,7 +3,7 @@
+ import * as sheets from './sheets.js';
+ import * as words from './words.js';
+ 
+-const KEY = 'first-land-followed', DAY = 14400, { el } = sheets, $ = id => document.getElementById(id), cap = s => s[0].toUpperCase() + s.slice(1);
++const KEY = 'looks-land-followed', DAY = 14400, { el } = sheets, $ = id => document.getElementById(id), cap = s => s[0].toUpperCase() + s.slice(1);
+ const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+ 
+ export class Follow {
+diff -ru -x node_modules -x dist -x styles.js -x looks.js /tmp/gamewt/game/page/index.html /tmp/gamewt/game/page-looks/index.html
+--- /tmp/gamewt/game/page/index.html	2027-01-02 15:22:35.804653711 +0000
++++ /tmp/gamewt/game/page-looks/index.html	2027-01-02 15:33:18.724982459 +0000
+@@ -2,8 +2,8 @@
+ <html lang="en">
+ <head>
+ <meta charset="utf-8">
+-<title>First land</title>
+-<meta name="claude:search" content="A small god game on a 3D island with weather, animals and two peoples who start with blank minds. They work out by themselves what to make from what lies around. You never give orders: praise, scold, heal, lift, throw, call rain, carve in stone, and everybody who sees it decides for themselves what it meant. Compare the two peoples and follow any invention back to its beginnings. The land is saved in the browser. In the spirit of Black and White and Creatures.">
++<title>Five looks, live</title>
++<meta name="claude:search" content="A trial page for comparing graphic styles of a small god game on a 3D island. Buttons at the top redraw the same living village as a clay-like model, a watercolour, cave pigments, glowing minds or a land under glass. The village can be played with as in the game and is kept apart from any other land.">
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;700&display=swap">
+ <style>
+@@ -100,6 +100,7 @@
+ @media(max-width:430px){#peoples{gap:2px}#peoples #tribes button{padding:0 4px;font-size:14px}#peoples>button{padding:0 7px;font-size:14px}#tools button{width:calc((100vw - 32px)/7);font-size:11px;padding-inline:0}#touch button{font-size:15px}.two{gap:4px 10px}th{width:84px;font-size:14px;padding:5px 4px}}
+ @media(max-height:480px){.meet #say{display:none}#low{align-items:flex-end}#card{width:min(420px,56%)}#moment{width:min(360px,50%)}}
+ @media(prefers-reduced-motion:reduce){*{animation:none!important}}
++#looks{order:4;flex-basis:100%;display:flex;overflow-x:auto;padding:3px;gap:2px;max-width:560px}#looks button{flex:none;padding:0 11px;font-size:15px}
+ </style>
+ </head>
+ <body class="waking">
+@@ -112,6 +113,7 @@
+ <div id="peoples" class="panel live"><div id="tribes"></div><button id="compare" class="edge">Compare</button><button id="tale" class="edge">Story</button></div>
+ <button id="sun" class="panel live" aria-label="Darken the sun" title="Darken the sun" hidden></button>
+ <button id="pal" class="panel live" title="Go to the one you follow" hidden></button>
++<div id="looks" class="panel" role="group" aria-label="Looks"></div>
+ <p id="warn" role="alert"></p>
+ </div>
+ <div id="low">
+@@ -130,6 +132,7 @@
+ </div>
+ <aside id="mind" class="panel" aria-labelledby="mname" tabindex="-1" hidden><header><h2 id="mname"></h2><button class="shut" aria-label="Close">✕</button></header><p id="mlike" class="soft"></p><div id="mnow"></div><div id="mknow"></div></aside>
+ <div id="shade" hidden><section id="sheet" class="panel" role="dialog" aria-modal="true" aria-labelledby="stitle" tabindex="-1"><header><h2 id="stitle"></h2><button class="shut" id="shut" aria-label="Close">✕</button></header><div id="inside"></div></section></div>
++<script id="village" type="text/plain">VILLAGE</script>
+ <script id="sim" type="text/plain">SIMULATOR</script>
+ <script>PAGE</script>
+ </body>
+diff -ru -x node_modules -x dist -x styles.js -x looks.js /tmp/gamewt/game/page/keeper.js /tmp/gamewt/game/page-looks/keeper.js
+--- /tmp/gamewt/game/page/keeper.js	2027-01-02 15:22:35.804653711 +0000
++++ /tmp/gamewt/game/page-looks/keeper.js	2027-01-02 15:32:20.795674356 +0000
+@@ -10,7 +10,7 @@
+ 
+ /** Kept open, because opening it again takes too long when the page is being closed. */
+ const database = () => opened ??= new Promise((yes, no) => {
+-  const r = indexedDB.open('aimpire', 1);
++  const r = indexedDB.open('aimpire-looks', 1);
+   r.onupgradeneeded = () => r.result.createObjectStore('worlds');
+   r.onsuccess = () => { r.result.onclose = () => { opened = null; }; yes(r.result); };
+   r.onerror = () => no(r.error);
+diff -ru -x node_modules -x dist -x styles.js -x looks.js /tmp/gamewt/game/page/keeping.js /tmp/gamewt/game/page-looks/keeping.js
+--- /tmp/gamewt/game/page/keeping.js	2027-01-02 15:22:35.804653711 +0000
++++ /tmp/gamewt/game/page-looks/keeping.js	2027-01-02 15:32:20.797136284 +0000
+@@ -4,7 +4,7 @@
+ /** From this many bytes on a land is large, and then saves lie at least this many milliseconds apart. */
+ export const LARGE = 3e6;
+ const REST = 8000;
+-const LAND = 'first-land', BEFORE = 'first-land-before';
++const LAND = 'looks-land', BEFORE = 'looks-land-before';
+ 
+ export class Keeping {
+   /** `bytes` gives the land as it is now, `warn` shows a lasting line, `lost` is called when another tab took over. */
+diff -ru -x node_modules -x dist -x styles.js -x looks.js /tmp/gamewt/game/page/look.js /tmp/gamewt/game/page-looks/look.js
+--- /tmp/gamewt/game/page/look.js	2027-01-02 15:22:35.804653711 +0000
++++ /tmp/gamewt/game/page-looks/look.js	2027-01-02 15:28:36.788206769 +0000
+@@ -17,6 +17,7 @@
+ import { Cairns } from './cairns.js';
+ import { Pantry } from './pantry.js';
+ import { Easy } from './easy.js';
++import { Styles } from './styles.js';
+ 
+ const SKY = '#bfe6ee', FAR = '#c9eaef', DUST = 220;
+ 
+@@ -161,7 +162,7 @@
+     const up = w < h ? (this.folk.chosen === null ? 0.06 : 0.2) : this.folk.chosen === null ? 0 : 0.1; this.raised = (this.raised ?? up) + (up - (this.raised ?? up)) * ease; this.cam.setViewOffset(w, h, 0, this.raised * h, w, h);
+     if (this.shake > 0.02) { this.shake *= Math.exp(-dt * 7); this.cam.position.y += Math.sin(performance.now() * 0.06) * this.shake * 0.5; } else this.shake = 0;
+     this.country.eye.value.set(this.aim.x, this.aim.z, T.MathUtils.clamp(26 - this.away * 0.35, 0.01, 18));
+-    this.easy.pass(dt); this.r.render(this.scene, this.cam);
++    this.easy.pass(dt); (this.styles ??= new Styles(this)).render(this.r, this.scene, this.cam);
+   }
+ 
+   /** Where something the news tells of is to be seen now: [x, z], or null if it is everywhere or over. */
+@@ -179,5 +180,5 @@
+   /** The ground under a point on the screen, or null. */
+   ground(x, y) { const hit = this.ray(x, y).intersectObject(this.country.top, false)[0]; if (hit && hit.point.y > 0) return hit.point; return this.spot(x, y, 0) ?? null; }
+   swing(dx, dy) { this.over = null; this.turn -= dx * 0.006; this.tilt = T.MathUtils.clamp(this.tilt + dy * 0.005, 0.22, 1.35); }
+-  zoom(by) { this.closer = null; this.away = T.MathUtils.clamp(this.away * by, 12, 95); }
++  zoom(by) { this.closer = null; this.away = T.MathUtils.clamp(this.away * by, 12, 140); }
+ }
+diff -ru -x node_modules -x dist -x styles.js -x looks.js /tmp/gamewt/game/page/main.js /tmp/gamewt/game/page-looks/main.js
+--- /tmp/gamewt/game/page/main.js	2027-01-02 15:22:35.804653711 +0000
++++ /tmp/gamewt/game/page-looks/main.js	2027-01-02 15:32:20.801740453 +0000
+@@ -2,6 +2,7 @@
+ import { openSimulator, LIVE, REPLAY, STEPS_PER_SECOND as RATE } from './world.js';
+ import { Chronicle } from './chronicle.js';
+ import { Keeping, LARGE } from './keeping.js';
++import { looks } from './looks.js';
+ import { Look } from './look.js';
+ import { Hand } from './hand.js';
+ import { Moments } from './moments.js';
+@@ -72,8 +73,8 @@
+   const press = (id, work, changes) => { $(id).onclick = calm(work, changes); };
+ 
+   // The first few minutes.
+-  let learnt = {}; try { learnt = JSON.parse(localStorage.getItem('first-land-learnt')) ?? {}; } catch { /* a browser that keeps nothing starts from the first hint */ }
+-  const learn = what => { if (learnt[what]) return; learnt[what] = 1; try { localStorage.setItem('first-land-learnt', JSON.stringify(learnt)); } catch { /* shown again next time */ } };
++  let learnt = {}; try { learnt = JSON.parse(localStorage.getItem('looks-land-learnt')) ?? {}; } catch { /* a browser that keeps nothing starts from the first hint */ }
++  const learn = what => { if (learnt[what]) return; learnt[what] = 1; try { localStorage.setItem('looks-land-learnt', JSON.stringify(learnt)); } catch { /* shown again next time */ } };
+   const hint = () => {
+     const [what, text] = FIRST.find(([k]) => !learnt[k]) ?? [], w = winter.when(sim, LIVE); if (!what) return;
+     return (sim.step(LIVE) > 5 * DAY ? text.replace('Two peoples just woke up on this island. They know nothing', 'They work everything out by themselves') : text).replace('in # days winter comes', winter.nature(sim, LIVE) === 'mild' ? 'winters are mild here' : w.winter ? 'it is winter' : `winter comes ${winter.days(w.to)}`);
+@@ -183,7 +184,7 @@
+   /** Open the last land, or begin one. */
+   async function wake() {
+     mood.add('waking'); mood.remove('elsewhere', 'replay'); $('bar').hidden = true; stopped = true;
+-    const { land, before: old } = await keeping.open(); before = old ?? null;
++    let { land, before: old } = await keeping.open(); land ??= new Uint8Array(await unpack($('village').textContent)); before = old ?? null;
+     const back = !!land && sim.open(land); let text = back ? `Welcome back. Your land is as you left it, with ${sim.folk(LIVE).length} people.${(n => n ? ` ${n} of them ${n > 1 ? 'are' : 'is'} failing.` : '')(sim.folk(LIVE).filter(p => !p.carried && p.strength < 0.6).length)}` : '';
+     if (land && !back && await keeping.setAside(land)) text = 'aside';
+     if (!back) sim.begin(newSeed());
+@@ -296,7 +297,7 @@
+     }
+   }
+   // For checks from outside: what is on the screen, without looking at it.
+-  window.land = { knownFor, get followed() { return follow.now?.id ?? null; }, meet: id => { look.goTo(look.folk.all.find(p => p.id === id).x, look.folk.all.find(p => p.id === id).z, 26); card.meet(id); }, deals: () => sim.deals(which), get stores() { return look.pantry.all.map(s => look.onScreen(s.x, Math.max(0, look.height(s.x, s.z)), s.z)); }, get stones() { return sim.things(which); }, get deeds() { return sim.deeds(LIVE); }, get untouched() { return !!untouched(); }, where: id => { const h = look.folk.head(id); return h && look.onScreen(...h); }, carve: (x, y) => { hand.word = 7; wield('word'); hand.on.power('word', null, look.ground(x, y)); }, get carved() { return sim.carvedWords(LIVE).length; }, get people() { return look.folk.all.map(p => p.id); }, get step() { return sim.step(which); } };
++  window.look = look; looks(look, () => sim.voices(which)); window.sim = sim; window.land = { knownFor, get followed() { return follow.now?.id ?? null; }, meet: id => { look.goTo(look.folk.all.find(p => p.id === id).x, look.folk.all.find(p => p.id === id).z, 26); card.meet(id); }, deals: () => sim.deals(which), get stores() { return look.pantry.all.map(s => look.onScreen(s.x, Math.max(0, look.height(s.x, s.z)), s.z)); }, get stones() { return sim.things(which); }, get deeds() { return sim.deeds(LIVE); }, get untouched() { return !!untouched(); }, where: id => { const h = look.folk.head(id); return h && look.onScreen(...h); }, carve: (x, y) => { hand.word = 7; wield('word'); hand.on.power('word', null, look.ground(x, y)); }, get carved() { return sim.carvedWords(LIVE).length; }, get people() { return look.folk.all.map(p => p.id); }, get step() { return sim.step(which); } };
+   await wake(); requestAnimationFrame(frame);
+ }
+ 
+diff -ru -x node_modules -x dist -x styles.js -x looks.js /tmp/gamewt/game/page/sound.js /tmp/gamewt/game/page-looks/sound.js
+--- /tmp/gamewt/game/page/sound.js	2027-01-02 15:22:35.804653711 +0000
++++ /tmp/gamewt/game/page-looks/sound.js	2027-01-02 15:32:20.799652603 +0000
+@@ -1,5 +1,5 @@
+ // Every sound is made here on the spot, from noise and a few tones. Nothing is played before the first touch, and one button silences it all.
+-const KEY = 'first-land-quiet', SCALE = [0, 3, 5, 7, 10, 12]; // five notes that always go together
++const KEY = 'looks-land-quiet', SCALE = [0, 3, 5, 7, 10, 12]; // five notes that always go together
+ 
+ export class Sound {
+   constructor() { try { this.off = localStorage.getItem(KEY) === '1'; } catch { this.off = false; } addEventListener('pointerdown', () => this.start(), { passive: true }); this.next = 0; }
