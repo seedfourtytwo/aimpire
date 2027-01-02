@@ -92,7 +92,7 @@ th{width:104px;text-align:center;font-size:15px;line-height:1.2;padding:5px 8px}
 .science h4{margin:10px 0 2px;border-top:1px solid var(--line);padding-top:8px;font-size:16px}.science .two{margin-bottom:4px}.science p{line-height:1.25;margin-top:4px}.science small{display:block;font-size:14px;color:#8a3a2c}.science .right{color:#2c6b45}.science small.soft{color:var(--soft,#5d6f73)}.rules li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);line-height:1.25}.rules small{flex:none;max-width:45%;text-align:right;font-size:14px;color:#8a3a2c}.rules .right{color:#2c6b45}
 @media(max-width:700px){#mind{left:8px;right:8px;width:auto;top:auto;bottom:max(8px,env(safe-area-inset-bottom));max-height:64vh}.inside #low{display:none}}.inside #look{display:none}
 [hidden],.waking .live,.waking #card,.replay .live,body:not(.replay) .past,.elsewhere .live,.elsewhere .past,body:not(.elsewhere) .away{display:none!important}
-.meet #tools,.meet #moment{display:none}
+#say.hint:has(~#moment:not([hidden])){display:none}.meet #tools,.meet #moment{display:none}
 @media(max-width:430px){#peoples{gap:2px}#peoples #tribes button{padding:0 4px;font-size:14px}#peoples>button{padding:0 7px;font-size:14px}#tools button{width:calc((100vw - 32px)/7);font-size:11px;padding-inline:0}#touch button{font-size:15px}.two{gap:4px 10px}th{width:84px;font-size:14px;padding:5px 4px}}
 @media(max-height:480px){.meet #say{display:none}#low{align-items:flex-end}#card{width:min(420px,56%)}#moment{width:min(360px,50%)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
