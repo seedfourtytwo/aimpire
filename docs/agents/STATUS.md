@@ -35,7 +35,10 @@ The project is now a god game, built in [`game/`](https://github.com/seedfourtyt
 - **RULES 41 and 42:** stars mended, food at left homes (world thread); hungry people weigh what fed them lately, so a praised habit no longer starves them (minds thread, `tests/habit.rs`).
 - **Somebody to follow:** `page/follow.js`.
 - **Cold tester 11 (AI, almost three years):** alive as peoples, thin as persons; loved the first winter, the dark sun, their own hide coat changed by an enemy. Tomorrow yes, next week no, because nothing builds up by year 3.
-- **Next:** RULES 43, world thread: lives of over a year and places that grow. RULES 44, minds thread: customs that last, bound to a place.
+- **RULES 43 to 46 (live since 2 Jan 2027):** lives of over a year and 40 people on a land; customs bound to a place, with a word of their own (`core/src/people/creed.rs`, `page/cairns.js`); homes that grow into places (`core/src/marks`, `page/places.js`); each person learns to guess what the god does next (`page/guess.js`). Saves are packed (`core/src/pack.rs`).
+- **One story of a deed:** `page/chain.js` links a deed, what it was taken for, what they still hold and how they live. `page/moments.js` tells each kind of news less the more often it was told, and while days fly only weighty news comes.
+- **Cold tester 12 (AI, three years):** "what happens feels organic, how it is told feels like a machine". Tomorrow yes, next week probably not: three years of care left almost no bond.
+- **Next:** RULES 47, another shore (world thread); RULES 48, stories they tell of the god from parent to child (minds thread).
 - **Last checks:** see the newest commit.
 
 ## Current state
