@@ -109,6 +109,10 @@ impl Body {
     }
 }
 
+/// From this much want on it pinches, and how much of a taste wears off with one try at the worst.
+const PRESSED: f32 = 0.6;
+const PINCHES: f32 = 0.25;
+
 impl People {
     /// What somebody can notice right now, one flag for each of `CUES`.
     fn moment(&self, i: usize, step: u64, land: &Land) -> [bool; 9] {
@@ -184,6 +188,20 @@ impl People {
                 }
             }
         }
+    }
+
+    /// Somebody in bad need did this, and it did not help. What they like about it wears off, and so does the belief that the god wants it: nobody
+    /// starves for a habit for long. It is the same for every doing and every need.
+    pub(super) fn pinched(&mut self, i: usize, doing: usize, gave: [f32; 3]) {
+        let b = &mut self.bodies[i];
+        let (need, much) = b.wants.iter().copied().enumerate().fold((0, 0.0), |a, w| if w.1 > a.1 { w } else { a });
+        let share = PINCHES * ((much - PRESSED) / (1.0 - PRESSED)) * (1.0 - gave[need].clamp(0.0, 1.0));
+        if share <= 0.0 {
+            return;
+        }
+        b.beliefs.iter_mut().filter(|x| x.god && x.doing as usize == doing && x.how > 0.0).for_each(|x| x.how *= 1.0 - share);
+        let id = b.id;
+        self.minds.pinch(id, doing, share);
     }
 
     /// People at work in sight of each other talk about what they do. `who` tells the onlookers what they believe about it most.

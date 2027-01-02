@@ -425,6 +425,7 @@ impl People {
                     .filter(|_| doing != stores::PUTS)
                     .map(|k| (tried.gave.iter().sum::<f32>() - k.worth()) / k.worth().abs().max(0.3));
                 self.wonder(i, step, tried.doing, went, gives, land);
+                self.pinched(i, tried.doing, tried.gave);
                 self.talk(i, tried.doing, &onlookers);
                 if gives > 0.3 {
                     let tribe = self.bodies[i].tribe as usize;
